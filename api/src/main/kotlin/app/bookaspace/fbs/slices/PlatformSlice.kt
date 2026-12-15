@@ -1,42 +1,73 @@
 package app.bookaspace.fbs.slices
 
 import app.bookaspace.fbs.app.CoreServices
+import app.bookaspace.fbs.app.OpenTelemetrySetup
+import app.bookaspace.fbs.health.DatabaseHealthCheck
+import app.bookaspace.fbs.health.HealthEndpoints
+import app.bookaspace.fbs.http.Middleware
+import app.bookaspace.fbs.http.RateLimiter
 import app.bookaspace.fbs.http.Routes
-import app.bookaspace.fbs.outbox.OutboxHandler
+import app.bookaspace.fbs.middleware.CorsMiddleware
+import app.bookaspace.fbs.middleware.ReadOnlyMiddleware
+import app.bookaspace.fbs.middleware.RequestTelemetryMiddleware
+import app.bookaspace.fbs.middleware.TraceIdMiddleware
+import app.bookaspace.fbs.middleware.installResponseCompression
+import app.bookaspace.fbs.openapi.ApiReference
+import app.bookaspace.fbs.ratelimiting.FbsRateLimiter
+import app.bookaspace.fbs.ratelimiting.TrustedForwardedHeaders
+import app.bookaspace.fbs.telemetry.DatabaseGauges
+import io.ktor.server.application.Application
 
 /**
- * The Platform slice: a stub, for the agent that ports it to fill in. This file is the only one of the foundation that the slice edits.
+ * The Platform slice: what is around the endpoints (`Program.cs`, `Fbs.ServiceDefaults`), in the order the C# app had it:
  *
- * It owns: `RateLimiting/`, `Middleware/` (`ReadOnlyMiddleware`, `TraceIdMiddleware`), `Health/`, `Telemetry/DatabaseGauges.cs`, forwarded headers, CORS, response compression, OpenAPI and Scalar, OTLP export, and `StartupTests`, `HealthTests`, `RateLimitTests`, `MetricsTests`.
+ * 1. Forwarded headers: the client's address and scheme behind a proxy, believed only from a proxy in a private range ([TrustedForwardedHeaders]). First, so that
+ *    what comes after sees the client's address.
+ * 2. The request's telemetry (a span and `http.server.request.duration`, when the metrics are OpenTelemetry's).
+ * 3. The trace id header on every response ([TraceIdMiddleware]).
+ * 4. The read-only mode of a move ([ReadOnlyMiddleware]).
+ * 5. Response compression for JSON, Brotli and gzip (a plugin: [installResponseCompression]).
+ * 6. CORS ([CorsMiddleware]).
+ * 7. Authentication, authorization (the router's) and then the rate limiter ([FbsRateLimiter]), after both: some limits follow the person authorization identified,
+ *    and some follow the address.
  *
- * The hooks are all here: [installPlugins] (Ktor plugins that go before the router: `install(CORS)`, `install(Compression)`, `install(XForwardedHeaders)`), [middleware] (around the router),
- * [rateLimiter] (called for every endpoint that names a policy; `RateLimitPolicies` has the names), [routes] (health at `/health` and `/alive`, `/openapi/v1.json` from `src/main/resources/openapi/`, Scalar) and
- * [backgroundJobs] (the database gauges: register them on `core.metrics.meter`). OTLP export is `app/OpenTelemetrySetup.kt`, which only this slice edits.
- *
- * Put the slice's endpoints, services, handlers and jobs in files of their own (packages after the C# namespaces, in lower case), and only
- * register them below. Everything here is called already: nothing else has to be wired.
+ * Its endpoints are `/health` (and `/alive` in Development), the OpenAPI document at `/openapi/v1.json` and the API reference page at `/scalar`. It also keeps the database
+ * gauges up to date ([DatabaseGauges]).
  */
 class PlatformSlice(val core: CoreServices) : Slice() {
-    override fun installPlugins(app: io.ktor.server.application.Application) {
-        // TODO(Platform): forwarded headers, response compression (brotli is not in Ktor: gzip and deflate), CORS (see Program.cs)
+    /** The gauges of what is waiting to be sent and how many there are of what, which are registered on the application's meter. */
+    val databaseGauges: DatabaseGauges by lazy { DatabaseGauges(core.metrics.meter, core.clock) }
+
+    private val health by lazy { DatabaseHealthCheck(core.db) }
+
+    private val rateLimiter by lazy { FbsRateLimiter(core.config, core.metrics) }
+
+    override fun installPlugins(app: Application) {
+        app.installResponseCompression()
     }
 
-    override fun middleware(): List<app.bookaspace.fbs.http.Middleware> = emptyList() // TODO(Platform): TraceIdMiddleware, ReadOnlyMiddleware
+    override fun middleware(): List<Middleware> =
+        listOfNotNull(
+            TrustedForwardedHeaders.from(core.config, core.overrides.remoteAddress),
+            OpenTelemetrySetup.openTelemetryOf(core.metrics)?.let { RequestTelemetryMiddleware(it) },
+            TraceIdMiddleware(),
+            ReadOnlyMiddleware(core.config),
+            CorsMiddleware.from(core.config),
+        )
 
-    override fun rateLimiter(): app.bookaspace.fbs.http.RateLimiter? = null // TODO(Platform): the rate limiter, keyed as RateLimiting.cs does
+    override fun rateLimiter(): RateLimiter = rateLimiter
 
-    // Note on tests: `FbsApiFactory(...)` without a database fails on its first client with a message naming `ConnectionStrings:db` (the StartupTests).
     override fun routes(r: Routes) {
-        // TODO(Platform): register the endpoints, by who may call them:
-        //   r.anonymous { post<Request>("/Path", validator) { ... } }
-        //   r.cookie(claim = "Phone") { get("/Path") { ... } }
-        //   r.clerk { get("/Path") { ... } }
-        //   r.tenant { get("/Path") { ... }; admin { post<Request>("/Path", validator) { ... } } }
+        HealthEndpoints(health, core.config.isDevelopment).register(r)
+        ApiReference().register(r)
     }
 
-    override fun outboxHandlers(): List<OutboxHandler> = emptyList() // TODO(Platform): the handlers of this slice's message types, if any
+    override fun backgroundJobs(): List<BackgroundJob> =
+        listOf(BackgroundJob("database-gauges") { DatabaseGauges.keepUpToDate(databaseGauges, core.db, core.config) })
 
-    override fun backgroundJobs(): List<BackgroundJob> = emptyList() // TODO(Platform): BackgroundJob("name") { ... } for what runs for as long as the application does
-
-    override fun startupChecks(): List<StartupCheck> = emptyList() // TODO(Platform): what has to hold before requests are served
+    override fun close() {
+        // Only what was made has anything to free
+        health.close()
+        databaseGauges.close()
+    }
 }
