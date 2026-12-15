@@ -127,10 +127,14 @@ class ClerkAuthentication(
         val signed = "${parts[0]}.${parts[1]}".toByteArray(Charsets.US_ASCII)
         val algorithm = (header["alg"] as? JsonPrimitive)?.content
         if (algorithm != "RS256") return Validated.Invalid("signature", "The signature is invalid")
-        var candidates = keys.get()
+        // A token that says which key it was made with is checked against that one, and if there is no such key, that is what is wrong with it
+        // (`SecurityTokenSignatureKeyNotFoundException`, which is not the same as a signature that doesn't match)
+        val kid = (header["kid"] as? JsonPrimitive)?.content
+        fun usable(all: List<PublicKey>): List<PublicKey> = if (kid == null) all else all.filter { keys.kidOf(it) == kid }
+        var candidates = usable(keys.get())
         var verified = candidates.any { verify(it, signed, signature) }
         if (!verified && keys.refreshable()) {
-            candidates = keys.refresh()
+            candidates = usable(keys.refresh())
             verified = candidates.any { verify(it, signed, signature) }
         }
 
@@ -180,6 +184,8 @@ class ClerkAuthentication(
 
     /** Clerk's keys: read from the settings, or fetched and kept for an hour. */
     private inner class KeyStore {
+        private val kids = java.util.Collections.synchronizedMap(java.util.IdentityHashMap<PublicKey, String?>())
+
         private val lock = Mutex()
         private var cached: List<PublicKey>? = null
         private var fetchedAt: Instant = Instant.MIN
@@ -198,6 +204,9 @@ class ClerkAuthentication(
         fun refreshable(): Boolean = fixed == null && Duration.between(fetchedAt, clock.instant()) >= Duration.ofSeconds(30)
 
         suspend fun refresh(): List<PublicKey> = lock.withLock { fetch() }
+
+        /** The `kid` the key has in the key set. */
+        fun kidOf(key: PublicKey): String? = kids[key]
 
         private suspend fun fetch(): List<PublicKey> {
             fetchedAt = clock.instant()
@@ -225,7 +234,7 @@ class ClerkAuthentication(
                             BigInteger(1, decoder.decode(jwk.getValue("n").jsonPrimitive.content)),
                             BigInteger(1, decoder.decode(jwk.getValue("e").jsonPrimitive.content)),
                         ),
-                    )
+                    ).also { kids[it] = jwk["kid"]?.jsonPrimitive?.content }
                 }.getOrNull()
             }
         }
