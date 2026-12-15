@@ -286,7 +286,7 @@ class TenantsTests {
     }
 
     @Test
-    fun `An admin reads and changes the settings`() = runBlocking {
+    fun `An admin reads and changes the settings`(): Unit = runBlocking {
         val founder = clientFor(newUser())
         val slug = newSlug()
         create(founder, slug, "Before").assertStatus(HttpStatusCode.Created)

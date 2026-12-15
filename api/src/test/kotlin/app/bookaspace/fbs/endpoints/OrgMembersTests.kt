@@ -178,7 +178,7 @@ class OrgMembersTests {
     }
 
     @Test
-    fun `An admin changes who a member is where they are and what they hear about`() = runBlocking {
+    fun `An admin changes who a member is where they are and what they hear about`(): Unit = runBlocking {
         val org = factory.createOrg()
         val unit = org.addUnit("Alpha")
         val (_, id) = org.addMember("Before")

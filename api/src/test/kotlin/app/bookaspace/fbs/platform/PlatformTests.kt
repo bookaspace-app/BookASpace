@@ -100,7 +100,7 @@ class PlatformTests {
     }
 
     @Test
-    fun `A preflight is answered with what was asked for if the origin is allowed and nothing more if not`() = runBlocking {
+    fun `A preflight is answered with what was asked for if the origin is allowed and nothing more if not`(): Unit = runBlocking {
         val allowed = client.options("/Booking") {
             header(HttpHeaders.Origin, "http://localhost:3000")
             header(HttpHeaders.AccessControlRequestMethod, "POST")

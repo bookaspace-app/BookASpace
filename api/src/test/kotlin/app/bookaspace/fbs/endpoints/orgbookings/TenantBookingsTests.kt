@@ -167,7 +167,7 @@ class TenantBookingsTests {
     }
 
     @Test
-    fun `Several slots are booked together or not at all`() = runBlocking {
+    fun `Several slots are booked together or not at all`(): Unit = runBlocking {
         val org = factory.createOrg()
         val hall = org.addFacility("Hall")
         val gym = org.addFacility("Gym")

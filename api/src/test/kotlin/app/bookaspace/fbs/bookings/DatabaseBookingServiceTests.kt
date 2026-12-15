@@ -125,7 +125,7 @@ class DatabaseBookingServiceTests {
     }
 
     @Test
-    fun `Bookings made together share a batch`() = runBlocking {
+    fun `Bookings made together share a batch`(): Unit = runBlocking {
         val setup = setUp()
         val bookings = listOf(newBooking("Field", 8.0, 10.0, days = 10), newBooking("Field", 8.0, 10.0, days = 11), newBooking("Gym", 8.0, 10.0, days = 12))
 
@@ -286,7 +286,7 @@ class DatabaseBookingServiceTests {
     }
 
     @Test
-    fun `Updating a cancelled or missing booking fails`() = runBlocking {
+    fun `Updating a cancelled or missing booking fails`(): Unit = runBlocking {
         val setup = setUp()
         val booking = newBooking("Field", 8.0, 10.0)
         setup.service.create(listOf(booking))

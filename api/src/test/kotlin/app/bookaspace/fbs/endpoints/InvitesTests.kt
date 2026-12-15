@@ -122,7 +122,7 @@ class InvitesTests {
     }
 
     @Test
-    fun `An organisation can only have so many links going and ones that have stopped do not count`() = runBlocking {
+    fun `An organisation can only have so many links going and ones that have stopped do not count`(): Unit = runBlocking {
         val org = factory.createOrg()
         val made = mutableListOf<UUID>()
         for (i in 0 until 20) {

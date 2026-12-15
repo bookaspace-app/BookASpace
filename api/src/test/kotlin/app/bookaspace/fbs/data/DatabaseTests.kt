@@ -193,7 +193,7 @@ class DatabaseTests {
     private enum class TenantRoleForTest(override val value: Int) : IntEnum { Member(1), Admin(2) }
 
     @Test
-    fun `A parameter of a type with no clear meaning is refused rather than left to the driver`() = runBlocking {
+    fun `A parameter of a type with no clear meaning is refused rather than left to the driver`(): Unit = runBlocking {
         TestDatabase.create().use { database ->
             val db = database.connect()
 
