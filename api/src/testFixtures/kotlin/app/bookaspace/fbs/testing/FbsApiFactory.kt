@@ -30,6 +30,10 @@ open class FbsApiFactory(private val metrics: FbsMetrics? = null, private val cl
     val google = FakeGoogle()
     val telegram = FakeTelegram()
 
+    /** Stands in for the address of the connection a request came over (see `AppOverrides.remoteAddress`); set before the first client is made. */
+    @Volatile
+    var remoteAddress: ((io.ktor.server.application.ApplicationCall) -> String?)? = null
+
     private val settings = linkedMapOf<String, String>()
     private val clients = mutableListOf<HttpClient>()
 
@@ -66,6 +70,7 @@ open class FbsApiFactory(private val metrics: FbsMetrics? = null, private val cl
                 extraAuthentication = TestAuthScheme(),
                 metrics = metrics,
                 clock = clock,
+                remoteAddress = remoteAddress,
             )
             return runBlocking { FbsApp.start(configuration, overrides) }.also { started = it }
         }

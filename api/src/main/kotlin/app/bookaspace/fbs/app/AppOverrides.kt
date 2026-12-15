@@ -3,6 +3,7 @@ package app.bookaspace.fbs.app
 import app.bookaspace.fbs.auth.AuthScheme
 import app.bookaspace.fbs.telemetry.FbsMetrics
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.server.application.ApplicationCall
 import java.time.Clock
 
 /**
@@ -11,6 +12,8 @@ import java.time.Clock
  * An engine that is given gets a client with no retries and no timeouts of its own.
  *
  * @property extraAuthentication A scheme that becomes the default one, in place of the cookie (the `X-Test-Phone` header of the harness).
+ * @property remoteAddress Stands in for the connection a request came over, which a test client can't choose (the C# tests' `RemoteAddressFilter`): the address
+ *   it returns for a call is taken as the connection's, before forwarded headers are looked at. Null is the real connection.
  */
 class AppOverrides(
     val telegramEngine: HttpClientEngine? = null,
@@ -19,4 +22,5 @@ class AppOverrides(
     val extraAuthentication: AuthScheme? = null,
     val metrics: FbsMetrics? = null,
     val clock: Clock? = null,
+    val remoteAddress: ((ApplicationCall) -> String?)? = null,
 )
