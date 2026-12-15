@@ -2,6 +2,16 @@ package app.bookaspace.fbs.slices
 
 import app.bookaspace.fbs.app.CoreServices
 import app.bookaspace.fbs.bookings.BookingService
+import app.bookaspace.fbs.bookings.DatabaseBookingService
+import app.bookaspace.fbs.endpoints.admin.bookings.registerAdminBookings
+import app.bookaspace.fbs.endpoints.booking.registerBooking
+import app.bookaspace.fbs.eventhandlers.BookingCreatedEventHandler
+import app.bookaspace.fbs.eventhandlers.BookingDeletedEventHandler
+import app.bookaspace.fbs.eventhandlers.BookingUpdatedEventHandler
+import app.bookaspace.fbs.events.BackgroundPublisher
+import app.bookaspace.fbs.events.BookingCreatedEvent
+import app.bookaspace.fbs.events.BookingDeletedEvent
+import app.bookaspace.fbs.events.BookingUpdatedEvent
 import app.bookaspace.fbs.http.Routes
 import app.bookaspace.fbs.outbox.OutboxHandler
 
@@ -18,21 +28,31 @@ import app.bookaspace.fbs.outbox.OutboxHandler
  * register them below. Everything here is called already: nothing else has to be wired.
  */
 class LegacyBookingsSlice(val core: CoreServices) : Slice() {
-    /** The booking service, as [app.bookaspace.fbs.bookings.BookingService]. Other slices (LegacyAuth's `Facility/TimeSlots`) use it: replace the `TODO`. */
-    val bookingService: BookingService
-        get() = TODO("LegacyBookings slice: DatabaseBookingService")
-
-    override fun routes(r: Routes) {
-        // TODO(LegacyBookings): register the endpoints, by who may call them:
-        //   r.anonymous { post<Request>("/Path", validator) { ... } }
-        //   r.cookie(claim = "Phone") { get("/Path") { ... } }
-        //   r.clerk { get("/Path") { ... } }
-        //   r.tenant { get("/Path") { ... }; admin { post<Request>("/Path", validator) { ... } } }
+    /** The booking service, as [app.bookaspace.fbs.bookings.BookingService]. Other slices (LegacyAuth's `Facility/TimeSlots`) use it. */
+    val bookingService: BookingService by lazy {
+        DatabaseBookingService(core.db, core.defaultTenant, core.outboxSignal, core.outbox, core.calendarOutbox, core.metrics, core.clock)
     }
 
-    override fun outboxHandlers(): List<OutboxHandler> = emptyList() // TODO(LegacyBookings): the handlers of this slice's message types, if any
+    /** Publishes the events, one at a time in the background. The application has them turned off (`EventOptions`), so it publishes nothing. */
+    val publisher: BackgroundPublisher by lazy {
+        BackgroundPublisher(
+            core.eventOptions,
+            listOf(
+                BookingCreatedEvent::class to BookingCreatedEventHandler(core.userRepository, core.telegram),
+                BookingUpdatedEvent::class to BookingUpdatedEventHandler(core.userRepository, core.telegram),
+                BookingDeletedEvent::class to BookingDeletedEventHandler(core.userRepository, core.telegram),
+            ),
+        )
+    }
 
-    override fun backgroundJobs(): List<BackgroundJob> = emptyList() // TODO(LegacyBookings): BackgroundJob("name") { ... } for what runs for as long as the application does
+    override fun routes(r: Routes) {
+        registerBooking(r, core)
+        registerAdminBookings(r)
+    }
 
-    override fun startupChecks(): List<StartupCheck> = emptyList() // TODO(LegacyBookings): what has to hold before requests are served
+    override fun outboxHandlers(): List<OutboxHandler> = emptyList()
+
+    override fun backgroundJobs(): List<BackgroundJob> = listOf(publisher.job())
+
+    override fun startupChecks(): List<StartupCheck> = emptyList()
 }

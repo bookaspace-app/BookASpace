@@ -14,7 +14,16 @@ import io.ktor.http.HttpStatusCode
  * application as `AppOverrides.googleEngine`, and expose the instance as `factory.google`). Until then every request is answered `501 Not Implemented`.
  */
 class FakeGoogle {
-    val engine: HttpClientEngine = MockEngine { respond("", HttpStatusCode.NotImplemented) }
+    /** Every request the application has made, oldest first, as `METHOD path`. */
+    val requests = java.util.concurrent.ConcurrentLinkedQueue<String>()
+
+    val engine: HttpClientEngine = MockEngine { request ->
+        requests.add("${request.method.value} ${request.url.encodedPath}")
+        respond("", HttpStatusCode.NotImplemented)
+    }
+
+    /** The events in the calendar. Nothing is kept until the Calendar slice ports this. */
+    fun events(calendarId: String): List<kotlinx.serialization.json.JsonObject> = emptyList()
 
     companion object {
         const val MAIN_CALENDAR = "main-calendar"
