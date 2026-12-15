@@ -1,6 +1,7 @@
 package app.bookaspace.fbs.auth
 
 import io.ktor.http.HttpStatusCode
+import app.bookaspace.fbs.http.clientScheme
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.host
 import io.ktor.server.request.port
@@ -116,7 +117,7 @@ class CookieAuthentication(
     private suspend fun redirectStatus(call: ApplicationCall, status: Int, path: String) {
         val request = call.request
         val host = request.headers["Host"] ?: "${request.host()}:${request.port()}"
-        val scheme = request.local.scheme
+        val scheme = call.clientScheme
         call.response.header("Location", "$scheme://$host$path?ReturnUrl=" + URLEncoder.encode(request.uri, Charsets.UTF_8))
         call.respond(HttpStatusCode.fromValue(status))
     }
