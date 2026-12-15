@@ -1,5 +1,4 @@
-# The whole system on one machine, which is what Fbs.AppHost (Aspire) was: the database, the migrator that applies the schema,
-# the API, and the web app.
+# The whole system on one machine: the database, the migrator that applies the schema, the API, and the web app.
 #
 #   cp .env.example .env     # then set the Telegram, Google and Clerk values you have, see below
 #   docker compose up --build
@@ -37,11 +36,11 @@ services:
         condition: service_healthy
     restart: "no"
 
-  # Telegram, Google and Clerk settings are read from .env (see .env.example), as the API's user secrets were
+  # Telegram, Google and Clerk settings are read from .env (see .env.example)
   api:
     build: .
     image: fbs
-    # Development, as Aspire ran it: the API then allows CORS requests from the web app's port (3000)
+    # Development: the API then allows CORS requests from the web app's port (3000)
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__db: "Server=tidb;Port=4000;User ID=root;Database=fbs"
@@ -63,8 +62,8 @@ services:
       retries: 20
       start_period: 10s
 
-  # The Nuxt dev server, on the repository, as `pnpm run dev` was run by Aspire. The browser calls the API itself, so it is given the
-  # API's address as the browser reaches it (what Aspire gave as services__api__http__0).
+  # The Nuxt dev server, on the repository (`pnpm run dev`). The browser calls the API itself, so it is given the
+  # API's address as the browser reaches it (`services__api__http__0`, which nuxt.config.ts reads).
   app:
     image: node:24-bookworm
     working_dir: /workspace

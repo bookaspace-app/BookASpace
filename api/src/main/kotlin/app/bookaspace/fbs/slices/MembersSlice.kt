@@ -12,15 +12,10 @@ import app.bookaspace.fbs.http.Routes
 import app.bookaspace.fbs.outbox.OutboxHandler
 
 /**
- * The Members slice: a stub, for the agent that ports it to fill in. This file is the only one of the foundation that the slice edits.
+ * The Members slice: the people in an organisation, invite links, and claiming a place from before accounts (`/t/{slug}/Members`, `/t/{slug}/Invites`, `/Invites`,
+ * `/Claims`), with [MemberClaims] and [MemberPromotions].
  *
- * It owns: `Endpoints/Org/Members/…`, `Endpoints/Org/Invites/…`, `Endpoints/Invites/…`, `Endpoints/Claims/…`, `Claims/…` (`MemberClaims`, `MemberPromotions`), with their tests.
- *
- * The Bot endpoint (Outbox slice) completes claims through [claims]: return your `MemberClaims` as a `MemberClaimsContract` from there. `MemberClaims` needs to link accounts to
- * Telegram chats: `core.slices.outbox.telegramLinks`. `core.quotas.checkMember`, `InviteTokens`, `MemberNames`, `MemberPhones` are the foundation's.
- *
- * Put the slice's endpoints, services, handlers and jobs in files of their own (packages after the C# namespaces, in lower case), and only
- * register them below. Everything here is called already: nothing else has to be wired.
+ * The Bot endpoint (Outbox slice) completes claims through [claims]. [MemberClaims] links accounts to Telegram chats through `core.slices.outbox.telegramLinks`.
  */
 class MembersSlice(val core: CoreServices) : Slice() {
     /** What the bot needs of claiming a place. */

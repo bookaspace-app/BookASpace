@@ -19,7 +19,7 @@ import app.bookaspace.fbs.telemetry.DatabaseGauges
 import io.ktor.server.application.Application
 
 /**
- * The Platform slice: what is around the endpoints (`Program.cs`, `Fbs.ServiceDefaults`), in the order the C# app had it:
+ * The Platform slice: what is around the endpoints, in this order:
  *
  * 1. Forwarded headers: the client's address and scheme behind a proxy, believed only from a proxy in a private range ([TrustedForwardedHeaders]). First, so that
  *    what comes after sees the client's address.

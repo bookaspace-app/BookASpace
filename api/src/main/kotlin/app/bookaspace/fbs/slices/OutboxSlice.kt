@@ -12,8 +12,8 @@ import app.bookaspace.fbs.telegram.TelegramAccountLinks
 import app.bookaspace.fbs.telegramlinks.TelegramLinker
 
 /**
- * The Outbox slice: the dispatcher that does what the outbox says needs doing (`Outbox/OutboxDispatcher.cs`), the Telegram notifications
- * (`Notifications/…`), the bot (`Endpoints/Bot/…`), and connecting accounts to Telegram (`TelegramLinks/…`, `Endpoints/Me/Telegram/…`).
+ * The Outbox slice: the dispatcher that does what the outbox says needs doing ([OutboxDispatcher]), the Telegram notifications,
+ * the bot (`POST /Bot`), and connecting accounts to Telegram (`/Me/Telegram`).
  *
  * The dispatcher takes its handlers from `core.outboxHandlers`, which collects them from every slice.
  */

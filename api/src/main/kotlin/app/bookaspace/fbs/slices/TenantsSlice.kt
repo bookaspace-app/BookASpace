@@ -14,15 +14,11 @@ import app.bookaspace.fbs.tenancy.TenantPurges
 import app.bookaspace.fbs.tenancy.TenantSuspensions
 
 /**
- * The Tenants slice: a stub, for the agent that ports it to fill in. This file is the only one of the foundation that the slice edits.
+ * The Tenants slice: asking for an organisation to be deleted and taking that back, its settings, facilities, audit log and export (`/Tenants/{slug}/Deletion`,
+ * `/t/{slug}`, `/t/{slug}/Me`, `/Settings`, `/Facilities`, `/Audit`, `/Export`), and the services behind them that the migrator also uses: [TenantDeletions],
+ * [TenantPurges] and [TenantSuspensions].
  *
- * It owns: `Endpoints/Tenants/…` (except `Post`, which is ported: see `FoundationSlice`), `Endpoints/Org/Get|Me|Settings|Facilities` (except `Facilities/Bookable`)`|Audit|Export`, and `Tenancy/TenantDeletions.cs`, `TenantPurges.cs`, `TenantSuspensions.cs`, with their tests.
- *
- * Endpoints of an organisation are in `r.tenant { get("/Settings") { … }; admin { put<Request>("/Settings", validator) { … } } }`. `core.audit`, `core.quotas`, `core.limits` and
- * `tenant`/`member`/`account` in the endpoint context are the foundation's. The purge job, if the C# has one, is a [BackgroundJob] from [backgroundJobs].
- *
- * Put the slice's endpoints, services, handlers and jobs in files of their own (packages after the C# namespaces, in lower case), and only
- * register them below. Everything here is called already: nothing else has to be wired.
+ * Endpoints of an organisation are in `r.tenant { get("/Settings") { … }; admin { put<Request>("/Settings", validator) { … } } }`.
  */
 class TenantsSlice(val core: CoreServices) : Slice() {
     /** The asking for an organisation to be deleted, and taking that back. */

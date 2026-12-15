@@ -20,7 +20,7 @@ import java.util.Collections
 import java.util.WeakHashMap
 
 /**
- * Where the application's metrics come from: OpenTelemetry (`Fbs.ServiceDefaults/Extensions.cs`), with the meter named `Fbs.WebApi`
+ * Where the application's metrics come from: OpenTelemetry, with the meter named `Fbs.WebApi`
  * ([FbsMetrics.METER_NAME]) and the application's requests (`http.server.request.duration` and a span for each, but for the health checks, which are
  * left out of the traces). They are exported via OTLP to wherever `OTEL_EXPORTER_OTLP_ENDPOINT` points, if it is set, and nowhere if not. The standard
  * variables are read as the exporter reads them: `OTEL_EXPORTER_OTLP_PROTOCOL` (`grpc`, which is the default, or `http/protobuf`), `OTEL_EXPORTER_OTLP_HEADERS`,

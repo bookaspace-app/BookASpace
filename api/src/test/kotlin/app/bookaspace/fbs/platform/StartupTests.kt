@@ -40,7 +40,7 @@ class StartupTests {
             factory(database.connectionString.toAdoNetString()).use { factory ->
                 val exception = assertFailsWith<IllegalStateException> { factory.createClient() }
 
-                assertTrue(exception.message!!.contains("Fbs.DbMigrator"), exception.message)
+                assertTrue(exception.message!!.contains("migrator"), exception.message)
                 assertTrue(exception.message!!.contains("Table Booking is missing"), exception.message)
             }
         }

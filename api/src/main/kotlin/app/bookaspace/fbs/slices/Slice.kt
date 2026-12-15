@@ -7,7 +7,7 @@ import app.bookaspace.fbs.outbox.OutboxHandler
 import io.ktor.server.application.Application
 import kotlinx.coroutines.CoroutineScope
 
-/** Work that runs for as long as the application does (a C# `BackgroundService` / hosted service). It is cancelled when the application stops. */
+/** Work that runs for as long as the application does. It is cancelled when the application stops. */
 class BackgroundJob(val name: String, val run: suspend CoroutineScope.() -> Unit)
 
 /** Something that has to be true before the application takes requests. Throwing stops it from starting. */
@@ -16,12 +16,12 @@ fun interface StartupCheck {
 }
 
 /**
- * One part of the API, which a slice agent ports into one file of its own (`slices/<Name>Slice.kt`) and fills in. The application asks every slice for
- * what it provides, in the order of [Slices.all], and everything is already wired: a slice never edits another's file, or [Slices].
+ * One part of the API, in one file of its own (`slices/<Name>Slice.kt`). The application asks every slice for
+ * what it provides, in the order of [Slices.all]: its routes, outbox handlers, background jobs and startup checks.
  *
  * A slice gets [app.bookaspace.fbs.app.CoreServices] when it is made, and makes its own services from it (a property, `by lazy` if it is needed
- * more than once and costs something). Its endpoints, handlers and jobs live in files of their own, under the packages of the C#
- * namespaces (`endpoints.org.units`), and only come together here.
+ * more than once and costs something). Its endpoints, handlers and jobs live in files of their own, under the packages named after the route
+ * (`endpoints.org.units`), and only come together here.
  */
 abstract class Slice {
     /** Registers the endpoints. See [Routes] for the groups (anonymous, cookie, clerk, tenant). */

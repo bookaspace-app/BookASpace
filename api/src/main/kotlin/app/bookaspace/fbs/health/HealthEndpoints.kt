@@ -6,7 +6,7 @@ import app.bookaspace.fbs.http.Routes
 import io.ktor.http.ContentType
 
 /**
- * The health endpoints (`MapDefaultEndpoints` of `Fbs.ServiceDefaults`).
+ * The health endpoints.
  *
  * `/health` is for hosts such as Coolify, which call it from inside the container to decide when a new version can replace the old one. All health
  * checks must pass (the API is responsive, and [DatabaseHealthCheck]: the database answers), and it only answers `Healthy` or `Unhealthy` (a 503), with no

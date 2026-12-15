@@ -12,7 +12,7 @@ import kotlinx.serialization.UseSerializers
 
 /**
  * The outbox messages that bookings write, which are made where a booking is made (the LegacyBookings and OrgBookings slices) and handled elsewhere
- * (the Outbox and Calendar slices), so that what they hold is here, in the foundation, for both sides. They are read and written with `Payloads`
+ * (the Outbox and Calendar slices), so that what they hold is in one place, for both sides. They are read and written with `Payloads`
  * (the property names as they are in C#).
  */
 @Serializable

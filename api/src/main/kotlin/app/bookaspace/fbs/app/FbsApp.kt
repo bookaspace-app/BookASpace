@@ -34,7 +34,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.slf4j.LoggerFactory
 
 /**
- * The application: `Program.cs`, as a value. [start] does what the C# did before it served the first request, in its order:
+ * The application, as a value. [start] does this before it serves the first request, in this order:
  *
  * 1. `ConnectionStrings:db` has to be there (everything is kept in the database).
  * 2. The schema is checked against what this version needs, unless `Startup:ValidateDatabaseSchema` is false: a version whose schema hasn't been applied
@@ -96,7 +96,7 @@ class FbsApp private constructor(
                     if (problems.isNotEmpty()) {
                         log.error("Database schema does not match what this version needs: {}", problems.joinToString("; "))
                         throw IllegalStateException(
-                            "Database schema does not match what this version needs. Apply it with Fbs.DbMigrator before starting the API. " +
+                            "Database schema does not match what this version needs. Apply it with the migrator (`migrator apply`) before starting the API. " +
                                 problems.joinToString("; "),
                         )
                     }

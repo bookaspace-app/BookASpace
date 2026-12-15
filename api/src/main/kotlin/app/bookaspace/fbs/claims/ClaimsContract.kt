@@ -22,7 +22,7 @@ enum class ClaimOutcome {
 class ClaimResult(val outcome: ClaimOutcome, val memberName: String? = null, val organizationName: String? = null)
 
 /**
- * What the bot (the Outbox slice's `Endpoints/Bot`) needs of claiming a place (the Members slice's `MemberClaims`): the link's `/start` payload starts
+ * What the bot (the Outbox slice's `POST /Bot`) needs of claiming a place (the Members slice's `MemberClaims`): the link's `/start` payload starts
  * with [startPrefix], and opening it completes the claim. `CoreServices.slices.members.claims` is the Members slice's implementation.
  */
 interface MemberClaimsContract {

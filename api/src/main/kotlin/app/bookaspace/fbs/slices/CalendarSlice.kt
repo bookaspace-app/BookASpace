@@ -12,11 +12,11 @@ import app.bookaspace.fbs.http.Routes
 import app.bookaspace.fbs.outbox.OutboxHandler
 
 /**
- * The Calendar slice: copying bookings to organisations' Google Calendars (`CalendarSync/…`: the connector, the outbox handler `calendar.booking`, the
- * reconciler, the planner and the verification code) and `Endpoints/Org/Calendar/…`.
+ * The Calendar slice: copying bookings to organisations' Google Calendars (the connector, the outbox handler `calendar.booking`, the
+ * reconciler, the planner and the verification code) and `/t/{slug}/Calendar`.
  *
  * The Google API is called through `core.googleHttp` (a test replaces its engine with `AppOverrides.googleEngine`, and then no access token is asked for,
- * as the C# tests replaced the calendar service), as the service account in `Google:ServiceAccountJsonCredential`.
+ * as a test replaces the calendar client), as the service account in `Google:ServiceAccountJsonCredential`.
  */
 class CalendarSlice(val core: CoreServices) : Slice() {
     /**

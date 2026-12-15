@@ -16,10 +16,5 @@ LICENSE
 README.md
 compose.yaml
 docs
-# The web app is not in the image, and the .NET projects it replaced are not either
+# The web app is not in the image
 Fbs.WebApp
-Fbs.AppHost
-Fbs.DbMigrator
-Fbs.ServiceDefaults
-Fbs.WebApi
-Fbs.WebApi.Tests
