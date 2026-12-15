@@ -1,6 +1,8 @@
 package app.bookaspace.fbs.slices
 
 import app.bookaspace.fbs.app.CoreServices
+import app.bookaspace.fbs.endpoints.me.export.get.registerMeExportGet
+import app.bookaspace.fbs.endpoints.webhooks.clerk.post.registerWebhooksClerkPost
 import app.bookaspace.fbs.http.Routes
 import app.bookaspace.fbs.outbox.OutboxHandler
 
@@ -17,11 +19,8 @@ import app.bookaspace.fbs.outbox.OutboxHandler
  */
 class ClerkAccountsSlice(val core: CoreServices) : Slice() {
     override fun routes(r: Routes) {
-        // TODO(ClerkAccounts): register the endpoints, by who may call them:
-        //   r.anonymous { post<Request>("/Path", validator) { ... } }
-        //   r.cookie(claim = "Phone") { get("/Path") { ... } }
-        //   r.clerk { get("/Path") { ... } }
-        //   r.tenant { get("/Path") { ... }; admin { post<Request>("/Path", validator) { ... } } }
+        registerWebhooksClerkPost(r)
+        registerMeExportGet(r)
     }
 
     override fun outboxHandlers(): List<OutboxHandler> = emptyList() // TODO(ClerkAccounts): the handlers of this slice's message types, if any
