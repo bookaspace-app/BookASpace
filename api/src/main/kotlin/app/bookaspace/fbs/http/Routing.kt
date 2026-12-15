@@ -213,7 +213,8 @@ internal object Binding {
         val errors = mutableListOf<BindingFailure>()
         var outOfRange = emptyMap<String, String>()
 
-        if (readsBody) {
+        // Without a JSON content type there is no body to read: only the route and the query are bound, as FastEndpoints does
+        if (readsBody && isJson(call.request.headers["Content-Type"]?.let { runCatching { ContentType.parse(it) }.getOrNull() })) {
             val bytes = call.receive<ByteArray>()
             val bound = RequestBinder.bindBody(descriptor, bytes)
             bound.element?.let { merged.putAll(it) }
@@ -258,7 +259,7 @@ internal object Binding {
  * Finds the endpoint for a request, makes sure it may be called, and calls it: the order is the one of the C# app.
  *
  * 1. Nothing matches the path: 404, nothing in the body. The path matches and the method doesn't: 405 with `Allow`.
- * 2. A `POST`, `PUT` or `PATCH` that has a request class and isn't JSON: 415, before anything else is looked at.
+ * 2. A `POST`, `PUT` or `PATCH` that has a request class and says its content isn't JSON: 415, before anything else is looked at.
  * 3. Who is making the request, by the scheme of the endpoint: a 401 (or 403 for a claim it has to have) if that isn't good enough.
  * 4. The endpoint's rate limit policy.
  * 5. Its pre-processors, in order (`ResolveTenant`, `RequireAdmin`).
@@ -314,7 +315,8 @@ class Router internal constructor(private val core: CoreServices, routes: List<R
     private suspend fun run(route: Route, scope: RequestScope) {
         val call = scope.call
         val contentType = call.request.headers["Content-Type"]?.let { runCatching { ContentType.parse(it) }.getOrNull() }
-        if (route.readsBody && !Binding.isJson(contentType)) {
+        // A request with no Content-Type has no body to refuse (the C# API answered 415 only to one that says it is not JSON)
+        if (route.readsBody && contentType != null && !Binding.isJson(contentType)) {
             scope.sendStatus(415)
             return
         }
