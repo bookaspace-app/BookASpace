@@ -11,3 +11,6 @@ node_modules/
 build/
 .gradle/
 .kotlin/
+
+# Local settings for docker compose, see .env.example
+.env
