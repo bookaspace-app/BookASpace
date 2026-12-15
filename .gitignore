@@ -8,3 +8,6 @@ riderModule.iml
 node_modules/
 .unikraft/
 .vs/
+build/
+.gradle/
+.kotlin/

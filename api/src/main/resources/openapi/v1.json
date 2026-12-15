@@ -1,0 +1,4832 @@
+{
+  "x-generator": "NSwag v14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))",
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Fbs.WebApi",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:5204"
+    }
+  ],
+  "paths": {
+    "/Tenants": {
+      "post": {
+        "tags": [
+          "Tenants"
+        ],
+        "operationId": "FbsWebApiEndpointsTenantsPostEndpoint",
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsTenantsPostRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsTenantsPostResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/Tenants/{slug}/Deletion": {
+      "post": {
+        "tags": [
+          "Tenants"
+        ],
+        "operationId": "FbsWebApiEndpointsTenantsDeletionPostEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsTenantsDeletionPostRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsTenantsDeletionPostResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Tenants"
+        ],
+        "operationId": "FbsWebApiEndpointsTenantsDeletionDeleteEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Units": {
+      "post": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgUnitsPostEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgUnitsPostRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgUnitsUnitResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgUnitsGetEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FbsWebApiEndpointsOrgUnitsUnitResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Units/{id}": {
+      "put": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgUnitsByIdPutEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgUnitsByIdPutRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgUnitsUnitResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgUnitsByIdDeleteEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Settings": {
+      "put": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgSettingsPutEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgSettingsPutRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgSettingsGetResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgSettingsGetEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgSettingsGetResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Members": {
+      "post": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgMembersPostEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgMembersPostRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgMembersMemberResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgMembersGetEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeRemoved",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FbsWebApiEndpointsOrgMembersMemberResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Members/{id}": {
+      "put": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgMembersByIdPutEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgMembersByIdPutRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgMembersMemberResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Me": {
+      "put": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgMePutEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgMePutRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgGetMe"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Invites": {
+      "post": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgInvitesPostEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgInvitesPostRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgInvitesPostResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgInvitesGetEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FbsWebApiEndpointsOrgInvitesInviteResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Invites/{id}": {
+      "delete": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgInvitesByIdDeleteEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}": {
+      "get": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgGetEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgGetResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Facilities": {
+      "post": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgFacilitiesPostEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgFacilitiesPostRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgFacilitiesFacilityResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgFacilitiesGetEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FbsWebApiEndpointsOrgFacilitiesFacilityResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Facilities/{id}": {
+      "put": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgFacilitiesByIdPutEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgFacilitiesByIdPutRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgFacilitiesFacilityResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgFacilitiesByIdDeleteEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Facilities/Bookable": {
+      "get": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgFacilitiesBookableGetEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FbsWebApiEndpointsOrgFacilitiesBookableGetResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Export": {
+      "get": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgExportGetEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgExportGetResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Calendar": {
+      "post": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgCalendarPostEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgCalendarPostRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgCalendarResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgCalendarGetEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgCalendarResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgCalendarDeleteEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Calendar/Confirm": {
+      "post": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgCalendarConfirmPostEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgCalendarConfirmPostRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgCalendarResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Bookings": {
+      "post": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgBookingsPostEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgBookingsPostRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FbsWebApiEndpointsOrgBookingsBookingResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgBookingsGetEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "guid",
+              "nullable": true
+            }
+          },
+          {
+            "name": "bookedBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "guid",
+              "nullable": true
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FbsWebApiEndpointsOrgBookingsBookingResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Bookings/{id}": {
+      "put": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgBookingsByIdPutEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgBookingsByIdPutRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgBookingsBookingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgBookingsByIdGetEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsOrgBookingsBookingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgBookingsByIdDeleteEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/t/{slug}/Audit": {
+      "get": {
+        "tags": [
+          "T"
+        ],
+        "operationId": "FbsWebApiEndpointsOrgAuditGetEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FbsWebApiEndpointsOrgAuditGetResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/NominalRoll": {
+      "get": {
+        "tags": [
+          "Nominalroll"
+        ],
+        "operationId": "FbsWebApiEndpointsNominalRollGetEndpoint",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FbsWebApiEntitiesNominalRoll"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/Me/Telegram/Link": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "operationId": "FbsWebApiEndpointsMeTelegramLinkPostEndpoint",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsMeTelegramLinkPostResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/Me/Telegram": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "operationId": "FbsWebApiEndpointsMeTelegramGetEndpoint",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsMeTelegramGetResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "operationId": "FbsWebApiEndpointsMeTelegramDeleteEndpoint",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/Me": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "operationId": "FbsWebApiEndpointsMeGetEndpoint",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsMeGetResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/Me/Export": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "operationId": "FbsWebApiEndpointsMeExportGetEndpoint",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsMeExportGetResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/Invites/{token}": {
+      "get": {
+        "tags": [
+          "Invites"
+        ],
+        "operationId": "FbsWebApiEndpointsInvitesByTokenGetEndpoint",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsInvitesByTokenGetResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/Invites/{token}/Accept": {
+      "post": {
+        "tags": [
+          "Invites"
+        ],
+        "operationId": "FbsWebApiEndpointsInvitesByTokenAcceptPostEndpoint",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsInvitesByTokenAcceptPostRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsInvitesByTokenAcceptPostResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/Facility/{name}/TimeSlots": {
+      "get": {
+        "tags": [
+          "Facility"
+        ],
+        "operationId": "FbsWebApiEndpointsFacilityTimeSlotsGetEndpoint",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startTime",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endTime",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FbsWebApiDtosTimeSlot"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/Facility": {
+      "get": {
+        "tags": [
+          "Facility"
+        ],
+        "operationId": "FbsWebApiEndpointsFacilityGetEndpoint",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FbsWebApiDtosFacility"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/Claims/{slug}/Start": {
+      "post": {
+        "tags": [
+          "Claims"
+        ],
+        "operationId": "FbsWebApiEndpointsClaimsBySlugStartPostEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsClaimsBySlugStartPostResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/Claims/{slug}": {
+      "get": {
+        "tags": [
+          "Claims"
+        ],
+        "operationId": "FbsWebApiEndpointsClaimsBySlugGetEndpoint",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEndpointsClaimsBySlugGetResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/Booking": {
+      "post": {
+        "tags": [
+          "Booking"
+        ],
+        "operationId": "FbsWebApiEndpointsBookingPostEndpoint",
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsBookingPostRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEntitiesBooking"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Booking"
+        ],
+        "operationId": "FbsWebApiEndpointsBookingGetEndpoint",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FbsWebApiDtosBookingWithUser"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/Booking/{id}": {
+      "post": {
+        "tags": [
+          "Booking"
+        ],
+        "operationId": "FbsWebApiEndpointsBookingByIdPostEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsBookingByIdPostRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEntitiesBooking"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Booking"
+        ],
+        "operationId": "FbsWebApiEndpointsBookingByIdGetEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiDtosBookingWithUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Booking"
+        ],
+        "operationId": "FbsWebApiEndpointsBookingByIdDeleteEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/Booking/Batch": {
+      "post": {
+        "tags": [
+          "Booking"
+        ],
+        "operationId": "FbsWebApiEndpointsBookingBatchPostEndpoint",
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsBookingBatchPostRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FbsWebApiEntitiesBooking"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/Auth/Verify": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "FbsWebApiEndpointsAuthVerifyPostEndpoint",
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsAuthVerifyPostRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/Auth/Me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "FbsWebApiEndpointsAuthMeGetEndpoint",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEntitiesUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/Auth/Logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "FbsWebApiEndpointsAuthLogoutPostEndpoint",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/Auth/Login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "FbsWebApiEndpointsAuthLoginPostEndpoint",
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsAuthLoginPostRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/Admin/Users/{phone}/Admin": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "FbsWebApiEndpointsAdminUsersPostEndpoint",
+        "parameters": [
+          {
+            "name": "phone",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEntitiesUser"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/Admin/Users": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "FbsWebApiEndpointsAdminUsersGetEndpoint",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FbsWebApiEntitiesUser"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/Admin/Bookings/{id}": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "FbsWebApiEndpointsAdminBookingsPutEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "requestBody": {
+          "x-name": "Request",
+          "description": "",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsAdminBookingsPutRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiEntitiesBooking"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "FbsWebApiEndpointsAdminBookingsDeleteEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "FbsWebApiEndpointsAdminBookingsByIdGetEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FbsWebApiDtosBookingWithUser"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/Admin/Bookings": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "FbsWebApiEndpointsAdminBookingsGetEndpoint",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FbsWebApiDtosBookingWithUser"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "FbsWebApiEndpointsTenantsPostResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slug",
+          "name",
+          "timeZone"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          }
+        }
+      },
+      "FbsWebApiEndpointsTenantsPostRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string",
+            "nullable": true
+          },
+          "defaultCountryCode": {
+            "type": "string",
+            "pattern": "^[0-9]{1,4}$",
+            "nullable": true
+          }
+        }
+      },
+      "FastEndpointsProblemDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "default": "https://www.rfc-editor.org/rfc/rfc7231#section-6.5.1"
+          },
+          "title": {
+            "type": "string",
+            "default": "One or more validation errors occurred."
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "default": 400
+          },
+          "instance": {
+            "type": "string",
+            "default": "/api/route"
+          },
+          "traceId": {
+            "type": "string",
+            "default": "0HMPNHL0JHL76:00000001"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FastEndpointsProblemDetails_Error"
+            }
+          }
+        }
+      },
+      "FastEndpointsProblemDetails_Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "default": "Error or field name"
+          },
+          "reason": {
+            "type": "string",
+            "default": "Error reason"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "severity": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiEndpointsTenantsDeletionPostResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "deleteAfter": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FbsWebApiEndpointsTenantsDeletionPostRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "type": "string"
+          }
+        }
+      },
+      "FbsWebApiEndpointsTenantsDeletionDeleteRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEndpointsOrgUnitsUnitResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgUnitsPostRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgUnitsByIdPutRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgUnitsByIdDeleteRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEndpointsOrgSettingsGetResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "timeZone",
+          "defaultCountryCode",
+          "slotMinutes",
+          "requireApproval",
+          "legacyClaimEnabled"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "defaultCountryCode": {
+            "type": "string"
+          },
+          "slotMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "requireApproval": {
+            "type": "boolean"
+          },
+          "legacyClaimEnabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgSettingsPutRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "defaultCountryCode": {
+            "type": "string",
+            "pattern": "^[0-9]{1,4}$"
+          },
+          "slotMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "requireApproval": {
+            "type": "boolean"
+          },
+          "legacyClaimEnabled": {
+            "type": "boolean",
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgMembersMemberResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "displayName",
+          "role",
+          "notificationScope",
+          "status",
+          "hasAccount"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "role": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesMemberRole"
+          },
+          "notificationScope": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesNotificationScope"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesMemberStatus"
+          },
+          "hasAccount": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FbsWebApiDataEntitiesMemberRole": {
+        "type": "string",
+        "description": "",
+        "x-enumNames": [
+          "Member",
+          "Admin"
+        ],
+        "enum": [
+          "Member",
+          "Admin"
+        ]
+      },
+      "FbsWebApiDataEntitiesNotificationScope": {
+        "type": "string",
+        "description": "",
+        "x-enumNames": [
+          "None",
+          "Unit",
+          "All"
+        ],
+        "enum": [
+          "None",
+          "Unit",
+          "All"
+        ]
+      },
+      "FbsWebApiDataEntitiesMemberStatus": {
+        "type": "string",
+        "description": "",
+        "x-enumNames": [
+          "Active",
+          "Pending",
+          "Unclaimed",
+          "Removed"
+        ],
+        "enum": [
+          "Active",
+          "Pending",
+          "Unclaimed",
+          "Removed"
+        ]
+      },
+      "FbsWebApiEndpointsOrgMembersPostRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FbsWebApiEndpointsOrgMembersMemberBody"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false
+          }
+        ]
+      },
+      "FbsWebApiEndpointsOrgMembersMemberBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "phone"
+        ],
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "nullable": false
+          },
+          "unitId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "role": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesMemberRole"
+          },
+          "notificationScope": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesNotificationScope"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgMembersGetRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEndpointsOrgMembersByIdPutRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FbsWebApiEndpointsOrgMembersMemberBody"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "membership": {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgMembersByIdPutMembershipState"
+              }
+            }
+          }
+        ]
+      },
+      "FbsWebApiEndpointsOrgMembersByIdPutMembershipState": {
+        "type": "string",
+        "description": "",
+        "x-enumNames": [
+          "In",
+          "Removed"
+        ],
+        "enum": [
+          "In",
+          "Removed"
+        ]
+      },
+      "FbsWebApiEndpointsOrgGetMe": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "memberId",
+          "displayName",
+          "role",
+          "notificationScope"
+        ],
+        "properties": {
+          "memberId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesMemberRole"
+          },
+          "notificationScope": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesNotificationScope"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgMePutRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "type": "string"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgInvitesPostResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FbsWebApiEndpointsOrgInvitesInviteResponse"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "token"
+            ],
+            "properties": {
+              "token": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "FbsWebApiEndpointsOrgInvitesInviteResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "role",
+          "expiresAt",
+          "maxUses",
+          "uses",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "role": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesMemberRole"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxUses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "uses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FbsWebApiEndpointsOrgInvitesInviteStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgInvitesInviteStatus": {
+        "type": "string",
+        "description": "",
+        "x-enumNames": [
+          "Active",
+          "Expired",
+          "Revoked",
+          "UsedUp"
+        ],
+        "enum": [
+          "Active",
+          "Expired",
+          "Revoked",
+          "UsedUp"
+        ]
+      },
+      "FbsWebApiEndpointsOrgInvitesPostRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesMemberRole"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "expiresInDays": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 30.0,
+            "minimum": 1.0
+          },
+          "maxUses": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 100.0,
+            "minimum": 1.0
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgInvitesByIdDeleteRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEndpointsOrgGetResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slug",
+          "name",
+          "timeZone",
+          "defaultCountryCode",
+          "slotMinutes",
+          "me"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "defaultCountryCode": {
+            "type": "string"
+          },
+          "slotMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "me": {
+            "$ref": "#/components/schemas/FbsWebApiEndpointsOrgGetMe"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgFacilitiesFacilityResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "availableToAll",
+          "unitIds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "nullable": true
+          },
+          "availableToAll": {
+            "type": "boolean"
+          },
+          "unitIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgFacilitiesPostRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FbsWebApiEndpointsOrgFacilitiesFacilityBody"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false
+          }
+        ]
+      },
+      "FbsWebApiEndpointsOrgFacilitiesFacilityBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "nullable": true
+          },
+          "availableToAll": {
+            "type": "boolean"
+          },
+          "unitIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgFacilitiesByIdPutRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FbsWebApiEndpointsOrgFacilitiesFacilityBody"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false
+          }
+        ]
+      },
+      "FbsWebApiEndpointsOrgFacilitiesByIdDeleteRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEndpointsOrgFacilitiesBookableGetResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgExportGetResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "generatedAt",
+          "organization",
+          "units",
+          "facilities",
+          "members",
+          "bookings",
+          "invites",
+          "history"
+        ],
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "organization": {
+            "$ref": "#/components/schemas/FbsWebApiEndpointsOrgExportGetOrganizationData"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FbsWebApiEndpointsOrgExportGetUnitData"
+            }
+          },
+          "facilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FbsWebApiEndpointsOrgExportGetFacilityData"
+            }
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FbsWebApiEndpointsOrgExportGetMemberData"
+            }
+          },
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FbsWebApiEndpointsOrgExportGetBookingData"
+            }
+          },
+          "invites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FbsWebApiEndpointsOrgExportGetInviteData"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FbsWebApiEndpointsOrgExportGetAuditData"
+            }
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgExportGetOrganizationData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slug",
+          "name",
+          "timeZone",
+          "defaultCountryCode",
+          "slotMinutes",
+          "requireApproval",
+          "createdAt"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "defaultCountryCode": {
+            "type": "string"
+          },
+          "slotMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "requireApproval": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgExportGetUnitData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgExportGetFacilityData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "availableToAll",
+          "unitIds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "nullable": true
+          },
+          "availableToAll": {
+            "type": "boolean"
+          },
+          "unitIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgExportGetMemberData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "displayName",
+          "role",
+          "status",
+          "notificationScope",
+          "hasAccount",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "role": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesMemberRole"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesMemberStatus"
+          },
+          "notificationScope": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesNotificationScope"
+          },
+          "hasAccount": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgExportGetBookingData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "facilityId",
+          "start",
+          "end",
+          "conduct",
+          "bookedByMemberId",
+          "revision",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "facilityId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "conduct": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocName": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "bookedByMemberId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "updatedByMemberId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "unitId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "batchId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancelledByMemberId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgExportGetInviteData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "role",
+          "expiresAt",
+          "maxUses",
+          "uses",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "role": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesMemberRole"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxUses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "uses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgExportGetAuditData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at",
+          "action",
+          "summary"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actorMemberId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "action": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "targetType": {
+            "type": "string",
+            "nullable": true
+          },
+          "targetId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgCalendarResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/FbsWebApiEndpointsOrgCalendarCalendarLinkStatus"
+          },
+          "calendarId": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "verificationExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "serviceAccountEmail": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgCalendarCalendarLinkStatus": {
+        "type": "string",
+        "description": "",
+        "x-enumNames": [
+          "None",
+          "Pending",
+          "Active",
+          "Failed",
+          "Disabled"
+        ],
+        "enum": [
+          "None",
+          "Pending",
+          "Active",
+          "Failed",
+          "Disabled"
+        ]
+      },
+      "FbsWebApiEndpointsOrgCalendarPostRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "calendarId": {
+            "type": "string"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgCalendarConfirmPostRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgBookingsBookingResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "facilityId",
+          "startDateTime",
+          "endDateTime",
+          "conduct",
+          "bookedBy",
+          "canManage"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "facilityId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "facilityName": {
+            "type": "string",
+            "nullable": true
+          },
+          "startDateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "conduct": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocName": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "bookedBy": {
+            "$ref": "#/components/schemas/FbsWebApiEndpointsOrgBookingsPerson"
+          },
+          "updatedBy": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgBookingsPerson"
+              }
+            ]
+          },
+          "canManage": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgBookingsPerson": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "memberId",
+          "displayName"
+        ],
+        "properties": {
+          "memberId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgBookingsPostRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "conduct",
+          "slots"
+        ],
+        "properties": {
+          "conduct": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0,
+            "nullable": false
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0,
+            "nullable": true
+          },
+          "pocName": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0,
+            "nullable": true
+          },
+          "pocPhone": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 0,
+            "nullable": true
+          },
+          "slots": {
+            "type": "array",
+            "minLength": 1,
+            "nullable": false,
+            "items": {
+              "$ref": "#/components/schemas/FbsWebApiEndpointsOrgBookingsPostSlot"
+            }
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgBookingsPostSlot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "startDateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDateTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgBookingsGetRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEndpointsOrgBookingsByIdPutRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "conduct"
+        ],
+        "properties": {
+          "conduct": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0,
+            "nullable": false
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0,
+            "nullable": true
+          },
+          "pocName": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0,
+            "nullable": true
+          },
+          "pocPhone": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 0,
+            "nullable": true
+          },
+          "startDateTime": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endDateTime": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgBookingsByIdGetRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEndpointsOrgBookingsByIdDeleteRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEndpointsOrgAuditGetResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "summary"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgAuditGetPerson"
+              }
+            ]
+          },
+          "action": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "targetType": {
+            "type": "string",
+            "nullable": true
+          },
+          "targetId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "target": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FbsWebApiEndpointsOrgAuditGetPerson"
+              }
+            ]
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgAuditGetPerson": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "displayName"
+        ],
+        "properties": {
+          "memberId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        }
+      },
+      "FbsWebApiEndpointsOrgAuditGetRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEntitiesNominalRoll": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FbsWebApiRepositoryEntity"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "unit": {
+                "type": "string",
+                "nullable": true
+              },
+              "phone": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        ]
+      },
+      "FbsWebApiRepositoryEntity": {
+        "type": "object",
+        "x-abstract": true,
+        "additionalProperties": false,
+        "properties": {
+          "row": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "FbsWebApiEndpointsMeTelegramLinkPostResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "expiresAt"
+        ],
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FbsWebApiEndpointsMeTelegramGetResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "linked"
+        ],
+        "properties": {
+          "linked": {
+            "type": "boolean"
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiEndpointsMeGetResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "memberships"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "memberships": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FbsWebApiEndpointsMeGetMembership"
+            }
+          }
+        }
+      },
+      "FbsWebApiEndpointsMeGetMembership": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tenantSlug",
+          "tenantName",
+          "role",
+          "status",
+          "displayName",
+          "tenantStatus"
+        ],
+        "properties": {
+          "tenantSlug": {
+            "type": "string"
+          },
+          "tenantName": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesMemberRole"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesMemberStatus"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "tenantStatus": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesTenantStatus"
+          },
+          "deleteAfter": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiDataEntitiesTenantStatus": {
+        "type": "string",
+        "description": "",
+        "x-enumNames": [
+          "Active",
+          "Suspended",
+          "PendingDeletion"
+        ],
+        "enum": [
+          "Active",
+          "Suspended",
+          "PendingDeletion"
+        ]
+      },
+      "FbsWebApiEndpointsMeExportGetResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "generatedAt",
+          "account",
+          "telegram",
+          "memberships",
+          "bookings",
+          "othersBookingsTheyChanged"
+        ],
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "account": {
+            "$ref": "#/components/schemas/FbsWebApiEndpointsMeExportGetAccountData"
+          },
+          "telegram": {
+            "$ref": "#/components/schemas/FbsWebApiEndpointsMeExportGetTelegramData"
+          },
+          "memberships": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FbsWebApiEndpointsMeExportGetMembershipData"
+            }
+          },
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FbsWebApiEndpointsMeExportGetBookingData"
+            }
+          },
+          "othersBookingsTheyChanged": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FbsWebApiEndpointsMeExportGetChangeData"
+            }
+          }
+        }
+      },
+      "FbsWebApiEndpointsMeExportGetAccountData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FbsWebApiEndpointsMeExportGetTelegramData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "linked"
+        ],
+        "properties": {
+          "linked": {
+            "type": "boolean"
+          },
+          "chatId": {
+            "type": "string",
+            "nullable": true
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiEndpointsMeExportGetMembershipData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "organizationSlug",
+          "organizationName",
+          "memberId",
+          "displayName",
+          "role",
+          "status",
+          "notificationScope",
+          "joinedAt"
+        ],
+        "properties": {
+          "organizationSlug": {
+            "type": "string"
+          },
+          "organizationName": {
+            "type": "string"
+          },
+          "memberId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesMemberRole"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesMemberStatus"
+          },
+          "notificationScope": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesNotificationScope"
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FbsWebApiEndpointsMeExportGetBookingData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "organizationSlug",
+          "id",
+          "start",
+          "end",
+          "conduct",
+          "madeAt"
+        ],
+        "properties": {
+          "organizationSlug": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "facility": {
+            "type": "string",
+            "nullable": true
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "conduct": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocName": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "madeAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiEndpointsMeExportGetChangeData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "organizationSlug",
+          "id",
+          "start",
+          "end",
+          "what"
+        ],
+        "properties": {
+          "organizationSlug": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "facility": {
+            "type": "string",
+            "nullable": true
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "what": {
+            "type": "string"
+          }
+        }
+      },
+      "FbsWebApiEndpointsInvitesByTokenGetResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "organizationName",
+          "requiresApproval"
+        ],
+        "properties": {
+          "organizationName": {
+            "type": "string"
+          },
+          "requiresApproval": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FbsWebApiEndpointsInvitesByTokenGetRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEndpointsInvitesByTokenAcceptPostResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slug",
+          "organizationName",
+          "status"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "organizationName": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FbsWebApiDataEntitiesMemberStatus"
+          }
+        }
+      },
+      "FbsWebApiEndpointsInvitesByTokenAcceptPostRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0,
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiDtosTimeSlot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "startDateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "booking": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FbsWebApiDtosBookingWithUser"
+              }
+            ]
+          }
+        }
+      },
+      "FbsWebApiDtosBookingWithUser": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "facilityName": {
+            "type": "string",
+            "nullable": true
+          },
+          "conduct": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocName": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "startDateTime": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endDateTime": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "user": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FbsWebApiEntitiesUser"
+              }
+            ]
+          }
+        }
+      },
+      "FbsWebApiEntitiesUser": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FbsWebApiRepositoryEntity"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "unit": {
+                "type": "string",
+                "nullable": true
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "phone": {
+                "type": "string",
+                "nullable": true
+              },
+              "telegramChatId": {
+                "type": "string",
+                "nullable": true
+              },
+              "notificationGroup": {
+                "type": "string",
+                "nullable": true
+              },
+              "isAdmin": {
+                "type": "boolean"
+              }
+            }
+          }
+        ]
+      },
+      "FbsWebApiEndpointsFacilityTimeSlotsGetRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiDtosFacility": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "group": {
+            "type": "string",
+            "nullable": true
+          },
+          "scope": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "FbsWebApiEndpointsClaimsBySlugStartPostResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "expiresAt"
+        ],
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FbsWebApiEndpointsClaimsBySlugStartPostRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEndpointsClaimsBySlugGetResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "organizationName"
+        ],
+        "properties": {
+          "organizationName": {
+            "type": "string"
+          }
+        }
+      },
+      "FbsWebApiEndpointsClaimsBySlugGetRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEntitiesBooking": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FbsWebApiRepositoryEntityOfGuid"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "startDateTime": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "endDateTime": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "conduct": {
+                "type": "string",
+                "nullable": true
+              },
+              "description": {
+                "type": "string",
+                "nullable": true
+              },
+              "pocName": {
+                "type": "string",
+                "nullable": true
+              },
+              "pocPhone": {
+                "type": "string",
+                "nullable": true
+              },
+              "facilityName": {
+                "type": "string",
+                "nullable": true
+              },
+              "userPhone": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        ]
+      },
+      "FbsWebApiRepositoryEntityOfGuid": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FbsWebApiRepositoryEntity"
+          },
+          {
+            "type": "object",
+            "x-abstract": true,
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "guid"
+              }
+            }
+          }
+        ]
+      },
+      "FbsWebApiEndpointsBookingPostRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "conduct"
+        ],
+        "properties": {
+          "conduct": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0,
+            "nullable": false
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "facilityName": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocName": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "startDateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDateTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FbsWebApiEndpointsBookingByIdPostRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "conduct"
+        ],
+        "properties": {
+          "conduct": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0,
+            "nullable": false
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocName": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "startDateTime": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endDateTime": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiEndpointsBookingByIdGetRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEndpointsBookingByIdDeleteRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEndpointsBookingBatchPostRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "conduct",
+          "slots"
+        ],
+        "properties": {
+          "conduct": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0,
+            "nullable": false
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocName": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "slots": {
+            "type": "array",
+            "minLength": 1,
+            "nullable": false,
+            "items": {
+              "$ref": "#/components/schemas/FbsWebApiDtosBookingSlot"
+            }
+          }
+        }
+      },
+      "FbsWebApiDtosBookingSlot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "facilityName": {
+            "type": "string",
+            "nullable": true
+          },
+          "startDateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDateTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FbsWebApiEndpointsAuthVerifyPostRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "FbsWebApiEndpointsAuthLoginPostRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "phone": {
+            "type": "string"
+          }
+        }
+      },
+      "FbsWebApiEndpointsAdminUsersPostRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEndpointsAdminBookingsPutRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "conduct": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocName": {
+            "type": "string",
+            "nullable": true
+          },
+          "pocPhone": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "FbsWebApiEndpointsAdminBookingsDeleteRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "FbsWebApiEndpointsAdminBookingsByIdGetRequest": {
+        "type": "object",
+        "additionalProperties": false
+      }
+    },
+    "securitySchemes": {
+      "JWTBearerAuth": {
+        "type": "http",
+        "description": "Enter a JWT token to authorize the requests...",
+        "scheme": "Bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
