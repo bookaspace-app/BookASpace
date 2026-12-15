@@ -11,10 +11,10 @@ import java.sql.PreparedStatement
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -220,7 +220,7 @@ class Database(
     /** Whether the code calling is in a transaction of this database. */
     suspend fun inTransaction(): Boolean = currentTransaction() != null
 
-    private suspend fun currentTransaction(): TransactionElement? = coroutineContext[TransactionElement]?.takeIf { it.database === this }
+    private suspend fun currentTransaction(): TransactionElement? = currentCoroutineContext()[TransactionElement]?.takeIf { it.database === this }
 
     private suspend fun <T> runTransaction(block: suspend () -> T): T {
         val connection =

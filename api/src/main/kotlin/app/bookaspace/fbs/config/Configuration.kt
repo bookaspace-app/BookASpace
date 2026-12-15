@@ -98,7 +98,7 @@ class Configuration private constructor(
         return entries.containsKey(full) || entries.keys.any { it.startsWith(full + SEPARATOR) }
     }
 
-    /** The names of the keys directly below this one, such as `0`, `1` for an array, in the case they were written in. */
+    /** The names of the keys directly below this one, in the case they were written in: numbers (array indexes) first, in order, then the rest alphabetically, as ASP.NET orders them. */
     fun children(): List<String> {
         val start = if (prefix.isEmpty()) "" else normalize(prefix) + SEPARATOR
         val found = LinkedHashMap<String, String>()

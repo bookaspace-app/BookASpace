@@ -35,14 +35,15 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotlin.test.junit5)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.junit.jupiter.params)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "512m"
-    // Pass the test database through to the forked test JVM
-    System.getenv("FBS_TEST_DB_SERVER")?.let { environment("FBS_TEST_DB_SERVER", it) }
+    // The tests run on the TiDB that FBS_TEST_DB_SERVER names, or on one they start in Docker. A different server is a different run.
+    inputs.property("fbsTestDbServer", providers.environmentVariable("FBS_TEST_DB_SERVER").orElse(""))
     testLogging {
         events("failed", "skipped")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
