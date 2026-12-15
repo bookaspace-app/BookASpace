@@ -1,9 +1,11 @@
-package app.bookaspace.fbs.endpoints.tenants
+package app.bookaspace.fbs.migrator
 
 import app.bookaspace.fbs.data.entities.Booking
 import app.bookaspace.fbs.data.entities.Bookings
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.TenantStatus
+import app.bookaspace.fbs.migrator.commands.ListTenantsCommand
+import app.bookaspace.fbs.migrator.commands.SuspendCommand
 import app.bookaspace.fbs.tenancy.SuspensionOutcome
 import app.bookaspace.fbs.tenancy.TenantSuspensions
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
@@ -34,7 +36,7 @@ class SuspensionTests {
 
     private fun suspensions() = TenantSuspensions(factory.db)
 
-    private fun command() = SuspendCommandStandIn(suspensions())
+    private fun command() = SuspendCommand(factory.db)
 
     private fun booking(facilityId: UUID): String {
         val day = LocalDate.now(ZoneOffset.UTC).plusDays(3).atStartOfDay().toInstant(ZoneOffset.UTC)
@@ -56,7 +58,7 @@ class SuspensionTests {
         val bookingsBefore = count("Booking", org.tenantId)
         val membersBefore = count("TenantMember", org.tenantId)
 
-        assertEquals(0, command().suspendTenant(org.slug))
+        assertEquals(0, command().suspend(org.slug))
 
         for (client in listOf(org.admin, member)) {
             for (route in listOf("/t/${org.slug}", "/t/${org.slug}/Bookings", "/t/${org.slug}/Facilities/Bookable")) {
@@ -93,9 +95,9 @@ class SuspensionTests {
         val invite = org.admin.postJson("/t/${org.slug}/Invites", "{}").json()
         val token = invite.str("token")!!
 
-        command().suspendTenant(org.slug)
+        command().suspend(org.slug)
         member.get("/t/${org.slug}").assertStatus(HttpStatusCode.Forbidden)
-        assertEquals(0, command().unsuspendTenant(org.slug))
+        assertEquals(0, command().unsuspend(org.slug))
 
         member.get("/t/${org.slug}").assertStatus(HttpStatusCode.OK)
         org.admin.get("/t/${org.slug}/Settings").assertStatus(HttpStatusCode.OK)
@@ -110,15 +112,15 @@ class SuspensionTests {
         val org = factory.createOrg()
         val command = command()
 
-        assertEquals(0, command.suspendTenant(org.slug))
-        assertEquals(0, command.suspendTenant(org.slug))
+        assertEquals(0, command.suspend(org.slug))
+        assertEquals(0, command.suspend(org.slug))
         assertEquals(TenantStatus.Suspended, statusOf(org.tenantId))
-        assertEquals(0, command.unsuspendTenant(org.slug))
-        assertEquals(0, command.unsuspendTenant(org.slug))
+        assertEquals(0, command.unsuspend(org.slug))
+        assertEquals(0, command.unsuspend(org.slug))
         assertEquals(TenantStatus.Active, statusOf(org.tenantId))
 
-        assertEquals(1, command.suspendTenant("no-such-org"))
-        assertEquals(1, command.unsuspendTenant("no-such-org"))
+        assertEquals(1, command.suspend("no-such-org"))
+        assertEquals(1, command.unsuspend("no-such-org"))
 
         // What each was, which the exit code doesn't say
         val suspensions = suspensions()
@@ -163,7 +165,7 @@ class SuspensionTests {
                 createdAt = now.minus(3, ChronoUnit.DAYS),
             ),
         )
-        command().suspendTenant(quiet.slug)
+        command().suspend(quiet.slug)
 
         val list = suspensions().list()
 
@@ -174,6 +176,6 @@ class SuspensionTests {
         assertEquals(2, listed.people)
         assertEquals(1, listed.bookingsInLastDay)
         assertEquals(TenantStatus.Suspended, list.single { it.slug == quiet.slug }.status)
-        assertEquals(0, ListTenantsCommandStandIn(suspensions()).list())
+        assertEquals(0, ListTenantsCommand(factory.db).list())
     }
 }

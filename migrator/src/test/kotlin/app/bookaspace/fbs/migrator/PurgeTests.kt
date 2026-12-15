@@ -1,4 +1,4 @@
-package app.bookaspace.fbs.endpoints.tenants
+package app.bookaspace.fbs.migrator
 
 import app.bookaspace.fbs.data.entities.BookingCalendarEvent
 import app.bookaspace.fbs.data.entities.BookingCalendarEvents
@@ -11,6 +11,7 @@ import app.bookaspace.fbs.data.entities.RosterEntries
 import app.bookaspace.fbs.data.entities.RosterEntry
 import app.bookaspace.fbs.data.entities.Tables
 import app.bookaspace.fbs.data.entities.TenantStatus
+import app.bookaspace.fbs.migrator.commands.PurgeTenantsCommand
 import app.bookaspace.fbs.tenancy.PurgeOutcome
 import app.bookaspace.fbs.tenancy.TenantPurges
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
@@ -45,7 +46,7 @@ class PurgeTests {
 
     private fun purges() = TenantPurges(factory.db)
 
-    private fun command() = PurgeTenantsCommandStandIn(purges())
+    private fun command() = PurgeTenantsCommand(factory.db)
 
     private fun booking(facilityId: UUID, day: Long): String {
         val start = LocalDate.now(ZoneOffset.UTC).plusDays(day).atStartOfDay().toInstant(ZoneOffset.UTC)

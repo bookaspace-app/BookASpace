@@ -1,4 +1,4 @@
-package app.bookaspace.fbs.endpoints
+package app.bookaspace.fbs.migrator
 
 import app.bookaspace.fbs.data.entities.AuditEntries
 import app.bookaspace.fbs.data.entities.MemberRole
@@ -6,8 +6,7 @@ import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.Tenant
 import app.bookaspace.fbs.data.entities.TenantStatus
 import app.bookaspace.fbs.data.entities.Tenants
-import app.bookaspace.fbs.tenancy.SuspensionOutcome
-import app.bookaspace.fbs.tenancy.TenantSuspensions
+import app.bookaspace.fbs.migrator.commands.SuspendCommand
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
 import app.bookaspace.fbs.testing.TestOrg
 import app.bookaspace.fbs.testing.assertStatus
@@ -68,17 +67,7 @@ class OffboardingTests {
     private suspend fun membership(client: HttpClient, slug: String) =
         client.get("/Me").json().jsonObject.getValue("memberships").jsonArray.map { it.jsonObject }.single { it.getValue("tenantSlug").jsonPrimitive.content == slug }
 
-    /**
-     * What `SuspendCommand` of the migrator does with [TenantSuspensions] and the exit code it answers with (the migrator depends on the API, so the tests of the
-     * API cannot reach it): 0 if it changed or was that way already, 1 otherwise.
-     */
-    private suspend fun suspendCommand(slug: String, suspended: Boolean): Int =
-        when (TenantSuspensions(factory.db).set(slug, suspended)) {
-            SuspensionOutcome.Changed -> 0
-            SuspensionOutcome.AlreadyThatWay -> 0
-            SuspensionOutcome.PendingDeletion -> 1
-            else -> 1
-        }
+    private suspend fun suspendCommand(slug: String, suspended: Boolean): Int = SuspendCommand(factory.db).let { if (suspended) it.suspend(slug) else it.unsuspend(slug) }
 
     @Test
     fun `An admin asks for it to be deleted and nobody can use it from then but nothing is lost`(): Unit = runBlocking {

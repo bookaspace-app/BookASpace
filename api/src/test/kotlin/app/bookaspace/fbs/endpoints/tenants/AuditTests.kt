@@ -3,7 +3,6 @@ package app.bookaspace.fbs.endpoints.tenants
 import app.bookaspace.fbs.data.entities.AuditEntries
 import app.bookaspace.fbs.data.entities.AuditEntry
 import app.bookaspace.fbs.data.entities.MemberRole
-import app.bookaspace.fbs.tenancy.TenantSuspensions
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
 import app.bookaspace.fbs.testing.ClerkTestIssuer
 import app.bookaspace.fbs.testing.assertStatus
@@ -178,21 +177,6 @@ class AuditTests {
 
         assertEquals(200, auditOf(org.admin, org.slug, "?limit=100000").size)
         assertEquals(50, auditOf(org.admin, org.slug).size)
-    }
-
-    @Test
-    fun `Whoever runs the system suspending it is written down without an actor`() = runBlocking {
-        val org = factory.createOrg()
-        val command = SuspendCommandStandIn(TenantSuspensions(factory.db))
-
-        command.suspendTenant(org.slug)
-        command.suspendTenant(org.slug)
-        command.unsuspendTenant(org.slug)
-
-        val entries = auditOf(org.admin, org.slug)
-        assertEquals(listOf("tenant.unsuspended", "tenant.suspended", "tenant.created"), actions(entries))
-        // The organisation was made by its founder, and suspended by nobody in it
-        assertTrue(entries.take(2).all { it["actor"] is JsonNull })
     }
 
     @Test
