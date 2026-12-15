@@ -1,6 +1,9 @@
 package app.bookaspace.fbs.slices
 
 import app.bookaspace.fbs.app.CoreServices
+import app.bookaspace.fbs.bookings.TenantBookings
+import app.bookaspace.fbs.endpoints.org.bookings.registerOrgBookings
+import app.bookaspace.fbs.endpoints.org.facilities.bookable.registerFacilitiesBookable
 import app.bookaspace.fbs.http.Routes
 import app.bookaspace.fbs.outbox.OutboxHandler
 
@@ -16,12 +19,12 @@ import app.bookaspace.fbs.outbox.OutboxHandler
  * register them below. Everything here is called already: nothing else has to be wired.
  */
 class OrgBookingsSlice(val core: CoreServices) : Slice() {
+    /** The bookings of an organisation, made by its members. */
+    val tenantBookings: TenantBookings by lazy { TenantBookings(core.db, core.outboxSignal, core.outbox, core.calendarOutbox, core.metrics, core.clock) }
+
     override fun routes(r: Routes) {
-        // TODO(OrgBookings): register the endpoints, by who may call them:
-        //   r.anonymous { post<Request>("/Path", validator) { ... } }
-        //   r.cookie(claim = "Phone") { get("/Path") { ... } }
-        //   r.clerk { get("/Path") { ... } }
-        //   r.tenant { get("/Path") { ... }; admin { post<Request>("/Path", validator) { ... } } }
+        registerOrgBookings(r, tenantBookings)
+        registerFacilitiesBookable(r)
     }
 
     override fun outboxHandlers(): List<OutboxHandler> = emptyList() // TODO(OrgBookings): the handlers of this slice's message types, if any
