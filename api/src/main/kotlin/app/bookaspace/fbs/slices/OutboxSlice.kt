@@ -1,39 +1,46 @@
 package app.bookaspace.fbs.slices
 
 import app.bookaspace.fbs.app.CoreServices
-import app.bookaspace.fbs.telegram.TelegramAccountLinks
+import app.bookaspace.fbs.endpoints.bot.post.registerBotPost
+import app.bookaspace.fbs.endpoints.me.telegram.registerMeTelegram
 import app.bookaspace.fbs.http.Routes
+import app.bookaspace.fbs.notifications.TelegramBookingNotifier
+import app.bookaspace.fbs.notifications.TelegramThrottle
+import app.bookaspace.fbs.outbox.OutboxDispatcher
 import app.bookaspace.fbs.outbox.OutboxHandler
+import app.bookaspace.fbs.telegram.TelegramAccountLinks
+import app.bookaspace.fbs.telegramlinks.TelegramLinker
 
 /**
- * The Outbox slice: a stub, for the agent that ports it to fill in. This file is the only one of the foundation that the slice edits.
+ * The Outbox slice: the dispatcher that does what the outbox says needs doing (`Outbox/OutboxDispatcher.cs`), the Telegram notifications
+ * (`Notifications/…`), the bot (`Endpoints/Bot/…`), and connecting accounts to Telegram (`TelegramLinks/…`, `Endpoints/Me/Telegram/…`).
  *
- * It owns: `Outbox/OutboxDispatcher.cs`, `Notifications/…`, `Endpoints/Bot/…`, `TelegramLinks/…`, `Endpoints/Me/Telegram/…`, with their tests (`OutboxDispatcherTests`, `Telegram*Tests`, `BotTests`).
- *
- * The contracts are in the foundation: `OutboxHandler`, `OutboxOptions` (`core.outboxOptions`), `OutboxSignal` (`core.outboxSignal`), `OutboxWriter` (`core.outbox`),
- * the Telegram client (`core.telegram`, `core.telegramIdentity`) and `Update` (`telegram.Update`). The dispatcher is a [BackgroundJob] returned from [backgroundJobs]; it
- * takes its handlers from `core.outboxHandlers`, which collects them from every slice. `TelegramBookingNotifier` is this slice's own handler.
- * The bot endpoint completes claims through `core.slices.members.claims` (the Members slice).
- *
- * Put the slice's endpoints, services, handlers and jobs in files of their own (packages after the C# namespaces, in lower case), and only
- * register them below. Everything here is called already: nothing else has to be wired.
+ * The dispatcher takes its handlers from `core.outboxHandlers`, which collects them from every slice.
  */
 class OutboxSlice(val core: CoreServices) : Slice() {
-    /** Links an account to a Telegram chat. The Members slice's `MemberClaims` uses it: replace the `TODO` with the `TelegramLinker`. */
-    val telegramLinks: TelegramAccountLinks
-        get() = TODO("Outbox slice: TelegramLinker")
+    /** Connects accounts to Telegram chats: for the endpoints under `/Me/Telegram`, the bot, and the Members slice's `MemberClaims`. */
+    val linker: TelegramLinker by lazy { TelegramLinker(core.db, core.telegramIdentity, core.metrics, core.clock) }
+
+    /** Links an account to a Telegram chat. The Members slice's `MemberClaims` uses it. */
+    val telegramLinks: TelegramAccountLinks get() = linker
+
+    /** Keeps what is sent to Telegram, all of it together, to what it allows a bot. */
+    private val throttle: TelegramThrottle by lazy { TelegramThrottle(core.config) }
+
+    private val notifier: TelegramBookingNotifier by lazy { TelegramBookingNotifier(core.db, core.telegram, throttle, core.metrics) }
 
     override fun routes(r: Routes) {
-        // TODO(Outbox): register the endpoints, by who may call them:
-        //   r.anonymous { post<Request>("/Path", validator) { ... } }
-        //   r.cookie(claim = "Phone") { get("/Path") { ... } }
-        //   r.clerk { get("/Path") { ... } }
-        //   r.tenant { get("/Path") { ... }; admin { post<Request>("/Path", validator) { ... } } }
+        // Linking and claiming are for signing in with Clerk, so they are only there when it is on
+        registerBotPost(r, if (core.clerkOptions.enabled) linker else null)
+        registerMeTelegram(r, linker)
     }
 
-    override fun outboxHandlers(): List<OutboxHandler> = emptyList() // TODO(Outbox): the handlers of this slice's message types, if any
+    override fun outboxHandlers(): List<OutboxHandler> = listOf(notifier)
 
-    override fun backgroundJobs(): List<BackgroundJob> = emptyList() // TODO(Outbox): BackgroundJob("name") { ... } for what runs for as long as the application does
-
-    override fun startupChecks(): List<StartupCheck> = emptyList() // TODO(Outbox): what has to hold before requests are served
+    override fun backgroundJobs(): List<BackgroundJob> =
+        listOf(
+            BackgroundJob("outbox-dispatcher") {
+                OutboxDispatcher(core.db, { core.outboxHandlers }, core.outboxSignal, core.outboxOptions, core.metrics, core.clock).run()
+            },
+        )
 }
