@@ -9,10 +9,10 @@ import java.io.ByteArrayInputStream
 import java.util.zip.GZIPInputStream
 
 /**
- * The OpenAPI document and the page that shows it (`UseSwaggerGen` with the path `/openapi/{documentName}.json`, and `MapScalarApiReference`).
+ * The OpenAPI document (`/openapi/v1.json`) and the page that shows it (Scalar's, at `/scalar`).
  *
- * The document is not generated, as nothing here can describe the endpoints: it is `openapi/v1.json` in the resources, the one the C# API served,
- * which the web app's client is generated from, and it is kept honest by a test that every route is in it and everything in it is a route.
+ * The document is not generated, as nothing here can describe the endpoints: it is `openapi/v1.json` in the resources, the document the .NET version generated,
+ * which the web app's client is generated from, edited by hand when an endpoint changes, and it is kept honest by a test that every route is in it and everything in it is a route.
  *
  * The page is Scalar's, at `/scalar/{document}` (`/scalar` goes to `/scalar/`, which is the `v1` document), with the three files its page loads
  * (`scalar.js`, `scalar.aspnetcore.js` and `favicon.svg`) as they were served, kept compressed, which is sent as it is to whoever accepts gzip.

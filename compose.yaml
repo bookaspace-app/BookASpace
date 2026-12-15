@@ -1,6 +1,6 @@
 # The whole system on one machine: the database, the migrator that applies the schema, the API, and the web app.
 #
-#   cp .env.example .env     # then set the Telegram, Google and Clerk values you have, see below
+#   cp .env.example .env     # then set the Telegram and Google values, and Clerk's if you use it, see below
 #   docker compose up --build
 #
 # The web app is at http://localhost:3000 and the API at http://localhost:5204. To run the API or the web app yourself while the

@@ -20,8 +20,8 @@ import org.junit.jupiter.api.TestInstance
 /**
  * The OpenAPI document is served from a resource, as nothing generates it any more. It is what the web app's client is generated from, so it has to say what
  * the API does: every route that is registered is in it, and everything in it is a route.
- *
- * Only after every slice is merged can this pass: until then the routes of the slices that are not there are reported as missing from the router.
+
+ * The test looks at which methods and paths there are, not at the shapes of what is sent and received: those are for whoever edits the document.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class OpenApiTests {

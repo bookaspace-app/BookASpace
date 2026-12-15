@@ -13,7 +13,7 @@ import io.ktor.http.ContentType
  * details, so it is safe to expose, and it is there in production, without signing in. Adding more health checks endpoints to applications in
  * non-development environments has security implications, so `/alive`, for which only the liveness check (the API is responsive) has to pass, is only there in development.
  *
- * As `MapHealthChecks` did, they answer for any method (GET, POST, PUT and DELETE here, and any case of the path), and say not to keep the answer.
+ * They answer for GET, POST, PUT and DELETE (and any case of the path), and say not to keep the answer. HEAD, PATCH and OPTIONS are a 405: the .NET version's `MapHealthChecks` answered those too.
  */
 class HealthEndpoints(private val database: DatabaseHealthCheck, private val development: Boolean) {
     fun register(r: Routes) {

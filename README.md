@@ -51,7 +51,7 @@ output of `openssl rand -hex 32`. The API won't start without it.
 
 Bookings are copied to an organisation's Google Calendar, once it connects one, as a service account. Set its JSON key, in
 base64, with `Google__ServiceAccountJsonCredential=<THE_KEY_IN_BASE64>` in `.env` (see
-[Google Calendar](#google-calendar)).
+[Google Calendar](#google-calendar)). The API won't start without it, or without the Telegram settings above.
 
 Start everything, which is the database (TiDB), the migrator that applies its schema, the API (on http://localhost:5204) and the web app
 (on http://localhost:3000):
@@ -470,7 +470,7 @@ What changes:
 
 - **The container.** The entrypoint is `/app/bin/api` and not `dotnet Fbs.WebApi.dll`, and the migrator is `/app/bin/migrator` and not `dotnet Fbs.DbMigrator.dll`, with the same
   commands, options and exit codes (`/app/bin/migrator apply --create-database`). Whatever runs the migrator before a deploy, or runs the container with a command of its own, has
-  to be changed. The image is built with `docker build -t fbs .`, still runs as user 1654, and listens on port 8080. It starts the JVM, so it takes a few seconds longer to be healthy.
+  to be changed. The image is built with `docker build -t fbs .`, still runs as user 1654, and listens on port 8080. It starts a JVM, which is healthy a couple of seconds after it starts (about 2 seconds here, against a TiDB on the same machine).
 - **Phone number sign-in.** The cookies that the .NET version gave people can't be read, as they were encrypted with ASP.NET Data Protection, so everybody who signs in with a phone number
   and a code on Telegram signs in once more. (Signing in with Clerk is not affected.) The key the new version uses is a new file, `fbs-cookie-key.txt`, in `DataProtection__KeysPath`
   (`/app/keys` in the image), and what the .NET version left there is not read. Keep the volume, or this happens again at every deploy.
@@ -486,6 +486,6 @@ What changes:
   The web app's address for the API is `http://localhost:5204` locally.
 - **`/health`** answers `GET`, `POST`, `PUT` and `DELETE`, but not `HEAD`, `PATCH` or `OPTIONS` (a 405), which the .NET version answered too. Point a health check at it with `GET`, such as
   `curl --fail http://127.0.0.1:8080/health`. `/alive` is still only there in Development.
-- **Stopping.** On SIGTERM the API stops taking requests and gives those under way up to five seconds to finish (.NET's default is thirty).
+- **Stopping.** On SIGTERM the API stops taking requests and gives those under way up to five seconds to finish (.NET's default is thirty). The process exits with 143, as a JVM does when it is stopped by a signal, where the .NET version exited with 0.
 - **Details of responses** a client wouldn't use: a response that Kestrel sent in chunks has a `Content-Length`, the order of headers is different, and there is no `Server: Kestrel` header.
 - **`Telegram__BaseUrl`** is new and optional: where the Telegram Bot API is, `https://api.telegram.org` unless it is set. It is for pointing a run at a stand-in for Telegram, as the tests do.
