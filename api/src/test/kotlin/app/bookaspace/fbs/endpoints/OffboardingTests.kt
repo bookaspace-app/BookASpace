@@ -81,7 +81,7 @@ class OffboardingTests {
         }
 
     @Test
-    fun `An admin asks for it to be deleted and nobody can use it from then but nothing is lost`() = runBlocking {
+    fun `An admin asks for it to be deleted and nobody can use it from then but nothing is lost`(): Unit = runBlocking {
         val org = factory.createOrg()
         val (member, _) = org.addMember()
         val (admin2, _) = org.addMember("Second Admin", MemberRole.Admin)
