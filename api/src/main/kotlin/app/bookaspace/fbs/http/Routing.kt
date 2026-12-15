@@ -75,7 +75,8 @@ class Route internal constructor(
     internal sealed interface Segment {
         data class Literal(val text: String) : Segment
 
-        data class Parameter(val name: String) : Segment
+        /** [guid]: the `{name:guid}` route constraint, which a segment that isn't a GUID does not match. */
+        data class Parameter(val name: String, val guid: Boolean = false) : Segment
     }
 
     internal val literals: Int = segments.count { it is Segment.Literal }
@@ -180,7 +181,12 @@ open class RouteScope internal constructor(
     private fun register(method: String, path: String, policy: String?, readsBody: Boolean, invoke: suspend (RequestScope) -> Unit) {
         val full = prefix + path
         val segments = full.split('/').filter { it.isNotEmpty() }.map {
-            if (it.startsWith("{") && it.endsWith("}")) Route.Segment.Parameter(it.substring(1, it.length - 1)) else Route.Segment.Literal(it)
+            if (it.startsWith("{") && it.endsWith("}")) {
+                val inner = it.substring(1, it.length - 1)
+                if (inner.endsWith(":guid")) Route.Segment.Parameter(inner.removeSuffix(":guid"), guid = true) else Route.Segment.Parameter(inner)
+            } else {
+                Route.Segment.Literal(it)
+            }
         }
         routes.all += Route(method, full, segments, access, requiredClaim, preProcessors, policy, readsBody, invoke)
     }
@@ -363,6 +369,8 @@ class Router internal constructor(private val core: CoreServices, routes: List<R
         return trimmed.split('/').drop(1).map { it.decodeURLPart() }
     }
 
+    private val GUID = Regex("[0-9a-fA-F]{8}-?([0-9a-fA-F]{4}-?){3}[0-9a-fA-F]{12}")
+
     private fun match(route: Route, segments: List<String>?): Map<String, String>? {
         segments ?: return null
         if (route.segments.size != segments.size) return null
@@ -372,6 +380,7 @@ class Router internal constructor(private val core: CoreServices, routes: List<R
                 is Route.Segment.Literal -> if (!part.text.equals(segments[i], ignoreCase = true)) return null
                 is Route.Segment.Parameter -> {
                     if (segments[i].isEmpty()) return null
+                    if (part.guid && !GUID.matches(segments[i])) return null
                     (values ?: HashMap<String, String>().also { values = it })[part.name] = segments[i]
                 }
             }
