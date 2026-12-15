@@ -1,8 +1,17 @@
 package app.bookaspace.fbs.slices
 
 import app.bookaspace.fbs.app.CoreServices
+import app.bookaspace.fbs.endpoints.org.audit.registerOrgAudit
+import app.bookaspace.fbs.endpoints.org.export.registerOrgExport
+import app.bookaspace.fbs.endpoints.org.facilities.registerOrgFacilities
+import app.bookaspace.fbs.endpoints.org.get.registerOrgGet
+import app.bookaspace.fbs.endpoints.org.me.put.registerOrgMePut
+import app.bookaspace.fbs.endpoints.org.settings.registerOrgSettings
+import app.bookaspace.fbs.endpoints.tenants.deletion.registerTenantsDeletion
 import app.bookaspace.fbs.http.Routes
-import app.bookaspace.fbs.outbox.OutboxHandler
+import app.bookaspace.fbs.tenancy.TenantDeletions
+import app.bookaspace.fbs.tenancy.TenantPurges
+import app.bookaspace.fbs.tenancy.TenantSuspensions
 
 /**
  * The Tenants slice: a stub, for the agent that ports it to fill in. This file is the only one of the foundation that the slice edits.
@@ -16,17 +25,22 @@ import app.bookaspace.fbs.outbox.OutboxHandler
  * register them below. Everything here is called already: nothing else has to be wired.
  */
 class TenantsSlice(val core: CoreServices) : Slice() {
+    /** The asking for an organisation to be deleted, and taking that back. */
+    val deletions: TenantDeletions by lazy { TenantDeletions(core.db, core.limits, core.clock) }
+
+    /** Deleting for good (for the migrator, which makes its own over its own database). */
+    val purges: TenantPurges by lazy { TenantPurges(core.db) }
+
+    /** Suspending an organisation (for the migrator, which makes its own over its own database). */
+    val suspensions: TenantSuspensions by lazy { TenantSuspensions(core.db, core.clock) }
+
     override fun routes(r: Routes) {
-        // TODO(Tenants): register the endpoints, by who may call them:
-        //   r.anonymous { post<Request>("/Path", validator) { ... } }
-        //   r.cookie(claim = "Phone") { get("/Path") { ... } }
-        //   r.clerk { get("/Path") { ... } }
-        //   r.tenant { get("/Path") { ... }; admin { post<Request>("/Path", validator) { ... } } }
+        registerTenantsDeletion(r, deletions)
+        registerOrgGet(r)
+        registerOrgMePut(r)
+        registerOrgSettings(r)
+        registerOrgFacilities(r)
+        registerOrgAudit(r)
+        registerOrgExport(r)
     }
-
-    override fun outboxHandlers(): List<OutboxHandler> = emptyList() // TODO(Tenants): the handlers of this slice's message types, if any
-
-    override fun backgroundJobs(): List<BackgroundJob> = emptyList() // TODO(Tenants): BackgroundJob("name") { ... } for what runs for as long as the application does
-
-    override fun startupChecks(): List<StartupCheck> = emptyList() // TODO(Tenants): what has to hold before requests are served
 }
