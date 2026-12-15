@@ -181,10 +181,10 @@ class RuleBuilder<T, V> internal constructor(private val name: String, private v
         val display = display(name)
         for (check in checks) {
             if (check.condition?.invoke(request) == false) continue
-            if (!check.test(request, value, context, name)) {
+            if (!check.test(request, value, context, property)) {
                 val message =
                     if (check.defaultCode == "EnumValidator" && check.message(display, value).endsWith("''.")) {
-                        "'$display' has a range of values which does not include '${context.outOfRange[name]}'."
+                        "'$display' has a range of values which does not include '${context.outOfRange[property]}'."
                     } else {
                         check.message(display, value)
                     }

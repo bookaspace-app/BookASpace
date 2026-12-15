@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.serialization)
     `java-library`
+    application
     `java-test-fixtures`
 }
 
@@ -52,6 +53,10 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.junit.jupiter.params)
     testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+application {
+    mainClass.set("app.bookaspace.fbs.MainKt")
 }
 
 tasks.test {
