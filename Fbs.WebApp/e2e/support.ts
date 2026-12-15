@@ -6,7 +6,7 @@ import { test as nuxt } from '@nuxt/test-utils/playwright'
 export { expect } from '@nuxt/test-utils/playwright'
 
 /** Where the app calls the API in these tests: the default in nuxt.config.ts. Nothing is listening, as every call is answered in the browser. */
-const apiUrl = 'https://localhost:5204'
+const apiUrl = 'http://localhost:5204'
 
 /** What the API answers with. */
 export interface Reply {

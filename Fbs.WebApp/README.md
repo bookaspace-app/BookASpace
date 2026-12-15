@@ -1,8 +1,9 @@
 # Facility Booking web app
 
-A Nuxt 4 app for the API in `Fbs.WebApi`, whose pages are drawn in the browser, but for the home page, which is drawn when it is built (see
+A Nuxt 4 app for the API in `api/` (Kotlin, at the root of the repository), whose pages are drawn in the browser, but for the home page, which is drawn when it is built (see
 [The home page, and search engines](#the-home-page-and-search-engines)). Its API client is generated from the API's OpenAPI document with
-[Kubb](https://kubb.dev): start the API, then `pnpm codegen` (or `OPENAPI_URL=<file or address> pnpm codegen`), and commit what it writes to `api/`.
+[Kubb](https://kubb.dev): start the API (`./gradlew :api:run` in the repository root, which serves http://localhost:5204), then `pnpm codegen` (or `OPENAPI_URL=<file or address> pnpm codegen`), and commit what it writes to `api/` here. The OpenAPI document is
+a file in the API's sources, `api/src/main/resources/openapi/v1.json` in the repository root, so a change to an endpoint changes that file first.
 
 ## How people sign in
 

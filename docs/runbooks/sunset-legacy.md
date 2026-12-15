@@ -47,10 +47,11 @@ The last thing that can be undone by deploying the old build. Everything after i
 
 ### 2. The API: the old endpoints and the phone number sign-in
 
-- Remove `Endpoints/Auth`, `Endpoints/Booking`, `Endpoints/Facility`, `Endpoints/NominalRoll`, `Endpoints/Admin` and `Endpoints/Cache`, the cookie
-  and phone number authentication, `OtpAttemptTracker`, `IOtpRepository` (and its two implementations, `OtpRepository` and `DatabaseOtpRepository`), and the parts of
-  `Endpoints/Bot` that answer a shared contact (linking, and the claim link, stay).
-- Remove the events: `Events`, `EventHandlers`, `BackgroundPublisher`, which only the old endpoints raise. What tells people about bookings is the outbox.
+- Remove `endpoints/auth`, `endpoints/booking`, `endpoints/facility`, `endpoints/nominalroll`, `endpoints/admin` (`/Cache` has gone already), the cookie
+  and phone number authentication, `OtpAttemptTracker`, `OtpRepository` (and its implementation, `DatabaseOtpRepository`), and the parts of
+  `endpoints/bot` that answer a shared contact (linking, and the claim link, stay). These are under `api/src/main/kotlin/app/bookaspace/fbs/`, and the LegacyAuth and LegacyBookings
+  slices in `slices/` are what registers them.
+- Remove the events: `events` (with `BackgroundPublisher`) and `eventhandlers`, which only the old endpoints raise. What tells people about bookings is the outbox.
 - Remove their tests: `AuthTests`, `Booking*Tests`, `CachePurgeTests`, the phone number parts of `BotTests`.
 - Regenerate the API client for the app, and check the diff is only what was removed.
 
@@ -69,7 +70,7 @@ The last thing that can be undone by deploying the old build. Everything after i
 
 ### 4. The claim flow, and what only it used
 
-- Remove `Claims/`, `Endpoints/Claims`, the page at `/claim/:slug`, and `ClaimsTests`. Keep `MemberPromotions` and `promote-admin`: the first admin of an
+- Remove `claims/` except `MemberPromotions`, `endpoints/claims`, the page at `/claim/:slug`, and `ClaimsTests`. Keep `MemberPromotions` and `promote-admin`: the first admin of an
   organisation that came from before still has to be made by somebody.
 - Remove the setting for turning claiming off from the settings page and the API.
 
@@ -78,8 +79,8 @@ The last thing that can be undone by deploying the old build. Everything after i
 Only now, and by the migrator, which will not drop anything without being told to:
 
 ```bash
-dotnet Fbs.DbMigrator.dll diff
-dotnet Fbs.DbMigrator.dll apply --allow-destructive
+/app/bin/migrator diff
+/app/bin/migrator apply --allow-destructive
 ```
 
 What goes: the `LoginOtp` and `RosterEntry` and `MemberClaimToken` tables, and `TenantMember.LegacyChatId` and `Tenant.LegacyClaimEnabled`. Read the diff first,

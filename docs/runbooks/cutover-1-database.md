@@ -38,8 +38,8 @@ and repeated.
 The migrator is in the image. In Coolify, run it in the running container (Execute command), or as a pre-deployment command:
 
 ```sh
-dotnet Fbs.DbMigrator.dll diff
-dotnet Fbs.DbMigrator.dll apply --create-database
+/app/bin/migrator diff
+/app/bin/migrator apply --create-database
 ```
 
 `diff` exits 2 while there is something to apply. `apply` refuses to drop anything unless `--allow-destructive` is given.
@@ -49,7 +49,7 @@ deployed before its schema was applied never takes traffic.
 ## Import
 
 ```sh
-dotnet Fbs.DbMigrator.dll import-legacy --tenant 3sib --name "3 SIB" --dry-run
+/app/bin/migrator import-legacy --tenant 3sib --name "3 SIB" --dry-run
 ```
 
 Read the warnings. They are about the data, not the tool: a phone number on the Users sheet twice (the first row counts, as
@@ -58,8 +58,8 @@ someone no longer on the Users sheet (kept as by a member who has left), and boo
 are). Fix what is worth fixing on the sheet, and run the dry run again. When it says what is expected:
 
 ```sh
-dotnet Fbs.DbMigrator.dll import-legacy --tenant 3sib --name "3 SIB"
-dotnet Fbs.DbMigrator.dll verify-legacy --tenant 3sib
+/app/bin/migrator import-legacy --tenant 3sib --name "3 SIB"
+/app/bin/migrator verify-legacy --tenant 3sib
 ```
 
 `verify-legacy` exits 0 when the database has everything that is in Google, as it is, and 2 with the differences when not.
@@ -75,8 +75,8 @@ Do these together, as a short window:
 2. Import once more, replacing what an earlier import saved with what Google has now, and check it:
 
    ```sh
-   dotnet Fbs.DbMigrator.dll import-legacy --tenant 3sib --overwrite
-   dotnet Fbs.DbMigrator.dll verify-legacy --tenant 3sib
+   /app/bin/migrator import-legacy --tenant 3sib --overwrite
+   /app/bin/migrator verify-legacy --tenant 3sib
    ```
 
    `--overwrite` is refused once anything has been done in the database, so it can't undo real work by mistake.
@@ -122,8 +122,8 @@ The old storage calendar is no longer read or written. Keep it, read only, as a 
 Going back loses nothing if the bookings made in the database since the switch are written back first. In the container:
 
 ```sh
-dotnet Fbs.DbMigrator.dll export-legacy --tenant 3sib --dry-run
-dotnet Fbs.DbMigrator.dll export-legacy --tenant 3sib
+/app/bin/migrator export-legacy --tenant 3sib --dry-run
+/app/bin/migrator export-legacy --tenant 3sib
 ```
 
 This writes what was booked, changed and cancelled since to Google Calendar, in the form the old version reads (in both

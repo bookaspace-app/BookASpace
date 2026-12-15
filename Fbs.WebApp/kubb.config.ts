@@ -5,7 +5,7 @@ import { pluginTs } from '@kubb/plugin-ts'
 import { pluginFetch } from '@kubb/plugin-fetch'
 import { pluginVueQuery } from '@kubb/plugin-vue-query'
 
-// FastEndpoints names each operation after its endpoint class, like
+// The API's OpenAPI document names each operation after the endpoint class it was written for, like
 // FbsWebApiEndpointsBookingByIdGetEndpoint. Name them getBookingById instead, so the hook is
 // useGetBookingById and the response types are GetBookingById*.
 const operationName = ast.defineMacro({
@@ -20,7 +20,8 @@ const operationName = ast.defineMacro({
 })
 
 export default defineConfig({
-  // Start the API first, or set OPENAPI_URL to another copy of the spec
+  // Start the API first (`./gradlew :api:run` in the repository root), or set OPENAPI_URL to another copy of the spec: the same document is in
+  // api/src/main/resources/openapi/v1.json
   input: process.env.OPENAPI_URL ?? 'http://localhost:5204/openapi/v1.json',
   output: {
     path: './api',

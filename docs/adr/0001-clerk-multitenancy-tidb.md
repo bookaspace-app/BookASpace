@@ -3,6 +3,10 @@
 - Status: Accepted (roadmap in progress, see [Delivery](#delivery))
 - Scope: `Fbs.WebApi`, `Fbs.WebApp`, `Fbs.AppHost`, deployment
 
+> Note, 2026-12-15: the backend this record names (`Fbs.WebApi`, `Fbs.AppHost`, .NET, FastEndpoints, SqlSugar) has since been rewritten in Kotlin, in `api/` and
+> `migrator/`, with hand-written SQL over JDBC. The schema, and TiDB's semantics that the decisions below rest on, are the same. What follows is left as it was written,
+> and its mentions of SqlSugar and .NET describe the implementation of the time.
+
 ## Context
 
 Fbs is a single-organisation (3SIB) facility booking system.

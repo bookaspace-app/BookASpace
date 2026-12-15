@@ -18,7 +18,7 @@ An admin can delete their organisation, and it is deleted for good some days lat
 Once a day is enough. On Coolify, a scheduled task in the API's container, or the migrator's:
 
 ```bash
-dotnet Fbs.DbMigrator.dll purge-tenants
+/app/bin/migrator purge-tenants
 ```
 
 It logs what it deleted, by organisation and by kind, and "No organisation is due to be deleted." when there is none. It is safe to run twice, or
@@ -27,7 +27,7 @@ at the same time as somebody restoring: an organisation is locked and looked at 
 To see what it would do first:
 
 ```bash
-dotnet Fbs.DbMigrator.dll purge-tenants --dry-run
+/app/bin/migrator purge-tenants --dry-run
 ```
 
 ## Somebody has to be erased sooner
@@ -35,8 +35,8 @@ dotnet Fbs.DbMigrator.dll purge-tenants --dry-run
 For a request to have an organisation's data erased before the days are up (a request under the PDPA, say):
 
 1. Have an admin of the organisation ask for it to be deleted in the app. Nothing is deleted for an organisation that hasn't been asked to be.
-2. `dotnet Fbs.DbMigrator.dll purge-tenants --tenant <slug> --dry-run`, to see what will go.
-3. `dotnet Fbs.DbMigrator.dll purge-tenants --tenant <slug> --early`.
+2. `/app/bin/migrator purge-tenants --tenant <slug> --dry-run`, to see what will go.
+3. `/app/bin/migrator purge-tenants --tenant <slug> --early`.
 
 It exits with 1 if there is no such organisation, or it isn't to be deleted, or (without `--early`) it isn't due yet.
 
@@ -47,6 +47,6 @@ made as a former member's (see the README).
 
 - The address is free to be used again once it is purged, by anybody. Nobody from before is in the new organisation.
 - The purge is a deletion of rows by the organisation's ID, in one transaction for each organisation. If a new table with a `TenantId` is
-  added and left out of `TenantPurges.TenantOwned`, a test fails.
+  added and left out of the list of tables in `TenantPurges` (`api/src/main/kotlin/app/bookaspace/fbs/tenancy/TenantPurges.kt`), a test fails.
 - Nothing is kept of a purged organisation but the log lines. Take a backup first if it may be wanted again: there is no undoing it.
 - To stop an organisation being used without deleting it, suspend it instead (`suspend --tenant <slug>`, see the README).

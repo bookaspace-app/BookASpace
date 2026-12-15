@@ -67,11 +67,22 @@ application {
     applicationDefaultJvmArgs = listOf("-XX:MaxRAMPercentage=75", "-Dfile.encoding=UTF-8")
 }
 
-// `./gradlew :api:run` is the API for local development, as `dotnet run` was with its "http" launch profile: Development, on
-// http://localhost:5204 (the default of Urls), against the TiDB of `docker compose up tidb` unless ConnectionStrings__db says otherwise.
+// `./gradlew :api:run` is the API for local development: Development, on http://localhost:5204 (the default of Urls), against the TiDB of
+// `docker compose up tidb` unless ConnectionStrings__db says otherwise. The settings in `.env` at the repository root (see .env.example), the same
+// file `docker compose` gives the API, are in its environment too; a variable that is set in the shell wins over the file.
 tasks.named<JavaExec>("run") {
-    environment("ASPNETCORE_ENVIRONMENT", System.getenv("ASPNETCORE_ENVIRONMENT") ?: "Development")
-    environment("ConnectionStrings__db", System.getenv("ConnectionStrings__db") ?: "Server=127.0.0.1;Port=4000;User ID=root;Database=fbs")
+    val dotEnv = rootProject.file(".env")
+    val fromFile =
+        if (dotEnv.isFile) {
+            dotEnv.readLines()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains('=') }
+                .associate { line -> line.substringBefore('=').trim() to line.substringAfter('=').trim().removeSurrounding("\"").removeSurrounding("'") }
+        } else {
+            emptyMap()
+        }
+    val defaults = mapOf("ASPNETCORE_ENVIRONMENT" to "Development", "ConnectionStrings__db" to "Server=127.0.0.1;Port=4000;User ID=root;Database=fbs")
+    (defaults + fromFile).forEach { (name, value) -> environment(name, System.getenv(name) ?: value) }
 }
 
 tasks.test {

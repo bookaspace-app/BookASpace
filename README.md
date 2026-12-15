@@ -4,7 +4,7 @@
 
 You need:
 
-* .NET 10
+* JDK 21 (Gradle itself comes with the repository, as `./gradlew`; on Windows it is `gradlew.bat`)
 * Node.js and pnpm
 * Docker, for the database
 * DevTunnel
@@ -15,9 +15,10 @@ Create a tunnel:
 ```powershell
 devtunnel create fbs -a -d "Facility Booking System";
 devtunnel port create fbs -p 5204 --protocol http;
-devtunnel port create fbs -p 7172 --protocol https;
 devtunnel host fbs;
 ```
+
+The API only serves HTTP, on port 5204 (what Telegram calls goes through the tunnel, which does the HTTPS).
 
 Visit the URL provided and grant access.
 
@@ -27,35 +28,52 @@ In future runs, you only need to start the tunnel:
 devtunnel host fbs;
 ```
 
-Take note of the URL provided and set it as environment variables as show below.
+Take note of the URL provided and set it as environment variables as show below. They go in a file called `.env` at the root of the repository,
+which git ignores: copy [`.env.example`](.env.example), which lists everything that can be set, and fill in what you have. `docker compose` passes
+the file to the API and to the web app, and so does `./gradlew :api:run` to the API.
 
-```powershell
-cd ./Fbs.WebApi;
-dotnet user-secrets set "Telegram:Token" "<YOUR_TOKEN_HERE>";
-dotnet user-secrets set "Telegram:WebhookUrl" "<YOUR_DEVTUNNEL_HERE>/Bot";
-dotnet user-secrets set "Telegram:WebhookSecret" "<A_RANDOM_STRING>";
+```bash
+cp .env.example .env
 ```
+
+```
+Telegram__Token=<YOUR_TOKEN_HERE>
+Telegram__WebhookUrl=<YOUR_DEVTUNNEL_HERE>/Bot
+Telegram__WebhookSecret=<A_RANDOM_STRING>
+```
+
+A setting is its key with `__` where the key has a `:`, so `Telegram:Token` is `Telegram__Token`. Anything set in the environment of the shell the API is
+started from is used over the file.
 
 `Telegram:WebhookSecret` is registered with Telegram and checked on every update to `/Bot`, so that only
 Telegram can talk to the bot. Use 16 to 256 characters of `A-Z`, `a-z`, `0-9`, `_` or `-`, for example the
 output of `openssl rand -hex 32`. The API won't start without it.
 
 Bookings are copied to an organisation's Google Calendar, once it connects one, as a service account. Set its JSON key, in
-base64, with `dotnet user-secrets set "Google:ServiceAccountJsonCredential" "<THE_KEY_IN_BASE64>";` (see
+base64, with `Google__ServiceAccountJsonCredential=<THE_KEY_IN_BASE64>` in `.env` (see
 [Google Calendar](#google-calendar)).
 
-Start the AppHost project, which runs the API and the web app (on http://localhost:3000) and prints a link to the
-Aspire dashboard:
+Start everything, which is the database (TiDB), the migrator that applies its schema, the API (on http://localhost:5204) and the web app
+(on http://localhost:3000):
 
-```powershell
-dotnet run --project ./Fbs.AppHost/Fbs.AppHost.csproj;
+```bash
+docker compose up --build
 ```
 
-Or, with the [Aspire CLI](https://aspire.dev):
+Or run the API and the web app yourself, and only the database in a container. The schema has to be applied before the API will start (see
+[Database](#database)):
 
-```powershell
-aspire run;
+```bash
+docker compose up -d tidb
+./gradlew :migrator:run --args="apply --create-database"
+./gradlew :api:run
+pnpm install
+pnpm --filter nuxt-app dev
 ```
+
+`./gradlew :api:run` runs the API in Development, on http://localhost:5204 and against the TiDB at `127.0.0.1:4000`, as `docker compose` does. Another
+address or database is `Urls` or `ConnectionStrings__db`, in `.env` or the environment. The migrator is given the same database, and
+`ConnectionStrings__db` changes it.
 
 The web app is built to sign people in with a phone number and a code on Telegram (what is deployed until the switch to accounts), or with Clerk, which
 gives it the pages for accounts and organizations, `/t/{slug}`, for bookings, the timeline, and the admins of an organization. Which is decided when it
@@ -63,19 +81,31 @@ is built: see [`Fbs.WebApp/README.md`](Fbs.WebApp/README.md), which also says ho
 
 ## Database
 
-Everything is kept in the database, on [TiDB](https://www.pingcap.com/tidb/) through SqlSugar (see `docs/adr/`). Its schema is
+Everything is kept in the database, on [TiDB](https://www.pingcap.com/tidb/), with SQL written by hand over JDBC (see `docs/adr/`). Its schema is
 applied with the migrator, which the API never does itself:
 
-```powershell
-$env:ConnectionStrings__db = "Server=<host>;Port=4000;User ID=<user>;Password=<password>;Database=fbs;SslMode=VerifyFull";
-dotnet run --project ./Fbs.DbMigrator -- diff;                        # what would change; exits 2 if anything would
-dotnet run --project ./Fbs.DbMigrator -- apply;                       # make the tables match the entities
-dotnet run --project ./Fbs.DbMigrator -- apply --create-database;     # the same, on a fresh server
-dotnet run --project ./Fbs.DbMigrator -- apply --allow-destructive;   # also drop columns that are no longer used
+```bash
+export ConnectionStrings__db="Server=<host>;Port=4000;User ID=<user>;Password=<password>;Database=fbs;SslMode=VerifyFull"
+./gradlew :migrator:run --args="diff"                        # what would change
+./gradlew :migrator:run --args="apply"                       # make the tables match the entities
+./gradlew :migrator:run --args="apply --create-database"     # the same, on a fresh server
+./gradlew :migrator:run --args="apply --allow-destructive"   # also drop columns that are no longer used
 ```
 
+(In PowerShell, `$env:ConnectionStrings__db = "..."` and `gradlew.bat`.) `diff` needs the database to be there already.
+
+`diff` exits 2 if anything would change, but Gradle shows any exit code other than 0 as a failed build, so to see the 2, build the migrator once, and run it
+as it is run in the image (`/app/bin/migrator`, see [Deploying](#deploying)):
+
+```bash
+./gradlew :migrator:installDist
+migrator/build/install/migrator/bin/migrator diff; echo $?
+```
+
+`migrator --help` lists the other commands, and `migrator <command> --help` their options.
+
 `apply` stops before dropping a column unless `--allow-destructive` is given, so read the `diff` first. Applying
-also puts back a declared index that has gone missing, which SqlSugar's own comparison doesn't notice.
+also puts back a declared index that has gone missing.
 
 The API needs `ConnectionStrings:db`, and refuses to start without it. At startup it checks that the database has every
 table, column and index it needs, and refuses to start if not, so a version deployed before its schema was applied never
@@ -193,7 +223,7 @@ to (`LegacyChatId`). A signed-in user claims their member row like this:
 
 The member keeps its phone, unit and notification scope, but its role is always **member**, even for old admins: the old bot
 let anyone link their chat to another person's number, so the chat is not trusted with admin rights. Make the admins with
-`dotnet Fbs.DbMigrator.dll promote-admin --tenant 3sib --phone +6591234567` once they have claimed.
+`/app/bin/migrator promote-admin --tenant 3sib --phone +6591234567` once they have claimed.
 `Tenant.LegacyClaimEnabled` is on for organisations the importer made, and can be turned off but not back on. See
 [Cutover 2](docs/runbooks/cutover-2-accounts.md).
 
@@ -246,9 +276,9 @@ deleting is [offboarding](docs/runbooks/offboarding.md).
 Anybody can make an organisation, so whoever runs the system can stop one being used. From the migrator, which is in the image:
 
 ```bash
-dotnet Fbs.DbMigrator.dll list-tenants            # slug, name, status, how many people, how many bookings in the last day
-dotnet Fbs.DbMigrator.dll suspend --tenant some-org
-dotnet Fbs.DbMigrator.dll unsuspend --tenant some-org
+/app/bin/migrator list-tenants            # slug, name, status, how many people, how many bookings in the last day
+/app/bin/migrator suspend --tenant some-org
+/app/bin/migrator unsuspend --tenant some-org
 ```
 
 Nobody in a suspended organisation can use it, its admins included: everything under `/t/{slug}` is a 403 with the code `unavailable` (the web app says it
@@ -301,8 +331,9 @@ them. Bookings that ended over a week ago are left alone.
 ### Metrics
 
 The API sends metrics with OpenTelemetry to wherever `OTEL_EXPORTER_OTLP_ENDPOINT` points (with `OTEL_EXPORTER_OTLP_HEADERS` and
-`OTEL_SERVICE_NAME` as usual, for a hosted collector); locally, the Aspire dashboard has them. There are those for requests (rate, duration, how many failed), the
-HTTP clients and the runtime (garbage collection, the thread pool), and the ones of this system, in the meter `Fbs.WebApi`, which are the ones below. In Prometheus
+`OTEL_SERVICE_NAME` as usual, for a hosted collector); locally, nothing is sent until you point it at a collector of your own. There are those for requests (rate, duration,
+how many failed), and the ones of this system, in the meter `Fbs.WebApi`, which are the ones below. Nothing is collected about the JVM (memory, garbage collection, threads)
+or the HTTP clients unless it is added to the process, such as with the [OpenTelemetry Java agent](https://opentelemetry.io/docs/zero-code/java/agent/). In Prometheus
 a name has its dots as underscores, a unit on the end and `_total` on counters: `fbs.outbox.messages` is `fbs_outbox_messages_total`, and `fbs.db.query.duration`
 is `fbs_db_query_duration_seconds`.
 
@@ -356,14 +387,24 @@ A gauge says nothing until the first look, and keeps the last one when the datab
 
 ## Testing
 
-The API tests use [TUnit](https://tunit.dev) and run the API in memory, with Google Calendar and Telegram faked, so they
+The tests use JUnit 5 and run the API for real, on a server of its own on a random port, with Google Calendar and Telegram faked, so they
 need no secrets. The database they use is [TiDB](https://www.pingcap.com/tidb/), as production's is, because it reads
-inside transactions differently to MySQL. The AppHost starts it in a container, so all they need is Docker,
+inside transactions differently to MySQL. They start it in a container (with Testcontainers), so all they need is Docker,
 and every run creates, and drops, a database of its own on it.
 
-```powershell
-dotnet test;
+```bash
+./gradlew test
 ```
+
+To use a TiDB that is running already, such as the one of `docker compose up -d tidb`, name its server (without a database) in `FBS_TEST_DB_SERVER`, and Docker
+isn't needed:
+
+```bash
+FBS_TEST_DB_SERVER='Server=127.0.0.1;Port=4000;User ID=root' ./gradlew test
+```
+
+JUnit doesn't run a `@Test` method that returns a value, and a Kotlin `fun x() = runBlocking { ... }` returns whatever its last expression is, so there is a test in
+each project that fails, naming the method, if there is one.
 
 ## Deploying
 
@@ -373,7 +414,7 @@ only replaces the old container once it passes.
 
 `/health` also checks that the database answers, so a version that can't reach it is not put in place of the one that is
 running, and says nothing more than `Healthy` or `Unhealthy`. The image carries the migrator too, so a hook that
-runs in the container can apply the schema before the version starts: `dotnet Fbs.DbMigrator.dll apply`.
+runs in the container can apply the schema before the version starts: `/app/bin/migrator apply`.
 
 Nothing is sent anywhere until `OTEL_EXPORTER_OTLP_ENDPOINT` is set to a collector, such as Grafana Cloud's or one of your own, with `OTEL_EXPORTER_OTLP_HEADERS` for
 whatever it needs to let it in. Then the metrics in [Metrics](#metrics) are sent, and are worth putting alerts on before the first organisation other than 3SIB is let in.
@@ -403,5 +444,48 @@ for while the data is being moved.
 Set `Telegram__WebhookSecret` (see above) in the environment before deploying. The API registers it with
 Telegram on startup and rejects bot updates that don't carry it.
 
-Login cookies are encrypted with ASP.NET Core Data Protection keys. The Docker image keeps them in `/app/keys`, so
-mount a persistent volume at that path or every redeploy generates new keys and logs everyone out.
+Login cookies are encrypted with a key kept in the directory `DataProtection__KeysPath` names, as the file `fbs-cookie-key.txt`. The Docker image keeps it in `/app/keys`, so
+mount a persistent volume at that path or every redeploy generates a new key and logs everyone out. The volume has to be writable by the user the image runs as (1654).
+
+The image starts the API with `/app/bin/api`, which is its entrypoint, and has the migrator as `/app/bin/migrator`. The API serves HTTP on port 8080 (`ASPNETCORE_HTTP_PORTS`), and has
+no HTTPS: that is for the proxy in front of it. It reads its settings from the environment alone. The Java heap is 75% of the container's memory (`JAVA_OPTS` changes the options
+of the JVM).
+
+## Moving from the .NET version
+
+The API was written in .NET (ASP.NET Core with FastEndpoints and SqlSugar) and is now written in Kotlin, in `api/`, with the migrator in `migrator/`. It is meant to be
+swapped in for the old one, and almost nothing about a deployment changes.
+
+What does not change:
+
+- **The database.** The schema is the same, table for table and column for column, and so are the values kept in it, so there is nothing to migrate: `migrator diff` against a
+  database the .NET migrator made says there is nothing to change. The new version can be started on it, and the old one put back, whichever way round.
+- **Settings.** The same environment variables (`ConnectionStrings__db`, `Telegram__*`, `Clerk__*`, `Google__*`, `Limits__*`, `RateLimits__*`, `OTEL_*`, and the rest of what is
+  in this file), and the same connection string, in the ADO.NET form (`Server=...;Port=4000;User ID=...;Password=...;Database=fbs;SslMode=VerifyFull`), as
+  `ASPNETCORE_ENVIRONMENT` and `ASPNETCORE_HTTP_PORTS` still decide what they did.
+- **The API.** The same routes, status codes, JSON (names, enums, dates), problem details and error codes, and the same OpenAPI document, byte for byte. The web app needs no change,
+  and its generated client is the same.
+
+What changes:
+
+- **The container.** The entrypoint is `/app/bin/api` and not `dotnet Fbs.WebApi.dll`, and the migrator is `/app/bin/migrator` and not `dotnet Fbs.DbMigrator.dll`, with the same
+  commands, options and exit codes (`/app/bin/migrator apply --create-database`). Whatever runs the migrator before a deploy, or runs the container with a command of its own, has
+  to be changed. The image is built with `docker build -t fbs .`, still runs as user 1654, and listens on port 8080. It starts the JVM, so it takes a few seconds longer to be healthy.
+- **Phone number sign-in.** The cookies that the .NET version gave people can't be read, as they were encrypted with ASP.NET Data Protection, so everybody who signs in with a phone number
+  and a code on Telegram signs in once more. (Signing in with Clerk is not affected.) The key the new version uses is a new file, `fbs-cookie-key.txt`, in `DataProtection__KeysPath`
+  (`/app/keys` in the image), and what the .NET version left there is not read. Keep the volume, or this happens again at every deploy.
+- **The OpenAPI document is a file**, `api/src/main/resources/openapi/v1.json`, which is served as it is, and nothing generates it any more. When an endpoint is added, removed or changed, change
+  the file by hand, and then `pnpm codegen` in `Fbs.WebApp`. A test (`OpenApiTests`) fails when a route is registered and isn't in the file, or is in it and isn't registered; it doesn't look
+  at the shapes of what is sent and received, so those are yours to keep right.
+- **Settings are read from the environment alone.** `appsettings.json` and user secrets next to the application are not read, and `Logging__LogLevel__*` has no effect: logs are written to the
+  standard output by Logback, in its own format, at `INFO` (`api/src/main/resources/logback.xml`). They are not exported with OpenTelemetry, as the .NET version could (no OTLP log export);
+  metrics and traces are.
+- **Telemetry** has the requests (`http.server.request.duration` and a span for each) and the metrics of this system, all as they were, but not the metrics that .NET collected by itself for
+  the runtime (garbage collection, the thread pool) and for the HTTP clients.
+- **HTTP only.** There is no HTTPS listener, so no port 7172 as in the old launch profile, and an HTTPS address in `Urls` or `ASPNETCORE_URLS` is ignored with a warning in the log.
+  The web app's address for the API is `http://localhost:5204` locally.
+- **`/health`** answers `GET`, `POST`, `PUT` and `DELETE`, but not `HEAD`, `PATCH` or `OPTIONS` (a 405), which the .NET version answered too. Point a health check at it with `GET`, such as
+  `curl --fail http://127.0.0.1:8080/health`. `/alive` is still only there in Development.
+- **Stopping.** On SIGTERM the API stops taking requests and gives those under way up to five seconds to finish (.NET's default is thirty).
+- **Details of responses** a client wouldn't use: a response that Kestrel sent in chunks has a `Content-Length`, the order of headers is different, and there is no `Server: Kestrel` header.
+- **`Telegram__BaseUrl`** is new and optional: where the Telegram Bot API is, `https://api.telegram.org` unless it is set. It is for pointing a run at a stand-in for Telegram, as the tests do.

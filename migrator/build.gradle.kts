@@ -28,6 +28,12 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
+// `./gradlew :migrator:run --args="diff"` is the migrator for local development, on the database of `docker compose up tidb` unless ConnectionStrings__db says
+// otherwise. A non-zero exit code of the command shows as a failed build whatever it was: `diff` says 2 only from the installed one (`installDist`, `bin/migrator`).
+tasks.named<JavaExec>("run") {
+    environment("ConnectionStrings__db", System.getenv("ConnectionStrings__db") ?: "Server=127.0.0.1;Port=4000;User ID=root;Database=fbs")
+}
+
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "512m"

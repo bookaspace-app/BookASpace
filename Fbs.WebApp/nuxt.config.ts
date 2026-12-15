@@ -113,7 +113,8 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      api: process.env['services__api__http__0'] || 'https://localhost:5204',
+      // Where the browser calls the API: `docker compose` sets services__api__http__0, and without it this is what `./gradlew :api:run` serves (HTTP only)
+      api: process.env['services__api__http__0'] || 'http://localhost:5204',
       authMode,
       siteUrl,
     },
