@@ -1,6 +1,93 @@
-﻿services:
-  fbs.webapi:
-    image: fbs.webapi
-    build:
-      context: .
-      dockerfile: Fbs.WebApi/Dockerfile
+# The whole system on one machine, which is what Fbs.AppHost (Aspire) was: the database, the migrator that applies the schema,
+# the API, and the web app.
+#
+#   cp .env.example .env     # then set the Telegram, Google and Clerk values you have, see below
+#   docker compose up --build
+#
+# The web app is at http://localhost:3000 and the API at http://localhost:5204. To run the API or the web app yourself while the
+# rest is in containers, start only the database: `docker compose up tidb`, then `./gradlew :api:run` (it connects to
+# the TiDB at 127.0.0.1:4000, after `docker compose run --rm migrator` has made the schema) and `pnpm --filter nuxt-app dev`.
+
+services:
+  # The database everything is kept in. TiDB, as in production, because it reads inside transactions differently to MySQL,
+  # see docs/adr/spikes/s3-tidb-concurrency. It is ready when its status endpoint answers, which is after the port it is reached
+  # on starts accepting connections. The tests start this too, see TestDatabase.
+  tidb:
+    image: pingcap/tidb:v8.5.8
+    ports:
+      - "4000:4000"
+      - "10080:10080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:10080/status"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+      start_period: 5s
+
+  # Applies the schema before the API starts, which refuses to start on a database that hasn't got it. It runs to completion.
+  migrator:
+    build: .
+    image: fbs
+    entrypoint: ["/app/bin/migrator"]
+    command: ["apply", "--create-database"]
+    environment:
+      ConnectionStrings__db: "Server=tidb;Port=4000;User ID=root;Database=fbs"
+    depends_on:
+      tidb:
+        condition: service_healthy
+    restart: "no"
+
+  # Telegram, Google and Clerk settings are read from .env (see .env.example), as the API's user secrets were
+  api:
+    build: .
+    image: fbs
+    # Development, as Aspire ran it: the API then allows CORS requests from the web app's port (3000)
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__db: "Server=tidb;Port=4000;User ID=root;Database=fbs"
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "5204:8080"
+    volumes:
+      # The cookie key ring, so people stay signed in when the container is made again
+      - api-keys:/app/keys
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  # The Nuxt dev server, on the repository, as `pnpm run dev` was run by Aspire. The browser calls the API itself, so it is given the
+  # API's address as the browser reaches it (what Aspire gave as services__api__http__0).
+  app:
+    image: node:24-bookworm
+    working_dir: /workspace
+    command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm --filter nuxt-app run dev"
+    environment:
+      PORT: "3000"
+      HOST: 0.0.0.0
+      services__api__http__0: http://localhost:5204
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/workspace
+      # Not the host's node_modules, which may be for another platform
+      - app-node-modules:/workspace/node_modules
+      - app-webapp-node-modules:/workspace/Fbs.WebApp/node_modules
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  api-keys:
+  app-node-modules:
+  app-webapp-node-modules:

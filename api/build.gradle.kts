@@ -57,6 +57,15 @@ dependencies {
 
 application {
     mainClass.set("app.bookaspace.fbs.MainKt")
+    // What the start script (bin/api, in the container image) runs the JVM with: the heap is sized from the container's memory
+    applicationDefaultJvmArgs = listOf("-XX:MaxRAMPercentage=75", "-Dfile.encoding=UTF-8")
+}
+
+// `./gradlew :api:run` is the API for local development, as `dotnet run` was with its "http" launch profile: Development, on
+// http://localhost:5204 (the default of Urls), against the TiDB of `docker compose up tidb` unless ConnectionStrings__db says otherwise.
+tasks.named<JavaExec>("run") {
+    environment("ASPNETCORE_ENVIRONMENT", System.getenv("ASPNETCORE_ENVIRONMENT") ?: "Development")
+    environment("ConnectionStrings__db", System.getenv("ConnectionStrings__db") ?: "Server=127.0.0.1;Port=4000;User ID=root;Database=fbs")
 }
 
 tasks.test {
