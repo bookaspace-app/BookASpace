@@ -163,6 +163,7 @@ class BookingUpdateTests {
         response.assertStatus(HttpStatusCode.Created)
         assertTimes(booking.id, midnight(10).plusHours(8), midnight(10).plusHours(10))
         val messages = factory.telegram.waitForMessages(3)
+        assertEquals(3, messages.size)
         assertTrue(messages.all { !it.text.contains("Was:") })
     }
 

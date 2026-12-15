@@ -2,9 +2,10 @@ package app.bookaspace.fbs.endpoints.tenants
 
 import app.bookaspace.fbs.data.entities.AuditEntries
 import app.bookaspace.fbs.data.entities.AuditEntry
+import app.bookaspace.fbs.auth.clerk.AccountErasure
 import app.bookaspace.fbs.data.entities.MemberRole
+import app.bookaspace.fbs.telemetry.FbsMetrics
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
-import app.bookaspace.fbs.testing.ClerkTestIssuer
 import app.bookaspace.fbs.testing.assertStatus
 import app.bookaspace.fbs.testing.deleteIt
 import app.bookaspace.fbs.testing.json
@@ -12,12 +13,7 @@ import app.bookaspace.fbs.testing.postJson
 import app.bookaspace.fbs.testing.putJson
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
-import io.ktor.client.request.header
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentType
 import java.net.URLEncoder
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -30,7 +26,6 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 
@@ -190,14 +185,7 @@ class AuditTests {
 
         val accountId = factory.accountIdOf(org.admin)
         val clerkUserId = factory.db.queryOne("SELECT ClerkUserId FROM UserAccount WHERE Id = ?", accountId) { it.string(1) }!!
-        // The C# test called AccountErasure.EraseAsync, which is the ClerkAccounts slice's service; Clerk's `user.deleted` webhook is what calls it
-        val body = """{"type":"user.deleted","data":{"deleted":true,"id":"$clerkUserId","object":"user"},"object":"event"}"""
-        val webhook = factory.createClient().post("/webhooks/clerk") {
-            contentType(ContentType.Application.Json)
-            setBody(body)
-            for ((name, value) in ClerkTestIssuer.webhookHeaders("msg_${UUID.randomUUID().toString().replace("-", "")}", body)) header(name, value)
-        }
-        webhook.assertStatus(HttpStatusCode.OK)
+        assertTrue(AccountErasure(factory.db, FbsMetrics.noop()).erase(clerkUserId))
 
         val entries = auditOf(other, org.slug)
         assertEquals(2, entries.size)
