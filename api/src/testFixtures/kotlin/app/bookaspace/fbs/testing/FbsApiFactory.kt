@@ -2,6 +2,7 @@ package app.bookaspace.fbs.testing
 
 import app.bookaspace.fbs.app.AppOverrides
 import app.bookaspace.fbs.app.FbsApp
+import app.bookaspace.fbs.auth.AuthScheme
 import app.bookaspace.fbs.config.Configuration
 import app.bookaspace.fbs.telemetry.FbsMetrics
 import io.ktor.client.HttpClient
@@ -52,6 +53,9 @@ open class FbsApiFactory(private val metrics: FbsMetrics? = null, private val cl
         useSetting("Urls", "http://127.0.0.1:0")
     }
 
+    /** The scheme that becomes the app's default one: the `X-Test-Phone` header. A subclass can return null to run with the real cookie scheme. */
+    protected open val authentication: AuthScheme? get() = TestAuthScheme()
+
     /** The running app, which is started the first time it is asked for. */
     val app: FbsApp
         @Synchronized
@@ -63,7 +67,7 @@ open class FbsApiFactory(private val metrics: FbsMetrics? = null, private val cl
                 telegramEngine = telegram.engine,
                 googleEngine = google.engine,
                 clerkEngine = null,
-                extraAuthentication = TestAuthScheme(),
+                extraAuthentication = authentication,
                 metrics = metrics,
                 clock = clock,
             )
