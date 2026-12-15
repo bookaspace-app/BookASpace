@@ -47,14 +47,17 @@ class OpenApiTests {
     }
 
     /** `POST /Bot` is tagged Telegram, which the document leaves out, and the Clerk webhook is excluded from it. */
-    private val notDescribed = setOf("POST /bot", "POST /webhooks/clerk")
+    private val notDescribed = setOf("post /bot", "post /webhooks/clerk")
+
+    private val routeConstraint = Regex("""\{(\w+):[^}]+\}""")
 
     /** What the router has that is the API's: not the health checks, the document and the page that shows it. */
     private fun registered(): Set<String> {
         val core = factory.app.core
         val routes = Routes(core)
         core.slices.all.forEach { it.routes(routes) }
-        return routes.all.map { "${it.method} ${it.pattern}".lowercase() }.filterNot { entry ->
+        // The document writes `/Booking/{id}` where the route is `/Booking/{id:guid}`
+        return routes.all.map { "${it.method} ${it.pattern.replace(routeConstraint, "{$1}")}".lowercase() }.filterNot { entry ->
             val path = entry.substringAfter(' ')
             path == "/health" || path == "/alive" || path.startsWith("/openapi/") || path == "/scalar" || path.startsWith("/scalar/")
         }.toSet()
