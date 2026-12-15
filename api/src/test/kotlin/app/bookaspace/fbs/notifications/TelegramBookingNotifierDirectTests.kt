@@ -102,11 +102,13 @@ class TelegramBookingNotifierDirectTests {
     @Test
     fun `Someone told in an account chat is told there and in several organisations which one`() = runBlocking {
         val f = setUp()
+        // Not one that another test connects: a chat is one account's, in the whole database
+        val chat = 8_000_000_000L + java.util.concurrent.ThreadLocalRandom.current().nextLong(1_000_000_000L)
         val everyone = f.tenant.db.select(app.bookaspace.fbs.data.entities.TenantMembers, "WHERE TenantId = ? AND DisplayName = ?", f.tenant.tenantId, "3SG Everyone").single()
         val accountId = UUID.randomUUID()
         f.tenant.db.insert(app.bookaspace.fbs.data.entities.UserAccounts, app.bookaspace.fbs.data.entities.UserAccount(id = accountId, clerkUserId = "user_$accountId", name = "X", email = null))
         f.tenant.db.execute("UPDATE TenantMember SET UserId = ? WHERE Id = ?", accountId, everyone.id)
-        f.tenant.db.insert(TelegramLinks, TelegramLink(id = UUID.randomUUID(), userId = accountId, chatId = "9100", linkedAt = Instant.now()))
+        f.tenant.db.insert(TelegramLinks, TelegramLink(id = UUID.randomUUID(), userId = accountId, chatId = chat.toString(), linkedAt = Instant.now()))
         val other = TestTenant.create()
         other.db.insert(
             app.bookaspace.fbs.data.entities.TenantMembers,
@@ -115,8 +117,8 @@ class TelegramBookingNotifierDirectTests {
 
         f.notifier().handle(book(f))
 
-        assertEquals(listOf(1001L, 1002L, 9100L), chats(f))
-        assertTrue(f.telegram.messages.single { it.chatId == 9100L }.text.startsWith("<b>Test</b>\n"))
+        assertEquals(listOf(1001L, 1002L, chat).sorted(), chats(f))
+        assertTrue(f.telegram.messages.single { it.chatId == chat }.text.startsWith("<b>Test</b>\n"))
         assertTrue(!f.telegram.messages.single { it.chatId == 1001L }.text.contains("<b>Test</b>"))
     }
 
