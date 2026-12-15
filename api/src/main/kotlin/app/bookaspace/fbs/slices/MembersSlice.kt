@@ -1,7 +1,13 @@
 package app.bookaspace.fbs.slices
 
 import app.bookaspace.fbs.app.CoreServices
+import app.bookaspace.fbs.claims.MemberClaims
 import app.bookaspace.fbs.claims.MemberClaimsContract
+import app.bookaspace.fbs.claims.MemberPromotions
+import app.bookaspace.fbs.endpoints.claims.registerClaims
+import app.bookaspace.fbs.endpoints.invites.registerInviteLinks
+import app.bookaspace.fbs.endpoints.org.invites.registerOrgInvites
+import app.bookaspace.fbs.endpoints.org.members.registerOrgMembers
 import app.bookaspace.fbs.http.Routes
 import app.bookaspace.fbs.outbox.OutboxHandler
 
@@ -17,21 +23,26 @@ import app.bookaspace.fbs.outbox.OutboxHandler
  * register them below. Everything here is called already: nothing else has to be wired.
  */
 class MembersSlice(val core: CoreServices) : Slice() {
-    /** What the bot needs of claiming a place. Replace the `TODO` with `MemberClaims`. */
-    val claims: MemberClaimsContract
-        get() = TODO("Members slice: MemberClaims")
+    /** What the bot needs of claiming a place. */
+    val claims: MemberClaimsContract get() = memberClaims
 
-    override fun routes(r: Routes) {
-        // TODO(Members): register the endpoints, by who may call them:
-        //   r.anonymous { post<Request>("/Path", validator) { ... } }
-        //   r.cookie(claim = "Phone") { get("/Path") { ... } }
-        //   r.clerk { get("/Path") { ... } }
-        //   r.tenant { get("/Path") { ... }; admin { post<Request>("/Path", validator) { ... } } }
+    private val memberClaims: MemberClaims by lazy {
+        MemberClaims(core.db, core.telegramIdentity, core.metrics, core.clock, core.audit) { core.slices.outbox.telegramLinks }
     }
 
-    override fun outboxHandlers(): List<OutboxHandler> = emptyList() // TODO(Members): the handlers of this slice's message types, if any
+    /** Makes an active member an admin, for the `promote-admin` command (the migrator's). */
+    val promotions: MemberPromotions by lazy { MemberPromotions(core.db) }
 
-    override fun backgroundJobs(): List<BackgroundJob> = emptyList() // TODO(Members): BackgroundJob("name") { ... } for what runs for as long as the application does
+    override fun routes(r: Routes) {
+        registerOrgMembers(r)
+        registerOrgInvites(r)
+        registerInviteLinks(r)
+        registerClaims(r, memberClaims)
+    }
 
-    override fun startupChecks(): List<StartupCheck> = emptyList() // TODO(Members): what has to hold before requests are served
+    override fun outboxHandlers(): List<OutboxHandler> = emptyList()
+
+    override fun backgroundJobs(): List<BackgroundJob> = emptyList()
+
+    override fun startupChecks(): List<StartupCheck> = emptyList()
 }
