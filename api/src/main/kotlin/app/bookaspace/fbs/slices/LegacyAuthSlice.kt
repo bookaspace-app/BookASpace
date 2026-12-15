@@ -1,6 +1,11 @@
 package app.bookaspace.fbs.slices
 
 import app.bookaspace.fbs.app.CoreServices
+import app.bookaspace.fbs.endpoints.admin.users.registerAdminUsers
+import app.bookaspace.fbs.endpoints.auth.OtpAttemptTracker
+import app.bookaspace.fbs.endpoints.auth.registerAuth
+import app.bookaspace.fbs.endpoints.facility.registerFacility
+import app.bookaspace.fbs.endpoints.nominalroll.registerNominalRoll
 import app.bookaspace.fbs.http.Routes
 import app.bookaspace.fbs.outbox.OutboxHandler
 
@@ -17,18 +22,19 @@ import app.bookaspace.fbs.outbox.OutboxHandler
  * register them below. Everything here is called already: nothing else has to be wired.
  */
 class LegacyAuthSlice(val core: CoreServices) : Slice() {
-    /** The attempts at a code that are left, one for each code (`OtpAttemptTracker`), if another slice needs it; otherwise keep it private to the endpoints. */
+    /** The attempts at a code that are left, one for each code, which the sign-in counts. */
+    val otpAttempts: OtpAttemptTracker = OtpAttemptTracker()
+
     override fun routes(r: Routes) {
-        // TODO(LegacyAuth): register the endpoints, by who may call them:
-        //   r.anonymous { post<Request>("/Path", validator) { ... } }
-        //   r.cookie(claim = "Phone") { get("/Path") { ... } }
-        //   r.clerk { get("/Path") { ... } }
-        //   r.tenant { get("/Path") { ... }; admin { post<Request>("/Path", validator) { ... } } }
+        registerAuth(r, otpAttempts)
+        registerFacility(r)
+        registerNominalRoll(r)
+        registerAdminUsers(r)
     }
 
-    override fun outboxHandlers(): List<OutboxHandler> = emptyList() // TODO(LegacyAuth): the handlers of this slice's message types, if any
+    override fun outboxHandlers(): List<OutboxHandler> = emptyList()
 
-    override fun backgroundJobs(): List<BackgroundJob> = emptyList() // TODO(LegacyAuth): BackgroundJob("name") { ... } for what runs for as long as the application does
+    override fun backgroundJobs(): List<BackgroundJob> = emptyList()
 
-    override fun startupChecks(): List<StartupCheck> = emptyList() // TODO(LegacyAuth): what has to hold before requests are served
+    override fun startupChecks(): List<StartupCheck> = emptyList()
 }
