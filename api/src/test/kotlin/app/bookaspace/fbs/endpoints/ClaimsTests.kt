@@ -37,18 +37,26 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 
 /**
  * Claiming: a signed-in user attaches their Clerk account to the member imported for them, by opening a one-time Telegram link
  * from the chat the old version sent their login codes to (`TenantMember.legacyChatId`). See `MemberClaims`.
  */
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ClaimsTests {
-    private val factory = ClerkFbsApiFactory()
+    /**
+     * One factory, so one organisation, per test: `[ClassDataSource<ClerkFbsApiFactory>]` without `Shared` made a new one for each test, and
+     * these tests change the members of the organisation (claim them, share their chats), so they must not see each other's.
+     */
+    private lateinit var factory: ClerkFbsApiFactory
 
-    @AfterAll
+    @BeforeEach
+    fun create() {
+        factory = ClerkFbsApiFactory()
+    }
+
+    @AfterEach
     fun close() = factory.close()
 
     private val chats = mutableMapOf<String, Long>()

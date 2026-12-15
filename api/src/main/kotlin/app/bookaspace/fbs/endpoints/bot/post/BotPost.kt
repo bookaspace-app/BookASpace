@@ -1,6 +1,7 @@
 package app.bookaspace.fbs.endpoints.bot.post
 
 import app.bookaspace.fbs.claims.ClaimOutcome
+import app.bookaspace.fbs.claims.MemberClaims
 import app.bookaspace.fbs.http.EndpointContext
 import app.bookaspace.fbs.http.Routes
 import app.bookaspace.fbs.telegram.ChatId
@@ -14,9 +15,6 @@ import java.security.MessageDigest
 import org.slf4j.LoggerFactory
 
 private const val SECRET_TOKEN_HEADER = "X-Telegram-Bot-Api-Secret-Token"
-
-/** What the `/start` payload of a link to claim a place begins with (the Members slice's `MemberClaims.StartPrefix`). */
-private const val CLAIM_START_PREFIX = "claim_"
 
 private val log = LoggerFactory.getLogger("app.bookaspace.fbs.endpoints.bot.post.Endpoint")
 
@@ -95,7 +93,7 @@ private suspend fun EndpointContext<Update>.handleUpdate(linker: TelegramLinker?
             )
         }
         // "/start claim_<token>": somebody opened the link from POST /Claims/{slug}/Start, to claim their imported member
-        message != null && text != null && text.startsWith("/start $CLAIM_START_PREFIX") && isPrivate(message.chat) && core.clerkOptions.enabled -> {
+        message != null && text != null && text.startsWith("/start ${MemberClaims.START_PREFIX}") && isPrivate(message.chat) && core.clerkOptions.enabled -> {
             val claims = core.slices.members.claims
             val token = text.substring("/start ".length).trim().substring(claims.startPrefix.length)
             val result = claims.complete(token, message.chat.id.toString())
