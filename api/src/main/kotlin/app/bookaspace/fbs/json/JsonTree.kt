@@ -58,7 +58,7 @@ class JsonSyntaxError(val reason: String, val offset: Int, val path: String?)
 
 /** The result of reading a body. A body that is not valid JSON still has [root] as far as it was read. */
 class ParsedJson(val root: JNode?, val error: JsonSyntaxError?, private val bytes: ByteArray) {
-    /** `LineNumber: 0 | BytePositionInLine: 12`, as the messages of `System.Text.Json` end. */
+    /** `LineNumber: 0 | BytePositionInLine: 12.`, as the messages of `System.Text.Json` end (with the full stop). */
     fun position(offset: Int): String {
         var line = 0
         var lineStart = 0
@@ -68,7 +68,7 @@ class ParsedJson(val root: JNode?, val error: JsonSyntaxError?, private val byte
                 lineStart = i + 1
             }
         }
-        return "LineNumber: $line | BytePositionInLine: ${offset - lineStart}"
+        return "LineNumber: $line | BytePositionInLine: ${offset - lineStart}."
     }
 }
 
