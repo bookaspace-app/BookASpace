@@ -12,7 +12,6 @@ import app.bookaspace.fbs.data.entities.OutboxMessages
 import app.bookaspace.fbs.data.entities.OutboxStatus
 import app.bookaspace.fbs.data.entities.TenantStatus
 import app.bookaspace.fbs.entities.Booking
-import app.bookaspace.fbs.notifications.BookingServices
 import app.bookaspace.fbs.outbox.CalendarBookingPayload
 import app.bookaspace.fbs.outbox.CalendarOutbox
 import app.bookaspace.fbs.outbox.OutboxDispatcher
@@ -24,6 +23,7 @@ import app.bookaspace.fbs.telemetry.FbsMetrics
 import app.bookaspace.fbs.testing.FakeGoogle
 import app.bookaspace.fbs.testing.MetricsRecorder
 import app.bookaspace.fbs.testing.TestTenant
+import app.bookaspace.fbs.testing.bookingServiceFor
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpMethod
 import java.time.Duration
@@ -145,7 +145,7 @@ class CalendarBookingSyncTests {
         val setup = Setup(tenant, google, calendar, signal, metrics)
         setup.booker = tenant.addMember("CPT Booker", "+$bookerPhone", alpha)
         tenant.addMember("LTA Colleague", "+$colleaguePhone", alpha)
-        setup.service = BookingServices.forTenant(tenant, setup.newClient())
+        setup.service = tenant.bookingServiceFor(setup.newClient(), signal)
         if (connected) setup.connect()
         return setup
     }
