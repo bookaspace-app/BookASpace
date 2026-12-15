@@ -185,7 +185,7 @@ class TelegramBookingMessagesTests {
     @Test
     fun `Text is encoded as dotnet encodes it`() {
         // WebUtility.HtmlEncode: Latin-1 characters and those outside the basic plane become numeric entities, and a quote and an apostrophe are encoded
-        assertEquals("caf&#233; &quot;x&quot; it&#39;s &#128512; &#160;", HtmlEncoding.encode("café \"x\" it's 😀  "))
-        assertEquals("plain – text assertEquals("plain – text · •", HtmlEncoding.encode("plain – text · •"))#183; •", HtmlEncoding.encode("plain – text · •"))
+        assertEquals("caf&#233; &quot;x&quot; it&#39;s &#128512; &#160;", HtmlEncoding.encode("caf\u00E9 \"x\" it's \uD83D\uDE00 \u00A0"))
+        assertEquals("plain – text &#183; •", HtmlEncoding.encode("plain – text · •"))
     }
 }
