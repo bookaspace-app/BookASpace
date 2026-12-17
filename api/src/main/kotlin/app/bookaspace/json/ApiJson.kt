@@ -8,12 +8,11 @@ import kotlinx.serialization.json.JsonNamingStrategy
 import kotlinx.serialization.serializer
 
 /**
- * The JSON the API speaks, which is what System.Text.Json's web defaults (as FastEndpoints has them) made:
+ * The JSON the API speaks:
  *
- * - names in camelCase (a Kotlin property is already), nulls written, enums as numbers unless the C# enum has `JsonStringEnumConverter`
- *   (then, in Kotlin, the enum is `@Serializable` and is written by its member name);
- * - `Guid` and `DateTimeOffset` as [UuidSerializer] and [InstantSerializer] write them;
- * - text escaped the way System.Text.Json's relaxed encoder does it (see [escape]), so what the web app reads is byte for byte what it read.
+ * - names in camelCase (a Kotlin property is already), nulls written, enums by their member name;
+ * - IDs and times as [UuidSerializer], [InstantSerializer] and [OffsetDateTimeSerializer] write them;
+ * - text escaped with the relaxed rules of .NET's encoder (see [escape]), which is what the web app's tests and clients were written against.
  *
  * ```
  * @file:UseSerializers(UuidSerializer::class, InstantSerializer::class)
@@ -41,7 +40,7 @@ object ApiJson {
     fun encode(element: JsonElement): String = escape(writer.encodeToString(JsonElement.serializer(), element))
 
     /**
-     * System.Text.Json's relaxed escaping on top of what kotlinx writes: a control character, the DEL and C1 controls, line and paragraph
+     * Relaxed escaping on top of what kotlinx writes: a control character, the DEL and C1 controls, line and paragraph
      * separators, and everything outside the Basic Multilingual Plane (as two surrogates) as `\uXXXX` with upper case hex. What is
      * ordinary text (letters of any script, `<`, `&`, `'`, `+`) is left as it is.
      */
@@ -78,9 +77,8 @@ object ApiJson {
 }
 
 /**
- * The JSON of what the outbox stores, which the C# wrote with `JsonSerializer.Serialize(payload)`: the property names as they are in C#, in
- * PascalCase, and what was written by it has to be read, so a payload class in Kotlin has the properties of its C# class and is read with this.
- * Enums are written by name (the C# payloads that have one carry `JsonStringEnumConverter`).
+ * The JSON of what the outbox stores: property names in PascalCase, enums by name. Messages that are waiting in an existing database were written
+ * that way, so a payload class has PascalCase properties and is read and written with this.
  */
 @OptIn(ExperimentalSerializationApi::class)
 object Payloads {

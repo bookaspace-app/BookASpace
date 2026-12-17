@@ -101,7 +101,7 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
         }
     }
 
-    // These look at the cookie themselves: somebody who isn't signed in, or isn't an admin, is told by an exception, which is a 500, as it always was
+    // These look at the cookie themselves: somebody who isn't signed in, or isn't an admin, is told by an exception, which is a 500
     authenticate(AuthProviders.SESSION, optional = true) {
         get("/Admin/Users") {
             if (!users.get(call.phone()).isAdmin) throw IllegalStateException("You do not have permission to access this resource.")

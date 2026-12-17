@@ -13,10 +13,9 @@ import io.ktor.server.routing.get
 /**
  * The OpenAPI document (`/openapi/v1.json`) and the page that shows it (Scalar's, at `/scalar`).
  *
- * The document is not generated, as nothing here can describe the endpoints: it is `openapi/v1.json` in the resources, the document the .NET version generated,
- * which the web app's client is generated from, edited by hand when an endpoint changes, and it is kept honest by a test that every route is in it and everything in it is a route.
+ * The document is not generated, as nothing here can describe the endpoints: it is `openapi/v1.json` in the resources, which the web app's client is generated from, edited by hand when an endpoint changes, and it is kept honest by a test that every route is in it and everything in it is a route.
  *
- * The page is one small HTML that loads Scalar from its CDN and points it at the document. `/scalar` goes to `/scalar/`, as it did.
+ * The page is one small HTML that loads Scalar from its CDN and points it at the document. `/scalar` goes to `/scalar/`.
  */
 fun Route.apiReferenceRoutes() {
     val document: ByteArray by lazy {

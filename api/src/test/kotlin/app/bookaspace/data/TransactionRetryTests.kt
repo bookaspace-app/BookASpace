@@ -135,7 +135,7 @@ class TransactionRetryTests {
 
     @Test
     fun `A duplicate is told by its message, whatever wraps it`() {
-        assertTrue(DbErrors.isDuplicate(java.sql.SQLIntegrityConstraintViolationException("Duplicate entry 'x' for key 'UX_Y'")))
+        assertTrue(java.sql.SQLIntegrityConstraintViolationException("Duplicate entry 'x' for key 'UX_Y'").isDuplicate())
         assertTrue(turned("duplicate entry").isDuplicate())
         assertTrue(!NoSuchElementException("nothing").isDuplicate())
         assertNotNull(recorder)

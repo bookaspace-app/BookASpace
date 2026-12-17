@@ -169,7 +169,7 @@ class BookASpaceApp private constructor(
             }
         }
 
-        /** Where to listen, as ASP.NET did: `Urls`, `ASPNETCORE_HTTP_PORTS`, or the port the project has always used. */
+        /** Where to listen: `Urls`, `ASPNETCORE_HTTP_PORTS` (the names deployments already set), or port 5204. */
         internal fun addressesOf(config: Configuration): List<Pair<String, Int>> {
             val urls = config["Urls"] ?: config["URLS"] ?: config["ASPNETCORE_URLS"]
             if (!urls.isNullOrBlank()) {

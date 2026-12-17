@@ -114,7 +114,7 @@ internal class PhoneDirectory(val tenant: Tenant, val facilities: List<Facility>
     private val current = members.filter { it.status != MemberStatus.Removed }
     private val currentByPhone = current.filter { it.phone != null }.associateBy { it.phone!! }
 
-    /** The member with the phone number, who has not left: not being one is a server error, as it always was. */
+    /** The member with the phone number, who has not left: not being one is a server error. */
     fun memberByPhone(phone: String?): Member =
         PhoneNumbers.toStored(phone)?.let { currentByPhone[it] } ?: throw IllegalStateException("'$phone' is not a member.")
 

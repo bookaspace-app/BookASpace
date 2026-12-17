@@ -14,7 +14,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 
 /**
- * Does the work for one type of outbox message. A slice offers its handlers from `Slice.outboxHandlers()`.
+ * Does the work for one type of outbox message. The dispatcher is given them by `CoreServices.outboxHandlers`.
  */
 interface OutboxHandler {
     /** The [OutboxMessage.type] it handles. */
@@ -106,7 +106,7 @@ class OutboxWriter(db: Database, private val clock: Clock = Clock.systemUTC()) {
     /**
      * Adds a message to be handled once the transaction it is called in commits. Call [OutboxSignal.notifyNew] after that so it is
      * handled straight away, or the dispatcher finds it on its next poll. The payload is written as the outbox's JSON is
-     * ([Payloads]: the property names as they are in C#).
+     * ([Payloads]).
      *
      * @return The message's ID.
      */

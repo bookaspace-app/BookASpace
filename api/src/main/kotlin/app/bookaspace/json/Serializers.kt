@@ -14,8 +14,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * `Guid` the way System.Text.Json writes it: lower case, with hyphens. Read with or without hyphens. The descriptor is named `Guid` so the request binder
- * can tell it apart from an ordinary string and say what the C# API said for a malformed one.
+ * A UUID written as lower case with hyphens. Read with or without hyphens.
  *
  * Use it in a file of DTOs with `@file:UseSerializers(UuidSerializer::class, InstantSerializer::class)`.
  */
@@ -31,7 +30,7 @@ object Guids {
     private val hyphenated = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     private val plain = Regex("^[0-9a-fA-F]{32}$")
 
-    /** A Guid in the forms .NET reads (`D`, `N`, and those two in braces or parentheses), or null. */
+    /** A UUID with or without hyphens, and in braces or parentheses, or null. */
     fun parse(text: String): UUID? {
         var t = text.trim()
         if ((t.startsWith("{") && t.endsWith("}")) || (t.startsWith("(") && t.endsWith(")"))) t = t.substring(1, t.length - 1)
@@ -44,7 +43,7 @@ object Guids {
 }
 
 /**
- * `DateTimeOffset`, which the C# API wrote as ISO 8601 with its offset, `2026-01-02T03:04:05+00:00`, with a fraction only when there is one, as many
+ * A time written as ISO 8601 with its offset, `2026-01-02T03:04:05+00:00`, with a fraction only when there is one, as many
  * digits as it needs up to seven. An [Instant] is written in UTC (`+00:00`). Use [OffsetDateTimeSerializer] where the offset it was sent with is kept.
  */
 object InstantSerializer : KSerializer<Instant> {
@@ -69,7 +68,7 @@ object OffsetDateTimeSerializer : KSerializer<OffsetDateTime> {
 object DateTimeOffsets {
     private val iso = Regex("""^(\d{4})-(\d{2})-(\d{2})(?:[Tt](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,16}))?)?(Z|z|[+-]\d{2}:\d{2})?)?$""")
 
-    /** `2026-01-02T03:04:05+00:00`, with the fraction System.Text.Json writes (no trailing zeros, at most 7 digits). */
+    /** `2026-01-02T03:04:05+00:00`, with the fraction written without trailing zeros, at most 7 digits. */
     fun format(time: OffsetDateTime): String {
         val sb = StringBuilder()
         val year = time.year
@@ -84,8 +83,7 @@ object DateTimeOffsets {
     }
 
     /**
-     * The forms System.Text.Json reads: a date, or a date and time with an optional fraction and an optional `Z` or offset. Without an offset it is
-     * taken as UTC, which is the time zone of the server (as of the container the C# API ran in).
+     * A date, or a date and time with an optional fraction and an optional `Z` or offset. Without an offset it is taken as UTC.
      */
     fun parse(text: String): OffsetDateTime? {
         val m = iso.matchEntire(text) ?: return null

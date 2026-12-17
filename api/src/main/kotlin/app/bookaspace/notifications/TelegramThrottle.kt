@@ -9,7 +9,7 @@ import kotlinx.coroutines.sync.withLock
  * Keeps the messages sent to Telegram, all of them together, under what it allows a bot, which is about
  * 30 a second, so telling 50 people about a batch of bookings can't get the bot told to stop.
  *
- * A token bucket as the C# `TokenBucketRateLimiter` was: a full bucket to begin with, which is filled up again by the whole limit once a second,
+ * A token bucket: a full bucket to begin with, which is filled up again by the whole limit once a second,
  * and those waiting for a token are given one in the order they asked.
  */
 class TelegramThrottle(config: Configuration) {

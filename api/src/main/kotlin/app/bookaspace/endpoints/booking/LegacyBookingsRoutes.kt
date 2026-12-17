@@ -55,10 +55,10 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
         return PhoneDirectory(tenant, core.repos.facilities.ofTenant(tenant.id), core.repos.members.ofTenant(tenant.id), core.repos.tenants.teams(tenant.id))
     }
 
-    /** Somebody who is signed in with a phone number that is not a member's is a server error, as it always was. */
+    /** Somebody who is signed in with a phone number that is not a member's is a server error. */
     suspend fun RoutingContext.signedIn(directory: PhoneDirectory): Member = directory.memberByPhone(call.phone)
 
-    /** For the endpoints of admins: anybody else is a server error, as it always was. */
+    /** For the endpoints of admins: anybody else is a server error. */
     suspend fun RoutingContext.signedInAdmin(directory: PhoneDirectory, what: String): Member =
         directory.memberByPhone(call.phone).also { if (!it.isAdmin) throw IllegalStateException(what) }
 
@@ -233,7 +233,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
     }
 }
 
-/** Whether somebody can book something that is for nobody: no, which is how `/Facility` has always been, and a facility like that does not exist to a booking. */
+/** Whether somebody can book something that is for nobody: no, and a facility like that does not exist to a booking. */
 private val Facility.isBookable: Boolean get() = isAvailableToAll || teamIds.isNotEmpty()
 
 /** Whether this is who made the booking, or in their team. */

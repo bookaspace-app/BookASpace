@@ -66,8 +66,8 @@ class GoogleApiException(val statusCode: Int, val reason: String?, message: Stri
 
 /**
  * The Google Calendar v3 REST API, which bookings are copied to for the organisations that connect a calendar: the three calls that are made
- * (`Events.Insert`, `Events.Update`, `Events.Delete`), as the Google .NET client made them. The access token is for the service account in
- * [GoogleOptions], or none when [tokens] is null (what a test that fakes Google at the HTTP level has: the C# tests replaced the whole service).
+ * (`Events.Insert`, `Events.Update`, `Events.Delete`). The access token is for the service account in
+ * [GoogleOptions], or none when [tokens] is null (what a test that fakes Google at the HTTP level has).
  */
 class GoogleCalendar(private val http: HttpClient, private val tokens: ServiceAccountTokens?, private val baseUrl: String = "https://www.googleapis.com") {
     /** `Events.Insert`: adds the event, whose `id` is the one it is to have. */
@@ -111,8 +111,7 @@ class GoogleCalendar(private val http: HttpClient, private val tokens: ServiceAc
     }
 
     /**
-     * What the .NET client's `GoogleApiException` says: the message of its `RequestError`, in the form it prints, so what is kept as
-     * a calendar's last error reads as it did.
+     * The error Google's reply says, in the form that is kept as a calendar's last error.
      */
     private fun refusal(status: HttpStatusCode, text: String): GoogleApiException {
         val error = runCatching { Json.parseToJsonElement(text).jsonObject["error"]?.jsonObject }.getOrNull()
