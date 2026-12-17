@@ -74,3 +74,11 @@ private suspend fun EndpointContext<NoRequest>.disconnect(connector: CalendarCon
     connector.disconnect(tenant.id, member.id)
     sendNoContent()
 }
+
+/**
+ * The Calendar slice's Ktor routes: `/t/{slug}/Calendar`, written with `tenantRoutes(core) { ... }`. Empty until the slice is converted: until then the endpoints above are
+ * served by the old router (`slices/CalendarSlice.kt`); when one is written here, take it out of that. See "New core: how to convert a slice".
+ */
+@Suppress("UNUSED_PARAMETER")
+fun io.ktor.server.routing.Route.calendarRoutes(core: app.bookaspace.fbs.app.CoreServices) {
+}

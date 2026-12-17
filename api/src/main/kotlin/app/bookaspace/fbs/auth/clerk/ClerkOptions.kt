@@ -12,7 +12,6 @@ import java.net.URI
  * @property authorizedParties The origins of the apps that may use a session token, checked against its `azp`, so a token issued to some other app
  * on the same Clerk instance is not accepted here.
  * @property jwksUrl Where the keys are, if not `{issuer}/.well-known/jwks.json`.
- * @property jwksJson The keys themselves, for when they can't be fetched, as in tests. Used instead of [jwksUrl].
  * @property webhookSecret The signing secret of the webhook endpoint in Clerk, `whsec_` and then base64, which is what shows that a webhook came from
  * Clerk. Webhooks are not accepted without it.
  */
@@ -20,7 +19,6 @@ class ClerkOptions(
     val issuer: String? = null,
     val authorizedParties: List<String> = emptyList(),
     val jwksUrl: String? = null,
-    val jwksJson: String? = null,
     val webhookSecret: String? = null,
 ) {
     val enabled: Boolean get() = !issuer.isNullOrBlank()
@@ -31,7 +29,7 @@ class ClerkOptions(
 
         fun from(config: Configuration): ClerkOptions {
             val section = config.section("Clerk")
-            return ClerkOptions(section["Issuer"], section.getArray("AuthorizedParties"), section["JwksUrl"], section["JwksJson"], section["WebhookSecret"])
+            return ClerkOptions(section["Issuer"], section.getArray("AuthorizedParties"), section["JwksUrl"], section["WebhookSecret"])
         }
 
         /** [from], and checked, for the application's start. */

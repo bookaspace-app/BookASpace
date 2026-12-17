@@ -64,11 +64,16 @@ class ClerkFbsApiFactory(metrics: FbsMetrics? = null, clock: Clock? = null) : Da
         return client
     }
 
+    override fun onClose() {
+        super.onClose()
+        clerk.close()
+    }
+
     override fun configure() {
         super.configure()
         useSetting("Clerk:Issuer", ClerkTestIssuer.ISSUER)
         useSetting("Clerk:AuthorizedParties:0", ClerkTestIssuer.APP)
-        useSetting("Clerk:JwksJson", clerk.jwksJson)
+        useSetting("Clerk:JwksUrl", clerk.jwksUrl)
         useSetting("Clerk:WebhookSecret", ClerkTestIssuer.WEBHOOK_SECRET)
     }
 

@@ -182,17 +182,15 @@ class ClerkAuthentication(
             false
         }
 
-    /** Clerk's keys: read from the settings, or fetched and kept for an hour. */
+    /** Clerk's keys, fetched and kept for an hour. */
     private inner class KeyStore {
         private val kids = java.util.Collections.synchronizedMap(java.util.IdentityHashMap<PublicKey, String?>())
 
         private val lock = Mutex()
         private var cached: List<PublicKey>? = null
         private var fetchedAt: Instant = Instant.MIN
-        private val fixed: List<PublicKey>? = options.jwksJson?.takeIf { it.isNotBlank() }?.let { parse(it) }
 
         suspend fun get(): List<PublicKey> {
-            fixed?.let { return it }
             lock.withLock {
                 val current = cached
                 if (current != null && Duration.between(fetchedAt, clock.instant()) < Duration.ofHours(1)) return current
@@ -201,7 +199,7 @@ class ClerkAuthentication(
         }
 
         /** A token signed with a key that isn't there asks for the keys again, but not more than this often. */
-        fun refreshable(): Boolean = fixed == null && Duration.between(fetchedAt, clock.instant()) >= Duration.ofSeconds(30)
+        fun refreshable(): Boolean = Duration.between(fetchedAt, clock.instant()) >= Duration.ofSeconds(30)
 
         suspend fun refresh(): List<PublicKey> = lock.withLock { fetch() }
 

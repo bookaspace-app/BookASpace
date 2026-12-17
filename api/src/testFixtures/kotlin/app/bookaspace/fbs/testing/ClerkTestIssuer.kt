@@ -1,5 +1,8 @@
 package app.bookaspace.fbs.testing
 
+import com.sun.net.httpserver.HttpServer
+import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.Signature
@@ -23,10 +26,26 @@ sealed interface SigningKey {
 }
 
 /** Stands in for Clerk: makes the keys the API is told to trust, and session tokens signed with them. */
-class ClerkTestIssuer {
+class ClerkTestIssuer : AutoCloseable {
     private val pair: KeyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
 
     val keyId: String = "test-key-1"
+
+    /** Clerk's keys are served on a port of this machine, as they are by Clerk's Frontend API: `Clerk:JwksUrl` is set to this. */
+    private val server: HttpServer =
+        HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
+            createContext("/jwks.json") { exchange ->
+                val body = jwksJson.toByteArray(Charsets.UTF_8)
+                exchange.responseHeaders.add("Content-Type", "application/json")
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+            }
+            start()
+        }
+
+    val jwksUrl: String get() = "http://127.0.0.1:${server.address.port}/jwks.json"
+
+    override fun close() = server.stop(0)
 
     /** The public key, as Clerk publishes it. */
     val jwksJson: String

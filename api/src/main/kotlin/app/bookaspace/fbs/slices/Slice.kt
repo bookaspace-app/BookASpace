@@ -1,10 +1,7 @@
 package app.bookaspace.fbs.slices
 
-import app.bookaspace.fbs.http.Middleware
-import app.bookaspace.fbs.http.RateLimiter
 import app.bookaspace.fbs.http.Routes
 import app.bookaspace.fbs.outbox.OutboxHandler
-import io.ktor.server.application.Application
 import kotlinx.coroutines.CoroutineScope
 
 /** Work that runs for as long as the application does. It is cancelled when the application stops. */
@@ -17,14 +14,15 @@ fun interface StartupCheck {
 
 /**
  * One part of the API, in one file of its own (`slices/<Name>Slice.kt`). The application asks every slice for
- * what it provides, in the order of [Slices.all]: its routes, outbox handlers, background jobs and startup checks.
+ * what it provides, in the order of [Slices.all]: its outbox handlers, background jobs and startup checks, and, until it is converted, its routes for the old router. A converted
+ * slice's routes are Ktor ones, in `fun Route.xRoutes(core)` of the feature's file (see `app/Module.kt`).
  *
  * A slice gets [app.bookaspace.fbs.app.CoreServices] when it is made, and makes its own services from it (a property, `by lazy` if it is needed
  * more than once and costs something). Its endpoints, handlers and jobs live in files of their own, under the packages named after the route
  * (`endpoints.org.units`), and only come together here.
  */
 abstract class Slice {
-    /** Registers the endpoints. See [Routes] for the groups (anonymous, cookie, clerk, tenant). */
+    /** Registers the endpoints with the old router, which goes with the last of them (write them as Ktor routes, see [app.bookaspace.fbs.app.module]). See [Routes] for the groups (anonymous, cookie, clerk, tenant). */
     open fun routes(r: Routes) {}
 
     /** The outbox handlers, one for each message type the slice handles. */
@@ -35,15 +33,6 @@ abstract class Slice {
 
     /** What has to hold at startup (after the database schema was checked, before anything is served). */
     open fun startupChecks(): List<StartupCheck> = emptyList()
-
-    /** Platform: Ktor plugins (compression, CORS, forwarded headers), installed before the router. */
-    open fun installPlugins(app: Application) {}
-
-    /** Platform: middleware, in the order the slices give them, outside the router (the read-only mode, the trace id header). */
-    open fun middleware(): List<Middleware> = emptyList()
-
-    /** Platform: the rate limiter that endpoints' policies are enforced with. The first slice to give one is used. */
-    open fun rateLimiter(): RateLimiter? = null
 
     /** Frees what the slice holds, when the application stops (its jobs are cancelled already). */
     open fun close() {}

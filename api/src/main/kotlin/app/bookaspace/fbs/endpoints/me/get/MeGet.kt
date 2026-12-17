@@ -5,12 +5,23 @@ package app.bookaspace.fbs.endpoints.me.get
 import app.bookaspace.fbs.data.CultureOrder
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.legacy.TenantMembers
+import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.entities.toTenantMember
+import app.bookaspace.fbs.data.entities.toTenant
 import app.bookaspace.fbs.data.entities.TenantStatus
-import app.bookaspace.fbs.data.legacy.Tenants
-import app.bookaspace.fbs.http.EndpointContext
-import app.bookaspace.fbs.http.NoRequest
-import app.bookaspace.fbs.http.Routes
+import app.bookaspace.fbs.data.entities.Tenants
+import app.bookaspace.fbs.app.CoreServices
+import app.bookaspace.fbs.tenancy.clerkRoutes
+import app.bookaspace.fbs.tenancy.currentAccount
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.get
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import app.bookaspace.fbs.json.InstantSerializer
 import app.bookaspace.fbs.json.UuidSerializer
 import java.time.Instant
@@ -41,40 +52,41 @@ class Membership(
 )
 
 /** `GET /Me`: who is signed in, and which organisations they are in: what the app needs to decide where to take them. */
-fun registerMeGet(r: Routes) {
-    r.clerk {
-        get("/Me") { me() }
-    }
-}
+fun Route.meRoutes(core: CoreServices) {
+    clerkRoutes(core) {
+        get("/Me") {
+            val account = call.currentAccount(core).get() ?: return@get call.respond(HttpStatusCode.Unauthorized)
 
-private suspend fun EndpointContext<NoRequest>.me() {
-    val account = currentAccount() ?: return sendUnauthorized()
-
-    val members = core.db.select(TenantMembers, "WHERE UserId = ? AND Status <> ?", account.id, MemberStatus.Removed)
-    val tenantIds = members.map { it.tenantId }.distinct()
-    val tenants =
-        if (tenantIds.isEmpty()) emptyMap() else core.db.select(Tenants, "WHERE Id IN (?)", tenantIds).associateBy { it.id }
-
-    sendOk(
-        Response(
-            account.id,
-            account.name,
-            account.email,
-            members
-                .filter { tenants.containsKey(it.tenantId) }
-                .map { m ->
-                    val tenant = tenants.getValue(m.tenantId)
-                    Membership(
-                        tenant.slug,
-                        tenant.name,
-                        m.role,
-                        m.status,
-                        m.displayName,
-                        tenant.status,
-                        if (tenant.status == TenantStatus.PendingDeletion) tenant.deleteAfter else null,
-                    )
+            val (members, tenants) =
+                core.db.transaction {
+                    val members = TenantMembers.selectAll().where { (TenantMembers.userId eq account.id) and (TenantMembers.status neq MemberStatus.Removed) }.map { it.toTenantMember() }
+                    val ids = members.map { it.tenantId }.distinct()
+                    val tenants = if (ids.isEmpty()) emptyMap() else Tenants.selectAll().where { Tenants.id inList ids }.map { it.toTenant() }.associateBy { it.id }
+                    members to tenants
                 }
-                .sortedWith(compareBy(CultureOrder.comparator) { it.tenantName }),
-        ),
-    )
+
+            call.respond(
+                Response(
+                    account.id,
+                    account.name,
+                    account.email,
+                    members
+                        .filter { tenants.containsKey(it.tenantId) }
+                        .map { m ->
+                            val tenant = tenants.getValue(m.tenantId)
+                            Membership(
+                                tenant.slug,
+                                tenant.name,
+                                m.role,
+                                m.status,
+                                m.displayName,
+                                tenant.status,
+                                if (tenant.status == TenantStatus.PendingDeletion) tenant.deleteAfter else null,
+                            )
+                        }
+                        .sortedWith(compareBy(CultureOrder.comparator) { it.tenantName }),
+                ),
+            )
+        }
+    }
 }

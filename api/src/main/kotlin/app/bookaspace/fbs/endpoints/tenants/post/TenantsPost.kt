@@ -4,22 +4,31 @@ import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.Tenant
 import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.legacy.TenantMembers
-import app.bookaspace.fbs.data.legacy.Tenants
+import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.entities.Tenants
+import app.bookaspace.fbs.data.entities.UserAccounts
 import app.bookaspace.fbs.data.isDuplicate
-import app.bookaspace.fbs.http.EndpointContext
+import app.bookaspace.fbs.app.CoreServices
+import app.bookaspace.fbs.http.Refusal
+import app.bookaspace.fbs.http.postJson
+import app.bookaspace.fbs.ratelimiting.limited
+import app.bookaspace.fbs.tenancy.clerkRoutes
+import app.bookaspace.fbs.tenancy.currentAccount
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import app.bookaspace.fbs.http.RateLimitPolicies
-import app.bookaspace.fbs.http.Routes
 import app.bookaspace.fbs.http.validator
 import app.bookaspace.fbs.tenancy.MemberNames
 import app.bookaspace.fbs.tenancy.Slugs
 import app.bookaspace.fbs.tenancy.TimeZones
 import java.util.UUID
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-@SerialName("Fbs.WebApi.Endpoints.Tenants.Post.Request")
 class Request(
     /** What it is called to people. */
     var name: String = "",
@@ -47,70 +56,59 @@ private val requestValidator = validator<Request> {
 }
 
 /** `POST /Tenants`: anyone signed in can make an organisation, and becomes its admin. */
-fun registerTenantsPost(r: Routes) {
-    r.clerk {
-        post<Request>("/Tenants", requestValidator, policy = RateLimitPolicies.CREATE_ORGANIZATION) { makeTenant() }
-    }
-}
+fun Route.tenantsPostRoutes(core: CoreServices) {
+    clerkRoutes(core) {
+        limited(RateLimitPolicies.CREATE_ORGANIZATION) {
+            postJson<Request>("/Tenants", requestValidator) { request ->
+                val account = call.currentAccount(core).get() ?: return@postJson call.respond(HttpStatusCode.Unauthorized)
 
-private enum class Made { Created, TooMany }
+                val slug = request.slug
+                if (Slugs.isReserved(slug)) throw Refusal(400, "slug-reserved", "That address can't be used.", field = "slug")
 
-private suspend fun EndpointContext<Request>.makeTenant() {
-    val account = currentAccount() ?: return sendUnauthorized()
+                val accountId = account.id
+                val tenant = Tenant(
+                    id = UUID.randomUUID(),
+                    slug = slug,
+                    name = request.name.trim(),
+                    timeZone = if (request.timeZone.isNullOrBlank()) "UTC" else request.timeZone!!.trim(),
+                    defaultCountryCode = if (request.defaultCountryCode.isNullOrBlank()) "65" else request.defaultCountryCode!!.trim(),
+                    createdByUserId = accountId,
+                    createdAt = core.clock.instant(),
+                )
+                val admin = TenantMember(
+                    id = UUID.randomUUID(),
+                    tenantId = tenant.id,
+                    userId = accountId,
+                    displayName = MemberNames.of(account) ?: "Admin",
+                    role = MemberRole.Admin,
+                    status = MemberStatus.Active,
+                    createdAt = core.clock.instant(),
+                )
 
-    val slug = req.slug
-    if (Slugs.isReserved(slug)) {
-        addError(Request::slug, "That address can't be used.", "slug-reserved")
-        return sendErrors(400)
-    }
+                val tooMany =
+                    try {
+                        core.db.transaction {
+                            // Counting the tenants they have made is only right if nobody else is making one for them at the same moment, so the account is locked
+                            // first, and what they have is read with a locking read, as a plain one would see how things were when the transaction began
+                            check(UserAccounts.select(UserAccounts.id).where { UserAccounts.id eq accountId }.forUpdate().toList().isNotEmpty()) { "The account is gone." }
+                            val count = Tenants.select(Tenants.id).where { Tenants.createdByUserId eq accountId }.forUpdate().toList().size
+                            if (count >= core.limits.maxTenantsPerUser) return@transaction true
 
-    val accountId = account.id
-    val tenant = Tenant(
-        id = UUID.randomUUID(),
-        slug = slug,
-        name = req.name.trim(),
-        timeZone = if (req.timeZone.isNullOrBlank()) "UTC" else req.timeZone!!.trim(),
-        defaultCountryCode = if (req.defaultCountryCode.isNullOrBlank()) "65" else req.defaultCountryCode!!.trim(),
-        createdByUserId = accountId,
-        createdAt = core.clock.instant(),
-    )
-    val admin = TenantMember(
-        id = UUID.randomUUID(),
-        tenantId = tenant.id,
-        userId = accountId,
-        displayName = MemberNames.of(account) ?: "Admin",
-        role = MemberRole.Admin,
-        status = MemberStatus.Active,
-        createdAt = core.clock.instant(),
-    )
+                            Tenants.insert(tenant)
+                            TenantMembers.insert(admin)
+                            core.audit.write(tenant.id, admin.id, "tenant.created", "Made the organisation.", "tenant", tenant.id)
+                            false
+                        }
+                    } catch (e: Exception) {
+                        if (!e.isDuplicate()) throw e
+                        throw Refusal(409, "slug-taken", "That address is taken.", field = "slug")
+                    }
 
-    val db = core.db
-    val made =
-        try {
-            db.legacyTransaction {
-                // Counting the tenants they have made is only right if nobody else is making one for them at the
-                // same moment, so the account is locked first, and what they have is read with a locking read, as a
-                // plain one would see how things were when the transaction began
-                db.query("SELECT Id FROM UserAccount WHERE Id = ? FOR UPDATE", accountId) { it.string(1) }
-                val count = db.query("SELECT Id FROM Tenant WHERE CreatedByUserId = ? FOR UPDATE", accountId) { it.string(1) }.size
-                if (count >= core.limits.maxTenantsPerUser) return@legacyTransaction Made.TooMany
+                if (tooMany) throw Refusal(403, "tenant-limit", "You can make up to ${core.limits.maxTenantsPerUser} organizations.")
 
-                db.insert(Tenants, tenant)
-                db.insert(TenantMembers, admin)
-                core.audit.write(tenant.id, admin.id, "tenant.created", "Made the organisation.", "tenant", tenant.id)
-                Made.Created
+                core.metrics.tenantsCreated.add(1)
+                call.respond(HttpStatusCode.Created, Response(tenant.slug, tenant.name, tenant.timeZone))
             }
-        } catch (e: Exception) {
-            if (!e.isDuplicate()) throw e
-            addError(Request::slug, "That address is taken.", "slug-taken")
-            return sendErrors(409)
         }
-
-    if (made == Made.TooMany) {
-        addError("You can make up to ${core.limits.maxTenantsPerUser} organizations.", "tenant-limit")
-        return sendErrors(403)
     }
-
-    core.metrics.tenantsCreated.add(1)
-    sendResponse(Response(tenant.slug, tenant.name, tenant.timeZone), 201)
 }

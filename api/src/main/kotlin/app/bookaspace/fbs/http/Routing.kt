@@ -51,14 +51,6 @@ fun interface RateLimiter {
     }
 }
 
-/**
- * Runs around everything, outside the router, as ASP.NET's middleware did: it can answer the request itself (the read-only mode's 503), or
- * add to what is answered (a header) by calling [next].
- */
-fun interface Middleware {
-    suspend fun handle(call: ApplicationCall, next: suspend () -> Unit)
-}
-
 /** An endpoint, as the router has it. */
 class Route internal constructor(
     val method: String,

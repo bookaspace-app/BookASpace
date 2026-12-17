@@ -13,6 +13,18 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 class ValidationFailure(val property: String, val message: String, val code: String? = null) {
     override fun toString(): String = "$property: $message${code?.let { " ($it)" } ?: ""}"
+
+    /** For RequestValidation's list of reasons, which are text: [decode] takes it apart again. */
+    fun encode(): String = listOf(property, code.orEmpty(), message).joinToString(SEPARATOR)
+
+    companion object {
+        private const val SEPARATOR = "\u0000"
+
+        fun decode(reason: String): ValidationFailure {
+            val parts = reason.split(SEPARATOR, limit = 3)
+            return if (parts.size == 3) ValidationFailure(parts[0], parts[2], parts[1].ifEmpty { null }) else ValidationFailure(GENERAL_ERRORS, reason)
+        }
+    }
 }
 
 /** The property name FastEndpoints gives an error that is not about a property, as `AddError("...")` does. */

@@ -8,6 +8,12 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.server.routing.HttpMethodRouteSelector
+import io.ktor.server.routing.PathSegmentConstantRouteSelector
+import io.ktor.server.routing.PathSegmentParameterRouteSelector
+import io.ktor.server.routing.PathSegmentTailcardRouteSelector
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.routing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -19,7 +25,7 @@ import org.junit.jupiter.api.TestInstance
 
 /**
  * The OpenAPI document is served from a resource, as nothing generates it any more. It is what the web app's client is generated from, so it has to say what
- * the API does: every route that is registered is in it, and everything in it is a route.
+ * the API does: every route that is registered (in the Ktor application, and in the old router until the last of it is converted) is in it, and everything in it is a route.
 
  * The test looks at which methods and paths there are, not at the shapes of what is sent and received: those are for whoever edits the document.
  */
@@ -51,13 +57,28 @@ class OpenApiTests {
 
     private val routeConstraint = Regex("""\{(\w+):[^}]+\}""")
 
-    /** What the router has that is the API's: not the health checks, the document and the page that shows it. */
+    /** The method and path of every route under [route], for the ones that are for a method: `GET /t/{slug}/Units`. */
+    private fun ktorRoutes(route: Route, path: String = ""): List<String> {
+        val selector = route.selector
+        val here =
+            when (selector) {
+                is PathSegmentConstantRouteSelector -> "$path/${selector.value}"
+                is PathSegmentParameterRouteSelector -> "$path/{${selector.name}}"
+                is PathSegmentTailcardRouteSelector -> "$path/{...}"
+                else -> path
+            }
+        val own = if (selector is HttpMethodRouteSelector) listOf("${selector.method.value} $here") else emptyList()
+        return own + route.children.flatMap { ktorRoutes(it, here) }
+    }
+
+    /** What the API has that is its own: the routes of the Ktor application and those that the old router still serves, but not the health checks, the document and the page. */
     private fun registered(): Set<String> {
         val core = factory.app.core
-        val routes = Routes(core)
-        core.slices.all.forEach { it.routes(routes) }
-        // The document writes `/Booking/{id}` where the route is `/Booking/{id:guid}`
-        return routes.all.map { "${it.method} ${it.pattern.replace(routeConstraint, "{$1}")}".lowercase() }.filterNot { entry ->
+        val legacy = Routes(core)
+        core.slices.all.forEach { it.routes(legacy) }
+        val native = ktorRoutes(factory.app.application.routing {}).filterNot { it.contains("{...}") }
+        // The document writes `/Booking/{id}` where the old router has `/Booking/{id:guid}`
+        return (native + legacy.all.map { "${it.method} ${it.pattern.replace(routeConstraint, "{$1}")}" }).map { it.lowercase() }.filterNot { entry ->
             val path = entry.substringAfter(' ')
             path == "/health" || path == "/alive" || path.startsWith("/openapi/") || path == "/scalar" || path.startsWith("/scalar/")
         }.toSet()

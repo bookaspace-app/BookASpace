@@ -97,10 +97,11 @@ class BookingTests {
     fun `Bookings are compressed`() = runBlocking {
         factory.addBooking(existing("Eiger", midnight(5), midnight(6)))
 
-        val response = client.get("/Booking") { header(HttpHeaders.AcceptEncoding, "br") }
+        // With gzip: Brotli is dropped, as Ktor has no encoder for it
+        val response = client.get("/Booking") { header(HttpHeaders.AcceptEncoding, "gzip") }
 
         response.assertStatus(HttpStatusCode.OK)
-        assertEquals(listOf("br"), response.headers.getAll(HttpHeaders.ContentEncoding))
+        assertEquals(listOf("gzip"), response.headers.getAll(HttpHeaders.ContentEncoding))
     }
 
     @Test

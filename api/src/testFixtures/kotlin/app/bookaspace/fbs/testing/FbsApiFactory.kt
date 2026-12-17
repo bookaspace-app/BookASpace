@@ -72,6 +72,7 @@ open class FbsApiFactory(private val metrics: FbsMetrics? = null, private val cl
                 googleEngine = google.engine,
                 clerkEngine = null,
                 extraAuthentication = authentication,
+                sessionAuthentication = if (authentication != null) ({ testPhoneSession() }) else null,
                 metrics = metrics,
                 clock = clock,
                 remoteAddress = remoteAddress,

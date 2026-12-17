@@ -220,8 +220,13 @@ class ClerkWebhookTests {
             super.configure()
             useSetting("Clerk:Issuer", ClerkTestIssuer.ISSUER)
             useSetting("Clerk:AuthorizedParties:0", ClerkTestIssuer.APP)
-            useSetting("Clerk:JwksJson", clerk.jwksJson)
+            useSetting("Clerk:JwksUrl", clerk.jwksUrl)
             useSetting("Clerk:WebhookSecret", "")
+        }
+
+        override fun onClose() {
+            super.onClose()
+            clerk.close()
         }
     }
 }

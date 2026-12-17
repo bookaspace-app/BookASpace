@@ -5,7 +5,6 @@ import app.bookaspace.fbs.auth.clerk.ClerkOptions
 import app.bookaspace.fbs.config.Configuration
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.Migration
-import app.bookaspace.fbs.http.Middleware
 import app.bookaspace.fbs.http.Router
 import app.bookaspace.fbs.http.Routes
 import app.bookaspace.fbs.options.EventOptions
@@ -13,10 +12,7 @@ import app.bookaspace.fbs.options.GoogleOptions
 import app.bookaspace.fbs.options.TelegramOptions
 import app.bookaspace.fbs.outbox.OutboxOptions
 import app.bookaspace.fbs.tenancy.TenantLimits
-import io.ktor.server.application.ApplicationCallPipeline
-import io.ktor.server.application.call
 import io.ktor.server.engine.connector
-import io.ktor.server.response.respond
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
@@ -54,6 +50,9 @@ class FbsApp private constructor(
     /** Where the server is listening, such as `http://127.0.0.1:50321`. */
     val baseUrl: String,
 ) : AutoCloseable {
+    /** The Ktor application, whose routes are the API's (see [module]). */
+    val application: io.ktor.server.application.Application get() = server.application
+
     val port: Int get() = baseUrl.substringAfterLast(':').toInt()
 
     private var stopped = false
@@ -144,35 +143,16 @@ class FbsApp private constructor(
             for (slice in core.slices.all) slice.startupChecks().forEach { it.check() }
 
             val routes = Routes(core)
+            @Suppress("DEPRECATION")
             core.slices.all.forEach { it.routes(routes) }
             val router = Router(core, routes.all)
-            val middleware: List<Middleware> = core.slices.all.flatMap { it.middleware() }
 
             val addresses = addressesOf(config)
             val server =
                 embeddedServer(
                     Netty,
                     configure = { addresses.forEach { (host, port) -> connector { this.host = host; this.port = port } } },
-                ) {
-                    core.slices.all.forEach { it.installPlugins(this) }
-                    intercept(ApplicationCallPipeline.Call) {
-                        val call = call
-                        suspend fun run(index: Int) {
-                            if (index == middleware.size) router.handle(call) else middleware[index].handle(call) { run(index + 1) }
-                        }
-
-                        try {
-                            run(0)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Throwable) {
-                            log.error("Unhandled exception in {} {}", call.request.local.method.value, call.request.local.uri, e)
-                            if (!call.response.isCommitted) call.respond500()
-                        }
-
-                        finish()
-                    }
-                }
+                ) { module(core, router) }
 
             val jobs = core.slices.all.flatMap { it.backgroundJobs() }.map { job ->
                 core.scope.launch(CoroutineName(job.name)) {
@@ -199,10 +179,6 @@ class FbsApp private constructor(
                 block()
             } catch (_: Exception) {
             }
-        }
-
-        private suspend fun io.ktor.server.application.ApplicationCall.respond500() {
-            respond(io.ktor.http.HttpStatusCode.InternalServerError)
         }
 
         /** Where to listen, as ASP.NET did: `Urls`, `ASPNETCORE_HTTP_PORTS`, or the port the project has always used. */

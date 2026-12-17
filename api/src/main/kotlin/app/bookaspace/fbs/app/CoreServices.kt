@@ -115,8 +115,9 @@ class CoreServices internal constructor(
     /** The slices. */
     val slices: Slices = Slices(this)
 
-    /** Who limits how often things are done: the Platform slice's, or nothing. */
-    val rateLimiter: RateLimiter by lazy { slices.all.firstNotNullOfOrNull { it.rateLimiter() } ?: RateLimiter.None }
+    /** Who limits how often things are done, for the endpoints of the old router. The Ktor routes use `limited { }`. */
+    @Suppress("DEPRECATION")
+    val rateLimiter: RateLimiter = app.bookaspace.fbs.ratelimiting.FbsRateLimiter(config, metrics)
 
     /** The handlers of every slice, for the dispatcher. */
     val outboxHandlers: List<OutboxHandler> by lazy { slices.all.flatMap { it.outboxHandlers() } }

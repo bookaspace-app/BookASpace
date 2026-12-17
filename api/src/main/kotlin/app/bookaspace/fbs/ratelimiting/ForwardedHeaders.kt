@@ -2,7 +2,6 @@ package app.bookaspace.fbs.ratelimiting
 
 import app.bookaspace.fbs.config.Configuration
 import app.bookaspace.fbs.http.ClientConnection
-import app.bookaspace.fbs.http.Middleware
 import io.ktor.server.application.ApplicationCall
 import java.net.InetAddress
 
@@ -60,7 +59,7 @@ class IpNetwork private constructor(private val prefix: ByteArray, private val b
  * is the one the proxy saw (`ForwardedHeaders:ForwardLimit`, 1 unless the configuration says more, is how many proxies in a chain are believed one after the other).
  * `ForwardedHeaders:TrustedNetworks` replaces the private ranges.
  *
- * It is the first middleware, so that what comes after sees the client's address. Before it, the address is the proxy's.
+ * It is the first thing a request goes through, so that what comes after sees the client's address. Before it, the address is the proxy's.
  *
  * @param remoteAddress Where the connection came from, for a test that can't choose (see `AppOverrides.remoteAddress`).
  */
@@ -68,8 +67,9 @@ class TrustedForwardedHeaders(
     private val networks: List<IpNetwork>,
     private val forwardLimit: Int,
     private val remoteAddress: ((ApplicationCall) -> String?)? = null,
-) : Middleware {
-    override suspend fun handle(call: ApplicationCall, next: suspend () -> Unit) {
+) {
+    /** Works out the client's address and scheme, which [app.bookaspace.fbs.http.clientAddress] and [app.bookaspace.fbs.http.clientScheme] then give. */
+    fun apply(call: ApplicationCall) {
         var address = remoteAddress?.invoke(call) ?: call.request.local.remoteAddress
         var scheme = call.request.local.scheme
         var current = IpNetwork.parseAddress(address)
@@ -97,7 +97,6 @@ class TrustedForwardedHeaders(
 
         call.attributes.put(ClientConnection.ADDRESS, address)
         call.attributes.put(ClientConnection.SCHEME, scheme)
-        next()
     }
 
     private fun entries(call: ApplicationCall, header: String): List<String> =

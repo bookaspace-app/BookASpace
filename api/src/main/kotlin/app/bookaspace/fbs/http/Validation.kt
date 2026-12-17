@@ -226,3 +226,12 @@ class RuleBuilder<T, V> internal constructor(private val name: String, private v
         }
     }
 }
+
+/** Checks every request of class [R] that is received with [validator], so that what is wrong is answered with problem details (400) before the endpoint runs. */
+inline fun <reified R : Any> io.ktor.server.plugins.requestvalidation.RequestValidationConfig.validateWith(validator: Validator<R>) {
+    validate<R> { request ->
+        val failures = validator.validate(request)
+        if (failures.isEmpty()) io.ktor.server.plugins.requestvalidation.ValidationResult.Valid
+        else io.ktor.server.plugins.requestvalidation.ValidationResult.Invalid(failures.map { it.encode() })
+    }
+}
