@@ -5,7 +5,7 @@ import app.bookaspace.data.Database
 import app.bookaspace.facilities.FacilityRepository
 import app.bookaspace.members.MemberRepository
 import app.bookaspace.tenants.TenantRepository
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
 import java.time.Clock
 import java.time.Duration
@@ -19,7 +19,7 @@ data class QuotaRefusal(val reason: String, val code: String)
  * before what it is about is made, so that a number of them made at the same moment can go a little over: it is to stop
  * the database being filled, and not to be exact.
  */
-class TenantQuotas(db: Database, private val limits: TenantLimits, private val metrics: FbsMetrics, private val clock: Clock = Clock.systemUTC()) {
+class TenantQuotas(db: Database, private val limits: TenantLimits, private val metrics: BookASpaceMetrics, private val clock: Clock = Clock.systemUTC()) {
     private val tenants = TenantRepository(db)
     private val facilities = FacilityRepository(db)
     private val members = MemberRepository(db)

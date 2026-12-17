@@ -7,7 +7,7 @@ import app.bookaspace.data.legacy.UserAccounts
 import app.bookaspace.data.isDuplicate
 import app.bookaspace.telegram.TelegramAccountLinks
 import app.bookaspace.telegram.TelegramBotIdentity
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.tenancy.InviteTokens
 import java.time.Clock
 import java.time.Duration
@@ -18,7 +18,7 @@ import java.util.UUID
 class TelegramLinker(
     private val db: Database,
     private val identity: TelegramBotIdentity,
-    private val metrics: FbsMetrics,
+    private val metrics: BookASpaceMetrics,
     private val clock: Clock = Clock.systemUTC(),
 ) : TelegramAccountLinks {
     class Started(val token: String, val url: String, val expiresAt: Instant)

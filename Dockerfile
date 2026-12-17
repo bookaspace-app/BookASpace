@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # The API and the database migrator, in one image. Build from the repository root:
-#   docker build -t fbs .
+#   docker build -t bookaspace .
 FROM eclipse-temurin:21-jdk-noble AS build
 WORKDIR /src
 # The Gradle wrapper and the build scripts come first, so that the downloads are kept while only the sources change

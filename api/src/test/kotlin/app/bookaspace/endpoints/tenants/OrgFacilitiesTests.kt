@@ -2,7 +2,7 @@ package app.bookaspace.endpoints.tenants
 
 import app.bookaspace.data.entities.Booking
 import app.bookaspace.data.legacy.Bookings
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
 import app.bookaspace.testing.json
@@ -26,7 +26,7 @@ import org.junit.jupiter.api.TestInstance
 /** The facilities of an organisation, and which units can book them. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class OrgFacilitiesTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()

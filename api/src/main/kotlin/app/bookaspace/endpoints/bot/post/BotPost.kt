@@ -78,7 +78,7 @@ private suspend fun EndpointContext<Update>.handleUpdate(linker: TelegramLinker?
                     ChatId.Id(message.chat.id),
                     "You've been successfully registered as ${user.name}!\n\n" +
                         "You may now use Telegram to authenticate with the Facility Booking System.\n\n" +
-                        "Make a booking <a href=\"https://3sib-fbs.from.sg\">here</a>.",
+                        "Make a booking <a href=\"https://3sib-bookaspace.from.sg\">here</a>.",
                     ParseMode.Html,
                     replyMarkup = ReplyMarkup.RemoveKeyboard,
                 )

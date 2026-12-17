@@ -35,7 +35,7 @@ class FakeTelegram {
 
     /** What the bot says it is called when asked. */
     @Volatile
-    var botUsername: String = "fbs_test_bot"
+    var botUsername: String = "bookaspace_test_bot"
 
     /** How many times the bot has been asked about itself. */
     val getMeCalls: Int get() = getMe.get()
@@ -80,7 +80,7 @@ class FakeTelegram {
             }
             "getme" -> {
                 getMe.incrementAndGet()
-                ok(buildJsonObject { put("id", 123456); put("is_bot", true); put("first_name", "Fbs"); put("username", botUsername) })
+                ok(buildJsonObject { put("id", 123456); put("is_bot", true); put("first_name", "BookASpace"); put("username", botUsername) })
             }
             "sendmessage" -> {
                 resumed.await()

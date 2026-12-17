@@ -3,7 +3,7 @@ package app.bookaspace.data
 import app.bookaspace.accounts.Account
 import app.bookaspace.accounts.AccountRepository
 import app.bookaspace.accounts.Accounts
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.testing.MetricsRecorder
 import app.bookaspace.testing.TestDatabase
 import java.util.UUID
@@ -36,7 +36,7 @@ class TransactionTests {
 
     private suspend fun withDatabase(maxPool: Int? = null, block: suspend (Database, TestDatabase) -> Unit) {
         TestDatabase.create(withSchema = true).use { database ->
-            val db = Database(database.connectionString.copy(maxPoolSize = maxPool, connectionTimeoutSeconds = 5), FbsMetrics.noop())
+            val db = Database(database.connectionString.copy(maxPoolSize = maxPool, connectionTimeoutSeconds = 5), BookASpaceMetrics.noop())
             db.use { block(it, database) }
         }
     }
@@ -227,20 +227,20 @@ class TransactionTests {
                 db.accountCount()
                 db.transaction { exec("UPDATE accounts SET created_at = created_at") }
 
-                assertTrue(recorder.recorded("fbs.db.query.duration", "operation" to "select") > 0)
-                assertTrue(recorder.recorded("fbs.db.query.duration", "operation" to "insert") > 0)
-                assertTrue(recorder.recorded("fbs.db.query.duration", "operation" to "update") > 0)
-                assertTrue(recorder.recorded("fbs.db.query.duration", "operation" to "commit") > 0)
-                val range = recorder.range("fbs.db.query.duration")!!
+                assertTrue(recorder.recorded("bookaspace.db.query.duration", "operation" to "select") > 0)
+                assertTrue(recorder.recorded("bookaspace.db.query.duration", "operation" to "insert") > 0)
+                assertTrue(recorder.recorded("bookaspace.db.query.duration", "operation" to "update") > 0)
+                assertTrue(recorder.recorded("bookaspace.db.query.duration", "operation" to "commit") > 0)
+                val range = recorder.range("bookaspace.db.query.duration")!!
                 assertTrue(range.start >= 0 && range.endInclusive < 60, "$range")
-                assertEquals(0.0, recorder.sum("fbs.db.query.errors"))
+                assertEquals(0.0, recorder.sum("bookaspace.db.query.errors"))
 
                 // What the table is called is not in what is counted
                 assertFailsWith<java.sql.SQLException> { db.transaction { exec("SELECT * FROM ThereIsNoSuchTable") } }
-                assertEquals(1.0, recorder.sum("fbs.db.query.errors", "operation" to "select"))
+                assertEquals(1.0, recorder.sum("bookaspace.db.query.errors", "operation" to "select"))
                 assertFailsWith<java.sql.SQLException> { db.transaction { exec("DROP TABLE ThereIsNoSuchTable") } }
-                assertEquals(1.0, recorder.sum("fbs.db.query.errors", "operation" to "other"))
-                assertFalse(recorder.tagValues("fbs.db.query.errors").any { it.contains("ThereIsNoSuchTable") })
+                assertEquals(1.0, recorder.sum("bookaspace.db.query.errors", "operation" to "other"))
+                assertFalse(recorder.tagValues("bookaspace.db.query.errors").any { it.contains("ThereIsNoSuchTable") })
             }
         }
     }

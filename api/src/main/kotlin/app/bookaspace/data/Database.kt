@@ -6,7 +6,7 @@ import app.bookaspace.data.legacy.JdbcTypes
 import app.bookaspace.data.legacy.Row
 import app.bookaspace.data.legacy.SqlTemplate
 import app.bookaspace.data.legacy.Table
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
@@ -54,14 +54,14 @@ import org.jetbrains.exposed.v1.jdbc.Database as ExposedDatabase
  *
  * Exposed retries a transaction on any `SQLException`, so its own retry is turned off (`defaultMaxAttempts = 1`); [retry] is what runs again on a deadlock,
  * a lock wait timeout, "pessimistic lock retry limit reached" or a write conflict only. Every statement is timed and counted by kind (`select`, `insert`, ...: never
- * by text) in [FbsMetrics] by [StatementMetrics].
+ * by text) in [BookASpaceMetrics] by [StatementMetrics].
  *
  * A [Database] is made explicitly for an application and closed when it stops: several run side by side in one JVM in the tests.
  */
 class Database(
     connectionString: ConnectionString,
-    private val metrics: FbsMetrics,
-    poolName: String = "fbs-db",
+    private val metrics: BookASpaceMetrics,
+    poolName: String = "bookaspace-db",
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AutoCloseable {
     private val pool: HikariDataSource
@@ -159,7 +159,7 @@ class Database(
         private val poolNumber = AtomicInteger()
 
         /** Connects as `ConnectionStrings:db` says, which the API and the migrator cannot do without. */
-        fun connect(configuration: Configuration, metrics: FbsMetrics): Database =
+        fun connect(configuration: Configuration, metrics: BookASpaceMetrics): Database =
             Database(
                 ConnectionString.parse(
                     configuration["ConnectionStrings:db"]?.takeIf { it.isNotEmpty() }
@@ -314,11 +314,11 @@ class Database(
 }
 
 /**
- * The statements' metrics, `fbs.db.query.duration` and `fbs.db.query.errors` tagged by the kind of statement, for every statement Exposed runs. Exposed
+ * The statements' metrics, `bookaspace.db.query.duration` and `bookaspace.db.query.errors` tagged by the kind of statement, for every statement Exposed runs. Exposed
  * tells an interceptor when a statement is about to run and when it has run, and not when it failed: so a statement that has not finished by the time the next
  * one starts, or the transaction ends, is the one that failed.
  */
-internal class StatementMetrics(private val metrics: FbsMetrics) : StatementInterceptor {
+internal class StatementMetrics(private val metrics: BookASpaceMetrics) : StatementInterceptor {
     private class Running(val operation: String, val started: Long)
 
     private val running = Key<Running>()

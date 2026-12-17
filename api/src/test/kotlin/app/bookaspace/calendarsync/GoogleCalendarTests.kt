@@ -31,7 +31,7 @@ class GoogleCalendarTests {
         val pem = "-----BEGIN PRIVATE KEY-----\n" + Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(keyPair.private.encoded) + "\n-----END PRIVATE KEY-----\n"
         return buildJsonObject {
             put("type", "service_account")
-            put("client_email", "fbs@project.iam.gserviceaccount.com")
+            put("client_email", "bookaspace@project.iam.gserviceaccount.com")
             put("private_key", pem)
             put("token_uri", "https://oauth2.googleapis.com/token")
         }.toString()
@@ -63,7 +63,7 @@ class GoogleCalendarTests {
             val decoder = Base64.getUrlDecoder()
             assertEquals("RS256", Json.parseToJsonElement(String(decoder.decode(header))).jsonObject.getValue("alg").jsonPrimitive.content)
             val claimObject = Json.parseToJsonElement(String(decoder.decode(claims))).jsonObject
-            assertEquals("fbs@project.iam.gserviceaccount.com", claimObject.getValue("iss").jsonPrimitive.content)
+            assertEquals("bookaspace@project.iam.gserviceaccount.com", claimObject.getValue("iss").jsonPrimitive.content)
             assertEquals(ServiceAccountTokens.SCOPES, claimObject.getValue("scope").jsonPrimitive.content)
             assertEquals("https://oauth2.googleapis.com/token", claimObject.getValue("aud").jsonPrimitive.content)
             assertEquals(clock.now.epochSecond, claimObject.getValue("iat").jsonPrimitive.content.toLong())
@@ -141,7 +141,7 @@ class GoogleCalendarTests {
     @Test
     fun `The email to share a calendar with is the one of the service account, and none when the credential is not one`() {
         fun email(credential: String) = CalendarConnector.serviceAccountEmail(GoogleOptions(credential))
-        assertEquals("fbs@project.iam.gserviceaccount.com", email(Base64.getEncoder().encodeToString(keyJson().toByteArray())))
+        assertEquals("bookaspace@project.iam.gserviceaccount.com", email(Base64.getEncoder().encodeToString(keyJson().toByteArray())))
         assertNull(email("unused"))
         assertNull(email(Base64.getEncoder().encodeToString("[1]".toByteArray())))
         assertNull(email(Base64.getEncoder().encodeToString("""{"client_email":5}""".toByteArray())))

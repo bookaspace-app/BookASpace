@@ -22,7 +22,7 @@ import kotlin.time.Duration.Companion.seconds
  * in the configuration over those, and everything allowed when `RateLimits:Enabled` is false. Each is counted for each person (their account, from their session
  * token, or failing that the address they are at: everyone at one address is not the same person, as a whole unit can share one) or, for the webhook policy, for
  * each address. A request over the limit is a 429 with `Retry-After` (the whole window) and the problem details with the code `rate-limited` (see `installProblems`),
- * and is counted in `fbs.rate_limit.rejections` by policy.
+ * and is counted in `bookaspace.rate_limit.rejections` by policy.
  *
  * A route is limited with `limited(RateLimitPolicies.EXPORT) { ... }`, inside the routes that authenticate, so the limit is for the person authentication found.
  */

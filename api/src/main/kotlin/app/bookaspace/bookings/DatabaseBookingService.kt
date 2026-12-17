@@ -15,7 +15,7 @@ import app.bookaspace.outbox.OutboxSignal
 import app.bookaspace.outbox.OutboxWriter
 import app.bookaspace.outbox.TelegramBookingPayload
 import app.bookaspace.repository.DefaultTenant
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import java.time.Clock
 import java.time.ZoneId
 import java.util.UUID
@@ -41,7 +41,7 @@ class DatabaseBookingService(
     private val signal: OutboxSignal,
     private val outbox: OutboxWriter,
     private val calendarOutbox: CalendarOutbox,
-    private val metrics: FbsMetrics,
+    private val metrics: BookASpaceMetrics,
     private val clock: Clock = Clock.systemUTC(),
 ) : BookingService {
     override suspend fun list(): List<Booking> {

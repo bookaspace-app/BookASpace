@@ -5,7 +5,7 @@ import app.bookaspace.data.legacy.Bookings
 import app.bookaspace.data.entities.CalendarConnectionStatus
 import app.bookaspace.data.legacy.CalendarConnections
 import app.bookaspace.outbox.CalendarOutbox
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
 import app.bookaspace.testing.json
@@ -34,7 +34,7 @@ import org.junit.jupiter.api.TestInstance
 /** Connecting an organization's Google Calendar from its settings, which takes a code read off the calendar. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class OrgCalendarTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()

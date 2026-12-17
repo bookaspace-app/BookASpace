@@ -190,7 +190,7 @@ class ConfigurationTests {
 
     @Test
     fun `Files in a content root add to the ones on the class path`() {
-        val directory = Files.createTempDirectory("fbs-config")
+        val directory = Files.createTempDirectory("bookaspace-config")
         try {
             Files.writeString(directory.resolve("appsettings.json"), """{"AllowedHosts": "example.com"}""")
             Files.writeString(directory.resolve("appsettings.Production.json"), """{"Extra": {"Setting": 3}}""")

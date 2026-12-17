@@ -5,7 +5,7 @@ import app.bookaspace.data.Database
 import app.bookaspace.data.entities.UserAccount
 import app.bookaspace.data.legacy.UserAccounts
 import app.bookaspace.data.isDuplicate
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.tenancy.AuditLog
 import app.bookaspace.tenancy.MemberNames
 import java.time.Clock
@@ -18,7 +18,7 @@ import org.slf4j.LoggerFactory
  * Their account is null if the request isn't signed in with Clerk, or the account has been deleted. A name or email that has changed with Clerk is
  * changed here, and in the organisations where they are still called by it (see [MemberNames]).
  */
-class LegacyCurrentAccount(private val db: Database, private val metrics: FbsMetrics, private val clock: Clock, private val principal: Principal?) {
+class LegacyCurrentAccount(private val db: Database, private val metrics: BookASpaceMetrics, private val clock: Clock, private val principal: Principal?) {
     private var account: UserAccount? = null
     private var resolved = false
     private val log = LoggerFactory.getLogger(LegacyCurrentAccount::class.java)

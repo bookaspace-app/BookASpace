@@ -1,7 +1,7 @@
 package app.bookaspace.endpoints.tenants
 
 import app.bookaspace.data.entities.MemberStatus
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
 import app.bookaspace.testing.json
@@ -27,7 +27,7 @@ import org.junit.jupiter.api.TestInstance
 class QuotaTests {
     /** Two units and two facilities, four people, and three bookings in a day. */
     private val factory =
-        ClerkFbsApiFactory().also {
+        ClerkApiFactory().also {
             it.useSetting("Limits:MaxUnits", "2")
             it.useSetting("Limits:MaxFacilities", "2")
             it.useSetting("Limits:MaxMembers", "4")
@@ -133,7 +133,7 @@ class QuotaTests {
         val invite = org.admin.postJson("/t/${org.slug}/Invites", "{}")
         val body = invite.json()
         val token = body.str("token")!!
-        val person = factory.clientFor(ClerkFbsApiFactory.newUserId(), "Late Comer")
+        val person = factory.clientFor(ClerkApiFactory.newUserId(), "Late Comer")
 
         val joined = person.postJson("/Invites/$token/Accept", "{}")
 

@@ -30,7 +30,7 @@ object BotUpdates {
         }
 
     /** Sends the update to the bot the way Telegram does, with the secret it was given. */
-    suspend fun FbsApiFactory.postToBot(update: JsonObject, secret: String? = FbsApiFactory.TELEGRAM_WEBHOOK_SECRET): HttpResponse {
+    suspend fun ApiFactory.postToBot(update: JsonObject, secret: String? = ApiFactory.TELEGRAM_WEBHOOK_SECRET): HttpResponse {
         val client = createClient()
         return client.post("/Bot") {
             contentType(ContentType.Application.Json)

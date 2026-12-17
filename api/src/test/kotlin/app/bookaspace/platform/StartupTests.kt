@@ -1,6 +1,6 @@
 package app.bookaspace.platform
 
-import app.bookaspace.testing.FbsApiFactory
+import app.bookaspace.testing.ApiFactory
 import app.bookaspace.testing.TestDatabase
 import app.bookaspace.testing.assertStatus
 import io.ktor.client.request.get
@@ -15,7 +15,7 @@ import kotlinx.coroutines.runBlocking
  * its health check never takes traffic.
  */
 class StartupTests {
-    private class FbsApiFactoryWithDatabase(private val connectionString: String, private val validate: Boolean?) : FbsApiFactory() {
+    private class ApiFactoryWithDatabase(private val connectionString: String, private val validate: Boolean?) : ApiFactory() {
         override fun configure() {
             super.configure()
             useSetting("ConnectionStrings:db", connectionString)
@@ -23,11 +23,11 @@ class StartupTests {
         }
     }
 
-    private fun factory(connectionString: String, validate: Boolean? = null) = FbsApiFactoryWithDatabase(connectionString, validate)
+    private fun factory(connectionString: String, validate: Boolean? = null) = ApiFactoryWithDatabase(connectionString, validate)
 
     @Test
     fun `The api does not start without a database`() = runBlocking {
-        FbsApiFactory().use { factory ->
+        ApiFactory().use { factory ->
             val exception = assertFailsWith<IllegalStateException> { factory.createClient() }
 
             assertTrue(exception.message!!.contains("ConnectionStrings:db"), exception.message)

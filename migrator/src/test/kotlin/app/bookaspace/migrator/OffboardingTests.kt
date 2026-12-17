@@ -7,7 +7,7 @@ import app.bookaspace.data.entities.Tenant
 import app.bookaspace.data.entities.TenantStatus
 import app.bookaspace.data.legacy.Tenants
 import app.bookaspace.migrator.commands.SuspendCommand
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.TestOrg
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
@@ -43,7 +43,7 @@ import org.junit.jupiter.api.TestInstance
 /** An admin deleting their organisation: asked for, unusable from then, and taken back while it is still there. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class OffboardingTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()
@@ -99,7 +99,7 @@ class OffboardingTests {
 
         org.admin.postJson("/t/${org.slug}/Bookings", booking(hall)).assertStatus(HttpStatusCode.Forbidden)
         org.admin.get("/t/${org.slug}/Settings").assertStatus(HttpStatusCode.Forbidden)
-        val newcomer = factory.clientFor(ClerkFbsApiFactory.newUserId())
+        val newcomer = factory.clientFor(ClerkApiFactory.newUserId())
         newcomer.get("/Invites/$token").assertStatus(HttpStatusCode.NotFound)
         newcomer.postJson("/Invites/$token/Accept", "{}").assertStatus(HttpStatusCode.NotFound)
 
@@ -121,7 +121,7 @@ class OffboardingTests {
         val (member, _) = org.addMember()
         val (waiting, _) = org.addMember("Waiting Admin", MemberRole.Admin, MemberStatus.Pending)
         val (removed, _) = org.addMember("Removed Admin", MemberRole.Admin, MemberStatus.Removed)
-        val stranger = factory.clientFor(ClerkFbsApiFactory.newUserId())
+        val stranger = factory.clientFor(ClerkApiFactory.newUserId())
         val other = factory.createOrg()
 
         delete(org.admin, org.slug, null).assertStatus(HttpStatusCode.BadRequest)
@@ -152,7 +152,7 @@ class OffboardingTests {
 
         // Somebody who is not an admin can't, and it isn't found for a stranger
         member.deleteIt("/Tenants/${org.slug}/Deletion").assertStatus(HttpStatusCode.NotFound)
-        factory.clientFor(ClerkFbsApiFactory.newUserId()).deleteIt("/Tenants/${org.slug}/Deletion").assertStatus(HttpStatusCode.NotFound)
+        factory.clientFor(ClerkApiFactory.newUserId()).deleteIt("/Tenants/${org.slug}/Deletion").assertStatus(HttpStatusCode.NotFound)
         assertEquals(TenantStatus.PendingDeletion, stored(org).status)
 
         // Even after the time is up, until it has been purged

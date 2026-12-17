@@ -17,7 +17,7 @@ import app.bookaspace.outbox.OutboxSignal
 import app.bookaspace.outbox.OutboxOptions
 import app.bookaspace.outbox.TelegramBookingPayload
 import app.bookaspace.telegram.TelegramBotClient
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.testing.FakeTelegram
 import app.bookaspace.testing.MetricsRecorder
 import app.bookaspace.testing.TestTenant
@@ -82,7 +82,7 @@ class TelegramBookingNotifierTests {
         /** Made when first used, as it is the LegacyBookings slice's (see [BookingServices]). */
         suspend fun service(): BookingService = made ?: BookingServices.forTenant(tenant, tenant.newClient().also { clients += it }).also { made = it }
 
-        fun notifier(configuration: Configuration = Configuration.of(), metrics: FbsMetrics = FbsMetrics.noop()): TelegramBookingNotifier {
+        fun notifier(configuration: Configuration = Configuration.of(), metrics: BookASpaceMetrics = BookASpaceMetrics.noop()): TelegramBookingNotifier {
             val client = HttpClient(telegram.engine).also { http += it }
             return TelegramBookingNotifier(tenant.db, TelegramBotClient("123456:test-token", client), TelegramThrottle(configuration), metrics)
         }
@@ -91,7 +91,7 @@ class TelegramBookingNotifierTests {
 
         suspend fun messages(): List<OutboxMessage> = tenant.db.select(OutboxMessages, "WHERE TenantId = ? ORDER BY CreatedAt", tenant.tenantId)
 
-        suspend fun handle(message: OutboxMessage, metrics: FbsMetrics = FbsMetrics.noop()) = notifier(metrics = metrics).handle(message)
+        suspend fun handle(message: OutboxMessage, metrics: BookASpaceMetrics = BookASpaceMetrics.noop()) = notifier(metrics = metrics).handle(message)
     }
 
     private suspend fun setUp(): Setup {
@@ -285,7 +285,7 @@ class TelegramBookingNotifierTests {
         assertTrue(elapsed >= Duration.ofMillis(1500) && elapsed <= Duration.ofSeconds(6), "Took $elapsed")
     }
 
-    private suspend fun dispatcherFor(setup: Setup, metrics: FbsMetrics = FbsMetrics.noop()) =
+    private suspend fun dispatcherFor(setup: Setup, metrics: BookASpaceMetrics = BookASpaceMetrics.noop()) =
         OutboxDispatcher(
             setup.tenant.newClient().also { clients += it },
             listOf(setup.notifier()),
@@ -342,17 +342,17 @@ class TelegramBookingNotifierTests {
         MetricsRecorder().use { metrics ->
             assertFailsWith<Exception> { setup.handle(setup.messages().single(), metrics.metrics) }
 
-            assertEquals(1.0, metrics.sum("fbs.telegram.messages", "result" to "sent"))
-            assertEquals(1.0, metrics.sum("fbs.telegram.messages", "result" to "blocked"))
-            assertEquals(1.0, metrics.sum("fbs.telegram.messages", "result" to "failed"))
+            assertEquals(1.0, metrics.sum("bookaspace.telegram.messages", "result" to "sent"))
+            assertEquals(1.0, metrics.sum("bookaspace.telegram.messages", "result" to "blocked"))
+            assertEquals(1.0, metrics.sum("bookaspace.telegram.messages", "result" to "failed"))
             // Each time Telegram was asked, however it went
-            assertEquals(3L, metrics.recorded("fbs.telegram.send.duration"))
+            assertEquals(3L, metrics.recorded("bookaspace.telegram.send.duration"))
 
             // Tried again, those who were told are not told, or counted, again
             setup.telegram.failingChatIds.clear()
             setup.handle(setup.messages().single(), metrics.metrics)
-            assertEquals(2.0, metrics.sum("fbs.telegram.messages", "result" to "sent"))
-            assertEquals(4.0, metrics.sum("fbs.telegram.messages"))
+            assertEquals(2.0, metrics.sum("bookaspace.telegram.messages", "result" to "sent"))
+            assertEquals(4.0, metrics.sum("bookaspace.telegram.messages"))
         }
     }
 
@@ -364,8 +364,8 @@ class TelegramBookingNotifierTests {
         MetricsRecorder().use { metrics ->
             setup.handle(setup.messages().single(), metrics.metrics)
 
-            assertEquals(0.0, metrics.sum("fbs.telegram.messages"))
-            assertEquals(0L, metrics.recorded("fbs.telegram.send.duration"))
+            assertEquals(0.0, metrics.sum("bookaspace.telegram.messages"))
+            assertEquals(0L, metrics.recorded("bookaspace.telegram.send.duration"))
         }
     }
 }

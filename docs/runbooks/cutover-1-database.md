@@ -26,7 +26,7 @@ and repeated.
 ## Before
 
 1. A TiDB database (Serverless or self-hosted) and its connection string. In Coolify, set it as a secret:
-   `ConnectionStrings__db=Server=<host>;Port=4000;User ID=<user>;Password=<password>;Database=fbs;SslMode=VerifyFull`.
+   `ConnectionStrings__db=Server=<host>;Port=4000;User ID=<user>;Password=<password>;Database=bookaspace;SslMode=VerifyFull`.
    The user needs to create and alter tables, as the migrator applies the schema.
 2. Everything the API has today (`Google__*`, `Telegram__*`) stays set: the import reads Google, and the calendar copy and
    the sheets sync use it afterwards.

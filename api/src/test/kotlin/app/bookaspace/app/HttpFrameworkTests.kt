@@ -1,6 +1,6 @@
 package app.bookaspace.app
 
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.json
 import app.bookaspace.testing.postJson
 import io.ktor.client.request.delete
@@ -31,13 +31,13 @@ import org.junit.jupiter.api.TestInstance
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class HttpFrameworkTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()
 
     private suspend fun post(body: String, contentType: String = "application/json") =
-        factory.clientFor(ClerkFbsApiFactory.newUserId()).post("/Tenants") {
+        factory.clientFor(ClerkApiFactory.newUserId()).post("/Tenants") {
             header(HttpHeaders.ContentType, contentType)
             setBody(body)
         }
@@ -85,9 +85,9 @@ class HttpFrameworkTests {
     @Test
     fun `A body that is not JSON is refused as an unsupported media type before anything else`() = runBlocking {
         // Signed in: a request that is not is a 401 first, as authentication comes before the body is read in Ktor (it was after the content type with the old router)
-        val response = factory.clientFor(ClerkFbsApiFactory.newUserId()).post("/Tenants") { setBody("{}") }
+        val response = factory.clientFor(ClerkApiFactory.newUserId()).post("/Tenants") { setBody("{}") }
         assertEquals(HttpStatusCode.UnsupportedMediaType, response.status)
-        val text = factory.clientFor(ClerkFbsApiFactory.newUserId()).post("/Tenants") {
+        val text = factory.clientFor(ClerkApiFactory.newUserId()).post("/Tenants") {
             contentType(ContentType.Text.Plain)
             setBody("{}")
         }
@@ -124,7 +124,7 @@ class HttpFrameworkTests {
     @Test
     fun `A person who is not in the organisation, or an organisation that is not there, is a 404`() = runBlocking {
         val org = factory.createOrg()
-        val stranger = factory.clientFor(ClerkFbsApiFactory.newUserId())
+        val stranger = factory.clientFor(ClerkApiFactory.newUserId())
         assertEquals(HttpStatusCode.NotFound, stranger.get("/t/${org.slug}/Teams").status)
         assertEquals(HttpStatusCode.NotFound, org.admin.get("/t/no-such-org/Teams").status)
         assertEquals(HttpStatusCode.OK, org.admin.get("/t/${org.slug}/Teams").status)
@@ -141,7 +141,7 @@ class HttpFrameworkTests {
         assertEquals(org.slug, membership.getValue("tenantSlug").jsonPrimitive.content)
         assertEquals("Admin", membership.getValue("role").jsonPrimitive.content)
 
-        val again = factory.clientFor(ClerkFbsApiFactory.newUserId()).postJson("/Tenants", """{"name":"Again","slug":"${org.slug}"}""")
+        val again = factory.clientFor(ClerkApiFactory.newUserId()).postJson("/Tenants", """{"name":"Again","slug":"${org.slug}"}""")
         assertEquals(HttpStatusCode.Conflict, again.status)
         val problem = again.json().jsonObject
         assertEquals("Conflict", problem.getValue("title").jsonPrimitive.content)

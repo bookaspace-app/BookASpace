@@ -1,7 +1,7 @@
 package app.bookaspace.app
 
 import app.bookaspace.auth.AuthScheme
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.AuthenticationConfig
@@ -23,7 +23,7 @@ class AppOverrides(
     val clerkEngine: HttpClientEngine? = null,
     val extraAuthentication: AuthScheme? = null,
     val sessionAuthentication: (AuthenticationConfig.() -> Unit)? = null,
-    val metrics: FbsMetrics? = null,
+    val metrics: BookASpaceMetrics? = null,
     val clock: Clock? = null,
     val remoteAddress: ((ApplicationCall) -> String?)? = null,
 )

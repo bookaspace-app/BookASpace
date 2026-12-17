@@ -9,7 +9,7 @@ import app.bookaspace.outbox.CalendarOutbox
 import app.bookaspace.outbox.OutboxSignal
 import app.bookaspace.outbox.OutboxWriter
 import app.bookaspace.outbox.TelegramBookingPayload
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
@@ -42,7 +42,7 @@ class TenantBookings(
     private val signal: OutboxSignal,
     private val outbox: OutboxWriter,
     private val calendarOutbox: CalendarOutbox,
-    private val metrics: FbsMetrics,
+    private val metrics: BookASpaceMetrics,
     private val clock: Clock = Clock.systemUTC(),
 ) {
     /** Every booking that has not been cancelled, earliest first. This is what the list shows. */

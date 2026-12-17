@@ -1,6 +1,6 @@
 package app.bookaspace.migrator
 
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.TestOrg
 import app.bookaspace.testing.json
 import io.ktor.client.HttpClient
@@ -55,7 +55,7 @@ internal fun HttpResponse.mediaType(): String? = headers["Content-Type"]?.substr
 
 
 /** The organisation's facility names, ordered. */
-internal suspend fun ClerkFbsApiFactory.facilityNames(org: TestOrg): List<String> =
+internal suspend fun ClerkApiFactory.facilityNames(org: TestOrg): List<String> =
     db.query("SELECT Name FROM Facility WHERE TenantId = ?", org.tenantId) { it.string(1) }
 
 /** `EnsureSuccessStatusCode`: any 2xx. */

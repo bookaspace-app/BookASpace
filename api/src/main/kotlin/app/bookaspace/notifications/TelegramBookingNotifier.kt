@@ -23,7 +23,7 @@ import app.bookaspace.telegram.ApiRequestException
 import app.bookaspace.telegram.ChatId
 import app.bookaspace.telegram.ParseMode
 import app.bookaspace.telegram.TelegramBotClient
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
 import java.time.Instant
 import java.time.ZoneId
@@ -55,7 +55,7 @@ class TelegramBookingNotifier(
     private val db: Database,
     private val bot: TelegramBotClient,
     private val throttle: TelegramThrottle,
-    private val metrics: FbsMetrics,
+    private val metrics: BookASpaceMetrics,
 ) : OutboxHandler {
     private val log = LoggerFactory.getLogger(TelegramBookingNotifier::class.java)
 

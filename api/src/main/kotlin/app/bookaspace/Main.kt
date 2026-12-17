@@ -1,6 +1,6 @@
 package app.bookaspace
 
-import app.bookaspace.app.FbsApp
+import app.bookaspace.app.BookASpaceApp
 import app.bookaspace.config.Configuration
 import kotlinx.coroutines.runBlocking
 
@@ -9,7 +9,7 @@ import kotlinx.coroutines.runBlocking
  * (a SIGTERM stops it gracefully).
  */
 fun main() {
-    val app = runBlocking { FbsApp.start(Configuration.load()) }
-    Runtime.getRuntime().addShutdownHook(Thread({ app.close() }, "fbs-shutdown"))
+    val app = runBlocking { BookASpaceApp.start(Configuration.load()) }
+    Runtime.getRuntime().addShutdownHook(Thread({ app.close() }, "bookaspace-shutdown"))
     Thread.currentThread().join()
 }

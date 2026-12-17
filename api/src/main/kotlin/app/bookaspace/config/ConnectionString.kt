@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets
 
 /**
  * A database connection string in the form ADO.NET and MySqlConnector read, which is what `ConnectionStrings:db` stays
- * in: `Server=host;Port=4000;User ID=root;Password=secret;Database=fbs;SslMode=VerifyFull`. It turns into a JDBC URL for
+ * in: `Server=host;Port=4000;User ID=root;Password=secret;Database=bookaspace;SslMode=VerifyFull`. It turns into a JDBC URL for
  * MySQL Connector/J, with a user and a password for it to be given separately.
  *
  * Keys are matched without regard to case or spaces, and the names MySqlConnector has for each are accepted:

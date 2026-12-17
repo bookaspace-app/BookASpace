@@ -1,7 +1,7 @@
 package app.bookaspace.endpoints
 
 import app.bookaspace.entities.Booking
-import app.bookaspace.testing.DatabaseFbsApiFactory
+import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.assertStoredBookings
@@ -27,7 +27,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 
 class BookingDeleteTests {
-    private val factory = DatabaseFbsApiFactory()
+    private val factory = DatabaseApiFactory()
 
     private val client by lazy { factory.createClientFor(Users.BOOKER) }
 

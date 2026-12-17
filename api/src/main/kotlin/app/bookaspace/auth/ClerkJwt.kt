@@ -48,7 +48,7 @@ object AuthProviders {
 
 /** What the cookie of the phone number sign-in holds: the claims of whoever signed in (`Phone`). */
 @Serializable
-class FbsSession(val claims: List<List<String>>, val issuedAt: Long) {
+class BookASpaceSession(val claims: List<List<String>>, val issuedAt: Long) {
     fun principal(): Principal = Principal("Cookies", claims.map { it[0] to it[1] })
 }
 
@@ -72,7 +72,7 @@ fun Application.installAuthentication(core: CoreServices) {
     val signKey = MessageDigest.getInstance("SHA-256").digest(keyBytes + "sign".toByteArray())
 
     install(Sessions) {
-        cookie<FbsSession>(SESSION_COOKIE) {
+        cookie<BookASpaceSession>(SESSION_COOKIE) {
             cookie.path = "/"
             cookie.maxAgeInSeconds = 24 * 3600
             cookie.httpOnly = true
@@ -85,7 +85,7 @@ fun Application.installAuthentication(core: CoreServices) {
 
     install(Authentication) {
         if (options.enabled) clerk(core)
-        core.overrides.sessionAuthentication?.invoke(this) ?: session<FbsSession>(AuthProviders.SESSION) {
+        core.overrides.sessionAuthentication?.invoke(this) ?: session<BookASpaceSession>(AuthProviders.SESSION) {
             validate { session -> session.takeIf { core.clock.epochSecond() - it.issuedAt < 24 * 3600 }?.principal() }
             challenge { call.respond(HttpStatusCode.Unauthorized) }
         }
@@ -94,7 +94,7 @@ fun Application.installAuthentication(core: CoreServices) {
 
 private fun java.time.Clock.epochSecond(): Long = instant().epochSecond
 
-internal const val SESSION_COOKIE = "fbs_session"
+internal const val SESSION_COOKIE = "bookaspace_session"
 
 private fun AuthenticationConfig.clerk(core: CoreServices) {
     val options = core.clerkOptions
@@ -124,7 +124,7 @@ private fun AuthenticationConfig.clerk(core: CoreServices) {
     }
 }
 
-private val RefusedBecause = AttributeKey<String>("fbs.auth.refused")
+private val RefusedBecause = AttributeKey<String>("bookaspace.auth.refused")
 
 private fun ApplicationCall.refuse(reason: String): Principal? {
     attributes.put(RefusedBecause, reason)

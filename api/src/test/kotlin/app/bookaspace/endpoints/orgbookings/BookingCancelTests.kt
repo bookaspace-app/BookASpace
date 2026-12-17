@@ -1,7 +1,7 @@
 package app.bookaspace.endpoints.orgbookings
 
 import app.bookaspace.entities.Booking
-import app.bookaspace.testing.DatabaseFbsApiFactory
+import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.assertStoredBookings
@@ -21,7 +21,7 @@ import org.junit.jupiter.api.AfterEach
 /** Cancelling a booking made through the phone number sign-in, which needs the `Booking` endpoints of the LegacyBookings slice. */
 class BookingCancelTests {
     /** A factory of its own for each test, as `[ClassDataSource]` without `Shared` made one. */
-    private val factory = DatabaseFbsApiFactory()
+    private val factory = DatabaseApiFactory()
 
     @AfterEach
     fun close() = factory.close()

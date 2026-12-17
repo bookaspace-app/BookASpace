@@ -1,7 +1,7 @@
 package app.bookaspace.endpoints
 
 import app.bookaspace.entities.Booking
-import app.bookaspace.testing.DatabaseFbsApiFactory
+import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.json
@@ -23,7 +23,7 @@ import org.junit.jupiter.api.TestInstance
 /** The small endpoints of the phone number sign-in: `Auth/Me`, `Facility`, `NominalRoll` and `Admin/Users`, as someone who is signed in. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class LegacyEndpointsTests {
-    private val factory = DatabaseFbsApiFactory()
+    private val factory = DatabaseApiFactory()
 
     @AfterAll
     fun close() = factory.close()

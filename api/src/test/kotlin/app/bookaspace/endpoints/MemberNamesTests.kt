@@ -3,7 +3,7 @@ package app.bookaspace.endpoints
 import app.bookaspace.data.entities.MemberStatus
 import app.bookaspace.data.entities.TenantMember
 import app.bookaspace.data.legacy.TenantMembers
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.json
 import app.bookaspace.testing.postJson
@@ -27,7 +27,7 @@ import org.junit.jupiter.api.TestInstance
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MemberNamesTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()
@@ -40,14 +40,14 @@ class MemberNamesTests {
 
     /** An organisation that the person signed in with the client makes, so they are called by the name on their account in it. */
     private suspend fun makeOrg(client: HttpClient): UUID {
-        val slug = ClerkFbsApiFactory.newSlug()
+        val slug = ClerkApiFactory.newSlug()
         client.postJson("/Tenants", """{"name":"Their Org","slug":"$slug","timeZone":"Asia/Singapore"}""").assertStatus(HttpStatusCode.Created)
         return factory.db.queryOne("SELECT Id FROM Tenant WHERE Slug = ?", slug) { it.uuid(1) }!!
     }
 
     @Test
     fun `Changing the name with clerk changes it where it was the same and nowhere else`() = runBlocking {
-        val userId = ClerkFbsApiFactory.newUserId()
+        val userId = ClerkApiFactory.newUserId()
         val before = factory.clientFor(userId, "Tan Ah Kow")
         val accountId = factory.accountIdOf(before)
         val same = makeOrg(before)
@@ -87,7 +87,7 @@ class MemberNamesTests {
 
     @Test
     fun `A member changes what they are called and by the name on their account it follows that again`() = runBlocking {
-        val userId = ClerkFbsApiFactory.newUserId()
+        val userId = ClerkApiFactory.newUserId()
         val client = factory.clientFor(userId, "Tan Ah Kow")
         val accountId = factory.accountIdOf(client)
         val tenantId = makeOrg(client)
@@ -121,7 +121,7 @@ class MemberNamesTests {
         val org = factory.createOrg()
         val (member, memberId) = org.addMember("A Member")
         val (waiting, _) = org.addMember("Waiting", status = app.bookaspace.members.MemberStatus.Pending)
-        val outsider = factory.clientFor(ClerkFbsApiFactory.newUserId())
+        val outsider = factory.clientFor(ClerkApiFactory.newUserId())
 
         member.putJson("/t/${org.slug}/Me", """{"displayName":"  "}""").assertStatus(HttpStatusCode.BadRequest)
         member.putJson("/t/${org.slug}/Me", """{"displayName":"${"a".repeat(201)}"}""").assertStatus(HttpStatusCode.BadRequest)

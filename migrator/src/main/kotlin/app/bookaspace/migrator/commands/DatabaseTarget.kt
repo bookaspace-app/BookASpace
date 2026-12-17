@@ -3,7 +3,7 @@ package app.bookaspace.migrator.commands
 import app.bookaspace.config.ConnectionString
 import app.bookaspace.data.Database
 import app.bookaspace.data.Schema
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 
 /**
  * The database the migrator works on, from `ConnectionStrings__db`.
@@ -18,7 +18,7 @@ class DatabaseTarget(private val connectionString: ConnectionString) {
             throw IllegalStateException("The connection string has to name the database to create.")
         }
 
-        Database(connectionString.withDatabase(null), FbsMetrics.noop(), poolName = "fbs-migrator-server").use { server ->
+        Database(connectionString.withDatabase(null), BookASpaceMetrics.noop(), poolName = "bookaspace-migrator-server").use { server ->
             server.transaction { exec(Schema.createDatabaseSql(database)) }
         }
     }

@@ -6,7 +6,7 @@ import app.bookaspace.data.entities.TelegramLink
 import app.bookaspace.data.legacy.TelegramLinks
 import app.bookaspace.data.entities.TenantMember
 import app.bookaspace.data.legacy.TenantMembers
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
 import app.bookaspace.testing.json
@@ -40,7 +40,7 @@ import org.junit.jupiter.api.TestInstance
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MeExportTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()
@@ -122,7 +122,7 @@ class MeExportTests {
 
     @Test
     fun `Somebody with no organisation gets their account and nothing else and it needs signing in`() = runBlocking {
-        val person = factory.clientFor(ClerkFbsApiFactory.newUserId(), "Lonely Person")
+        val person = factory.clientFor(ClerkApiFactory.newUserId(), "Lonely Person")
 
         val body = person.get("/Me/Export").json().jsonObject
 
@@ -137,8 +137,8 @@ class MeExportTests {
 
     @Test
     fun `It is limited for each person and one person using theirs up leaves another theirs`() = runBlocking {
-        val busy = factory.clientFor(ClerkFbsApiFactory.newUserId())
-        val other = factory.clientFor(ClerkFbsApiFactory.newUserId())
+        val busy = factory.clientFor(ClerkApiFactory.newUserId())
+        val other = factory.clientFor(ClerkApiFactory.newUserId())
 
         repeat(5) { assertEquals(HttpStatusCode.OK, busy.get("/Me/Export").status) }
 

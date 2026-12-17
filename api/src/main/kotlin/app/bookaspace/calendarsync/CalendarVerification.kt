@@ -10,7 +10,7 @@ import java.time.Duration
  */
 object CalendarVerification {
     /** How the event is named: this, then the code, so it can be read off the calendar. */
-    const val SUMMARY_PREFIX = "Fbs "
+    const val SUMMARY_PREFIX = "BookASpace "
 
     /** How long the code is accepted for. */
     val lifetime: Duration = Duration.ofMinutes(15)
@@ -21,7 +21,7 @@ object CalendarVerification {
     private val random = SecureRandom()
 
     /** The same event is reused for every attempt, and the id is one Google Calendar allows. */
-    fun eventId(tenantId: java.util.UUID): String = "fbscheck" + tenantId.toString().replace("-", "")
+    fun eventId(tenantId: java.util.UUID): String = "bookaspacecheck" + tenantId.toString().replace("-", "")
 
     fun newCode(): String {
         val bytes = ByteArray(8).also { random.nextBytes(it) }

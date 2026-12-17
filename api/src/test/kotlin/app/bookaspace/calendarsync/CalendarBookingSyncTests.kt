@@ -19,7 +19,7 @@ import app.bookaspace.outbox.OutboxOptions
 import app.bookaspace.outbox.OutboxPermanentFailureException
 import app.bookaspace.outbox.OutboxSignal
 import app.bookaspace.outbox.OutboxWriter
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.testing.FakeGoogle
 import app.bookaspace.testing.MetricsRecorder
 import app.bookaspace.testing.TestTenant
@@ -84,7 +84,7 @@ class CalendarBookingSyncTests {
         closeables.clear()
     }
 
-    private inner class Setup(val tenant: TestTenant, val google: FakeGoogle, val calendar: GoogleCalendar, val signal: OutboxSignal, val metrics: FbsMetrics) {
+    private inner class Setup(val tenant: TestTenant, val google: FakeGoogle, val calendar: GoogleCalendar, val signal: OutboxSignal, val metrics: BookASpaceMetrics) {
         lateinit var service: BookingService
         lateinit var booker: UUID
 
@@ -133,7 +133,7 @@ class CalendarBookingSyncTests {
         suspend fun reconciler() = CalendarReconciler(newClient(), signal, OutboxOptions(tenantId = tenant.tenantId), CalendarSyncOptions())
     }
 
-    private suspend fun setUp(connected: Boolean = true, metrics: FbsMetrics = FbsMetrics.noop()): Setup {
+    private suspend fun setUp(connected: Boolean = true, metrics: BookASpaceMetrics = BookASpaceMetrics.noop()): Setup {
         val tenant = TestTenant.create()
         val google = FakeGoogle()
         val http = HttpClient(google.engine).also { closeables += it }
@@ -591,7 +591,7 @@ class CalendarBookingSyncTests {
         assertEquals(2, messages.size)
         assertEquals(2, setup.googleCalls())
         assertEquals(CalendarConnectionStatus.Failed, setup.connection().status)
-        assertEquals(1.0, recorder.sum("fbs.calendar.connections.failed"))
+        assertEquals(1.0, recorder.sum("bookaspace.calendar.connections.failed"))
     }
 
     @Test
@@ -606,7 +606,7 @@ class CalendarBookingSyncTests {
         setup.service.create(listOf(newBooking("Field", 12.0, 14.0)))
         setup.dispatch()
 
-        assertEquals(1.0, recorder.sum("fbs.calendar.connections.failed"))
+        assertEquals(1.0, recorder.sum("bookaspace.calendar.connections.failed"))
     }
 
     @Test
@@ -619,7 +619,7 @@ class CalendarBookingSyncTests {
 
         setup.dispatch()
 
-        assertEquals(0.0, recorder.sum("fbs.calendar.connections.failed"))
-        assertEquals(1.0, recorder.sum("fbs.outbox.messages", "type" to CalendarOutbox.MESSAGE_TYPE, "outcome" to "retry"))
+        assertEquals(0.0, recorder.sum("bookaspace.calendar.connections.failed"))
+        assertEquals(1.0, recorder.sum("bookaspace.outbox.messages", "type" to CalendarOutbox.MESSAGE_TYPE, "outcome" to "retry"))
     }
 }

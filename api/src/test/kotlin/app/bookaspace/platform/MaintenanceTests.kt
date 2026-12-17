@@ -1,7 +1,7 @@
 package app.bookaspace.platform
 
-import app.bookaspace.testing.DatabaseFbsApiFactory
-import app.bookaspace.testing.FbsApiFactory
+import app.bookaspace.testing.DatabaseApiFactory
+import app.bookaspace.testing.ApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.assertStoredBookings
@@ -32,7 +32,7 @@ import org.junit.jupiter.api.TestInstance
 /** The API while the data is being moved: everything can be read, and nothing can be changed. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MaintenanceTests {
-    private val factory = DatabaseFbsApiFactory().also { it.useSetting("Maintenance:ReadOnly", "true") }
+    private val factory = DatabaseApiFactory().also { it.useSetting("Maintenance:ReadOnly", "true") }
 
     @AfterAll
     fun close() = factory.close()
@@ -77,7 +77,7 @@ class MaintenanceTests {
         val client = factory.createClient()
 
         val response = client.post("/Bot") {
-            header("X-Telegram-Bot-Api-Secret-Token", FbsApiFactory.TELEGRAM_WEBHOOK_SECRET)
+            header("X-Telegram-Bot-Api-Secret-Token", ApiFactory.TELEGRAM_WEBHOOK_SECRET)
             contentType(ContentType.Application.Json)
             setBody("""{"update_id":1}""")
         }
@@ -87,7 +87,7 @@ class MaintenanceTests {
 
     @Test
     fun `Without the setting nothing is refused`() = runBlocking {
-        DatabaseFbsApiFactory().use { normal ->
+        DatabaseApiFactory().use { normal ->
             val client = normal.createClientFor(Users.BOOKER)
 
             val response = client.deleteIt("/Booking/${UUID.randomUUID()}")

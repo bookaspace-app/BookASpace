@@ -7,7 +7,7 @@ object Slugs {
      * nobody can make an organisation that looks like it is one of them.
      */
     private val reserved = setOf(
-        "admin", "administrator", "api", "app", "assets", "auth", "bot", "billing", "claim", "clerk", "dashboard", "docs", "fbs",
+        "admin", "administrator", "api", "app", "assets", "auth", "bot", "billing", "claim", "clerk", "dashboard", "docs", "bookaspace", "fbs",
         "health", "help", "invite", "invites", "legal", "login", "logout", "new", "onboarding", "openapi", "privacy",
         "root", "scalar", "settings", "signin", "signup", "static", "status", "support", "system", "telegram", "tenant",
         "tenants", "terms", "webhooks", "www",

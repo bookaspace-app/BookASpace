@@ -10,7 +10,7 @@ import app.bookaspace.data.legacy.TenantMembers
 import app.bookaspace.data.legacy.Tenants
 import app.bookaspace.testing.BotUpdates
 import app.bookaspace.testing.BotUpdates.postToBot
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.json
@@ -46,14 +46,14 @@ import org.junit.jupiter.api.BeforeEach
  */
 class ClaimsTests {
     /**
-     * One factory, so one organisation, per test: `[ClassDataSource<ClerkFbsApiFactory>]` without `Shared` made a new one for each test, and
+     * One factory, so one organisation, per test: `[ClassDataSource<ClerkApiFactory>]` without `Shared` made a new one for each test, and
      * these tests change the members of the organisation (claim them, share their chats), so they must not see each other's.
      */
-    private lateinit var factory: ClerkFbsApiFactory
+    private lateinit var factory: ClerkApiFactory
 
     @BeforeEach
     fun create() {
-        factory = ClerkFbsApiFactory()
+        factory = ClerkApiFactory()
     }
 
     @AfterEach
@@ -79,7 +79,7 @@ class ClaimsTests {
 
     private fun chatOf(phone: String): Long = chats.getValue(phone)
 
-    private fun person(name: String = "Claimer"): HttpClient = factory.clientFor(ClerkFbsApiFactory.newUserId(), name)
+    private fun person(name: String = "Claimer"): HttpClient = factory.clientFor(ClerkApiFactory.newUserId(), name)
 
     private suspend fun start(client: HttpClient, slug: String): String {
         val response = client.post("/Claims/$slug/Start")

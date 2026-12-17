@@ -13,9 +13,9 @@ You need:
 Create a tunnel:
 
 ```powershell
-devtunnel create fbs -a -d "Facility Booking System";
-devtunnel port create fbs -p 5204 --protocol http;
-devtunnel host fbs;
+devtunnel create bookaspace -a -d "Facility Booking System";
+devtunnel port create bookaspace -p 5204 --protocol http;
+devtunnel host bookaspace;
 ```
 
 The API only serves HTTP, on port 5204 (what Telegram calls goes through the tunnel, which does the HTTPS).
@@ -25,7 +25,7 @@ Visit the URL provided and grant access.
 In future runs, you only need to start the tunnel:
 
 ```powershell
-devtunnel host fbs;
+devtunnel host bookaspace;
 ```
 
 Take note of the URL provided and set it as environment variables as show below. They go in a file called `.env` at the root of the repository,
@@ -85,7 +85,7 @@ Everything is kept in the database, on [TiDB](https://www.pingcap.com/tidb/), wi
 applied with the migrator, which the API never does itself:
 
 ```bash
-export ConnectionStrings__db="Server=<host>;Port=4000;User ID=<user>;Password=<password>;Database=fbs;SslMode=VerifyFull"
+export ConnectionStrings__db="Server=<host>;Port=4000;User ID=<user>;Password=<password>;Database=bookaspace;SslMode=VerifyFull"
 ./gradlew :migrator:run --args="diff"                        # what would change
 ./gradlew :migrator:run --args="apply"                       # make the tables match the entities
 ./gradlew :migrator:run --args="apply --create-database"     # the same, on a fresh server
@@ -332,54 +332,54 @@ them. Bookings that ended over a week ago are left alone.
 
 The API sends metrics with OpenTelemetry to wherever `OTEL_EXPORTER_OTLP_ENDPOINT` points (with `OTEL_EXPORTER_OTLP_HEADERS` and
 `OTEL_SERVICE_NAME` as usual, for a hosted collector); locally, nothing is sent until you point it at a collector of your own. There are those for requests (rate, duration,
-how many failed), and the ones of this system, in the meter `Fbs.WebApi`, which are the ones below. Nothing is collected about the JVM (memory, garbage collection, threads)
+how many failed), and the ones of this system, in the meter `BookASpace`, which are the ones below. Nothing is collected about the JVM (memory, garbage collection, threads)
 or the HTTP clients unless it is added to the process, such as with the [OpenTelemetry Java agent](https://opentelemetry.io/docs/zero-code/java/agent/). In Prometheus
-a name has its dots as underscores, a unit on the end and `_total` on counters: `fbs.outbox.messages` is `fbs_outbox_messages_total`, and `fbs.db.query.duration`
-is `fbs_db_query_duration_seconds`.
+a name has its dots as underscores, a unit on the end and `_total` on counters: `bookaspace.outbox.messages` is `bookaspace_outbox_messages_total`, and `bookaspace.db.query.duration`
+is `bookaspace_db_query_duration_seconds`.
 
 None is for one organisation, so the number of lines doesn't grow as they do, and the tags are ours (a type of message, an outcome), never what somebody typed. To find out
 which organisation it is, look in the audit log, at the `OutboxMessage` table, or at `list-tenants`.
 
 | Metric | Tags | What it says |
 | --- | --- | --- |
-| `fbs.outbox.pending` (gauge) | `type` | Messages due and not handled yet |
-| `fbs.outbox.oldest_due.age` (gauge, seconds) | `type` | How long ago the oldest of them should have been handled. Growing means what is sent isn't getting there |
-| `fbs.outbox.dead` (gauge) | `type` | Messages given up on and kept to see what failed (`LastError`). Anything but 0 needs looking at |
-| `fbs.outbox.held` (gauge) | | Messages waiting because their organisation is suspended, or is to be deleted |
-| `fbs.outbox.messages` | `type`, `outcome` | What became of each message: `done`, `retry`, `dead` (`type` is `unknown` for one given up on because its dispatcher kept stopping) or `skipped` |
-| `fbs.outbox.handle.duration` (seconds) | `type` | How long a message took to handle, whether or not it worked |
-| `fbs.telegram.messages` | `result` | One for each person: `sent`, `blocked` (they stopped the bot, which is normal) or `failed` (tried again later) |
-| `fbs.telegram.send.duration` (seconds) | | How long Telegram took to take a message, not counting waiting to keep to its limit |
-| `fbs.calendar.connections.failed` | | Calendars Google refused, which stopped being sent to |
-| `fbs.calendar.connections` (gauge) | `status` | Calendars by status: `Active`, `Failed`, `Disabled` |
-| `fbs.db.query.duration` (seconds) | `operation` | How long a statement took: `select`, `insert`, `update`, `delete`, `begin`, `commit`, `rollback` or `other` |
-| `fbs.db.query.errors` | `operation` | Statements that failed |
-| `fbs.db.transaction.retries` | `reason` | A transaction run again because the database turned it away: `lock_retry_limit`, `deadlock`, `lock_wait_timeout` or `write_conflict` |
-| `fbs.db.transaction.given_up` | `reason` | The same, still turned away after the last go, which is somebody who got an error |
-| `fbs.bookings.made`, `.changed`, `.cancelled` | | Bookings, one for each slot |
-| `fbs.bookings.clashes` | | Requests to book or move refused because somebody else has the time |
-| `fbs.quota.refusals` | `limit` | An organisation at a limit: `unit-limit`, `facility-limit`, `member-limit` or `booking-limit` |
-| `fbs.auth.failures` | `reason` | Session tokens that were sent and refused: `expired`, `not_yet_valid`, `signature`, `unknown_key`, `issuer`, `azp`, `subject` or `invalid`. Having none isn't a failure |
-| `fbs.webhooks.received` | `type`, `result` | Clerk's webhooks: `accepted`, `invalid_signature` or `not_configured`. A type that isn't one of Clerk's is `other`, and one that wasn't signed is `unknown` |
-| `fbs.rate_limit.rejections` | `policy` | Requests refused for being too many, by which limit |
-| `fbs.tenants` (gauge) | `status` | Organisations: `Active`, `Suspended`, `PendingDeletion` |
-| `fbs.members` (gauge) | `status` | People in organisations, by status |
-| `fbs.tenants.created`, `fbs.accounts.created`, `fbs.accounts.erased` | | Organisations made, people who signed in for the first time, and accounts erased after Clerk said they were deleted |
-| `fbs.invites.used` | `outcome` | Joining with a link: `joined`, `waiting` (for an admin), `already_in`, `full`, `unusable` (ended, revoked or used up) or `not_found` |
-| `fbs.claims.completed`, `fbs.telegram.linked` | | People who took over their place from before accounts, and Telegram chats connected to an account |
+| `bookaspace.outbox.pending` (gauge) | `type` | Messages due and not handled yet |
+| `bookaspace.outbox.oldest_due.age` (gauge, seconds) | `type` | How long ago the oldest of them should have been handled. Growing means what is sent isn't getting there |
+| `bookaspace.outbox.dead` (gauge) | `type` | Messages given up on and kept to see what failed (`LastError`). Anything but 0 needs looking at |
+| `bookaspace.outbox.held` (gauge) | | Messages waiting because their organisation is suspended, or is to be deleted |
+| `bookaspace.outbox.messages` | `type`, `outcome` | What became of each message: `done`, `retry`, `dead` (`type` is `unknown` for one given up on because its dispatcher kept stopping) or `skipped` |
+| `bookaspace.outbox.handle.duration` (seconds) | `type` | How long a message took to handle, whether or not it worked |
+| `bookaspace.telegram.messages` | `result` | One for each person: `sent`, `blocked` (they stopped the bot, which is normal) or `failed` (tried again later) |
+| `bookaspace.telegram.send.duration` (seconds) | | How long Telegram took to take a message, not counting waiting to keep to its limit |
+| `bookaspace.calendar.connections.failed` | | Calendars Google refused, which stopped being sent to |
+| `bookaspace.calendar.connections` (gauge) | `status` | Calendars by status: `Active`, `Failed`, `Disabled` |
+| `bookaspace.db.query.duration` (seconds) | `operation` | How long a statement took: `select`, `insert`, `update`, `delete`, `begin`, `commit`, `rollback` or `other` |
+| `bookaspace.db.query.errors` | `operation` | Statements that failed |
+| `bookaspace.db.transaction.retries` | `reason` | A transaction run again because the database turned it away: `lock_retry_limit`, `deadlock`, `lock_wait_timeout` or `write_conflict` |
+| `bookaspace.db.transaction.given_up` | `reason` | The same, still turned away after the last go, which is somebody who got an error |
+| `bookaspace.bookings.made`, `.changed`, `.cancelled` | | Bookings, one for each slot |
+| `bookaspace.bookings.clashes` | | Requests to book or move refused because somebody else has the time |
+| `bookaspace.quota.refusals` | `limit` | An organisation at a limit: `unit-limit`, `facility-limit`, `member-limit` or `booking-limit` |
+| `bookaspace.auth.failures` | `reason` | Session tokens that were sent and refused: `expired`, `not_yet_valid`, `signature`, `unknown_key`, `issuer`, `azp`, `subject` or `invalid`. Having none isn't a failure |
+| `bookaspace.webhooks.received` | `type`, `result` | Clerk's webhooks: `accepted`, `invalid_signature` or `not_configured`. A type that isn't one of Clerk's is `other`, and one that wasn't signed is `unknown` |
+| `bookaspace.rate_limit.rejections` | `policy` | Requests refused for being too many, by which limit |
+| `bookaspace.tenants` (gauge) | `status` | Organisations: `Active`, `Suspended`, `PendingDeletion` |
+| `bookaspace.members` (gauge) | `status` | People in organisations, by status |
+| `bookaspace.tenants.created`, `bookaspace.accounts.created`, `bookaspace.accounts.erased` | | Organisations made, people who signed in for the first time, and accounts erased after Clerk said they were deleted |
+| `bookaspace.invites.used` | `outcome` | Joining with a link: `joined`, `waiting` (for an admin), `already_in`, `full`, `unusable` (ended, revoked or used up) or `not_found` |
+| `bookaspace.claims.completed`, `bookaspace.telegram.linked` | | People who took over their place from before accounts, and Telegram chats connected to an account |
 
 What is worth being told about:
 
-- **`fbs.outbox.dead` above 0**, or **`fbs.outbox.oldest_due.age` over five minutes**, which is Telegram or Google being down, or the API not running its dispatcher. Sending is
+- **`bookaspace.outbox.dead` above 0**, or **`bookaspace.outbox.oldest_due.age` over five minutes**, which is Telegram or Google being down, or the API not running its dispatcher. Sending is
   the part nobody sees fail.
-- **`fbs.db.transaction.given_up` going up at all** is somebody who got an error, and **`fbs.db.transaction.retries` going up a lot** is the database being fought over.
-  Along with **`fbs.db.query.errors`** and the 99th percentile of **`fbs.db.query.duration`** (over a second), this is TiDB not coping.
-- **`fbs.calendar.connections{status="Failed"}` going up**: an organisation's calendar was refused, and stays that way until somebody puts it right.
-- **`fbs.telegram.messages{result="failed"}` as a share of what is sent**. `blocked` is people who left, and isn't a problem.
-- **`fbs.auth.failures{reason="unknown_key"}` or `{reason="azp"}`**: Clerk's keys aren't being fetched, or the web app is at an address `Clerk:AuthorizedParties` doesn't have. `expired` is
-  normal, as people leave tabs open. **`fbs.webhooks.received{result="invalid_signature"}`** is the wrong `Clerk:WebhookSecret`, or someone trying.
-- **`fbs.rate_limit.rejections` and `fbs.quota.refusals`** suddenly high: somebody is trying to fill the system, or a limit is too low for what people do.
-- For whether it is being used: the rate of **`fbs.bookings.made`**, **`fbs.tenants.created`** and **`fbs.accounts.created`**, and **`fbs.tenants{status="Suspended"}`**.
+- **`bookaspace.db.transaction.given_up` going up at all** is somebody who got an error, and **`bookaspace.db.transaction.retries` going up a lot** is the database being fought over.
+  Along with **`bookaspace.db.query.errors`** and the 99th percentile of **`bookaspace.db.query.duration`** (over a second), this is TiDB not coping.
+- **`bookaspace.calendar.connections{status="Failed"}` going up**: an organisation's calendar was refused, and stays that way until somebody puts it right.
+- **`bookaspace.telegram.messages{result="failed"}` as a share of what is sent**. `blocked` is people who left, and isn't a problem.
+- **`bookaspace.auth.failures{reason="unknown_key"}` or `{reason="azp"}`**: Clerk's keys aren't being fetched, or the web app is at an address `Clerk:AuthorizedParties` doesn't have. `expired` is
+  normal, as people leave tabs open. **`bookaspace.webhooks.received{result="invalid_signature"}`** is the wrong `Clerk:WebhookSecret`, or someone trying.
+- **`bookaspace.rate_limit.rejections` and `bookaspace.quota.refusals`** suddenly high: somebody is trying to fill the system, or a limit is too low for what people do.
+- For whether it is being used: the rate of **`bookaspace.bookings.made`**, **`bookaspace.tenants.created`** and **`bookaspace.accounts.created`**, and **`bookaspace.tenants{status="Suspended"}`**.
 
 The gauges are read from the database every `Metrics__DatabaseGauges__Interval` (30 seconds, and `00:00:00` turns it off), not when they are scraped, so a scrape isn't a
 query, and they are the same for every instance, so with more than one, take the largest of them and not the sum. The counters are for one instance each, so add them up.
@@ -396,11 +396,11 @@ and every run creates, and drops, a database of its own on it.
 ./gradlew test
 ```
 
-To use a TiDB that is running already, such as the one of `docker compose up -d tidb`, name its server (without a database) in `FBS_TEST_DB_SERVER`, and Docker
+To use a TiDB that is running already, such as the one of `docker compose up -d tidb`, name its server (without a database) in `BOOKASPACE_TEST_DB_SERVER`, and Docker
 isn't needed:
 
 ```bash
-FBS_TEST_DB_SERVER='Server=127.0.0.1;Port=4000;User ID=root' ./gradlew test
+BOOKASPACE_TEST_DB_SERVER='Server=127.0.0.1;Port=4000;User ID=root' ./gradlew test
 ```
 
 JUnit doesn't run a `@Test` method that returns a value, and a Kotlin `fun x() = runBlocking { ... }` returns whatever its last expression is, so there is a test in
@@ -444,7 +444,7 @@ for while the data is being moved.
 Set `Telegram__WebhookSecret` (see above) in the environment before deploying. The API registers it with
 Telegram on startup and rejects bot updates that don't carry it.
 
-Login cookies are encrypted with a key kept in the directory `DataProtection__KeysPath` names, as the file `fbs-cookie-key.txt`. The Docker image keeps it in `/app/keys`, so
+Login cookies are encrypted with a key kept in the directory `DataProtection__KeysPath` names, as the file `bookaspace-cookie-key.txt`. The Docker image keeps it in `/app/keys`, so
 mount a persistent volume at that path or every redeploy generates a new key and logs everyone out. The volume has to be writable by the user the image runs as (1654).
 
 The image starts the API with `/app/bin/api`, which is its entrypoint, and has the migrator as `/app/bin/migrator`. The API serves HTTP on port 8080 (`ASPNETCORE_HTTP_PORTS`), and has
@@ -458,21 +458,29 @@ swapped in for the old one, and almost nothing about a deployment changes.
 
 What does not change:
 
-- **The database.** The schema is the same, table for table and column for column, and so are the values kept in it, so there is nothing to migrate: `migrator diff` against a
-  database the .NET migrator made says there is nothing to change. The new version can be started on it, and the old one put back, whichever way round.
+- **The database server and the way to it.** The same TiDB, and the same connection string form. The tables are not the same as the .NET version's (see below).
 - **Settings.** The same environment variables (`ConnectionStrings__db`, `Telegram__*`, `Clerk__*`, `Google__*`, `Limits__*`, `RateLimits__*`, `OTEL_*`, and the rest of what is
-  in this file), and the same connection string, in the ADO.NET form (`Server=...;Port=4000;User ID=...;Password=...;Database=fbs;SslMode=VerifyFull`), as
+  in this file), and the same connection string, in the ADO.NET form (`Server=...;Port=4000;User ID=...;Password=...;Database=bookaspace;SslMode=VerifyFull`), as
   `ASPNETCORE_ENVIRONMENT` and `ASPNETCORE_HTTP_PORTS` still decide what they did.
-- **The API.** The same routes, status codes, JSON (names, enums, dates), problem details and error codes, and the same OpenAPI document, byte for byte. The web app needs no change,
-  and its generated client is the same.
+- **The API.** The same routes, status codes, error codes and problem details, apart from the renames below. The web app changes with them.
 
 What changes:
 
+- **The database.** The tables have new names and shapes (plural snake_case names, real foreign keys, a JSON outbox payload), made by Flyway migrations in
+  `api/src/main/resources/db/migration`. `migrator apply --create-database` runs them, and `migrator diff` prints what the tables in the code need that the database lacks
+  (exit code 2 when there is something). The API refuses to start on a database that is behind or differs. The data of the .NET version is moved by the importer, `bookaspace-import`.
+- **Words.** Military terms became generic ones: unit is team (`/Teams`, `teamId`, `teamIds`, `teams`, `team_id`), conduct is title, POC is contact (`contactName`, `contactPhone`), the
+  nominal roll is the roster (`/Roster`), and a person has a name instead of a rank and name.
+- **Names that came from Fbs.** Names a deployment or a client can see: the metrics are `bookaspace.*` and not `fbs.*`, and the meter is `BookASpace` and not `Fbs.WebApi`; the header is
+  `X-BookASpace-Trace-Id` and not `X-Fbs-Trace-Id`; the session cookie is `bookaspace_session` and not `fbs_session`; the key file is `bookaspace-cookie-key.txt`; the default database is
+  `bookaspace`; the image is `bookaspace`; the test variable is `BOOKASPACE_TEST_DB_SERVER` and not `FBS_TEST_DB_SERVER`; the OpenTelemetry service name is `BookASpace`; the Docker
+  image's entrypoints are as below.
+
 - **The container.** The entrypoint is `/app/bin/api` and not `dotnet Fbs.WebApi.dll`, and the migrator is `/app/bin/migrator` and not `dotnet Fbs.DbMigrator.dll`, with the same
   commands, options and exit codes (`/app/bin/migrator apply --create-database`). Whatever runs the migrator before a deploy, or runs the container with a command of its own, has
-  to be changed. The image is built with `docker build -t fbs .`, still runs as user 1654, and listens on port 8080. It starts a JVM, which is healthy a couple of seconds after it starts (about 2 seconds here, against a TiDB on the same machine).
+  to be changed. The image is built with `docker build -t bookaspace .`, still runs as user 1654, and listens on port 8080. It starts a JVM, which is healthy a couple of seconds after it starts (about 2 seconds here, against a TiDB on the same machine).
 - **Phone number sign-in.** The cookies that the .NET version gave people can't be read, as they were encrypted with ASP.NET Data Protection, so everybody who signs in with a phone number
-  and a code on Telegram signs in once more. (Signing in with Clerk is not affected.) The key the new version uses is a new file, `fbs-cookie-key.txt`, in `DataProtection__KeysPath`
+  and a code on Telegram signs in once more. (Signing in with Clerk is not affected.) The key the new version uses is a new file, `bookaspace-cookie-key.txt`, in `DataProtection__KeysPath`
   (`/app/keys` in the image), and what the .NET version left there is not read. Keep the volume, or this happens again at every deploy.
 - **The OpenAPI document is a file**, `api/src/main/resources/openapi/v1.json`, which is served as it is, and nothing generates it any more. When an endpoint is added, removed or changed, change
   the file by hand, and then `pnpm codegen` in `Fbs.WebApp`. A test (`OpenApiTests`) fails when a route is registered and isn't in the file, or is in it and isn't registered; it doesn't look

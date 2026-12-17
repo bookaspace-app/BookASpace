@@ -5,7 +5,7 @@ import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.tenants.Tenant
 import app.bookaspace.tenants.TenantStatus
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.json
@@ -35,14 +35,14 @@ import org.junit.jupiter.params.provider.ValueSource
 /** Making an organisation, finding it by its address, and what only its admins can change. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TenantsTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()
 
-    private fun newSlug() = ClerkFbsApiFactory.newSlug()
+    private fun newSlug() = ClerkApiFactory.newSlug()
 
-    private fun newUser() = ClerkFbsApiFactory.newUserId()
+    private fun newUser() = ClerkApiFactory.newUserId()
 
     private fun clientFor(userId: String, name: String? = "Some One") = factory.clientFor(userId, name)
 

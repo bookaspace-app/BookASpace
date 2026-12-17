@@ -10,7 +10,7 @@ import app.bookaspace.members.Member
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.members.NotificationScope
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.tenants.Team
 import app.bookaspace.tenants.Tenant
 import java.time.Clock
@@ -24,7 +24,7 @@ import kotlinx.coroutines.runBlocking
  *
  * Every factory gets a tenant of its own in the shared test database, so tests don't see each other's data.
  */
-open class DatabaseFbsApiFactory(metrics: FbsMetrics? = null, clock: Clock? = null) : FbsApiFactory(metrics, clock) {
+open class DatabaseApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? = null) : ApiFactory(metrics, clock) {
     private val database: TestDatabase = runBlocking { TestDatabase.shared() }
 
     /** For adding to and looking at what is stored. */

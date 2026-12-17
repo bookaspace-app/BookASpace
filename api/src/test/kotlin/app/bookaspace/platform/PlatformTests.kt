@@ -1,7 +1,7 @@
 package app.bookaspace.platform
 
-import app.bookaspace.testing.DatabaseFbsApiFactory
-import app.bookaspace.testing.ProductionFbsApiFactory
+import app.bookaspace.testing.DatabaseApiFactory
+import app.bookaspace.testing.ProductionApiFactory
 import app.bookaspace.testing.assertStatus
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -30,8 +30,8 @@ import org.junit.jupiter.api.TestInstance
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PlatformTests {
-    private val development = DatabaseFbsApiFactory()
-    private val production = ProductionFbsApiFactory()
+    private val development = DatabaseApiFactory()
+    private val production = ProductionApiFactory()
 
     @AfterAll
     fun close() {
@@ -47,13 +47,13 @@ class PlatformTests {
         val missing = client.get("/nothing-here")
 
         for (response in listOf(ok, missing)) {
-            assertTrue(Regex("[0-9a-f]{32}").matches(assertNotNull(response.headers["X-Fbs-Trace-Id"])))
+            assertTrue(Regex("[0-9a-f]{32}").matches(assertNotNull(response.headers["X-BookASpace-Trace-Id"])))
         }
 
-        assertTrue(ok.headers["X-Fbs-Trace-Id"] != missing.headers["X-Fbs-Trace-Id"])
+        assertTrue(ok.headers["X-BookASpace-Trace-Id"] != missing.headers["X-BookASpace-Trace-Id"])
         // The caller's trace is the one that is carried on
         val traced = client.get("/health") { header("traceparent", "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01") }
-        assertEquals("0af7651916cd43dd8448eb211c80319c", traced.headers["X-Fbs-Trace-Id"])
+        assertEquals("0af7651916cd43dd8448eb211c80319c", traced.headers["X-BookASpace-Trace-Id"])
     }
 
     @Test
@@ -92,8 +92,8 @@ class PlatformTests {
         }
 
         // Production has the origins of the web app, and not the development ones
-        val site = production.createClient().get("/health") { header(HttpHeaders.Origin, "https://preview.3sib-fbs.pages.dev") }
-        assertEquals("https://preview.3sib-fbs.pages.dev", site.headers[HttpHeaders.AccessControlAllowOrigin])
+        val site = production.createClient().get("/health") { header(HttpHeaders.Origin, "https://preview.3sib-bookaspace.pages.dev") }
+        assertEquals("https://preview.3sib-bookaspace.pages.dev", site.headers[HttpHeaders.AccessControlAllowOrigin])
         val local = production.createClient().get("/health") { header(HttpHeaders.Origin, "http://localhost:3000") }
         assertNull(local.headers[HttpHeaders.AccessControlAllowOrigin])
     }
@@ -122,7 +122,7 @@ class PlatformTests {
         // Nothing is allowed to an origin that is not the web app's: Ktor refuses its preflight with a 403 (the .NET middleware with a bare 204)
         refused.assertStatus(HttpStatusCode.Forbidden)
         assertNull(refused.headers[HttpHeaders.AccessControlAllowOrigin])
-        assertNotNull(refused.headers["X-Fbs-Trace-Id"])
+        assertNotNull(refused.headers["X-BookASpace-Trace-Id"])
     }
 
     private suspend fun json(acceptEncoding: String?): HttpResponse =

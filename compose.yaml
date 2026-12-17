@@ -26,11 +26,11 @@ services:
   # Applies the schema before the API starts, which refuses to start on a database that hasn't got it. It runs to completion.
   migrator:
     build: .
-    image: fbs
+    image: bookaspace
     entrypoint: ["/app/bin/migrator"]
     command: ["apply", "--create-database"]
     environment:
-      ConnectionStrings__db: "Server=tidb;Port=4000;User ID=root;Database=fbs"
+      ConnectionStrings__db: "Server=tidb;Port=4000;User ID=root;Database=bookaspace"
     depends_on:
       tidb:
         condition: service_healthy
@@ -39,11 +39,11 @@ services:
   # Telegram, Google and Clerk settings are read from .env (see .env.example)
   api:
     build: .
-    image: fbs
+    image: bookaspace
     # Development: the API then allows CORS requests from the web app's port (3000)
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__db: "Server=tidb;Port=4000;User ID=root;Database=fbs"
+      ConnectionStrings__db: "Server=tidb;Port=4000;User ID=root;Database=bookaspace"
     env_file:
       - path: .env
         required: false

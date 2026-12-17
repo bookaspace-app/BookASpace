@@ -5,7 +5,7 @@ import app.bookaspace.data.entities.MemberRole
 import app.bookaspace.data.entities.MemberStatus
 import app.bookaspace.data.entities.NotificationScope
 import app.bookaspace.data.legacy.UserAccounts
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import java.time.Instant
 import java.util.UUID
 import org.slf4j.LoggerFactory
@@ -17,7 +17,7 @@ import org.slf4j.LoggerFactory
  * The point of contact written on a booking is what somebody typed for that booking, and stays with it, even if it is their own name
  * or number.
  */
-class AccountErasure(private val db: Database, private val metrics: FbsMetrics) {
+class AccountErasure(private val db: Database, private val metrics: BookASpaceMetrics) {
     private val log = LoggerFactory.getLogger(AccountErasure::class.java)
 
     /** Whether there was an account to erase: false if they never signed in here, or it was done already. */

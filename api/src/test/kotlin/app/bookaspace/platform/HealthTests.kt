@@ -1,7 +1,7 @@
 package app.bookaspace.platform
 
-import app.bookaspace.testing.DatabaseFbsApiFactory
-import app.bookaspace.testing.ProductionFbsApiFactory
+import app.bookaspace.testing.DatabaseApiFactory
+import app.bookaspace.testing.ProductionApiFactory
 import app.bookaspace.testing.TestDatabase
 import app.bookaspace.testing.assertStatus
 import io.ktor.client.request.get
@@ -19,7 +19,7 @@ import org.junit.jupiter.api.TestInstance
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class HealthTests {
-    private val factory = ProductionFbsApiFactory()
+    private val factory = ProductionApiFactory()
 
     @AfterAll
     fun close() = factory.close()
@@ -47,7 +47,7 @@ class HealthTests {
 
 /** A new version that can't reach the database isn't ready to take over from the one that is running. */
 class DatabaseHealthTests {
-    private class FactoryWithConnectionString(private val connectionString: String) : DatabaseFbsApiFactory() {
+    private class FactoryWithConnectionString(private val connectionString: String) : DatabaseApiFactory() {
         override val environmentName: String get() = "Production"
 
         override fun configure() {
@@ -74,7 +74,7 @@ class DatabaseHealthTests {
     @Test
     fun `It is unhealthy when the database does not answer and says nothing more`() = runBlocking {
         // Nothing is listening there
-        FactoryWithConnectionString("Server=127.0.0.1;Port=1;User ID=root;Database=fbs;Connection Timeout=2").use { factory ->
+        FactoryWithConnectionString("Server=127.0.0.1;Port=1;User ID=root;Database=bookaspace;Connection Timeout=2").use { factory ->
             val client = factory.createClient()
 
             val response = client.get("/health")

@@ -1,6 +1,6 @@
 package app.bookaspace.data
 
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
 import java.util.concurrent.ThreadLocalRandom
 import kotlinx.coroutines.CancellationException
@@ -19,7 +19,7 @@ import kotlinx.coroutines.isActive
  *
  * Usually used as `db.legacyTransaction(retry = true) { ... }`.
  */
-class TransactionRetry(private val metrics: FbsMetrics) {
+class TransactionRetry(private val metrics: BookASpaceMetrics) {
     /**
      * Runs [attempt], and again after a short random wait if it fails for one of those reasons, up to [ATTEMPTS] times.
      * Cancelling stops it trying again.

@@ -7,8 +7,8 @@ import app.bookaspace.data.entities.TenantMember
 import app.bookaspace.data.legacy.TenantMembers
 import app.bookaspace.testing.BotUpdates
 import app.bookaspace.testing.BotUpdates.postToBot
-import app.bookaspace.testing.ClerkFbsApiFactory
-import app.bookaspace.testing.FbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
+import app.bookaspace.testing.ApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
@@ -50,14 +50,14 @@ import kotlinx.serialization.json.jsonPrimitive
  * `[ClassDataSource]` made one for each test.
  */
 class TelegramLinkingTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterTest
     fun close() = factory.close()
 
     private fun update(text: String, chat: Long = 5551, chatType: String = "private"): JsonObject = BotUpdates.text(text, chat, chatType)
 
-    private suspend fun bot(update: JsonObject, secret: String? = FbsApiFactory.TELEGRAM_WEBHOOK_SECRET): HttpResponse = factory.postToBot(update, secret)
+    private suspend fun bot(update: JsonObject, secret: String? = ApiFactory.TELEGRAM_WEBHOOK_SECRET): HttpResponse = factory.postToBot(update, secret)
 
     private fun HttpResponse.ensureSuccess() = assertTrue(status.value in 200..299, "Expected success but found $status")
 
@@ -76,14 +76,14 @@ class TelegramLinkingTests {
 
     @Test
     fun `Opening the link in Telegram connects the chat to the account`() = runBlocking {
-        val client = factory.clientFor(ClerkFbsApiFactory.newUserId(), "Linker")
+        val client = factory.clientFor(ClerkApiFactory.newUserId(), "Linker")
         val accountId = factory.accountIdOf(client)
         val response = client.post("/Me/Telegram/Link")
         val made = response.json().jsonObject
         val url = made.getValue("url").jsonPrimitive.content
         val token = url.substring(url.indexOf("start=") + 6)
 
-        assertTrue(url.startsWith("https://t.me/fbs_test_bot?start="))
+        assertTrue(url.startsWith("https://t.me/bookaspace_test_bot?start="))
         assertTrue(OffsetDateTime.parse(made.getValue("expiresAt").jsonPrimitive.content).toInstant() < Instant.now().plus(Duration.ofMinutes(11)))
         assertFalse(linked(client))
         val stored = linkOf(accountId)!!
@@ -103,7 +103,7 @@ class TelegramLinkingTests {
 
     @Test
     fun `A link works once`() = runBlocking {
-        val client = factory.clientFor(ClerkFbsApiFactory.newUserId(), "Linker")
+        val client = factory.clientFor(ClerkApiFactory.newUserId(), "Linker")
         val token = start(client)
         bot(update("/start $token", chat = 5552)).ensureSuccess()
 
@@ -118,7 +118,7 @@ class TelegramLinkingTests {
 
     @Test
     fun `A link that has run out or is made up connects nothing`() = runBlocking {
-        val client = factory.clientFor(ClerkFbsApiFactory.newUserId(), "Linker")
+        val client = factory.clientFor(ClerkApiFactory.newUserId(), "Linker")
         val accountId = factory.accountIdOf(client)
         val token = start(client)
         factory.db.execute("UPDATE TelegramLink SET TokenExpiresAt = ? WHERE UserId = ?", Instant.now().minusSeconds(5), accountId)
@@ -135,7 +135,7 @@ class TelegramLinkingTests {
 
     @Test
     fun `Only a private chat with the bot and the bots secret can connect one`() = runBlocking {
-        val client = factory.clientFor(ClerkFbsApiFactory.newUserId(), "Linker")
+        val client = factory.clientFor(ClerkApiFactory.newUserId(), "Linker")
         val token = start(client)
 
         val inAGroup = bot(update("/start $token", chat = 5555, chatType = "group"))
@@ -153,7 +153,7 @@ class TelegramLinkingTests {
 
     @Test
     fun `A new link replaces one that was not used and leaves the chat that is connected until it is opened`() = runBlocking {
-        val client = factory.clientFor(ClerkFbsApiFactory.newUserId(), "Linker")
+        val client = factory.clientFor(ClerkApiFactory.newUserId(), "Linker")
         val accountId = factory.accountIdOf(client)
         val first = start(client)
         bot(update("/start $first", chat = 5558)).ensureSuccess()
@@ -171,8 +171,8 @@ class TelegramLinkingTests {
 
     @Test
     fun `A chat belongs to one account and connecting it to another takes it from the first`() = runBlocking {
-        val first = factory.clientFor(ClerkFbsApiFactory.newUserId(), "First")
-        val second = factory.clientFor(ClerkFbsApiFactory.newUserId(), "Second")
+        val first = factory.clientFor(ClerkApiFactory.newUserId(), "First")
+        val second = factory.clientFor(ClerkApiFactory.newUserId(), "Second")
         bot(update("/start ${start(first)}", chat = 5560)).ensureSuccess()
 
         bot(update("/start ${start(second)}", chat = 5560)).ensureSuccess()
@@ -184,7 +184,7 @@ class TelegramLinkingTests {
 
     @Test
     fun `Disconnecting stops the chat and a link that was made and not used`() = runBlocking {
-        val client = factory.clientFor(ClerkFbsApiFactory.newUserId(), "Linker")
+        val client = factory.clientFor(ClerkApiFactory.newUserId(), "Linker")
         bot(update("/start ${start(client)}", chat = 5561)).ensureSuccess()
         val pending = start(client)
 
@@ -209,7 +209,7 @@ class TelegramLinkingTests {
 
     @Test
     fun `Whoever starts it at the same moment still has one row and a link that works`() = runBlocking {
-        val client = factory.clientFor(ClerkFbsApiFactory.newUserId(), "Linker")
+        val client = factory.clientFor(ClerkApiFactory.newUserId(), "Linker")
         val accountId = factory.accountIdOf(client)
 
         val responses = coroutineScope { (0 until 6).map { async(Dispatchers.Default) { client.post("/Me/Telegram/Link") } }.awaitAll() }
@@ -220,15 +220,15 @@ class TelegramLinkingTests {
 
     @Test
     fun `The bot is asked what it is called once and the configured name is used without asking`() = runBlocking {
-        val client = factory.clientFor(ClerkFbsApiFactory.newUserId())
+        val client = factory.clientFor(ClerkApiFactory.newUserId())
         val before = factory.telegram.getMeCalls
         start(client)
         start(client)
         assertTrue(factory.telegram.getMeCalls - before <= 1)
 
-        ClerkFbsApiFactory().use { configured ->
+        ClerkApiFactory().use { configured ->
             configured.useSetting("Telegram:BotUsername", "@configured_bot")
-            val other = configured.clientFor(ClerkFbsApiFactory.newUserId())
+            val other = configured.clientFor(ClerkApiFactory.newUserId())
             val url = other.post("/Me/Telegram/Link").json().jsonObject.getValue("url").jsonPrimitive.content
 
             assertTrue(url.startsWith("https://t.me/configured_bot?start="))
@@ -238,7 +238,7 @@ class TelegramLinkingTests {
 
     // What the outbox tells people, in the organisation the factory's API works for
     private suspend fun signedInAsMember(phone: String, chat: String? = null): HttpClient {
-        val client = factory.clientFor(ClerkFbsApiFactory.newUserId(), phone)
+        val client = factory.clientFor(ClerkApiFactory.newUserId(), phone)
         val accountId = factory.accountIdOf(client)
         factory.db.execute("UPDATE TenantMember SET UserId = ? WHERE Id = ?", accountId, factory.memberIdOf(phone))
         if (chat != null) {

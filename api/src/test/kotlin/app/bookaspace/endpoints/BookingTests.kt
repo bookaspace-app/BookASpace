@@ -3,7 +3,7 @@ package app.bookaspace.endpoints
 import app.bookaspace.entities.Booking
 import app.bookaspace.testing.BookingTimes.json
 import app.bookaspace.testing.BookingTimes.midnight
-import app.bookaspace.testing.DatabaseFbsApiFactory
+import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.assertStoredBookings
@@ -34,7 +34,7 @@ import org.junit.jupiter.api.AfterEach
 
 /** The phone number sign-in's bookings, through the API. As with `[ClassDataSource]`, every test has a factory of its own. */
 class BookingTests {
-    private val factory = DatabaseFbsApiFactory()
+    private val factory = DatabaseApiFactory()
 
     private val client: HttpClient by lazy { factory.createClientFor(Users.BOOKER) }
 

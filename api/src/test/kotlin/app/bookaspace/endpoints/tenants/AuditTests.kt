@@ -4,8 +4,8 @@ import app.bookaspace.data.legacy.AuditEntries
 import app.bookaspace.data.entities.AuditEntry
 import app.bookaspace.auth.clerk.AccountErasure
 import app.bookaspace.members.MemberRole
-import app.bookaspace.telemetry.FbsMetrics
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.telemetry.BookASpaceMetrics
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
 import app.bookaspace.testing.json
@@ -32,7 +32,7 @@ import org.junit.jupiter.api.TestInstance
 /** What admins do to an organisation being written down, and shown to them. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AuditTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()
@@ -185,7 +185,7 @@ class AuditTests {
 
         val accountId = factory.accountIdOf(org.admin)
         val clerkUserId = factory.db.queryOne("SELECT ClerkUserId FROM UserAccount WHERE Id = ?", accountId) { it.string(1) }!!
-        assertTrue(AccountErasure(factory.db, FbsMetrics.noop()).erase(clerkUserId))
+        assertTrue(AccountErasure(factory.db, BookASpaceMetrics.noop()).erase(clerkUserId))
 
         val entries = auditOf(other, org.slug)
         assertEquals(2, entries.size)

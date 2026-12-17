@@ -1,4 +1,4 @@
-rootProject.name = "bookaspace-fbs"
+rootProject.name = "bookaspace"
 
 pluginManagement {
     repositories {

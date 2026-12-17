@@ -4,7 +4,7 @@ import app.bookaspace.entities.Booking
 import app.bookaspace.json.DateTimeOffsets
 import app.bookaspace.testing.BookingTimes.json
 import app.bookaspace.testing.BookingTimes.midnight
-import app.bookaspace.testing.DatabaseFbsApiFactory
+import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.assertStoredBookings
@@ -27,7 +27,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterEach
 
 class BookingUpdateTests {
-    private val factory = DatabaseFbsApiFactory()
+    private val factory = DatabaseApiFactory()
 
     private val client: HttpClient by lazy { factory.createClientFor(Users.BOOKER) }
 

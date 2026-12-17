@@ -1,7 +1,7 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.testing.DatabaseFbsApiFactory
-import app.bookaspace.testing.FbsApiFactory
+import app.bookaspace.testing.DatabaseApiFactory
+import app.bookaspace.testing.ApiFactory
 import app.bookaspace.testing.Users
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -27,7 +27,7 @@ class BotTests {
     private val ownChatId = 9001L
     private val someoneElsesId = 7777L
 
-    private val factory = DatabaseFbsApiFactory()
+    private val factory = DatabaseApiFactory()
 
     @AfterTest
     fun close() = factory.close()
@@ -59,7 +59,7 @@ class BotTests {
         }
     }
 
-    private suspend fun post(update: JsonObject, secret: String? = FbsApiFactory.TELEGRAM_WEBHOOK_SECRET): HttpResponse =
+    private suspend fun post(update: JsonObject, secret: String? = ApiFactory.TELEGRAM_WEBHOOK_SECRET): HttpResponse =
         factory.createClient().post("/Bot") {
             contentType(ContentType.Application.Json)
             setBody(update.toString())
@@ -74,8 +74,8 @@ class BotTests {
 
         val registration = factory.telegram.webhookRegistrations.single()
 
-        assertEquals("https://fbs.test/Bot", registration.getValue("url").jsonPrimitive.content)
-        assertEquals(FbsApiFactory.TELEGRAM_WEBHOOK_SECRET, registration.getValue("secret_token").jsonPrimitive.content)
+        assertEquals("https://bookaspace.test/Bot", registration.getValue("url").jsonPrimitive.content)
+        assertEquals(ApiFactory.TELEGRAM_WEBHOOK_SECRET, registration.getValue("secret_token").jsonPrimitive.content)
     }
 
     @Test

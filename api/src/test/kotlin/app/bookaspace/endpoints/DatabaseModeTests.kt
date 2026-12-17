@@ -9,7 +9,7 @@ import app.bookaspace.data.legacy.TenantMembers
 import app.bookaspace.data.legacy.Bookings
 import app.bookaspace.testing.BookingTimes.json
 import app.bookaspace.testing.BookingTimes.midnight
-import app.bookaspace.testing.DatabaseFbsApiFactory
+import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.FakeGoogle
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
@@ -38,7 +38,7 @@ import org.junit.jupiter.api.AfterEach
  * bookings to a calendar that was connected.
  */
 class DatabaseModeTests {
-    private val factory = DatabaseFbsApiFactory()
+    private val factory = DatabaseApiFactory()
 
     @AfterEach
     fun close() = factory.close()

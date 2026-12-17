@@ -5,7 +5,7 @@ import app.bookaspace.data.entities.MemberStatus
 import app.bookaspace.data.entities.NotificationScope
 import app.bookaspace.data.entities.TenantMember
 import app.bookaspace.data.legacy.TenantMembers
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.json
 import app.bookaspace.testing.postJson
@@ -38,7 +38,7 @@ import org.junit.jupiter.params.provider.CsvSource
 /** The members of an organisation, who they are, what they can do, and who is let in. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class OrgMembersTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()

@@ -9,8 +9,8 @@ import io.ktor.util.AttributeKey
  * that has run, or where it isn't installed, it is the connection's own.
  */
 object ClientConnection {
-    internal val ADDRESS = AttributeKey<String>("fbs.client.address")
-    internal val SCHEME = AttributeKey<String>("fbs.client.scheme")
+    internal val ADDRESS = AttributeKey<String>("bookaspace.client.address")
+    internal val SCHEME = AttributeKey<String>("bookaspace.client.scheme")
 }
 
 /** The address of the client, as the API believes it (see [ClientConnection]). */

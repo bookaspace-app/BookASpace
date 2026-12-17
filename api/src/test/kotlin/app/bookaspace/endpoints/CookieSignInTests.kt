@@ -1,6 +1,6 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.testing.CookieFbsApiFactory
+import app.bookaspace.testing.CookieApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.json
@@ -28,7 +28,7 @@ import org.junit.jupiter.api.TestInstance
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CookieSignInTests {
-    private val factory = CookieFbsApiFactory()
+    private val factory = CookieApiFactory()
 
     @AfterAll
     fun close() = factory.close()
@@ -43,7 +43,7 @@ class CookieSignInTests {
         val code = Regex("""\d{6}""").find(factory.telegram.waitForMessages(sent + 1)[sent].text)!!.value
         val verified = client.postJson("/Auth/Verify", """{"phone":"$phone","code":"$code"}""")
         verified.assertStatus(HttpStatusCode.NoContent)
-        return CookieFbsApiFactory.cookieOf(verified)
+        return CookieApiFactory.cookieOf(verified)
     }
 
     @Test

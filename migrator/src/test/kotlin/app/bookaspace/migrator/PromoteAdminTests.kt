@@ -6,7 +6,7 @@ import app.bookaspace.data.legacy.TenantMembers
 import app.bookaspace.migrator.commands.PromoteAdminCommand
 import app.bookaspace.testing.BotUpdates
 import app.bookaspace.testing.BotUpdates.postToBot
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.json
@@ -24,12 +24,12 @@ import org.junit.jupiter.api.BeforeEach
 
 /** The part of `ClaimsTests` that runs the migrator's `promote-admin` command. One organisation per test, as there. */
 class PromoteAdminTests {
-    private lateinit var factory: ClerkFbsApiFactory
+    private lateinit var factory: ClerkApiFactory
     private val chats = mutableMapOf<String, Long>()
 
     @BeforeEach
     fun create() {
-        factory = ClerkFbsApiFactory()
+        factory = ClerkApiFactory()
     }
 
     @AfterEach
@@ -47,7 +47,7 @@ class PromoteAdminTests {
         factory.db.execute("UPDATE Tenant SET LegacyClaimEnabled = ? WHERE Id = ?", true, factory.tenantId)
     }
 
-    private fun person(name: String = "Claimer"): HttpClient = factory.clientFor(ClerkFbsApiFactory.newUserId(), name)
+    private fun person(name: String = "Claimer"): HttpClient = factory.clientFor(ClerkApiFactory.newUserId(), name)
 
     private suspend fun start(client: HttpClient, slug: String): String {
         val response = client.post("/Claims/$slug/Start")

@@ -10,7 +10,7 @@ import app.bookaspace.migrator.commands.ListTenantsCommand
 import app.bookaspace.migrator.commands.PromoteAdminCommand
 import app.bookaspace.migrator.commands.PurgeTenantsCommand
 import app.bookaspace.migrator.commands.SuspendCommand
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.ProgramResult
@@ -27,7 +27,7 @@ class Services(connectionString: ConnectionString) : AutoCloseable {
     val connection = connectionString
 
     /** Made when it is first used, so a command that creates the database first connects to it afterwards. */
-    private val opened = lazy { Database(connection, FbsMetrics.noop(), poolName = "fbs-migrator") }
+    private val opened = lazy { Database(connection, BookASpaceMetrics.noop(), poolName = "bookaspace-migrator") }
     val db: Database by opened
 
     override fun close() {

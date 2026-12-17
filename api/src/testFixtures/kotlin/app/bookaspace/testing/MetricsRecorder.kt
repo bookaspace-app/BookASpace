@@ -1,6 +1,6 @@
 package app.bookaspace.testing
 
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import io.opentelemetry.api.common.Attributes
 import io.opentelemetry.sdk.metrics.SdkMeterProvider
 import io.opentelemetry.sdk.metrics.data.MetricData
@@ -8,7 +8,7 @@ import io.opentelemetry.sdk.testing.exporter.InMemoryMetricReader
 
 /**
  * Reads what an application counts and times, the way an exporter does, to be asked about in tests. It owns the
- * [FbsMetrics] to give to the application ([metrics]), so what it reads is what that application recorded and no other's,
+ * [BookASpaceMetrics] to give to the application ([metrics]), so what it reads is what that application recorded and no other's,
  * even with several in one JVM.
  *
  * ```
@@ -16,7 +16,7 @@ import io.opentelemetry.sdk.testing.exporter.InMemoryMetricReader
  * val db = testDatabase.connect(recorder.metrics)          // or the application, built with recorder.metrics
  * recorder.mark()                                          // only what happens from here is asked about
  * ...
- * assertEquals(2.0, recorder.sum("fbs.db.transaction.retries", "reason" to "deadlock"))
+ * assertEquals(2.0, recorder.sum("bookaspace.db.transaction.retries", "reason" to "deadlock"))
  * ```
  *
  * What it keeps is everything since it was made or since the last [mark]: the C# `MetricsRecorder` was made at the start of a
@@ -40,7 +40,7 @@ class MetricsRecorder : AutoCloseable {
     private val measurements = mutableListOf<Measurement>()
 
     /** Give this to what is being measured. */
-    val metrics: FbsMetrics = FbsMetrics(provider.get(FbsMetrics.METER_NAME))
+    val metrics: BookASpaceMetrics = BookASpaceMetrics(provider.get(BookASpaceMetrics.METER_NAME))
 
     /** Forgets what has been recorded, so that what is asked about is what happens after this. */
     @Synchronized
@@ -51,7 +51,7 @@ class MetricsRecorder : AutoCloseable {
 
     @Synchronized
     private fun drain(): List<MetricData> {
-        val collected = reader.collectAllMetrics().filter { it.instrumentationScopeInfo.name == FbsMetrics.METER_NAME }
+        val collected = reader.collectAllMetrics().filter { it.instrumentationScopeInfo.name == BookASpaceMetrics.METER_NAME }
         for (metric in collected) {
             when {
                 metric.type.name.contains("SUM") ->

@@ -23,7 +23,7 @@ import app.bookaspace.repository.DatabaseOtpRepository
 import app.bookaspace.repository.DatabaseUserRepository
 import app.bookaspace.repository.DefaultTenant
 import app.bookaspace.slices.Slices
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telegram.TelegramBotClient
 import app.bookaspace.telegram.TelegramBotIdentity
 import app.bookaspace.tenancy.AuditLog
@@ -40,14 +40,14 @@ import kotlinx.coroutines.cancel
  * What every slice shares, made once for an application and passed where it is needed: this is the whole of what a DI container did in the C#, and
  * there is no other way to get at any of it (no global state, so several applications run side by side in one JVM).
  *
- * Everything here is made from the configuration and the [overrides] when the application starts (see [FbsApp]). A slice is given the
+ * Everything here is made from the configuration and the [overrides] when the application starts (see [BookASpaceApp]). A slice is given the
  * [CoreServices] when it is made, and builds its own services from it in its own file, once, lazily. A service that other slices need is a
  * property of the slice, reached through [slices]: `core.slices.legacyBookings.bookingService`.
  */
 class CoreServices internal constructor(
     val config: Configuration,
     val overrides: AppOverrides,
-    val metrics: FbsMetrics,
+    val metrics: BookASpaceMetrics,
     /** The time, which a test can set. Take it for "now": `clock.instant()`. */
     val clock: Clock,
     val db: Database,
@@ -121,7 +121,7 @@ class CoreServices internal constructor(
 
     /** Who limits how often things are done, for the endpoints of the old router. The Ktor routes use `limited { }`. */
     @Suppress("DEPRECATION")
-    val rateLimiter: RateLimiter = app.bookaspace.ratelimiting.FbsRateLimiter(config, metrics)
+    val rateLimiter: RateLimiter = app.bookaspace.ratelimiting.BookASpaceRateLimiter(config, metrics)
 
     /** The handlers of every slice, for the dispatcher. */
     val outboxHandlers: List<OutboxHandler> by lazy { slices.all.flatMap { it.outboxHandlers() } }

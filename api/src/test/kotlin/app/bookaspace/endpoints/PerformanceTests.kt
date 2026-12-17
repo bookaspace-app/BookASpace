@@ -3,7 +3,7 @@ package app.bookaspace.endpoints
 import app.bookaspace.entities.Booking
 import app.bookaspace.testing.BookingTimes.json
 import app.bookaspace.testing.BookingTimes.midnight
-import app.bookaspace.testing.DatabaseFbsApiFactory
+import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.deleteIt
 import app.bookaspace.testing.json
@@ -29,7 +29,7 @@ import org.junit.jupiter.api.BeforeEach
  * Telegram.
  */
 class PerformanceTests {
-    private val factory = DatabaseFbsApiFactory()
+    private val factory = DatabaseApiFactory()
 
     private val timings = mutableListOf<Pair<String, Duration>>()
 

@@ -1,6 +1,6 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.TestOrg
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.json
@@ -27,7 +27,7 @@ import org.junit.jupiter.api.TestInstance
 /** What is written down of people: an organisation being made, and them joining, being let in, changed and removed. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AuditPeopleTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()
@@ -69,7 +69,7 @@ class AuditPeopleTests {
 
     private suspend fun join(org: TestOrg, name: String): Pair<HttpClient, UUID> {
         val token = org.admin.postJson("/t/${org.slug}/Invites", "{}").json().jsonObject.getValue("token").jsonPrimitive.content
-        val client = factory.clientFor(ClerkFbsApiFactory.newUserId(), name)
+        val client = factory.clientFor(ClerkApiFactory.newUserId(), name)
         client.postJson("/Invites/$token/Accept", "{}").assertStatus(HttpStatusCode.OK)
         val accountId = factory.accountIdOf(client)
         return client to factory.db.queryOne("SELECT Id FROM TenantMember WHERE TenantId = ? AND UserId = ?", org.tenantId, accountId) { it.uuid(1) }!!

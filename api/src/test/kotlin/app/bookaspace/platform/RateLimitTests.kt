@@ -1,6 +1,6 @@
 package app.bookaspace.platform
 
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.postJson
 import io.ktor.client.HttpClient
@@ -33,8 +33,8 @@ class RateLimitTests {
      * Three of each, in a minute, and the address of the connection a request came over is the one in the `X-Test-Remote-Ip` header, as a test client
      * can't choose it (the C# `RemoteAddressFilter`).
      */
-    private fun limited(configure: ClerkFbsApiFactory.() -> Unit = {}) =
-        ClerkFbsApiFactory().also { factory ->
+    private fun limited(configure: ClerkApiFactory.() -> Unit = {}) =
+        ClerkApiFactory().also { factory ->
             for (policy in listOf("create-organization", "join", "link-telegram", "webhook")) {
                 factory.useSetting("RateLimits:Limits:$policy:PermitLimit", "3")
                 factory.useSetting("RateLimits:Limits:$policy:WindowSeconds", "60")
@@ -56,8 +56,8 @@ class RateLimitTests {
 
     @Test
     fun `Somebody who asks too often is told to wait and others are not affected`() = runBlocking {
-        val busy = factory.clientFor(ClerkFbsApiFactory.newUserId())
-        val other = factory.clientFor(ClerkFbsApiFactory.newUserId())
+        val busy = factory.clientFor(ClerkApiFactory.newUserId())
+        val other = factory.clientFor(ClerkApiFactory.newUserId())
 
         repeat(3) {
             tryToMakeAnOrganization(busy).assertStatus(HttpStatusCode.BadRequest)
@@ -75,8 +75,8 @@ class RateLimitTests {
 
     @Test
     fun `Looking at and using links to join and to claim share a limit for each person`() = runBlocking {
-        val person = factory.clientFor(ClerkFbsApiFactory.newUserId())
-        val other = factory.clientFor(ClerkFbsApiFactory.newUserId())
+        val person = factory.clientFor(ClerkApiFactory.newUserId())
+        val other = factory.clientFor(ClerkApiFactory.newUserId())
 
         person.get("/Invites/${"a".repeat(43)}").assertStatus(HttpStatusCode.NotFound)
         person.postJson("/Invites/${"a".repeat(43)}/Accept", "{}").assertStatus(HttpStatusCode.NotFound)
@@ -89,7 +89,7 @@ class RateLimitTests {
 
     @Test
     fun `Making links for telegram is limited for each person`() = runBlocking {
-        val person = factory.clientFor(ClerkFbsApiFactory.newUserId())
+        val person = factory.clientFor(ClerkApiFactory.newUserId())
 
         repeat(3) {
             person.post("/Me/Telegram/Link").assertStatus(HttpStatusCode.OK)
@@ -126,7 +126,7 @@ class RateLimitTests {
     @Test
     fun `Nothing is limited when limits are turned off`() = runBlocking {
         val unlimited = limited { useSetting("RateLimits:Enabled", "false") }.also { factories += it }
-        val person = unlimited.clientFor(ClerkFbsApiFactory.newUserId())
+        val person = unlimited.clientFor(ClerkApiFactory.newUserId())
 
         repeat(15) {
             tryToMakeAnOrganization(person).assertStatus(HttpStatusCode.BadRequest)
@@ -135,8 +135,8 @@ class RateLimitTests {
 
     @Test
     fun `The limits that are set without being configured are ones that normal use does not reach`() = runBlocking {
-        ClerkFbsApiFactory().use { normal ->
-            val person = normal.clientFor(ClerkFbsApiFactory.newUserId())
+        ClerkApiFactory().use { normal ->
+            val person = normal.clientFor(ClerkApiFactory.newUserId())
 
             // Ten organisations an hour, and a lot of looking at links, which is far more than anybody needs
             repeat(10) {

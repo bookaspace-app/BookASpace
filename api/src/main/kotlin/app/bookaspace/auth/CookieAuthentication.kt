@@ -41,7 +41,7 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 class CookieKey private constructor(internal val bytes: ByteArray) {
     companion object {
-        private const val FILE = "fbs-cookie-key.txt"
+        private const val FILE = "bookaspace-cookie-key.txt"
 
         /** A key that only this run knows. */
         fun ephemeral(): CookieKey = CookieKey(ByteArray(32).also { SecureRandom().nextBytes(it) })
@@ -190,7 +190,7 @@ class CookieAuthentication(
     companion object {
         const val NAME = "Cookies"
         const val COOKIE_NAME = ".AspNetCore.Cookies"
-        private val AAD = "Fbs.WebApi.cookie.v1".toByteArray()
+        private val AAD = "BookASpace.cookie.v1".toByteArray()
         private val HTTP_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, dd MMM yyyy HH:mm:ss 'GMT'", Locale.ENGLISH).withZone(ZoneOffset.UTC)
 
         fun httpDate(instant: Instant): String = HTTP_DATE.format(instant)

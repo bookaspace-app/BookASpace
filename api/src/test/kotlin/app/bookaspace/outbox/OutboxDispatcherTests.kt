@@ -5,7 +5,7 @@ import app.bookaspace.data.entities.OutboxMessage
 import app.bookaspace.data.legacy.OutboxMessages
 import app.bookaspace.data.entities.OutboxStatus
 import app.bookaspace.data.entities.TenantStatus
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.testing.MetricsRecorder
 import app.bookaspace.testing.TestTenant
 import java.time.Duration
@@ -75,7 +75,7 @@ class OutboxDispatcherTests {
         /** A dispatcher of its own, with a database client of its own, as another instance of the API would have. */
         suspend fun dispatcher(
             handler: OutboxHandler = this.handler,
-            metrics: FbsMetrics = FbsMetrics.noop(),
+            metrics: BookASpaceMetrics = BookASpaceMetrics.noop(),
             configure: (OutboxOptions) -> OutboxOptions = { it },
         ): OutboxDispatcher {
             val options =
@@ -397,7 +397,7 @@ class OutboxDispatcherTests {
                 listOf(setup.handler),
                 signal,
                 OutboxOptions(tenantId = setup.tenant.tenantId, pollInterval = Duration.ofMinutes(5)),
-                FbsMetrics.noop(),
+                BookASpaceMetrics.noop(),
             )
         val running = CoroutineScope(Dispatchers.Default).launch { dispatcher.run() }
         try {
@@ -460,7 +460,7 @@ class OutboxDispatcherTests {
         val setup = setUp()
         val onlyNow = OnlyNowHandler()
         val dispatcher =
-            OutboxDispatcher(setup.newClient(), listOf(setup.handler, onlyNow), OutboxSignal(), OutboxOptions(tenantId = setup.tenant.tenantId), FbsMetrics.noop())
+            OutboxDispatcher(setup.newClient(), listOf(setup.handler, onlyNow), OutboxSignal(), OutboxOptions(tenantId = setup.tenant.tenantId), BookASpaceMetrics.noop())
         val told = setup.enqueue(onlyNowType)
         val kept = setup.enqueue()
         setup.setStatus(TenantStatus.Suspended)
@@ -510,7 +510,7 @@ class OutboxDispatcherTests {
         val setup = setUp()
         val onlyNow = OnlyNowHandler()
         fun dispatcher(db: Database) =
-            OutboxDispatcher(db, listOf(onlyNow), OutboxSignal(), OutboxOptions(tenantId = setup.tenant.tenantId, retention = Duration.ofDays(7)), FbsMetrics.noop())
+            OutboxDispatcher(db, listOf(onlyNow), OutboxSignal(), OutboxOptions(tenantId = setup.tenant.tenantId, retention = Duration.ofDays(7)), BookASpaceMetrics.noop())
         val dispatcher = dispatcher(setup.newClient())
         val recent = setup.enqueue(onlyNowType)
         val old = setup.enqueue(onlyNowType)
@@ -542,7 +542,7 @@ class OutboxDispatcherTests {
 
             setup.enqueue()
             dispatcher.processDue()
-            assertEquals(1.0, metrics.sum("fbs.outbox.messages", "type" to type, "outcome" to "done"))
+            assertEquals(1.0, metrics.sum("bookaspace.outbox.messages", "type" to type, "outcome" to "done"))
 
             // Fails, and is tried again, and is given up on after the third
             val failing = OutboxWriter(setup.db).enqueue(setup.tenant.tenantId, type, Note("fail"))
@@ -552,13 +552,13 @@ class OutboxDispatcherTests {
             }
 
             assertEquals(3, slow)
-            assertEquals(2.0, metrics.sum("fbs.outbox.messages", "type" to type, "outcome" to "retry"))
-            assertEquals(1.0, metrics.sum("fbs.outbox.messages", "type" to type, "outcome" to "dead"))
-            assertEquals(1.0, metrics.sum("fbs.outbox.messages", "type" to type, "outcome" to "done"))
+            assertEquals(2.0, metrics.sum("bookaspace.outbox.messages", "type" to type, "outcome" to "retry"))
+            assertEquals(1.0, metrics.sum("bookaspace.outbox.messages", "type" to type, "outcome" to "dead"))
+            assertEquals(1.0, metrics.sum("bookaspace.outbox.messages", "type" to type, "outcome" to "done"))
 
             // Every go is timed, whether or not it worked, and by type
-            assertEquals(4L, metrics.recorded("fbs.outbox.handle.duration", "type" to type))
-            val range = metrics.range("fbs.outbox.handle.duration", "type" to type)!!
+            assertEquals(4L, metrics.recorded("bookaspace.outbox.handle.duration", "type" to type))
+            val range = metrics.range("bookaspace.outbox.handle.duration", "type" to type)!!
             assertTrue(range.start >= 0.03 && range.endInclusive < 30)
         }
     }
@@ -574,9 +574,9 @@ class OutboxDispatcherTests {
             setup.enqueue(type = "test.other")
             dispatcher.processDue()
 
-            assertEquals(1.0, metrics.sum("fbs.outbox.messages", "type" to type, "outcome" to "dead"))
-            assertEquals(1.0, metrics.sum("fbs.outbox.messages", "type" to "test.other", "outcome" to "dead"))
-            assertEquals(0.0, metrics.sum("fbs.outbox.messages", "outcome" to "retry"))
+            assertEquals(1.0, metrics.sum("bookaspace.outbox.messages", "type" to type, "outcome" to "dead"))
+            assertEquals(1.0, metrics.sum("bookaspace.outbox.messages", "type" to "test.other", "outcome" to "dead"))
+            assertEquals(0.0, metrics.sum("bookaspace.outbox.messages", "outcome" to "retry"))
         }
     }
 
@@ -595,8 +595,8 @@ class OutboxDispatcherTests {
 
             dispatcher.processDue()
 
-            assertEquals(1.0, metrics.sum("fbs.outbox.messages", "outcome" to "dead"))
-            assertEquals(0L, metrics.recorded("fbs.outbox.handle.duration"))
+            assertEquals(1.0, metrics.sum("bookaspace.outbox.messages", "outcome" to "dead"))
+            assertEquals(0L, metrics.recorded("bookaspace.outbox.handle.duration"))
         }
     }
 
@@ -615,7 +615,7 @@ class OutboxDispatcherTests {
                 )
 
             dispatcher.processDue()
-            assertEquals(0.0, metrics.sum("fbs.outbox.messages"))
+            assertEquals(0.0, metrics.sum("bookaspace.outbox.messages"))
 
             setup.enqueue(onlyNowType)
             setup.enqueue(onlyNowType)
@@ -624,15 +624,15 @@ class OutboxDispatcherTests {
             dispatcher.processDue()
             dispatcher.processDue()
 
-            assertEquals(2.0, metrics.sum("fbs.outbox.messages", "type" to onlyNowType, "outcome" to "skipped"))
+            assertEquals(2.0, metrics.sum("bookaspace.outbox.messages", "type" to onlyNowType, "outcome" to "skipped"))
             // What waits is not counted until it is handled, and is not timed
-            assertEquals(0.0, metrics.sum("fbs.outbox.messages", "type" to type))
-            assertEquals(0L, metrics.recorded("fbs.outbox.handle.duration"))
+            assertEquals(0.0, metrics.sum("bookaspace.outbox.messages", "type" to type))
+            assertEquals(0L, metrics.recorded("bookaspace.outbox.handle.duration"))
 
             setup.setStatus(TenantStatus.Active)
             dispatcher.processDue()
             assertEquals(OutboxStatus.Done, setup.row(waiting).status)
-            assertEquals(1.0, metrics.sum("fbs.outbox.messages", "type" to type, "outcome" to "done"))
+            assertEquals(1.0, metrics.sum("bookaspace.outbox.messages", "type" to type, "outcome" to "done"))
         }
     }
 

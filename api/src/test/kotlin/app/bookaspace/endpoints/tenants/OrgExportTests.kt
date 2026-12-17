@@ -3,7 +3,7 @@ package app.bookaspace.endpoints.tenants
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.data.entities.TenantStatus
 import app.bookaspace.tenancy.InviteTokens
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
 import app.bookaspace.testing.json
@@ -33,7 +33,7 @@ import org.junit.jupiter.api.TestInstance
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class OrgExportTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()

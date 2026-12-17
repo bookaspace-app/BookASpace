@@ -14,7 +14,7 @@ import app.bookaspace.data.entities.TenantStatus
 import app.bookaspace.migrator.commands.PurgeTenantsCommand
 import app.bookaspace.tenancy.PurgeOutcome
 import app.bookaspace.tenancy.TenantPurges
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.TestOrg
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
@@ -39,7 +39,7 @@ import org.junit.jupiter.api.TestInstance
 /** An organisation that was asked to be deleted being deleted for good, with everything of it and nothing of anybody else's. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PurgeTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()

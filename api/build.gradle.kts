@@ -98,15 +98,15 @@ tasks.named<JavaExec>("run") {
         } else {
             emptyMap()
         }
-    val defaults = mapOf("ASPNETCORE_ENVIRONMENT" to "Development", "ConnectionStrings__db" to "Server=127.0.0.1;Port=4000;User ID=root;Database=fbs")
+    val defaults = mapOf("ASPNETCORE_ENVIRONMENT" to "Development", "ConnectionStrings__db" to "Server=127.0.0.1;Port=4000;User ID=root;Database=bookaspace")
     (defaults + fromFile).forEach { (name, value) -> environment(name, System.getenv(name) ?: value) }
 }
 
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "512m"
-    // The tests run on the TiDB that FBS_TEST_DB_SERVER names, or on one they start in Docker. A different server is a different run.
-    inputs.property("fbsTestDbServer", providers.environmentVariable("FBS_TEST_DB_SERVER").orElse(""))
+    // The tests run on the TiDB that BOOKASPACE_TEST_DB_SERVER names, or on one they start in Docker. A different server is a different run.
+    inputs.property("bookaspaceTestDbServer", providers.environmentVariable("BOOKASPACE_TEST_DB_SERVER").orElse(""))
     testLogging {
         events("failed", "skipped")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

@@ -22,8 +22,8 @@ import io.ktor.server.routing.RoutingResolveContext
 import io.ktor.server.routing.route
 import io.ktor.util.AttributeKey
 
-private val CurrentAccountKey = AttributeKey<CurrentAccount>("fbs.current.account")
-private val TenantContextKey = AttributeKey<TenantContext>("fbs.tenant.context")
+private val CurrentAccountKey = AttributeKey<CurrentAccount>("bookaspace.current.account")
+private val TenantContextKey = AttributeKey<TenantContext>("bookaspace.tenant.context")
 
 /** Who is signed in, as an account, which is made the first time they are seen (one for the request). `get()` is null if they aren't signed in with Clerk. */
 fun ApplicationCall.currentAccount(core: CoreServices): CurrentAccount =

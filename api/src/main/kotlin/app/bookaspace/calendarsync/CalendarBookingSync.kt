@@ -21,7 +21,7 @@ import app.bookaspace.outbox.CalendarBookingPayload
 import app.bookaspace.outbox.CalendarOutbox
 import app.bookaspace.outbox.OutboxHandler
 import app.bookaspace.outbox.OutboxPermanentFailureException
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import java.time.Clock
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -49,7 +49,7 @@ import org.slf4j.LoggerFactory
 class CalendarBookingSync(
     private val db: Database,
     private val calendar: GoogleCalendar,
-    private val metrics: FbsMetrics,
+    private val metrics: BookASpaceMetrics,
     private val clock: Clock = Clock.systemUTC(),
 ) : OutboxHandler {
     private val log = LoggerFactory.getLogger(CalendarBookingSync::class.java)

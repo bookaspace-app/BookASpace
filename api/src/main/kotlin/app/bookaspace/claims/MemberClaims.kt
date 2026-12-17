@@ -12,7 +12,7 @@ import app.bookaspace.data.legacy.Tenants
 import app.bookaspace.data.isDuplicate
 import app.bookaspace.telegram.TelegramAccountLinks
 import app.bookaspace.telegram.TelegramBotIdentity
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.tenancy.AuditLog
 import app.bookaspace.tenancy.InviteTokens
 import java.time.Clock
@@ -40,7 +40,7 @@ import java.util.UUID
 class MemberClaims(
     private val db: Database,
     private val identity: TelegramBotIdentity,
-    private val metrics: FbsMetrics,
+    private val metrics: BookASpaceMetrics,
     private val clock: Clock,
     private val audit: AuditLog,
     links: () -> TelegramAccountLinks,

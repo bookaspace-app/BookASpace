@@ -3,7 +3,7 @@ package app.bookaspace.auth.clerk
 import app.bookaspace.auth.AuthResult
 import app.bookaspace.auth.AuthScheme
 import app.bookaspace.auth.Principal
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -40,7 +40,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * The checks are those of the C# `JwtBearer` setup, and what it answers with: the signature (RS256 and nothing else, so `none` and `HS256` are
  * refused), the lifetime (30 seconds of clock skew, an `exp` is required), the issuer, and then that its `azp` is one of
  * [ClerkOptions.authorizedParties] and that it is for somebody (`sub`). Clerk session tokens have no audience. A key is not looked for in the claims.
- * A token that is refused is counted by why ([FbsMetrics.authFailures]), and the 401 says why in `WWW-Authenticate`, as JwtBearer does:
+ * A token that is refused is counted by why ([BookASpaceMetrics.authFailures]), and the 401 says why in `WWW-Authenticate`, as JwtBearer does:
  *
  * ```
  * Bearer                                                      no token
@@ -54,7 +54,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class ClerkAuthentication(
     private val options: ClerkOptions,
     private val http: HttpClient,
-    private val metrics: FbsMetrics,
+    private val metrics: BookASpaceMetrics,
     private val clock: Clock = Clock.systemUTC(),
 ) : AuthScheme {
     override val name: String get() = SCHEME

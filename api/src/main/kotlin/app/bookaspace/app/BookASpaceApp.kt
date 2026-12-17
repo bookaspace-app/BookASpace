@@ -43,7 +43,7 @@ import org.slf4j.LoggerFactory
  *
  * [close] is the graceful stop: the server stops taking requests, then the background jobs are cancelled, and what the application holds is closed.
  */
-class FbsApp private constructor(
+class BookASpaceApp private constructor(
     val core: CoreServices,
     private val server: EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration>,
     private val jobs: List<Job>,
@@ -75,10 +75,10 @@ class FbsApp private constructor(
     override fun close() = stop()
 
     companion object {
-        private val log = LoggerFactory.getLogger(FbsApp::class.java)
+        private val log = LoggerFactory.getLogger(BookASpaceApp::class.java)
 
         /** Starts the application on [config], with what [overrides] puts in the place of its parts. */
-        suspend fun start(config: Configuration, overrides: AppOverrides = AppOverrides()): FbsApp {
+        suspend fun start(config: Configuration, overrides: AppOverrides = AppOverrides()): BookASpaceApp {
             // Everything is kept in the database
             val connectionString = config["ConnectionStrings:db"]
             if (connectionString.isNullOrEmpty()) {
@@ -113,7 +113,7 @@ class FbsApp private constructor(
                 val keysPath = config["DataProtection:KeysPath"]
                 val cookieKey = if (keysPath.isNullOrBlank()) CookieKey.ephemeral() else CookieKey.persisted(keysPath)
 
-                val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineName("fbs"))
+                val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineName("bookaspace"))
                 val core =
                     CoreServices(
                         config, overrides, metrics, clock, db, scope, telegramOptions, googleOptions, clerkOptions, TenantLimits.from(config),
@@ -138,7 +138,7 @@ class FbsApp private constructor(
             }
         }
 
-        private suspend fun launch(core: CoreServices, telemetry: AutoCloseable, config: Configuration): FbsApp {
+        private suspend fun launch(core: CoreServices, telemetry: AutoCloseable, config: Configuration): BookASpaceApp {
             core.telegram.setWebhook(core.telegramOptions.webhookUrl, core.telegramOptions.webhookSecret)
 
             for (slice in core.slices.all) slice.startupChecks().forEach { it.check() }
@@ -170,7 +170,7 @@ class FbsApp private constructor(
             server.start(wait = false)
             val connector = server.engine.resolvedConnectors().first()
             val host = if (connector.host == "0.0.0.0") "localhost" else connector.host
-            val app = FbsApp(core, server, jobs, telemetry, "http://$host:${connector.port}")
+            val app = BookASpaceApp(core, server, jobs, telemetry, "http://$host:${connector.port}")
             log.info("Listening on {}", app.baseUrl)
             return app
         }

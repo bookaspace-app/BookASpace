@@ -11,14 +11,14 @@ import kotlin.test.assertTrue
 class CookieKeyTests {
     @Test
     fun `A persisted key is made once and read from then on`() {
-        val directory = Files.createTempDirectory("fbs-keys")
+        val directory = Files.createTempDirectory("bookaspace-keys")
         try {
             val first = CookieKey.persisted(directory.resolve("nested").toString())
             val second = CookieKey.persisted(directory.resolve("nested").toString())
             assertEquals(32, first.bytes.size)
             assertContentEquals(first.bytes, second.bytes)
             // Only the key is left, not what it was made through
-            assertEquals(listOf("fbs-cookie-key.txt"), Files.list(directory.resolve("nested")).use { s -> s.map { it.fileName.toString() }.toList() })
+            assertEquals(listOf("bookaspace-cookie-key.txt"), Files.list(directory.resolve("nested")).use { s -> s.map { it.fileName.toString() }.toList() })
         } finally {
             directory.toFile().deleteRecursively()
         }

@@ -56,7 +56,7 @@ private val log = LoggerFactory.getLogger("app.bookaspace.http.Plugins")
  *
  * 1. The client's address and scheme behind a proxy, believed only from a proxy in a private range ([TrustedForwardedHeaders]).
  * 2. OpenTelemetry's Ktor instrumentation (a span and `http.server.request.duration`), when the metrics are OpenTelemetry's.
- * 3. [CallId]: the id of the request's trace in the `X-Fbs-Trace-Id` header of every response, which is also the `traceId` of the problem details.
+ * 3. [CallId]: the id of the request's trace in the `X-BookASpace-Trace-Id` header of every response, which is also the `traceId` of the problem details.
  * 4. The read-only mode of a move: nothing can be changed.
  * 5. Compression of JSON, and CORS.
  * 6. The JSON the API speaks, request validation and the problem details that every refusal is answered with.
@@ -117,14 +117,14 @@ fun Application.installPlatformPlugins(core: CoreServices) {
     installProblems()
 }
 
-const val TRACE_ID_HEADER = "X-Fbs-Trace-Id"
+const val TRACE_ID_HEADER = "X-BookASpace-Trace-Id"
 
 /** The origins the web app can be at, in the configuration's environment. A `*.` in front of a host is any subdomain of it. */
 internal fun corsOrigins(config: Configuration): List<String> =
     if (config.isDevelopment) {
         listOf("http://localhost:3000", "https://*.asse.devtunnels.ms")
     } else {
-        listOf("https://*.3sib-fbs.pages.dev", "https://3sib-fbs.pages.dev", "https://bookaspace.app")
+        listOf("https://*.3sib-bookaspace.pages.dev", "https://3sib-bookaspace.pages.dev", "https://bookaspace.app")
     }
 
 private val random = SecureRandom()

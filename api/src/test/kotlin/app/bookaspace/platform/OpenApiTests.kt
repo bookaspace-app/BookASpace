@@ -1,7 +1,7 @@
 package app.bookaspace.platform
 
 import app.bookaspace.http.Routes
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -31,7 +31,7 @@ import org.junit.jupiter.api.TestInstance
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class OpenApiTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()

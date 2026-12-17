@@ -1,7 +1,7 @@
 package app.bookaspace.endpoints
 
 import app.bookaspace.endpoints.auth.OtpAttemptTracker
-import app.bookaspace.testing.DatabaseFbsApiFactory
+import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.postJson
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.TestInstance
 /** Signing in with a code that is sent on Telegram. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AuthTests {
-    private val factory = DatabaseFbsApiFactory()
+    private val factory = DatabaseApiFactory()
 
     private lateinit var client: HttpClient
 

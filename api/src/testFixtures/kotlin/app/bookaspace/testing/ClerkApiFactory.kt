@@ -4,7 +4,7 @@ import app.bookaspace.facilities.Facility
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.tenants.Team
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
@@ -21,7 +21,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** The API with signing in with Clerk on, as well as the phone number the tests otherwise use. */
-class ClerkFbsApiFactory(metrics: FbsMetrics? = null, clock: Clock? = null) : DatabaseFbsApiFactory(metrics, clock) {
+class ClerkApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? = null) : DatabaseApiFactory(metrics, clock) {
     val clerk = ClerkTestIssuer()
 
     /** A client signed in as the person with the Clerk user ID, which is closed with the factory. */
@@ -78,7 +78,7 @@ class ClerkFbsApiFactory(metrics: FbsMetrics? = null, clock: Clock? = null) : Da
 }
 
 /** An organisation made for a test, and its founder, who is its admin. */
-class TestOrg(private val factory: ClerkFbsApiFactory, val slug: String, val tenantId: UUID, val admin: HttpClient) {
+class TestOrg(private val factory: ClerkApiFactory, val slug: String, val tenantId: UUID, val admin: HttpClient) {
     /**
      * Someone signed in who belongs to the organisation, made one the way an invite would, for tests that aren't about how they got in.
      * Returns their client and their member id.
@@ -90,7 +90,7 @@ class TestOrg(private val factory: ClerkFbsApiFactory, val slug: String, val ten
         teamId: UUID? = null,
         phone: String? = null,
     ): Pair<HttpClient, UUID> {
-        val client = factory.clientFor(ClerkFbsApiFactory.newUserId(), name)
+        val client = factory.clientFor(ClerkApiFactory.newUserId(), name)
         val accountId = factory.accountIdOf(client)
         val id = UUID.randomUUID()
         factory.repos.members.insert(Member(id = id, tenantId = tenantId, accountId = accountId, displayName = name, role = role, status = status, teamId = teamId, phone = phone))

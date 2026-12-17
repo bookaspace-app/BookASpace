@@ -2,7 +2,7 @@ package app.bookaspace.endpoints
 
 import app.bookaspace.bookings.Booking
 import app.bookaspace.members.MemberStatus
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
 import app.bookaspace.testing.json
@@ -31,7 +31,7 @@ import org.junit.jupiter.api.TestInstance
 /** The teams of an organisation: who can list them, and that only its admins change them. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class OrgTeamsTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()

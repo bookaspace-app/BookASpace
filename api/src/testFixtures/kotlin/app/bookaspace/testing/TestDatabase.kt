@@ -3,7 +3,7 @@ package app.bookaspace.testing
 import app.bookaspace.config.ConnectionString
 import app.bookaspace.data.Database
 import app.bookaspace.data.Schema
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import java.sql.DriverManager
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +18,7 @@ import org.testcontainers.utility.DockerImageName
  * A database of its own for a test run, on a TiDB server that is either given or started in a container that is removed
  * when the tests end. Docker is all it needs.
  *
- * - If `FBS_TEST_DB_SERVER` is set it is the server, as an ADO.NET connection string without a database, such as
+ * - If `BOOKASPACE_TEST_DB_SERVER` is set it is the server, as an ADO.NET connection string without a database, such as
  *   `Server=127.0.0.1;Port=4000;User ID=root`. Nothing is started or stopped.
  * - Otherwise `pingcap/tidb:v8.5.8` is started with Testcontainers, once for the JVM, and is ready when `:10080/status` answers.
  *
@@ -49,7 +49,7 @@ class TestDatabase private constructor(
      * A [Database] on it. It is closed when this is, so it need not be, and one that is closed sooner is left alone. Give it the
      * [metrics] of the application it is for, if what it counts is to be read.
      */
-    fun connect(metrics: FbsMetrics = FbsMetrics.noop()): Database {
+    fun connect(metrics: BookASpaceMetrics = BookASpaceMetrics.noop()): Database {
         val db = Database(connectionString, metrics, poolName = "test-$name")
         synchronized(opened) { opened += db }
         return db
@@ -77,7 +77,7 @@ class TestDatabase private constructor(
     override fun toString(): String = "TestDatabase($name)"
 
     companion object {
-        private const val SERVER_VARIABLE = "FBS_TEST_DB_SERVER"
+        private const val SERVER_VARIABLE = "BOOKASPACE_TEST_DB_SERVER"
         private const val IMAGE = "pingcap/tidb:v8.5.8"
 
         private val registry = mutableSetOf<TestDatabase>()
@@ -129,7 +129,7 @@ class TestDatabase private constructor(
         suspend fun create(withSchema: Boolean = false): TestDatabase =
             withContext(Dispatchers.IO) {
                 val server = server()
-                val database = TestDatabase(server, "fbs_test_${UUID.randomUUID().toString().replace("-", "")}")
+                val database = TestDatabase(server, "bookaspace_test_${UUID.randomUUID().toString().replace("-", "")}")
                 executeOnServer(server, Schema.createDatabaseSql(database.name))
                 synchronized(registry) { registry += database }
                 if (withSchema) database.applySchema()

@@ -14,7 +14,7 @@ import app.bookaspace.outbox.BookingChange
 import app.bookaspace.outbox.OutboxWriter
 import app.bookaspace.outbox.TelegramBookingPayload
 import app.bookaspace.telegram.TelegramBotClient
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.testing.FakeTelegram
 import app.bookaspace.testing.TestTenant
 import io.ktor.client.HttpClient
@@ -35,7 +35,7 @@ class TelegramBookingNotifierDirectTests {
     private class Fixture(val tenant: TestTenant, val telegram: FakeTelegram, val booker: UUID, val facility: UUID) {
         val http = HttpClient(telegram.engine)
 
-        fun notifier() = TelegramBookingNotifier(tenant.db, TelegramBotClient("123456:test-token", http), TelegramThrottle(Configuration.of()), FbsMetrics.noop())
+        fun notifier() = TelegramBookingNotifier(tenant.db, TelegramBotClient("123456:test-token", http), TelegramThrottle(Configuration.of()), BookASpaceMetrics.noop())
     }
 
     private suspend fun setUp(): Fixture {

@@ -8,7 +8,7 @@ import app.bookaspace.migrator.commands.ListTenantsCommand
 import app.bookaspace.migrator.commands.SuspendCommand
 import app.bookaspace.tenancy.SuspensionOutcome
 import app.bookaspace.tenancy.TenantSuspensions
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.json
 import app.bookaspace.testing.postJson
@@ -29,7 +29,7 @@ import org.junit.jupiter.api.TestInstance
 /** Whoever runs the system stopping an organisation being used, and letting it be again. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SuspensionTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()
@@ -73,7 +73,7 @@ class SuspensionTests {
         org.admin.postJson("/t/${org.slug}/Invites", "{}").assertStatus(HttpStatusCode.Forbidden)
 
         // Nobody new gets in with a link, and it looks as if the link was never there
-        val newcomer = factory.clientFor(ClerkFbsApiFactory.newUserId())
+        val newcomer = factory.clientFor(ClerkApiFactory.newUserId())
         newcomer.get("/Invites/$token").assertStatus(HttpStatusCode.NotFound)
         newcomer.postJson("/Invites/$token/Accept", "{}").assertStatus(HttpStatusCode.NotFound)
 
@@ -102,7 +102,7 @@ class SuspensionTests {
         member.get("/t/${org.slug}").assertStatus(HttpStatusCode.OK)
         org.admin.get("/t/${org.slug}/Settings").assertStatus(HttpStatusCode.OK)
         org.admin.postJson("/t/${org.slug}/Bookings", booking(hall)).assertStatus(HttpStatusCode.Created)
-        factory.clientFor(ClerkFbsApiFactory.newUserId()).get("/Invites/$token").assertStatus(HttpStatusCode.OK)
+        factory.clientFor(ClerkApiFactory.newUserId()).get("/Invites/$token").assertStatus(HttpStatusCode.OK)
     }
 
     private suspend fun statusOf(id: UUID): TenantStatus = factory.db.queryOne("SELECT Status FROM Tenant WHERE Id = ?", id) { it.intEnum<TenantStatus>("Status") }!!

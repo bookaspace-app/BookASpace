@@ -111,17 +111,17 @@ class TransactionRetryTests {
 
         retry.run { if (++calls < 3) throw turned(reason) else 1 }
 
-        assertEquals(2.0, recorder.sum("fbs.db.transaction.retries", "reason" to tag))
-        assertEquals(2.0, recorder.sum("fbs.db.transaction.retries"))
-        assertEquals(0.0, recorder.sum("fbs.db.transaction.given_up"))
+        assertEquals(2.0, recorder.sum("bookaspace.db.transaction.retries", "reason" to tag))
+        assertEquals(2.0, recorder.sum("bookaspace.db.transaction.retries"))
+        assertEquals(0.0, recorder.sum("bookaspace.db.transaction.given_up"))
     }
 
     @Test
     fun `One that is given up on is counted as somebody who got an error and not as one more go again`() = runBlocking {
         assertFailsWith<IllegalStateException> { retry.run<Int> { throw turned("Deadlock found") } }
 
-        assertEquals(1.0, recorder.sum("fbs.db.transaction.given_up", "reason" to "deadlock"))
-        assertEquals((TransactionRetry.ATTEMPTS - 1).toDouble(), recorder.sum("fbs.db.transaction.retries", "reason" to "deadlock"))
+        assertEquals(1.0, recorder.sum("bookaspace.db.transaction.given_up", "reason" to "deadlock"))
+        assertEquals((TransactionRetry.ATTEMPTS - 1).toDouble(), recorder.sum("bookaspace.db.transaction.retries", "reason" to "deadlock"))
     }
 
     @Test
@@ -129,8 +129,8 @@ class TransactionRetryTests {
         retry.run { 1 }
         assertFailsWith<NoSuchElementException> { retry.run<Int> { throw NoSuchElementException("Booking does not exist.") } }
 
-        assertEquals(0.0, recorder.sum("fbs.db.transaction.retries"))
-        assertEquals(0.0, recorder.sum("fbs.db.transaction.given_up"))
+        assertEquals(0.0, recorder.sum("bookaspace.db.transaction.retries"))
+        assertEquals(0.0, recorder.sum("bookaspace.db.transaction.given_up"))
     }
 
     @Test

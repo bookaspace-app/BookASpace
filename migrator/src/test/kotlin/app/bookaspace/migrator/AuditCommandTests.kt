@@ -1,7 +1,7 @@
 package app.bookaspace.migrator
 
 import app.bookaspace.migrator.commands.SuspendCommand
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.json
 import io.ktor.http.HttpStatusCode
@@ -17,7 +17,7 @@ import org.junit.jupiter.api.TestInstance
 /** The part of `AuditTests` that runs the migrator's `suspend` and `unsuspend` commands (the other tests of the audit trail are the API's). */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AuditCommandTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()

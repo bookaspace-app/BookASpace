@@ -4,10 +4,10 @@ import app.bookaspace.accounts.Account
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.ClerkTestIssuer
-import app.bookaspace.testing.DatabaseFbsApiFactory
-import app.bookaspace.testing.FbsApiFactory
+import app.bookaspace.testing.DatabaseApiFactory
+import app.bookaspace.testing.ApiFactory
 import app.bookaspace.testing.SigningKey
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.json
@@ -38,7 +38,7 @@ import org.junit.jupiter.api.TestInstance
 /** Signing in with a session token from Clerk, which is checked against Clerk's keys. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ClerkAuthTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()
@@ -171,14 +171,14 @@ class ClerkAuthTests {
 
     @Test
     fun `Without Clerk turned on there is nothing for it`() = runBlocking {
-        DatabaseFbsApiFactory().use { plain ->
+        DatabaseApiFactory().use { plain ->
             assertEquals(HttpStatusCode.NotFound, plain.createClient().get("/Me").status)
         }
     }
 
     @Test
     fun `Clerk without the database refuses to start and says why`() {
-        object : FbsApiFactory() {
+        object : ApiFactory() {
             override fun configure() {
                 super.configure()
                 useSetting("Clerk:Issuer", ClerkTestIssuer.ISSUER)
@@ -192,7 +192,7 @@ class ClerkAuthTests {
 
     @Test
     fun `Clerk without authorized parties refuses to start and says why`() {
-        object : DatabaseFbsApiFactory() {
+        object : DatabaseApiFactory() {
             override fun configure() {
                 super.configure()
                 useSetting("Clerk:Issuer", ClerkTestIssuer.ISSUER)

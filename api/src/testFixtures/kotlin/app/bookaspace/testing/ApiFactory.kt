@@ -1,10 +1,10 @@
 package app.bookaspace.testing
 
 import app.bookaspace.app.AppOverrides
-import app.bookaspace.app.FbsApp
+import app.bookaspace.app.BookASpaceApp
 import app.bookaspace.auth.AuthScheme
 import app.bookaspace.config.Configuration
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
@@ -15,7 +15,7 @@ import kotlinx.coroutines.runBlocking
 
 /**
  * Runs the real API on a real (embedded) server on a port the system picks, with Google Calendar and Telegram faked at the HTTP level, and no database,
- * so it doesn't start: [DatabaseFbsApiFactory] is the one with a database. This is the Kotlin `WebApplicationFactory<Program>`.
+ * so it doesn't start: [DatabaseApiFactory] is the one with a database. This is the Kotlin `WebApplicationFactory<Program>`.
  *
  * The app starts on first use ([createClient], [app]), so the fakes and settings can be set up before then; a failure to start is thrown from there.
  * A factory is cheap, and any number run side by side in one JVM. It is closeable: it closes its clients, then stops the app. A test class makes one
@@ -24,7 +24,7 @@ import kotlinx.coroutines.runBlocking
  * @param metrics What the app records its metrics with: pass `MetricsRecorder().metrics` to look at them.
  * @param clock The time the app takes "now" from.
  */
-open class FbsApiFactory(private val metrics: FbsMetrics? = null, private val clock: Clock? = null) : AutoCloseable {
+open class ApiFactory(private val metrics: BookASpaceMetrics? = null, private val clock: Clock? = null) : AutoCloseable {
     /** The hosting environment the API runs in. */
     protected open val environmentName: String get() = "Development"
 
@@ -39,7 +39,7 @@ open class FbsApiFactory(private val metrics: FbsMetrics? = null, private val cl
     private val clients = mutableListOf<HttpClient>()
 
     @Volatile
-    private var started: FbsApp? = null
+    private var started: BookASpaceApp? = null
 
     /** `UseSetting`: a configuration value for the app, before it starts. */
     fun useSetting(key: String, value: String) {
@@ -51,7 +51,7 @@ open class FbsApiFactory(private val metrics: FbsMetrics? = null, private val cl
     protected open fun configure() {
         useSetting("Google:ServiceAccountJsonCredential", "unused")
         useSetting("Telegram:Token", "123456:test-token")
-        useSetting("Telegram:WebhookUrl", "https://fbs.test/Bot")
+        useSetting("Telegram:WebhookUrl", "https://bookaspace.test/Bot")
         useSetting("Telegram:WebhookSecret", TELEGRAM_WEBHOOK_SECRET)
         // A port the system picks, so that any number of apps run side by side
         useSetting("Urls", "http://127.0.0.1:0")
@@ -61,7 +61,7 @@ open class FbsApiFactory(private val metrics: FbsMetrics? = null, private val cl
     protected open val authentication: AuthScheme? get() = TestAuthScheme()
 
     /** The running app, which is started the first time it is asked for. */
-    val app: FbsApp
+    val app: BookASpaceApp
         @Synchronized
         get() {
             started?.let { return it }
@@ -77,7 +77,7 @@ open class FbsApiFactory(private val metrics: FbsMetrics? = null, private val cl
                 clock = clock,
                 remoteAddress = remoteAddress,
             )
-            return runBlocking { FbsApp.start(configuration, overrides) }.also { started = it }
+            return runBlocking { BookASpaceApp.start(configuration, overrides) }.also { started = it }
         }
 
     /** A client of the app, which follows no redirects and refuses nothing (a status is never an exception). It is closed with the factory. */
@@ -134,6 +134,6 @@ open class FbsApiFactory(private val metrics: FbsMetrics? = null, private val cl
 }
 
 /** The same API running as it does when deployed, for things that only differ in production. */
-class ProductionFbsApiFactory(metrics: FbsMetrics? = null, clock: Clock? = null) : DatabaseFbsApiFactory(metrics, clock) {
+class ProductionApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? = null) : DatabaseApiFactory(metrics, clock) {
     override val environmentName: String get() = "Production"
 }

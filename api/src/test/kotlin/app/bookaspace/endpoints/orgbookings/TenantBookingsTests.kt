@@ -5,7 +5,7 @@ import app.bookaspace.data.legacy.Bookings
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.data.legacy.OutboxMessages
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.TestOrg
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
@@ -52,7 +52,7 @@ import org.junit.jupiter.api.TestInstance
 /** Booking, changing and cancelling in an organisation, and looking at what has been booked. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TenantBookingsTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()

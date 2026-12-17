@@ -6,7 +6,7 @@ import app.bookaspace.data.entities.TenantInvite
 import app.bookaspace.data.legacy.TenantInvites
 import app.bookaspace.data.entities.TenantStatus
 import app.bookaspace.data.legacy.TenantMembers
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.TestOrg
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
@@ -44,7 +44,7 @@ import org.junit.jupiter.api.TestInstance
 /** Links that admins share for people to join with, and joining with one. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class InvitesTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()
@@ -56,7 +56,7 @@ class InvitesTests {
         return UUID.fromString(invite.getValue("id").jsonPrimitive.content) to invite.getValue("token").jsonPrimitive.content
     }
 
-    private fun newPerson(name: String? = "New Person"): HttpClient = factory.clientFor(ClerkFbsApiFactory.newUserId(), name)
+    private fun newPerson(name: String? = "New Person"): HttpClient = factory.clientFor(ClerkApiFactory.newUserId(), name)
 
     private suspend fun stored(id: UUID): TenantInvite = factory.db.find(TenantInvites, id)!!
 

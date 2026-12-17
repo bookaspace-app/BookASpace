@@ -5,7 +5,7 @@ import app.bookaspace.data.entities.OutboxMessage
 import app.bookaspace.data.legacy.OutboxMessages
 import app.bookaspace.data.entities.OutboxStatus
 import app.bookaspace.data.entities.TenantStatus
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
 import java.time.Clock
 import java.time.Duration
@@ -35,10 +35,10 @@ class OutboxDispatcher(
     private val handlers: () -> List<OutboxHandler>,
     private val signal: OutboxSignal,
     private val options: OutboxOptions,
-    private val metrics: FbsMetrics,
+    private val metrics: BookASpaceMetrics,
     private val clock: Clock = Clock.systemUTC(),
 ) {
-    constructor(db: Database, handlers: List<OutboxHandler>, signal: OutboxSignal, options: OutboxOptions, metrics: FbsMetrics, clock: Clock = Clock.systemUTC()) :
+    constructor(db: Database, handlers: List<OutboxHandler>, signal: OutboxSignal, options: OutboxOptions, metrics: BookASpaceMetrics, clock: Clock = Clock.systemUTC()) :
         this(db, { handlers }, signal, options, metrics, clock)
 
     private val log = LoggerFactory.getLogger(OutboxDispatcher::class.java)

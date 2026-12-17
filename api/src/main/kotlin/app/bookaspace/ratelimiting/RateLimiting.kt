@@ -5,7 +5,7 @@ import app.bookaspace.http.RateLimitPolicies
 import app.bookaspace.http.RateLimiter
 import app.bookaspace.http.RequestScope
 import app.bookaspace.http.clientAddress
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
 import io.ktor.http.ContentType
 import io.ktor.server.response.header
@@ -49,16 +49,16 @@ object RateLimiting {
 /**
  * The rate limiter of the routes of the old router, which is going with it (the Ktor routes use [installRateLimits]).
  *
- * As `AddFbsRateLimiting` set it up: each policy is a fixed window limiter, one for each person (their account, from their
+ * As `AddBookASpaceRateLimiting` set it up: each policy is a fixed window limiter, one for each person (their account, from their
  * session token, or failing that the address they are at; everyone at one address is not the same person, as a whole unit can share one), or, for
  * the webhook policy, for each address. A window starts when the first request of its partition arrives and the permits come back every window
  * after that; nothing is queued. A request over the limit is a 429 with `Retry-After` (the whole window, as ASP.NET says) and a problem details body
- * with the code `rate-limited`, and is counted in `fbs.rate_limit.rejections` by policy.
+ * with the code `rate-limited`, and is counted in `bookaspace.rate_limit.rejections` by policy.
  *
  * The limits are read from the configuration when the first request needs them, as the policies were in C#, so a test's configuration is the one that is used.
  */
 @Deprecated("For the old router, which is going: use limited { } on a Ktor route")
-class FbsRateLimiter(private val config: Configuration, private val metrics: FbsMetrics, private val nanoTime: () -> Long = System::nanoTime) : RateLimiter {
+class BookASpaceRateLimiter(private val config: Configuration, private val metrics: BookASpaceMetrics, private val nanoTime: () -> Long = System::nanoTime) : RateLimiter {
     private val options: RateLimitOptions by lazy { RateLimitOptions.from(config) }
 
     private class Window(var start: Long, var count: Int)

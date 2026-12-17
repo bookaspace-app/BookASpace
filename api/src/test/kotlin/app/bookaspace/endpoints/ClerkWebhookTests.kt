@@ -13,9 +13,9 @@ import app.bookaspace.data.entities.UserAccount
 import app.bookaspace.data.legacy.UserAccounts
 import app.bookaspace.data.entities.Booking
 import app.bookaspace.data.legacy.Bookings
-import app.bookaspace.testing.ClerkFbsApiFactory
+import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.ClerkTestIssuer
-import app.bookaspace.testing.DatabaseFbsApiFactory
+import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.json
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -48,7 +48,7 @@ import org.junit.jupiter.api.TestInstance
 /** What happens to an account when Clerk says it was deleted. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ClerkWebhookTests {
-    private val factory = ClerkFbsApiFactory()
+    private val factory = ClerkApiFactory()
 
     @AfterAll
     fun close() = factory.close()
@@ -58,7 +58,7 @@ class ClerkWebhookTests {
     private suspend fun post(
         body: String,
         headers: Map<String, String>? = null,
-        on: DatabaseFbsApiFactory = factory,
+        on: DatabaseApiFactory = factory,
     ): HttpResponse =
         on.createClient().post("/webhooks/clerk") {
             contentType(ContentType.Application.Json.withCharset(Charsets.UTF_8))
@@ -72,7 +72,7 @@ class ClerkWebhookTests {
     fun `A deleted account is erased and what they made stays without them in it`() = runBlocking {
         val org = factory.createOrg()
         val other = factory.createOrg()
-        val userId = ClerkFbsApiFactory.newUserId()
+        val userId = ClerkApiFactory.newUserId()
         val leaver = factory.clientFor(userId, "Leaver")
         val accountId = factory.accountIdOf(leaver)
         val placeId = UUID.randomUUID()
@@ -111,7 +111,7 @@ class ClerkWebhookTests {
                 bookedByMemberId = placeId,
             ),
         )
-        val bystander = factory.clientFor(ClerkFbsApiFactory.newUserId(), "Bystander")
+        val bystander = factory.clientFor(ClerkApiFactory.newUserId(), "Bystander")
         val bystanderAccount = factory.accountIdOf(bystander)
 
         val response = post(deleted(userId))
@@ -145,7 +145,7 @@ class ClerkWebhookTests {
 
     @Test
     fun `Being told twice or about somebody who never signed in or of something else changes nothing`() = runBlocking {
-        val userId = ClerkFbsApiFactory.newUserId()
+        val userId = ClerkApiFactory.newUserId()
         val person = factory.clientFor(userId, "Person")
         factory.accountIdOf(person)
         val body = deleted(userId)
@@ -158,7 +158,7 @@ class ClerkWebhookTests {
         assertEquals(erasedAt, account(userId).deletedAt)
 
         assertEquals(HttpStatusCode.OK, post(deleted("user_never_seen")).status)
-        val other = ClerkFbsApiFactory.newUserId()
+        val other = ClerkApiFactory.newUserId()
         val kept = factory.clientFor(other, "Kept")
         factory.accountIdOf(kept)
         assertEquals(HttpStatusCode.OK, post("{\"type\":\"user.updated\",\"data\":{\"id\":\"$other\"}}").status)
@@ -170,7 +170,7 @@ class ClerkWebhookTests {
 
     @Test
     fun `A webhook that is not signed by Clerk is refused and does nothing`() = runBlocking {
-        val userId = ClerkFbsApiFactory.newUserId()
+        val userId = ClerkApiFactory.newUserId()
         val person = factory.clientFor(userId, "Person")
         factory.accountIdOf(person)
         val body = deleted(userId)
@@ -206,14 +206,14 @@ class ClerkWebhookTests {
             assertEquals(HttpStatusCode.ServiceUnavailable, post(body, on = noSecret).status)
         }
 
-        DatabaseFbsApiFactory().use { withoutClerk ->
+        DatabaseApiFactory().use { withoutClerk ->
             val response = withoutClerk.createClient().post("/webhooks/clerk") { setBody(body) }
             assertEquals(HttpStatusCode.NotFound, response.status)
         }
     }
 
-    /** `ClerkFbsApiFactory` with an empty webhook secret (that class is not open for it, so the Clerk settings are the same ones here). */
-    private class ClerkWithoutSecretFactory : DatabaseFbsApiFactory() {
+    /** `ClerkApiFactory` with an empty webhook secret (that class is not open for it, so the Clerk settings are the same ones here). */
+    private class ClerkWithoutSecretFactory : DatabaseApiFactory() {
         private val clerk = ClerkTestIssuer()
 
         override fun configure() {

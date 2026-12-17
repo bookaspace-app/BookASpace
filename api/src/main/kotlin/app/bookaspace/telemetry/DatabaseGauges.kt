@@ -58,21 +58,21 @@ class DatabaseGauges(meter: Meter, private val clock: Clock = Clock.systemUTC())
                 }
         }
 
-        longs("fbs.outbox.pending", "{message}", "Messages due to be handled and not handled yet, by type", "type") { current.outboxDueByType }
+        longs("bookaspace.outbox.pending", "{message}", "Messages due to be handled and not handled yet, by type", "type") { current.outboxDueByType }
         registrations +=
-            meter.gaugeBuilder("fbs.outbox.oldest_due.age").setUnit("s")
+            meter.gaugeBuilder("bookaspace.outbox.oldest_due.age").setUnit("s")
                 .setDescription("How long ago the oldest message that is due should have been handled, by type. Growing means what is sent is not getting there")
                 .buildWithCallback { m ->
                     for ((key, value) in current.outboxOldestDueSeconds) m.record(value, Attributes.of(AttributeKey.stringKey("type"), key))
                 }
-        longs("fbs.outbox.dead", "{message}", "Messages given up on and kept to see what failed, by type. Anything but 0 needs looking at", "type") { current.outboxDeadByType }
+        longs("bookaspace.outbox.dead", "{message}", "Messages given up on and kept to see what failed, by type. Anything but 0 needs looking at", "type") { current.outboxDeadByType }
         registrations +=
-            meter.gaugeBuilder("fbs.outbox.held").ofLongs().setUnit("{message}")
+            meter.gaugeBuilder("bookaspace.outbox.held").ofLongs().setUnit("{message}")
                 .setDescription("Messages waiting because their organisation is suspended, or is to be deleted")
                 .buildWithCallback { m: ObservableLongMeasurement -> m.record(current.outboxHeld) }
-        longs("fbs.tenants", "{tenant}", "Organisations, by status", "status") { current.tenants }
-        longs("fbs.members", "{member}", "People in organisations, by status", "status") { current.members }
-        longs("fbs.calendar.connections", "{connection}", "Calendars connected, by status. Failed ones are not sent to until put right", "status") { current.calendars }
+        longs("bookaspace.tenants", "{tenant}", "Organisations, by status", "status") { current.tenants }
+        longs("bookaspace.members", "{member}", "People in organisations, by status", "status") { current.members }
+        longs("bookaspace.calendar.connections", "{connection}", "Calendars connected, by status. Failed ones are not sent to until put right", "status") { current.calendars }
     }
 
     /** Looks in the database, and keeps what it found for the gauges. */

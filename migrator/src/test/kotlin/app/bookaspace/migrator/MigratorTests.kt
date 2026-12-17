@@ -5,7 +5,7 @@ import app.bookaspace.data.Schema
 import app.bookaspace.migrator.commands.ApplyCommand
 import app.bookaspace.migrator.commands.DatabaseTarget
 import app.bookaspace.migrator.commands.DiffCommand
-import app.bookaspace.telemetry.FbsMetrics
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.testing.TestDatabase
 import java.io.File
 import java.util.UUID
@@ -69,9 +69,9 @@ class MigratorTests {
         try {
             apply.apply(createDatabase = true)
 
-            Database(connectionString, FbsMetrics.noop()).use { assertEquals(emptyList(), Schema.differences(it)) }
+            Database(connectionString, BookASpaceMetrics.noop()).use { assertEquals(emptyList(), Schema.differences(it)) }
         } finally {
-            Database(server, FbsMetrics.noop()).use { db -> db.transaction { exec(Schema.dropDatabaseSql(name)) } }
+            Database(server, BookASpaceMetrics.noop()).use { db -> db.transaction { exec(Schema.dropDatabaseSql(name)) } }
         }
     }
 

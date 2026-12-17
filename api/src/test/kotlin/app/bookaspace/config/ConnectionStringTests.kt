@@ -11,15 +11,15 @@ import kotlin.test.assertTrue
 class ConnectionStringTests {
     @Test
     fun `The string in the README is read`() {
-        val cs = ConnectionString.parse("Server=gateway01.tidbcloud.com;Port=4000;User ID=me.root;Password=pass;Database=fbs;SslMode=VerifyFull")
+        val cs = ConnectionString.parse("Server=gateway01.tidbcloud.com;Port=4000;User ID=me.root;Password=pass;Database=bookaspace;SslMode=VerifyFull")
 
         assertEquals("gateway01.tidbcloud.com", cs.server)
         assertEquals(4000, cs.port)
         assertEquals("me.root", cs.user)
         assertEquals("pass", cs.password)
-        assertEquals("fbs", cs.database)
+        assertEquals("bookaspace", cs.database)
         assertEquals(SslMode.VerifyFull, cs.sslMode)
-        assertTrue(cs.jdbcUrl.startsWith("jdbc:mysql://gateway01.tidbcloud.com:4000/fbs?"))
+        assertTrue(cs.jdbcUrl.startsWith("jdbc:mysql://gateway01.tidbcloud.com:4000/bookaspace?"))
         assertTrue("sslMode=VERIFY_IDENTITY" in cs.jdbcUrl)
     }
 
@@ -58,24 +58,24 @@ class ConnectionStringTests {
 
     @Test
     fun `The same connection to another database, or to none`() {
-        val cs = ConnectionString.parse("Server=127.0.0.1;Port=4000;User ID=root;Database=fbs")
+        val cs = ConnectionString.parse("Server=127.0.0.1;Port=4000;User ID=root;Database=bookaspace")
 
-        assertEquals("fbs_test", cs.withDatabase("fbs_test").database)
+        assertEquals("bookaspace_test", cs.withDatabase("bookaspace_test").database)
         assertNull(cs.withDatabase(null).database)
         assertNull(cs.withDatabase("").database)
         assertTrue(cs.withDatabase(null).jdbcUrl.startsWith("jdbc:mysql://127.0.0.1:4000/?"))
-        assertEquals("fbs", cs.database)
+        assertEquals("bookaspace", cs.database)
         assertEquals("root", cs.withDatabase("x").user)
         assertNull(ConnectionString.parse("Server=h;Database=").database)
     }
 
     @Test
     fun `Values in quotes can have a semicolon and an equals sign in them`() {
-        val cs = ConnectionString.parse("""Server=h;Password="a;b=c";User ID='it''s'; Database = fbs ;""")
+        val cs = ConnectionString.parse("""Server=h;Password="a;b=c";User ID='it''s'; Database = bookaspace ;""")
 
         assertEquals("a;b=c", cs.password)
         assertEquals("it's", cs.user)
-        assertEquals("fbs", cs.database)
+        assertEquals("bookaspace", cs.database)
         assertEquals(cs, ConnectionString.parse(cs.toAdoNetString()))
     }
 
