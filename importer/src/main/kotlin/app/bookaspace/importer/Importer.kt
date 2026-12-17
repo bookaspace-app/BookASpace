@@ -274,7 +274,7 @@ class Importer(
                         r.instant("CreatedAt"),
                     )
                 },
-                find = { repos.members.findInvite(it.id) },
+                find = { repos.members.findInvite(it.tenantId, it.id) },
                 save = { repos.members.saveInvite(it) },
             )
         )
