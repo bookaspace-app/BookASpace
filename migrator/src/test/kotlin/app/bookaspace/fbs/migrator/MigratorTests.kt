@@ -2,7 +2,7 @@ package app.bookaspace.fbs.migrator
 
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.Schema
-import app.bookaspace.fbs.data.SchemaValidator
+import app.bookaspace.fbs.data.Migration
 import app.bookaspace.fbs.migrator.commands.ApplyCommand
 import app.bookaspace.fbs.migrator.commands.DatabaseTarget
 import app.bookaspace.fbs.migrator.commands.DiffCommand
@@ -48,7 +48,7 @@ class MigratorTests {
             commands.apply.apply()
             commands.apply.apply()
 
-            assertEquals(emptyList(), SchemaValidator.findProblems(commands.db))
+            assertEquals(emptyList(), Migration.problems(commands.db))
         }
     }
 
@@ -91,7 +91,7 @@ class MigratorTests {
         try {
             apply.apply(createDatabase = true)
 
-            assertEquals(emptyList(), SchemaValidator.findProblems(db))
+            assertEquals(emptyList(), Migration.problems(db))
         } finally {
             db.close()
             Database(server, FbsMetrics.noop()).use { it.execute(Schema.dropDatabaseSql(name)) }

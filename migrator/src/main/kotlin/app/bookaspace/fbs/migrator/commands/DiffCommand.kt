@@ -1,8 +1,7 @@
 package app.bookaspace.fbs.migrator.commands
 
 import app.bookaspace.fbs.data.Database
-import app.bookaspace.fbs.data.SchemaInspector
-import app.bookaspace.fbs.data.legacy.Tables
+import app.bookaspace.fbs.data.Migration
 import org.slf4j.LoggerFactory
 
 class DiffCommand(private val db: Database) {
@@ -14,13 +13,15 @@ class DiffCommand(private val db: Database) {
      */
     suspend fun diff(): Int {
         logger.info("Inspecting pending database schema differences.")
+        val changes = Migration.pending(db)
+        if (changes.isEmpty()) {
+            logger.info("No pending database schema changes.")
+            return 0
+        }
 
-        val report = SchemaInspector.inspect(db)
-        logger.info("Collected schema differences for {} entities.", Tables.all.size)
-
-        SchemaDifferenceLogger.write(logger, report)
-
-        return if (report.hasDifferences) 2 else 0
+        logger.info("Pending database schema changes: {}.", changes.size)
+        for (change in changes) logger.info("  {}{}", change.sql, if (change.destructive) "   (destructive)" else "")
+        return 2
     }
 
     companion object {

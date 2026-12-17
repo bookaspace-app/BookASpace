@@ -19,7 +19,7 @@ class DatabaseTarget(private val connectionString: ConnectionString) {
         }
 
         Database(connectionString.withDatabase(null), FbsMetrics.noop(), poolName = "fbs-migrator-server").use { server ->
-            server.execute(Schema.createDatabaseSql(database))
+            server.transaction { exec(Schema.createDatabaseSql(database)) }
         }
     }
 }

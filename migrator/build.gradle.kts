@@ -7,11 +7,14 @@ kotlin {
     jvmToolchain(21)
     compilerOptions {
         allWarningsAsErrors = true
+        // The hand-written data layer is @Deprecated until the last use of it is gone: a warning, not an error
+        freeCompilerArgs.add("-Xwarning-level=DEPRECATION:warning")
     }
 }
 
 dependencies {
     implementation(project(":api"))
+    implementation(libs.clikt)
     runtimeOnly(libs.mysql.connector)
     runtimeOnly(libs.logback.classic)
 }
