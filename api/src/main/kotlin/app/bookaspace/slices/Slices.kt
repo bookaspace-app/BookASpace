@@ -10,8 +10,6 @@ class Slices(private val core: CoreServices) {
     /** Org/Units, Tenants/Post and Me/Get. */
     val foundation: FoundationSlice by lazy { FoundationSlice(core) }
 
-    /** Signing in with a phone number: `/Auth`, `/NominalRoll`, `/Admin/Users` */
-    val legacyAuth: LegacyAuthSlice by lazy { LegacyAuthSlice(core) }
 
     /** The outbox dispatcher, Telegram notifications, `POST /Bot`, `/Me/Telegram` */
     val outbox: OutboxSlice by lazy { OutboxSlice(core) }
@@ -35,7 +33,7 @@ class Slices(private val core: CoreServices) {
     val platform: PlatformSlice by lazy { PlatformSlice(core) }
 
     /** All of them, in the order they are asked in (which is the order of registration). */
-    val all: List<Slice> by lazy { listOf(foundation, platform, legacyAuth, outbox, calendar, clerkAccounts, tenants, members, orgBookings) }
+    val all: List<Slice> by lazy { listOf(foundation, platform, outbox, calendar, clerkAccounts, tenants, members, orgBookings) }
 
     internal fun close() {
         // Only the slices that were made have anything to free

@@ -8,7 +8,6 @@ import app.bookaspace.members.Member
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.members.NotificationScope
-import app.bookaspace.repository.DefaultTenant
 import app.bookaspace.tenants.Team
 import app.bookaspace.tenants.Tenant
 import java.util.UUID
@@ -28,10 +27,6 @@ class TestTenant private constructor(
 ) {
     /** A client of the database that hasn't been used for anything else. */
     suspend fun newClient(): Database = TestDatabase.shared().connect()
-
-    fun defaultTenantFor(db: Database): DefaultTenant = DefaultTenant(db, Configuration.of("Storage:TenantSlug" to slug))
-
-    val default: DefaultTenant get() = defaultTenantFor(db)
 
     val repos = Repositories(db)
 

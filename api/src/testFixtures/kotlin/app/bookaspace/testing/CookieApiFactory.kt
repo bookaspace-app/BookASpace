@@ -7,7 +7,7 @@ import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import app.bookaspace.auth.AuthScheme
-import app.bookaspace.auth.CookieAuthentication
+import app.bookaspace.auth.SESSION_COOKIE
 
 /**
  * The API with the real cookie scheme as its default one, instead of the `X-Test-Phone` header the other factories sign in with, for tests of the
@@ -32,6 +32,6 @@ class CookieApiFactory : DatabaseApiFactory() {
     companion object {
         /** The `name=value` of the auth cookie that a response sets, to send back in `Cookie`. */
         fun cookieOf(response: HttpResponse): String =
-            response.headers.getAll(HttpHeaders.SetCookie).orEmpty().first { it.startsWith("${CookieAuthentication.COOKIE_NAME}=") }.substringBefore(';')
+            response.headers.getAll(HttpHeaders.SetCookie).orEmpty().first { it.startsWith("${SESSION_COOKIE}=") }.substringBefore(';')
     }
 }

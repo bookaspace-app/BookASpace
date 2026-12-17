@@ -24,7 +24,7 @@ All of these, and written down as done:
 
    Anyone left is either not coming (remove them from the people page) or has to be told to claim. Then turn claiming off in the organisation's
    settings (it can't be turned on again), or have it done from the database.
-3. **Nothing calls the old API.** No requests to `/Auth/*`, `/Booking/*`, `/Facility/*`, `/NominalRoll`, `/Admin/*` or `/Cache/Purge` for two weeks. `/Bot` stays:
+3. **Nothing calls the old API.** No requests to `/Auth/*`, `/Booking/*`, `/Facility/*`, `/Roster`, `/Admin/*` or `/Cache/Purge` for two weeks. `/Bot` stays:
    it is how Telegram is linked, and how claims were opened.
 4. **A backup of the database, and the old Sheets and Calendar kept, read only, as an archive** for as long as bookings have to be kept (ask
    whoever decides that). Deleting the code is not deleting them.
@@ -47,7 +47,7 @@ The last thing that can be undone by deploying the old build. Everything after i
 
 ### 2. The API: the old endpoints and the phone number sign-in
 
-- Remove `endpoints/auth`, `endpoints/booking`, `endpoints/facility`, `endpoints/nominalroll`, `endpoints/admin` (`/Cache` has gone already), the cookie
+- Remove `endpoints/auth` (which holds the phone sign-in, `/Facility`, `/Roster` and `/Admin/Users`), `endpoints/booking`, `endpoints/admin`, the `legacy` package (`/Cache` has gone already), the cookie
   and phone number authentication, `OtpAttemptTracker`, `OtpRepository` (and its implementation, `DatabaseOtpRepository`), and the parts of
   `endpoints/bot` that answer a shared contact (linking, and the claim link, stay). These are under `api/src/main/kotlin/app/bookaspace/`, and the LegacyAuth and LegacyBookings
   slices in `slices/` are what registers them.

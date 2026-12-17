@@ -65,7 +65,7 @@ fun Route.botRoutes(core: CoreServices) {
                     log.warn("Normalized phone number length is incorrect for {}", phone)
                 }
 
-                val tenant = core.repos.tenants.findBySlug(core.defaultTenant.slug)
+                val tenant = core.repos.tenants.findBySlug(core.phoneUsers.slug)
                 val member = tenant?.let { members.findByPhone(it.id, PhoneNumbers.toStored(phone) ?: "") }?.takeIf { it.status != MemberStatus.Removed }
                 if (member == null) {
                     reply(

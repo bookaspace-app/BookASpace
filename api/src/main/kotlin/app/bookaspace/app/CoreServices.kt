@@ -9,6 +9,7 @@ import app.bookaspace.config.Configuration
 import app.bookaspace.data.Database
 import app.bookaspace.data.Repositories
 import app.bookaspace.http.RateLimiter
+import app.bookaspace.legacy.PhoneUsers
 import app.bookaspace.options.GoogleOptions
 import app.bookaspace.options.TelegramOptions
 import app.bookaspace.outbox.OutboxHandler
@@ -16,10 +17,6 @@ import app.bookaspace.outbox.OutboxOptions
 import app.bookaspace.outbox.OutboxSignal
 import app.bookaspace.outbox.OutboxWriter
 import app.bookaspace.outbox.CalendarOutbox
-import app.bookaspace.repository.DatabaseNominalRollRepository
-import app.bookaspace.repository.DatabaseOtpRepository
-import app.bookaspace.repository.DatabaseUserRepository
-import app.bookaspace.repository.DefaultTenant
 import app.bookaspace.slices.Slices
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telegram.TelegramBotClient
@@ -83,13 +80,8 @@ class CoreServices internal constructor(
 
     val quotas: TenantQuotas = TenantQuotas(db, limits, metrics, clock)
 
-    /** The tenant that the phone number sign-in is for: `Storage:TenantSlug`. */
-    val defaultTenant: DefaultTenant = DefaultTenant(db, config)
-
-    // The legacy stores, which are those of the default tenant
-    val userRepository: DatabaseUserRepository = DatabaseUserRepository(db, defaultTenant)
-    val nominalRollRepository: DatabaseNominalRollRepository = DatabaseNominalRollRepository(db, defaultTenant)
-    val otpRepository: DatabaseOtpRepository = DatabaseOtpRepository(db, clock)
+    /** The people the phone number sign-in knows. */
+    val phoneUsers: PhoneUsers = PhoneUsers(repos, config)
 
     /** The cookie scheme: [CookieAuthentication.signIn] and [CookieAuthentication.signOut] are how the phone number sign-in starts and ends a session. */
     val cookies: CookieAuthentication =

@@ -94,7 +94,7 @@ fun Application.installAuthentication(core: CoreServices) {
 
 private fun java.time.Clock.epochSecond(): Long = instant().epochSecond
 
-internal const val SESSION_COOKIE = "bookaspace_session"
+const val SESSION_COOKIE = "bookaspace_session"
 
 private fun AuthenticationConfig.clerk(core: CoreServices) {
     val options = core.clerkOptions

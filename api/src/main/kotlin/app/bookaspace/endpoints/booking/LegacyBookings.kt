@@ -7,6 +7,7 @@ import app.bookaspace.data.TenantTimeZone
 import app.bookaspace.bookings.Booking
 import app.bookaspace.facilities.Facility
 import app.bookaspace.json.OffsetDateTimeSerializer
+import app.bookaspace.legacy.PhoneUser
 import app.bookaspace.json.UuidSerializer
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberStatus
@@ -36,16 +37,6 @@ data class PhoneBooking(
     val facilityName: String? = null,
     val userPhone: String? = null,
     val id: UUID = UUID(0, 0),
-)
-
-@Serializable
-class PhoneUser(
-    val team: String? = null,
-    val name: String? = null,
-    val phone: String? = null,
-    val telegramChatId: String? = null,
-    val notificationGroup: String? = null,
-    val isAdmin: Boolean = false,
 )
 
 @Serializable
@@ -138,10 +129,7 @@ internal class PhoneDirectory(val tenant: Tenant, val facilities: List<Facility>
     /** The phone number of whoever booked, who may have left since. */
     fun bookerPhone(booking: Booking): String? = PhoneNumbers.toApi(memberIds[booking.bookedByMemberId]?.phone)
 
-    fun user(member: Member?): PhoneUser? =
-        member?.let {
-            PhoneUser(it.teamId?.let(teamNames::get), it.displayName, PhoneNumbers.toApi(it.phone), it.legacyTelegramChatId, it.notificationScope.toString(), it.isAdmin)
-        }
+    fun user(member: Member?): PhoneUser? = member?.let { PhoneUser.of(it, teamNames) }
 
     fun booking(booking: Booking): PhoneBooking =
         PhoneBooking(

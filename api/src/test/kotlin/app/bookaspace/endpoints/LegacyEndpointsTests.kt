@@ -19,7 +19,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 
-/** The small endpoints of the phone number sign-in: `Auth/Me`, `NominalRoll` and `Admin/Users`, as someone who is signed in. */
+/** The small endpoints of the phone number sign-in: `Auth/Me`, `Roster` and `Admin/Users`, as someone who is signed in. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class LegacyEndpointsTests {
     private val factory = DatabaseApiFactory()
@@ -46,7 +46,7 @@ class LegacyEndpointsTests {
         val client = factory.createClient()
 
         assertEquals(HttpStatusCode.Unauthorized, client.get("/Auth/Me").status)
-        assertEquals(HttpStatusCode.Unauthorized, client.get("/NominalRoll").status)
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/Roster").status)
     }
 
     @Test
@@ -56,7 +56,7 @@ class LegacyEndpointsTests {
 
     @Test
     fun `The nominal roll is listed`() = runBlocking {
-        factory.createClientFor(Users.BOOKER).get("/NominalRoll").assertStatus(HttpStatusCode.OK)
+        factory.createClientFor(Users.BOOKER).get("/Roster").assertStatus(HttpStatusCode.OK)
     }
 
     @Test

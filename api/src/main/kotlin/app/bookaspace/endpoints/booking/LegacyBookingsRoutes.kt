@@ -49,7 +49,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
     val bookings = core.slices.orgBookings.tenantBookings
 
     suspend fun directory(): PhoneDirectory {
-        val tenant = core.defaultTenant.get()
+        val tenant = core.phoneUsers.tenant()
         return PhoneDirectory(tenant, core.repos.facilities.ofTenant(tenant.id), core.repos.members.ofTenant(tenant.id), core.repos.tenants.teams(tenant.id))
     }
 

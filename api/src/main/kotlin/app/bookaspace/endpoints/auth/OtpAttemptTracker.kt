@@ -1,6 +1,5 @@
 package app.bookaspace.endpoints.auth
 
-import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -8,7 +7,7 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * Attempts are counted in memory, per phone number and code (identified by its stored hash, which
  * is different for every code that is sent). Asking for a new code starts a new count. The count is lost when the app restarts, which only gives a guesser a fresh few tries at
- * a code that also expires after [LIFETIME].
+ * a code that also expires.
  */
 class OtpAttemptTracker {
     private class Entry(val codeHash: String, val attempts: Int)
@@ -35,9 +34,6 @@ class OtpAttemptTracker {
     }
 
     companion object {
-        /** How long a code can be used for after it was sent. */
-        val LIFETIME: Duration = Duration.ofMinutes(5)
-
         const val MAX_ATTEMPTS = 5
     }
 }
