@@ -3,6 +3,7 @@ package app.bookaspace.fbs.openapi
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.request.path
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
@@ -24,11 +25,14 @@ fun Route.apiReferenceRoutes() {
 
     get("/openapi/v1.json") { call.respondBytes(document, ContentType.parse("application/json; charset=utf-8")) }
     get("/scalar") {
-        // The page's folder without its slash, which the relative addresses on it need
-        call.response.header(HttpHeaders.Location, "scalar/")
-        call.respond(HttpStatusCode.Found)
+        if (call.request.path().endsWith("/")) {
+            call.respondBytes(PAGE.toByteArray(), ContentType.Text.Html)
+        } else {
+            // The page's folder without its slash, which the relative addresses on it need
+            call.response.header(HttpHeaders.Location, "scalar/")
+            call.respond(HttpStatusCode.Found)
+        }
     }
-    get("/scalar/") { call.respondBytes(PAGE.toByteArray(), ContentType.Text.Html) }
     get("/scalar/{documentName}") { call.respondBytes(PAGE.toByteArray(), ContentType.Text.Html) }
 }
 
