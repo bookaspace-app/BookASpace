@@ -102,9 +102,4 @@ object DateTimeOffsets {
             null
         }
     }
-
-    /**
-     * What `DateTimeOffset.TryParse` takes in a query string: the forms above, and a space for the `T`. Anything else it takes is not taken here.
-     */
-    fun parseLenient(text: String): OffsetDateTime? = parse(text.trim().replace(' ', 'T'))
 }

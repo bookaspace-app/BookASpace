@@ -36,6 +36,3 @@ fun Route.healthRoutes(database: DatabaseHealthCheck, development: Boolean) {
         }
     }
 }
-
-/** The paths that are health checks, which are not part of the API that the OpenAPI document describes. */
-val HEALTH_PATHS = setOf("/health", "/alive")

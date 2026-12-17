@@ -173,9 +173,6 @@ class BookingRepository(private val db: Database) {
                 .map { it.toBooking() }
         }
 
-    suspend fun ofBatch(tenantId: UUID, batchId: UUID): List<Booking> =
-        db.transaction { Bookings.selectAll().where { (Bookings.tenantId eq tenantId) and (Bookings.batchId eq batchId) }.orderBy(Bookings.startsAt).map { it.toBooking() } }
-
     /**
      * The bookings that are not cancelled and take any of the time from [from] to [to] of the facility. With [forUpdate] they are held until the
      * transaction ends: call it after locking the facility, so what is found can't change before the new booking is saved.

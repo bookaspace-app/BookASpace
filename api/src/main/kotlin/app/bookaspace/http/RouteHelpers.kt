@@ -30,9 +30,6 @@ inline fun <reified R : Any> Route.postJson(path: String, validator: Validator<R
 inline fun <reified R : Any> Route.putJson(path: String, validator: Validator<R>? = null, crossinline body: suspend RoutingContext.(R) -> Unit): Route =
     jsonRoute(HttpMethod.Put, path, validator, body)
 
-inline fun <reified R : Any> Route.patchJson(path: String, validator: Validator<R>? = null, crossinline body: suspend RoutingContext.(R) -> Unit): Route =
-    jsonRoute(HttpMethod.Patch, path, validator, body)
-
 /** The value of a route placeholder that is an ID: a 400 for the one that isn't. */
 fun ApplicationCall.uuid(name: String): UUID =
     parameters[name]?.let { runCatching { UUID.fromString(it) }.getOrNull() }

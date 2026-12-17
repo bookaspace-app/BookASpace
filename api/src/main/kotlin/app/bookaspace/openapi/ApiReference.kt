@@ -50,6 +50,3 @@ private const val PAGE =
     <script>Scalar.createApiReference('#app', { url: '/openapi/v1.json' })</script>
 </body>
 </html>"""
-
-/** Whether a path is one of this, not of the API: the document, and the page. */
-fun isApiReference(path: String): Boolean = path.startsWith("/openapi/") || path.equals("/scalar", true) || path.startsWith("/scalar/", true)

@@ -113,9 +113,5 @@ class PhoneSignInRepository(private val db: Database) {
         }
     }
 
-    suspend fun deleteRoster(tenantId: UUID) {
-        db.transaction { RosterEntries.deleteWhere { RosterEntries.tenantId eq tenantId } }
-    }
-
     private fun ResultRow.toEntry() = RosterEntry(this[RosterEntries.id].value, this[RosterEntries.tenantId].value, this[RosterEntries.name], this[RosterEntries.teamName], this[RosterEntries.phone])
 }

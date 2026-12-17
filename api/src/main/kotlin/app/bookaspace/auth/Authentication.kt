@@ -13,7 +13,5 @@ class Principal(val scheme: String, val claims: List<Pair<String, String>>) {
     /** The first claim of [type], or null. (`User.FindFirstValue` / `User.ClaimValue`) */
     fun claim(type: String): String? = claims.firstOrNull { it.first == type }?.second
 
-    fun hasClaim(type: String): Boolean = claims.any { it.first == type }
-
     override fun toString(): String = "Principal($scheme, ${claims.map { it.first }})"
 }
