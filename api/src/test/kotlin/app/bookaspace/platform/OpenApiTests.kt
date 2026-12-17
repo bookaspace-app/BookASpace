@@ -1,6 +1,5 @@
 package app.bookaspace.platform
 
-import app.bookaspace.http.Routes
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import io.ktor.client.request.get
@@ -55,8 +54,6 @@ class OpenApiTests {
     /** `POST /Bot` is tagged Telegram, which the document leaves out, and the Clerk webhook is excluded from it. */
     private val notDescribed = setOf("post /bot", "post /webhooks/clerk")
 
-    private val routeConstraint = Regex("""\{(\w+):[^}]+\}""")
-
     /** The method and path of every route under [route], for the ones that are for a method: `GET /t/{slug}/Teams`. */
     private fun ktorRoutes(route: Route, path: String = ""): List<String> {
         val selector = route.selector
@@ -71,18 +68,12 @@ class OpenApiTests {
         return own + route.children.flatMap { ktorRoutes(it, here) }
     }
 
-    /** What the API has that is its own: the routes of the Ktor application and those that the old router still serves, but not the health checks, the document and the page. */
-    private fun registered(): Set<String> {
-        val core = factory.app.core
-        val legacy = Routes(core)
-        core.slices.all.forEach { it.routes(legacy) }
-        val native = ktorRoutes(factory.app.application.routing {}).filterNot { it.contains("{...}") }
-        // The document writes `/Booking/{id}` where the old router has `/Booking/{id:guid}`
-        return (native + legacy.all.map { "${it.method} ${it.pattern.replace(routeConstraint, "{$1}")}" }).map { it.lowercase() }.filterNot { entry ->
+    /** What the API has that is its own: the routes of the Ktor application, but not the health checks, the document and the page. */
+    private fun registered(): Set<String> =
+        ktorRoutes(factory.app.application.routing {}).filterNot { it.contains("{...}") }.map { it.lowercase() }.filterNot { entry ->
             val path = entry.substringAfter(' ')
             path == "/health" || path == "/alive" || path.startsWith("/openapi/") || path == "/scalar" || path.startsWith("/scalar/")
         }.toSet()
-    }
 
     @Test
     fun `The document lists every route that is registered and only those`() = runBlocking {
@@ -92,11 +83,11 @@ class OpenApiTests {
         val routes = registered()
 
         val missingFromDocument = (routes - described - notDescribed).sorted()
-        val missingFromRouter = (described - routes).sorted()
+        val missingFromRoutes = (described - routes).sorted()
 
         assertTrue(
-            missingFromDocument.isEmpty() && missingFromRouter.isEmpty(),
-            "Registered but not in /openapi/v1.json: $missingFromDocument. In /openapi/v1.json but not registered: $missingFromRouter.",
+            missingFromDocument.isEmpty() && missingFromRoutes.isEmpty(),
+            "Registered but not in /openapi/v1.json: $missingFromDocument. In /openapi/v1.json but not registered: $missingFromRoutes.",
         )
     }
 }

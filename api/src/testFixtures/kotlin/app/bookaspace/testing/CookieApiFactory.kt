@@ -7,7 +7,6 @@ import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import java.time.Clock
-import app.bookaspace.auth.AuthScheme
 import app.bookaspace.auth.SESSION_COOKIE
 
 /**
@@ -15,7 +14,7 @@ import app.bookaspace.auth.SESSION_COOKIE
  * cookie itself: signing in by Telegram code, and what is sent to a request that isn't signed in.
  */
 class CookieApiFactory(clock: Clock? = null) : DatabaseApiFactory(clock = clock) {
-    override val authentication: AuthScheme? get() = null
+    override val headerSignIn: Boolean get() = false
 
     /** A client that does not keep cookies: a test passes the one it was given with [cookieOf]. */
     fun createPlainClient(): HttpClient {

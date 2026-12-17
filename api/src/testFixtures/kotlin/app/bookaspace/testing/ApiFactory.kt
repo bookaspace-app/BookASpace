@@ -2,7 +2,6 @@ package app.bookaspace.testing
 
 import app.bookaspace.app.AppOverrides
 import app.bookaspace.app.BookASpaceApp
-import app.bookaspace.auth.AuthScheme
 import app.bookaspace.config.Configuration
 import app.bookaspace.telemetry.BookASpaceMetrics
 import io.ktor.client.HttpClient
@@ -57,8 +56,8 @@ open class ApiFactory(private val metrics: BookASpaceMetrics? = null, private va
         useSetting("Urls", "http://127.0.0.1:0")
     }
 
-    /** The scheme that becomes the app's default one: the `X-Test-Phone` header. A subclass can return null to run with the real cookie scheme. */
-    protected open val authentication: AuthScheme? get() = TestAuthScheme()
+    /** Whether requests are signed in by the `X-Test-Phone` header. A subclass can turn it off to run with the real cookie. */
+    protected open val headerSignIn: Boolean get() = true
 
     /** The running app, which is started the first time it is asked for. */
     val app: BookASpaceApp
@@ -71,8 +70,7 @@ open class ApiFactory(private val metrics: BookASpaceMetrics? = null, private va
                 telegramEngine = telegram.engine,
                 googleEngine = google.engine,
                 clerkEngine = null,
-                extraAuthentication = authentication,
-                sessionAuthentication = if (authentication != null) ({ testPhoneSession() }) else null,
+                sessionAuthentication = if (headerSignIn) ({ testPhoneSession() }) else null,
                 metrics = metrics,
                 clock = clock,
                 remoteAddress = remoteAddress,
@@ -102,7 +100,7 @@ open class ApiFactory(private val metrics: BookASpaceMetrics? = null, private va
             install(HttpTimeout) { requestTimeoutMillis = 60_000 }
             defaultRequest {
                 url(baseUrl)
-                header(TestAuthScheme.PHONE_HEADER, phone)
+                header(PHONE_HEADER, phone)
             }
         }
         synchronized(clients) { clients += client }

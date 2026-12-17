@@ -54,10 +54,6 @@ internal suspend fun HttpResponse.text(): String = bodyAsText()
 internal fun HttpResponse.mediaType(): String? = headers["Content-Type"]?.substringBefore(';')?.trim()
 
 
-/** The organisation's facility names, ordered. */
-internal suspend fun ClerkApiFactory.facilityNames(org: TestOrg): List<String> =
-    db.query("SELECT Name FROM Facility WHERE TenantId = ?", org.tenantId) { it.string(1) }
-
 /** `EnsureSuccessStatusCode`: any 2xx. */
 internal suspend fun HttpResponse.ensureSuccess(): HttpResponse {
     check(status.value in 200..299) { "Expected a success status but found $status: ${bodyAsText()}" }

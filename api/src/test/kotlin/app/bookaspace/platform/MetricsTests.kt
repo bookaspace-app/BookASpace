@@ -318,9 +318,9 @@ class MetricsTests {
         assertEquals(0.0, sum("bookaspace.db.query.errors"))
 
         // What the table is called is not in what is counted
-        assertFails { db.query("SELECT * FROM ThereIsNoSuchTable") { it.int(1) } }
+        assertFails { db.transaction { exec("SELECT * FROM ThereIsNoSuchTable") { } } }
         assertEquals(1.0, sum("bookaspace.db.query.errors", "operation" to "select"))
-        assertFails { db.execute("DROP TABLE ThereIsNoSuchTable") }
+        assertFails { db.transaction { exec("DROP TABLE ThereIsNoSuchTable") } }
         assertEquals(1.0, sum("bookaspace.db.query.errors", "operation" to "other"))
         assertFalse(metrics.tagValues("bookaspace.db.query.errors").any { it.contains("ThereIsNoSuchTable") })
     }

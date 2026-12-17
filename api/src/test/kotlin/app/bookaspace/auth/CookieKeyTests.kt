@@ -28,9 +28,4 @@ class CookieKeyTests {
     fun `An ephemeral key is another one each time`() {
         assertFalse(CookieKey.ephemeral().bytes.contentEquals(CookieKey.ephemeral().bytes))
     }
-
-    @Test
-    fun `Dates in cookies are in HTTP format`() {
-        assertTrue(CookieAuthentication.httpDate(java.time.Instant.EPOCH) == "Thu, 01 Jan 1970 00:00:00 GMT")
-    }
 }

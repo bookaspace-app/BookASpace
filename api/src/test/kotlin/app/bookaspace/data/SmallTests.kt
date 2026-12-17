@@ -1,7 +1,6 @@
 package app.bookaspace.data
 
-import app.bookaspace.data.legacy.*
-import app.bookaspace.data.entities.Tenant
+import app.bookaspace.tenants.Tenant
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.UUID
