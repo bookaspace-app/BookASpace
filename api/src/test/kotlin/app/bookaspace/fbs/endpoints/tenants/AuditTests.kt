@@ -62,14 +62,14 @@ class AuditTests {
         org.admin
             .putJson("/t/$slug/Settings", jsonOf("name" to "Renamed Org", "timeZone" to "Asia/Singapore", "defaultCountryCode" to "65", "slotMinutes" to 15, "requireApproval" to true))
             .ensureSuccess()
-        val unit = idOf(org.admin.postJson("/t/$slug/Units", jsonOf("name" to "Alpha")))
-        org.admin.putJson("/t/$slug/Units/$unit", jsonOf("name" to "Bravo")).ensureSuccess()
+        val unit = idOf(org.admin.postJson("/t/$slug/Teams", jsonOf("name" to "Alpha")))
+        org.admin.putJson("/t/$slug/Teams/$unit", jsonOf("name" to "Bravo")).ensureSuccess()
         val facility = idOf(org.admin.postJson("/t/$slug/Facilities", jsonOf("name" to "Hall", "availableToAll" to true)))
         org.admin.putJson("/t/$slug/Facilities/$facility", jsonOf("name" to "Big Hall", "availableToAll" to true)).ensureSuccess()
         val invite = idOf(org.admin.postJson("/t/$slug/Invites", jsonOf("role" to "Admin", "expiresInDays" to 1, "maxUses" to 1)))
         org.admin.deleteIt("/t/$slug/Invites/$invite").ensureSuccess()
         org.admin.deleteIt("/t/$slug/Facilities/$facility").ensureSuccess()
-        org.admin.deleteIt("/t/$slug/Units/$unit").ensureSuccess()
+        org.admin.deleteIt("/t/$slug/Teams/$unit").ensureSuccess()
 
         val entries = auditOf(org.admin, slug)
 
@@ -103,7 +103,7 @@ class AuditTests {
     fun `Nothing is written when nothing changed or the change was refused`() = runBlocking {
         val org = factory.createOrg()
         val slug = org.slug
-        val unit = idOf(org.admin.postJson("/t/$slug/Units", jsonOf("name" to "Alpha")))
+        val unit = idOf(org.admin.postJson("/t/$slug/Teams", jsonOf("name" to "Alpha")))
         val invite = idOf(org.admin.postJson("/t/$slug/Invites", "{}"))
         org.addFacility("Hall")
         org.addMember(teamId = unit)
@@ -113,9 +113,9 @@ class AuditTests {
         org.admin
             .putJson("/t/$slug/Settings", jsonOf("name" to "Test Org", "timeZone" to "Asia/Singapore", "defaultCountryCode" to "65", "slotMinutes" to 30, "requireApproval" to true))
             .ensureSuccess()
-        org.admin.putJson("/t/$slug/Units/$unit", jsonOf("name" to "Alpha")).ensureSuccess()
-        org.admin.postJson("/t/$slug/Units", jsonOf("name" to "Alpha")).assertStatus(HttpStatusCode.Conflict)
-        org.admin.deleteIt("/t/$slug/Units/$unit").assertStatus(HttpStatusCode.Conflict)
+        org.admin.putJson("/t/$slug/Teams/$unit", jsonOf("name" to "Alpha")).ensureSuccess()
+        org.admin.postJson("/t/$slug/Teams", jsonOf("name" to "Alpha")).assertStatus(HttpStatusCode.Conflict)
+        org.admin.deleteIt("/t/$slug/Teams/$unit").assertStatus(HttpStatusCode.Conflict)
         org.admin.postJson("/t/$slug/Facilities", jsonOf("name" to "Hall", "availableToAll" to true)).assertStatus(HttpStatusCode.Conflict)
         org.admin.deleteIt("/t/$slug/Invites/$invite").ensureSuccess()
         org.admin.deleteIt("/t/$slug/Invites/$invite").ensureSuccess()
@@ -130,8 +130,8 @@ class AuditTests {
         val org = factory.createOrg()
         val other = factory.createOrg()
         val (member, _) = org.addMember()
-        org.admin.postJson("/t/${org.slug}/Units", jsonOf("name" to "Mine"))
-        other.admin.postJson("/t/${other.slug}/Units", jsonOf("name" to "Theirs"))
+        org.admin.postJson("/t/${org.slug}/Teams", jsonOf("name" to "Mine"))
+        other.admin.postJson("/t/${other.slug}/Teams", jsonOf("name" to "Theirs"))
 
         member.get("/t/${org.slug}/Audit").assertStatus(HttpStatusCode.Forbidden)
         other.admin.get("/t/${org.slug}/Audit").assertStatus(HttpStatusCode.NotFound)
@@ -146,7 +146,7 @@ class AuditTests {
     fun `It is asked for a page at a time from the latest back`() = runBlocking {
         val org = factory.createOrg()
         for (i in 1..5) {
-            org.admin.postJson("/t/${org.slug}/Units", jsonOf("name" to "Unit $i")).ensureSuccess()
+            org.admin.postJson("/t/${org.slug}/Teams", jsonOf("name" to "Unit $i")).ensureSuccess()
         }
 
         val first = auditOf(org.admin, org.slug, "?limit=2")
@@ -178,7 +178,7 @@ class AuditTests {
     fun `When somebodys account is erased what they did stays and they are a former member`() = runBlocking {
         val org = factory.createOrg(founderName = "Leaving Founder")
         val (other, _) = org.addMember("Staying Admin", MemberRole.Admin)
-        org.admin.postJson("/t/${org.slug}/Units", jsonOf("name" to "Alpha")).ensureSuccess()
+        org.admin.postJson("/t/${org.slug}/Teams", jsonOf("name" to "Alpha")).ensureSuccess()
         // What is written down has no name of a person in it: it is worked out when it is read
         val written = factory.db.select(AuditEntries, "WHERE TenantId = ?", org.tenantId)
         assertFalse(written.any { it.summary.contains("Leaving", ignoreCase = true) })

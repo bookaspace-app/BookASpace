@@ -60,21 +60,21 @@ class QuotaTests {
         val other = factory.createOrg()
         val made = mutableListOf<UUID>()
         for (name in listOf("Alpha", "Bravo")) {
-            val response = org.admin.postJson("/t/${org.slug}/Units", jsonOf("name" to name))
+            val response = org.admin.postJson("/t/${org.slug}/Teams", jsonOf("name" to name))
             response.assertStatus(HttpStatusCode.Created)
             made += response.id()
         }
 
-        val over = org.admin.postJson("/t/${org.slug}/Units", jsonOf("name" to "Charlie"))
+        val over = org.admin.postJson("/t/${org.slug}/Teams", jsonOf("name" to "Charlie"))
         over.assertStatus(HttpStatusCode.Forbidden)
         assertTrue(over.text().contains("unit-limit"))
         assertEquals(2, count("Unit", org.tenantId))
 
         // Another organisation has its own
-        other.admin.postJson("/t/${other.slug}/Units", jsonOf("name" to "Alpha")).assertStatus(HttpStatusCode.Created)
+        other.admin.postJson("/t/${other.slug}/Teams", jsonOf("name" to "Alpha")).assertStatus(HttpStatusCode.Created)
 
-        org.admin.deleteIt("/t/${org.slug}/Units/${made[0]}").ensureSuccess()
-        org.admin.postJson("/t/${org.slug}/Units", jsonOf("name" to "Charlie")).assertStatus(HttpStatusCode.Created)
+        org.admin.deleteIt("/t/${org.slug}/Teams/${made[0]}").ensureSuccess()
+        org.admin.postJson("/t/${org.slug}/Teams", jsonOf("name" to "Charlie")).assertStatus(HttpStatusCode.Created)
     }
 
     @Test

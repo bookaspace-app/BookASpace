@@ -1,11 +1,9 @@
 package app.bookaspace.fbs.endpoints
 
-import app.bookaspace.fbs.data.entities.MemberRole
-import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.legacy.TenantMembers
-import app.bookaspace.fbs.data.entities.UserAccount
-import app.bookaspace.fbs.data.legacy.UserAccounts
+import app.bookaspace.fbs.accounts.Account
+import app.bookaspace.fbs.members.Member
+import app.bookaspace.fbs.members.MemberRole
+import app.bookaspace.fbs.members.MemberStatus
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
 import app.bookaspace.fbs.testing.ClerkTestIssuer
 import app.bookaspace.fbs.testing.DatabaseFbsApiFactory
@@ -48,9 +46,10 @@ class ClerkAuthTests {
     private suspend fun get(token: String?, path: String = "/Me"): HttpResponse =
         factory.createClient().get(path) { if (token != null) header(HttpHeaders.Authorization, "Bearer $token") }
 
-    private suspend fun account(clerkUserId: String): UserAccount? = factory.db.selectOne(UserAccounts, "WHERE ClerkUserId = ?", clerkUserId)
+    private suspend fun account(clerkUserId: String): Account? = factory.repos.accounts.findByClerkUserId(clerkUserId)
 
-    private suspend fun accountCount(clerkUserId: String): Long = factory.db.count("SELECT COUNT(*) FROM UserAccount WHERE ClerkUserId = ?", clerkUserId)
+    /** One at most, as Clerk's user ID is unique: two accounts made at once would fail the second request. */
+    private suspend fun accountCount(clerkUserId: String): Long = if (account(clerkUserId) != null) 1L else 0L
 
     @Test
     fun `A session token from Clerk signs in and makes an account from what it says`() = runBlocking {
@@ -140,7 +139,7 @@ class ClerkAuthTests {
     fun `An account that was deleted is unauthorized even with a token that has not expired`() = runBlocking {
         val token = factory.clerk.token("user_gone")
         assertEquals(HttpStatusCode.OK, get(token).status)
-        factory.db.execute("UPDATE UserAccount SET DeletedAt = ? WHERE ClerkUserId = ?", Instant.now(), "user_gone")
+        factory.repos.accounts.save(account("user_gone")!!.copy(deletedAt = Instant.now()))
 
         assertEquals(HttpStatusCode.Unauthorized, get(token).status)
     }
@@ -149,13 +148,11 @@ class ClerkAuthTests {
     fun `What the account belongs to is listed and what it has left is not`() = runBlocking {
         val token = factory.clerk.token("user_member", name = "A Member")
         val accountId = UUID.fromString(get(token).json().jsonObject.getValue("id").jsonPrimitive.content)
-        factory.db.execute(
-            "UPDATE TenantMember SET UserId = ?, Status = ?, Role = ? WHERE Id = ?",
-            accountId, MemberStatus.Active, MemberRole.Admin, factory.memberIdOf(Users.ADMIN),
-        )
+        val admin = factory.repos.members.find(factory.memberIdOf(Users.ADMIN))!!
+        factory.repos.members.save(admin.copy(accountId = accountId, status = MemberStatus.Active, role = MemberRole.Admin))
         // And an organisation they have left
         val other = factory.createOrg()
-        factory.db.insert(TenantMembers, TenantMember(id = UUID.randomUUID(), tenantId = other.tenantId, userId = accountId, displayName = "Left", status = MemberStatus.Removed))
+        factory.repos.members.insert(Member(id = UUID.randomUUID(), tenantId = other.tenantId, accountId = accountId, displayName = "Left", status = MemberStatus.Removed))
 
         val me = get(token).json().jsonObject
 

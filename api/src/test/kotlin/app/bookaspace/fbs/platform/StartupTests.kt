@@ -41,7 +41,19 @@ class StartupTests {
                 val exception = assertFailsWith<IllegalStateException> { factory.createClient() }
 
                 assertTrue(exception.message!!.contains("migrator"), exception.message)
-                assertTrue(exception.message!!.contains("Table Booking is missing"), exception.message)
+                assertTrue(exception.message!!.contains("Migrations not run: 1"), exception.message)
+            }
+        }
+    }
+
+    @Test
+    fun `The api does not start against a database whose tables are not what this version describes`() = runBlocking {
+        TestDatabase.create(withSchema = true).use { database ->
+            database.connect().use { db -> db.transaction { exec("ALTER TABLE bookings DROP COLUMN title") } }
+            factory(database.connectionString.toAdoNetString()).use { factory ->
+                val exception = assertFailsWith<IllegalStateException> { factory.createClient() }
+
+                assertTrue(exception.message!!.contains("Schema differs"), exception.message)
             }
         }
     }

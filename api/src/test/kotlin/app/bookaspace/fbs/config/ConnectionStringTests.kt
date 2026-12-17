@@ -97,11 +97,11 @@ class ConnectionStringTests {
     }
 
     @Test
-    fun `The URL leaves times alone, whatever the time zone of the JVM`() {
+    fun `The URL pins times to UTC, whatever the time zone of the JVM`() {
         val url = ConnectionString.parse("Server=h").jdbcUrl
 
         assertTrue("connectionTimeZone=UTC" in url)
-        assertTrue("forceConnectionTimeZoneToSession=false" in url)
+        assertTrue("forceConnectionTimeZoneToSession=true" in url)
     }
 
     @Test

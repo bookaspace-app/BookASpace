@@ -57,7 +57,7 @@ class OpenApiTests {
 
     private val routeConstraint = Regex("""\{(\w+):[^}]+\}""")
 
-    /** The method and path of every route under [route], for the ones that are for a method: `GET /t/{slug}/Units`. */
+    /** The method and path of every route under [route], for the ones that are for a method: `GET /t/{slug}/Teams`. */
     private fun ktorRoutes(route: Route, path: String = ""): List<String> {
         val selector = route.selector
         val here =

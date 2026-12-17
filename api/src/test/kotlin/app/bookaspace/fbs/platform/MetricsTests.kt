@@ -2,9 +2,11 @@ package app.bookaspace.fbs.platform
 
 import app.bookaspace.fbs.config.ConnectionString
 import app.bookaspace.fbs.data.Database
-import app.bookaspace.fbs.data.entities.CalendarConnectionStatus
-import app.bookaspace.fbs.data.entities.OutboxStatus
-import app.bookaspace.fbs.data.entities.TenantStatus
+import app.bookaspace.fbs.outbox.OutboxMessage
+import app.bookaspace.fbs.tenants.CalendarConnection
+import app.bookaspace.fbs.tenants.CalendarConnectionStatus
+import app.bookaspace.fbs.outbox.OutboxStatus
+import app.bookaspace.fbs.tenants.TenantStatus
 import app.bookaspace.fbs.telemetry.FbsMetrics
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
 import app.bookaspace.fbs.testing.ClerkTestIssuer
@@ -41,6 +43,7 @@ import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -199,13 +202,13 @@ class MetricsTests {
         val org = factory.createOrg()
         metrics.mark()
 
-        org.admin.postJson("/t/${org.slug}/Units", """{"name":"Alpha"}""").assertStatus(HttpStatusCode.Created)
+        org.admin.postJson("/t/${org.slug}/Teams", """{"name":"Alpha"}""").assertStatus(HttpStatusCode.Created)
         assertEquals(0.0, sum("fbs.quota.refusals"))
 
-        org.admin.postJson("/t/${org.slug}/Units", """{"name":"Bravo"}""").assertStatus(HttpStatusCode.Forbidden)
-        org.admin.postJson("/t/${org.slug}/Units", """{"name":"Charlie"}""").assertStatus(HttpStatusCode.Forbidden)
+        org.admin.postJson("/t/${org.slug}/Teams", """{"name":"Bravo"}""").assertStatus(HttpStatusCode.Forbidden)
+        org.admin.postJson("/t/${org.slug}/Teams", """{"name":"Charlie"}""").assertStatus(HttpStatusCode.Forbidden)
 
-        assertEquals(2.0, sum("fbs.quota.refusals", "limit" to "unit-limit"))
+        assertEquals(2.0, sum("fbs.quota.refusals", "limit" to "team-limit"))
         assertEquals(2.0, sum("fbs.quota.refusals"))
     }
 
@@ -343,22 +346,18 @@ class MetricsTests {
 
         val active = factory.createOrg()
         val suspended = factory.createOrg()
-        db.execute("UPDATE Tenant SET Status = ? WHERE Id = ?", TenantStatus.Suspended, suspended.tenantId)
-        db.execute(
-            "INSERT INTO CalendarConnection (Id, TenantId, CalendarId, Status, CreatedAt) VALUES (?, ?, ?, ?, ?)",
-            UUID.randomUUID(), active.tenantId, "somebody@example.com", CalendarConnectionStatus.Failed, Instant.now(),
-        )
+        val repos = factory.repos
+        repos.tenants.save(repos.tenants.find(suspended.tenantId)!!.copy(status = TenantStatus.Suspended))
+        repos.tenants.saveCalendarConnection(CalendarConnection(active.tenantId, "somebody@example.com", CalendarConnectionStatus.Failed, createdAt = Instant.now()))
 
         // Two waiting for an active organisation, one of which is late; one for a suspended one; and two that were given up on
-        val outbox = factory.app.core.outbox
-        outbox.enqueueJson(active.tenantId, type, "{}")
-        val late = outbox.enqueueJson(active.tenantId, type, "{}")
-        db.execute("UPDATE OutboxMessage SET NextAttemptAt = ? WHERE Id = ?", Instant.now().minus(Duration.ofMinutes(2)), late)
-        outbox.enqueueJson(suspended.tenantId, type, "{}")
-        repeat(2) {
-            val dead = outbox.enqueueJson(active.tenantId, type, "{}")
-            db.execute("UPDATE OutboxMessage SET Status = ? WHERE Id = ?", OutboxStatus.Dead, dead)
-        }
+        val now = Instant.now()
+        fun message(tenantId: UUID, status: OutboxStatus = OutboxStatus.Pending, due: Instant = now) =
+            OutboxMessage(UUID.randomUUID(), tenantId, type, buildJsonObject { }, status = status, nextAttemptAt = due, createdAt = now)
+        repos.outbox.add(message(active.tenantId))
+        repos.outbox.add(message(active.tenantId, due = now.minus(Duration.ofMinutes(2))))
+        repos.outbox.add(message(suspended.tenantId))
+        repeat(2) { repos.outbox.add(message(active.tenantId, OutboxStatus.Dead)) }
 
         val after = look()
 

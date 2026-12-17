@@ -1,12 +1,10 @@
 package app.bookaspace.fbs.endpoints.tenants
 
-import app.bookaspace.fbs.data.entities.MemberRole
-import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.Tenant
-import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.legacy.TenantMembers
-import app.bookaspace.fbs.data.legacy.Tenants
-import app.bookaspace.fbs.data.entities.TenantStatus
+import app.bookaspace.fbs.members.Member
+import app.bookaspace.fbs.members.MemberRole
+import app.bookaspace.fbs.members.MemberStatus
+import app.bookaspace.fbs.tenants.Tenant
+import app.bookaspace.fbs.tenants.TenantStatus
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
 import app.bookaspace.fbs.testing.Users
 import app.bookaspace.fbs.testing.assertStatus
@@ -22,6 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -52,18 +51,15 @@ class TenantsTests {
 
     private suspend fun accountId(client: HttpClient): UUID = factory.accountIdOf(client)
 
-    private suspend fun tenantOf(slug: String): Tenant = factory.db.selectOne(Tenants, "WHERE Slug = ?", slug)!!
+    private suspend fun tenantOf(slug: String): Tenant = factory.repos.tenants.findBySlug(slug)!!
 
-    private suspend fun slugTaken(slug: String): Boolean = factory.db.exists("SELECT 1 FROM Tenant WHERE Slug = ?", slug)
+    private suspend fun slugTaken(slug: String): Boolean = factory.repos.tenants.findBySlug(slug) != null
 
     /** Makes someone a member of an organisation the way an invite would, for tests that aren't about how they got in. */
     private suspend fun join(client: HttpClient, slug: String, role: MemberRole = MemberRole.Member, status: MemberStatus = MemberStatus.Active) {
         val accountId = accountId(client)
         val tenant = tenantOf(slug)
-        factory.db.insert(
-            TenantMembers,
-            TenantMember(id = UUID.randomUUID(), tenantId = tenant.id, userId = accountId, displayName = "A Member", role = role, status = status),
-        )
+        factory.repos.members.insert(Member(id = UUID.randomUUID(), tenantId = tenant.id, accountId = accountId, displayName = "A Member", role = role, status = status))
     }
 
     @Test
@@ -87,7 +83,7 @@ class TenantsTests {
 
         val stored = tenantOf(slug)
         assertEquals("Founders' Club", stored.name)
-        assertTrue(stored.requireApproval)
+        assertTrue(stored.requiresApproval)
         assertEquals(TenantStatus.Active, stored.status)
     }
 
@@ -106,7 +102,7 @@ class TenantsTests {
         val client = clientFor(newUser())
 
         create(client, slug).assertStatus(HttpStatusCode.BadRequest)
-        assertEquals(0, factory.db.count("SELECT COUNT(*) FROM Tenant WHERE CreatedByUserId IS NOT NULL AND Slug = ?", slug))
+        assertNull(factory.repos.tenants.findBySlug(slug))
     }
 
     @ParameterizedTest
@@ -157,10 +153,10 @@ class TenantsTests {
 
         assertEquals(1, statuses.count { it == HttpStatusCode.Created })
         assertEquals(7, statuses.count { it == HttpStatusCode.Conflict })
-        assertEquals(1, factory.db.count("SELECT COUNT(*) FROM Tenant WHERE Slug = ?", slug))
+        assertNotNull(factory.repos.tenants.findBySlug(slug))
         // Whoever won is the only one of them who is a member of it
         val tenantId = tenantOf(slug).id
-        assertEquals(1, factory.db.count("SELECT COUNT(*) FROM TenantMember WHERE TenantId = ?", tenantId))
+        assertEquals(1, factory.repos.members.ofTenant(tenantId).size)
     }
 
     @Test
@@ -189,8 +185,8 @@ class TenantsTests {
 
         assertEquals(3, statuses.count { it == HttpStatusCode.Created })
         assertEquals(5, statuses.count { it == HttpStatusCode.Forbidden })
-        val accountId = factory.db.queryOne("SELECT Id FROM UserAccount WHERE ClerkUserId = ?", userId) { it.uuid(1) }!!
-        assertEquals(3, factory.db.count("SELECT COUNT(*) FROM Tenant WHERE CreatedByUserId = ?", accountId))
+        val accountId = factory.repos.accounts.findByClerkUserId(userId)!!.id
+        assertEquals(3, factory.repos.tenants.countCreatedBy(accountId))
     }
 
     @Test
@@ -248,7 +244,7 @@ class TenantsTests {
         val founder = clientFor(newUser())
         val slug = newSlug()
         create(founder, slug).assertStatus(HttpStatusCode.Created)
-        factory.db.execute("UPDATE Tenant SET Status = ? WHERE Slug = ?", TenantStatus.Suspended, slug)
+        factory.repos.tenants.save(tenantOf(slug).copy(status = TenantStatus.Suspended))
 
         founder.get("/t/$slug").assertStatus(HttpStatusCode.Forbidden)
         founder.get("/t/$slug/Settings").assertStatus(HttpStatusCode.Forbidden)
@@ -282,7 +278,7 @@ class TenantsTests {
         change.assertStatus(HttpStatusCode.NotFound)
         val stored = tenantOf(theirs)
         assertEquals("Theirs", stored.name)
-        assertTrue(stored.requireApproval)
+        assertTrue(stored.requiresApproval)
     }
 
     @Test
@@ -307,7 +303,7 @@ class TenantsTests {
         val stored = tenantOf(slug)
         assertEquals("After", stored.name)
         assertEquals(slug, stored.slug)
-        assertNotNull(stored.createdByUserId)
+        assertNotNull(stored.createdByAccountId)
     }
 
     @Test
@@ -348,6 +344,6 @@ class TenantsTests {
         change.assertStatus(HttpStatusCode.Forbidden)
         val stored = tenantOf(slug)
         assertEquals("Before", stored.name)
-        assertTrue(stored.requireApproval)
+        assertTrue(stored.requiresApproval)
     }
 }

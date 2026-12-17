@@ -125,12 +125,12 @@ class HttpFrameworkTests {
     fun `A person who is not in the organisation, or an organisation that is not there, is a 404`() = runBlocking {
         val org = factory.createOrg()
         val stranger = factory.clientFor(ClerkFbsApiFactory.newUserId())
-        assertEquals(HttpStatusCode.NotFound, stranger.get("/t/${org.slug}/Units").status)
-        assertEquals(HttpStatusCode.NotFound, org.admin.get("/t/no-such-org/Units").status)
-        assertEquals(HttpStatusCode.OK, org.admin.get("/t/${org.slug}/Units").status)
+        assertEquals(HttpStatusCode.NotFound, stranger.get("/t/${org.slug}/Teams").status)
+        assertEquals(HttpStatusCode.NotFound, org.admin.get("/t/no-such-org/Teams").status)
+        assertEquals(HttpStatusCode.OK, org.admin.get("/t/${org.slug}/Teams").status)
         // The address of the organisation is a value and has to be as it is
-        assertEquals(HttpStatusCode.OK, org.admin.get("/t/${org.slug}/Units/").status)
-        assertEquals(HttpStatusCode.NotFound, org.admin.get("/t/${org.slug.uppercase()}/Units").status)
+        assertEquals(HttpStatusCode.OK, org.admin.get("/t/${org.slug}/Teams/").status)
+        assertEquals(HttpStatusCode.NotFound, org.admin.get("/t/${org.slug.uppercase()}/Teams").status)
     }
 
     @Test
