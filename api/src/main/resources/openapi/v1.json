@@ -2934,7 +2934,7 @@
             "type": "string",
             "nullable": true
           },
-          "group": {
+          "category": {
             "type": "string",
             "nullable": true
           },
@@ -3932,7 +3932,7 @@
           "name": {
             "type": "string"
           },
-          "group": {
+          "category": {
             "type": "string",
             "nullable": true
           },
@@ -4171,7 +4171,7 @@
           "name": {
             "type": "string"
           },
-          "group": {
+          "category": {
             "type": "string",
             "nullable": true
           }
@@ -4199,7 +4199,7 @@
           "name": {
             "type": "string"
           },
-          "group": {
+          "category": {
             "type": "string",
             "nullable": true
           },
@@ -4232,7 +4232,7 @@
           "name": {
             "type": "string"
           },
-          "group": {
+          "category": {
             "type": "string",
             "nullable": true
           },
@@ -4563,7 +4563,7 @@
           "defaultCountryCode",
           "slotMinutes",
           "requireApproval",
-          "legacyClaimEnabled"
+          "claimingEnabled"
         ],
         "properties": {
           "name": {
@@ -4582,7 +4582,7 @@
           "requireApproval": {
             "type": "boolean"
           },
-          "legacyClaimEnabled": {
+          "claimingEnabled": {
             "type": "boolean"
           }
         }
@@ -4608,7 +4608,7 @@
           "requireApproval": {
             "type": "boolean"
           },
-          "legacyClaimEnabled": {
+          "claimingEnabled": {
             "type": "boolean",
             "nullable": true
           }
