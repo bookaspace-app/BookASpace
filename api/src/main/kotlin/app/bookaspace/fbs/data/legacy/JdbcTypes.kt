@@ -1,5 +1,6 @@
-package app.bookaspace.fbs.data
+package app.bookaspace.fbs.data.legacy
 
+import app.bookaspace.fbs.data.IntEnum
 import java.math.BigDecimal
 import java.sql.PreparedStatement
 import java.sql.Types

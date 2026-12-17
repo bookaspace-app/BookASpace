@@ -4,8 +4,8 @@ import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.Tenant
 import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.entities.TenantMembers
-import app.bookaspace.fbs.data.entities.Tenants
+import app.bookaspace.fbs.data.legacy.TenantMembers
+import app.bookaspace.fbs.data.legacy.Tenants
 import app.bookaspace.fbs.data.isDuplicate
 import app.bookaspace.fbs.http.EndpointContext
 import app.bookaspace.fbs.http.RateLimitPolicies
@@ -87,13 +87,13 @@ private suspend fun EndpointContext<Request>.makeTenant() {
     val db = core.db
     val made =
         try {
-            db.transaction {
+            db.legacyTransaction {
                 // Counting the tenants they have made is only right if nobody else is making one for them at the
                 // same moment, so the account is locked first, and what they have is read with a locking read, as a
                 // plain one would see how things were when the transaction began
                 db.query("SELECT Id FROM UserAccount WHERE Id = ? FOR UPDATE", accountId) { it.string(1) }
                 val count = db.query("SELECT Id FROM Tenant WHERE CreatedByUserId = ? FOR UPDATE", accountId) { it.string(1) }.size
-                if (count >= core.limits.maxTenantsPerUser) return@transaction Made.TooMany
+                if (count >= core.limits.maxTenantsPerUser) return@legacyTransaction Made.TooMany
 
                 db.insert(Tenants, tenant)
                 db.insert(TenantMembers, admin)

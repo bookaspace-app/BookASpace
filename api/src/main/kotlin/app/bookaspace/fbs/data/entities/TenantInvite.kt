@@ -1,9 +1,14 @@
 package app.bookaspace.fbs.data.entities
 
-import app.bookaspace.fbs.data.Row
-import app.bookaspace.fbs.data.Table
 import java.time.Instant
 import java.util.UUID
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
+import org.jetbrains.exposed.v1.jdbc.insert
+import app.bookaspace.fbs.data.instant
+import app.bookaspace.fbs.data.uuidText
+import app.bookaspace.fbs.data.intEnum
 
 /**
  * A link an admin shares for people to join with, in a chat, as there is no email. Only a hash of the token is kept,
@@ -27,36 +32,55 @@ data class TenantInvite(
     val createdAt: Instant = Instant.now(),
 )
 
-object TenantInvites : Table<TenantInvite>("TenantInvite") {
-    val id = uuid("Id", TenantInvite::id).primaryKey()
-    val tenantId = uuid("TenantId", TenantInvite::tenantId)
-    val tokenHash = string("TokenHash", 64, TenantInvite::tokenHash)
-    val role = intEnum("Role", TenantInvite::role)
-    val unitId = uuidOrNull("UnitId", TenantInvite::unitId)
-    val expiresAt = instant("ExpiresAt", get = TenantInvite::expiresAt)
-    val maxUses = int("MaxUses", TenantInvite::maxUses)
-    val uses = int("Uses", TenantInvite::uses)
-    val revokedAt = instantOrNull("RevokedAt", get = TenantInvite::revokedAt)
-    val createdByMemberId = uuid("CreatedByMemberId", TenantInvite::createdByMemberId)
-    val createdAt = instant("CreatedAt", get = TenantInvite::createdAt)
+object TenantInvites : Table("TenantInvite") {
+    val id = uuidText("Id")
+    val tenantId = uuidText("TenantId")
+    val tokenHash = varchar("TokenHash", 64)
+    val role = intEnum<MemberRole>("Role")
+    val unitId = uuidText("UnitId").nullable()
+    val expiresAt = instant("ExpiresAt")
+    val maxUses = integer("MaxUses")
+    val uses = integer("Uses")
+    val revokedAt = instant("RevokedAt").nullable()
+    val createdByMemberId = uuidText("CreatedByMemberId")
+    val createdAt = instant("CreatedAt")
+
+    override val primaryKey = PrimaryKey(id)
 
     init {
         uniqueIndex("UX_TenantInvite_TokenHash", tokenHash)
-        index("IX_TenantInvite_TenantId_CreatedAt", tenantId.asc(), createdAt.desc())
+        index("IX_TenantInvite_TenantId_CreatedAt", false, tenantId, createdAt)
     }
 
-    override fun read(row: Row) =
-        TenantInvite(
-            id = row[id],
-            tenantId = row[tenantId],
-            tokenHash = row[tokenHash],
-            role = row[role],
-            unitId = row[unitId],
-            expiresAt = row[expiresAt],
-            maxUses = row[maxUses],
-            uses = row[uses],
-            revokedAt = row[revokedAt],
-            createdByMemberId = row[createdByMemberId],
-            createdAt = row[createdAt],
-        )
+    /** Writes every column of [e]: for `insert { it.from(e) }` and `update({ ... }) { it.from(e) }`. */
+    fun UpdateBuilder<*>.from(e: TenantInvite) {
+        this[TenantInvites.id] = e.id
+        this[TenantInvites.tenantId] = e.tenantId
+        this[TenantInvites.tokenHash] = e.tokenHash
+        this[TenantInvites.role] = e.role
+        this[TenantInvites.unitId] = e.unitId
+        this[TenantInvites.expiresAt] = e.expiresAt
+        this[TenantInvites.maxUses] = e.maxUses
+        this[TenantInvites.uses] = e.uses
+        this[TenantInvites.revokedAt] = e.revokedAt
+        this[TenantInvites.createdByMemberId] = e.createdByMemberId
+        this[TenantInvites.createdAt] = e.createdAt
+    }
+
+    fun insert(e: TenantInvite) = insert { it.from(e) }
 }
+
+fun ResultRow.toTenantInvite() =
+    TenantInvite(
+        id = this[TenantInvites.id],
+        tenantId = this[TenantInvites.tenantId],
+        tokenHash = this[TenantInvites.tokenHash],
+        role = this[TenantInvites.role],
+        unitId = this[TenantInvites.unitId],
+        expiresAt = this[TenantInvites.expiresAt],
+        maxUses = this[TenantInvites.maxUses],
+        uses = this[TenantInvites.uses],
+        revokedAt = this[TenantInvites.revokedAt],
+        createdByMemberId = this[TenantInvites.createdByMemberId],
+        createdAt = this[TenantInvites.createdAt],
+    )

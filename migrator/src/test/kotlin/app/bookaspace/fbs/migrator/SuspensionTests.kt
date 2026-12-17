@@ -1,7 +1,7 @@
 package app.bookaspace.fbs.migrator
 
 import app.bookaspace.fbs.data.entities.Booking
-import app.bookaspace.fbs.data.entities.Bookings
+import app.bookaspace.fbs.data.legacy.Bookings
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.TenantStatus
 import app.bookaspace.fbs.migrator.commands.ListTenantsCommand

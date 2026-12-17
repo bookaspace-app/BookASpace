@@ -2,7 +2,7 @@ package app.bookaspace.fbs.migrator
 
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.migrator.commands.PromoteAdminCommand
 import app.bookaspace.fbs.testing.BotUpdates
 import app.bookaspace.fbs.testing.BotUpdates.postToBot

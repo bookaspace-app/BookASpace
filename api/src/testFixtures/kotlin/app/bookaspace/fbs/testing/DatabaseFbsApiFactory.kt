@@ -2,20 +2,20 @@ package app.bookaspace.fbs.testing
 
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.PhoneNumbers
-import app.bookaspace.fbs.data.entities.Bookings
-import app.bookaspace.fbs.data.entities.Facilities
+import app.bookaspace.fbs.data.legacy.Bookings
+import app.bookaspace.fbs.data.legacy.Facilities
 import app.bookaspace.fbs.data.entities.Facility
 import app.bookaspace.fbs.data.entities.FacilityUnitAccess
-import app.bookaspace.fbs.data.entities.FacilityUnitAccesses
+import app.bookaspace.fbs.data.legacy.FacilityUnitAccesses
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.NotificationScope
 import app.bookaspace.fbs.data.entities.OrgUnit
 import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.data.entities.Tenant
-import app.bookaspace.fbs.data.entities.Tenants
-import app.bookaspace.fbs.data.entities.Units
+import app.bookaspace.fbs.data.legacy.Tenants
+import app.bookaspace.fbs.data.legacy.Units
 import app.bookaspace.fbs.entities.Booking
 import app.bookaspace.fbs.telemetry.FbsMetrics
 import java.time.Clock

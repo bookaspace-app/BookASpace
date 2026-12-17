@@ -15,7 +15,7 @@ class SchemaValidatorTests {
     @Test
     fun `An empty database is missing every table`() = runBlocking {
         withDatabase(applySchema = false) { db ->
-            val problems = SchemaValidator.findProblems(db)
+            val problems = Migration.problems(db)
 
             assertEquals(Tables.all.size, problems.size)
             assertTrue("Table Booking is missing" in problems)
@@ -24,7 +24,7 @@ class SchemaValidatorTests {
 
     @Test
     fun `A database with the schema applied has no problems`() = runBlocking {
-        withDatabase { db -> assertEquals(emptyList(), SchemaValidator.findProblems(db)) }
+        withDatabase { db -> assertEquals(emptyList(), Migration.problems(db)) }
     }
 
     @Test
@@ -32,7 +32,7 @@ class SchemaValidatorTests {
         withDatabase { db ->
             db.execute("ALTER TABLE RosterEntry DROP COLUMN Unit")
 
-            assertEquals(listOf("Column RosterEntry.Unit is missing"), SchemaValidator.findProblems(db))
+            assertEquals(listOf("Column RosterEntry.Unit is missing"), Migration.problems(db))
         }
     }
 
@@ -41,7 +41,7 @@ class SchemaValidatorTests {
         withDatabase { db ->
             db.execute("DROP INDEX UX_Facility_TenantId_Name ON Facility")
 
-            assertEquals(listOf("Index Facility.UX_Facility_TenantId_Name is missing"), SchemaValidator.findProblems(db))
+            assertEquals(listOf("Index Facility.UX_Facility_TenantId_Name is missing"), Migration.problems(db))
         }
     }
 
@@ -51,17 +51,17 @@ class SchemaValidatorTests {
             db.execute("ALTER TABLE Facility ADD COLUMN Retired INT NULL")
             db.execute("CREATE INDEX IX_Facility_Retired ON Facility (Retired)")
 
-            assertEquals(emptyList(), SchemaValidator.findProblems(db))
+            assertEquals(emptyList(), Migration.problems(db))
         }
     }
 
     @Test
     fun `Checking changes nothing`() = runBlocking {
         withDatabase(applySchema = false) { db ->
-            SchemaValidator.findProblems(db)
+            Migration.problems(db)
 
             // No tables created, and none of the temporary ones a schema diff would leave
-            assertEquals(emptyList(), SchemaInspector.read(db).tables.toList())
+            assertEquals(emptyList(), db.query("SHOW TABLES") { it.string(1) })
         }
     }
 }

@@ -3,6 +3,10 @@ package app.bookaspace.fbs.telemetry
 import app.bookaspace.fbs.config.Configuration
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.IntEnum
+import app.bookaspace.fbs.data.entities.CalendarConnections
+import app.bookaspace.fbs.data.entities.OutboxMessages
+import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.entities.Tenants
 import app.bookaspace.fbs.data.entities.CalendarConnectionStatus
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.OutboxStatus
@@ -16,6 +20,18 @@ import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.count
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.lessEq
+import org.jetbrains.exposed.v1.core.min
+import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.exists
+import org.jetbrains.exposed.v1.core.notExists
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.slf4j.LoggerFactory
 
 /** What is in the database that is worth watching, as of the last time it was looked at. */
@@ -79,22 +95,25 @@ class DatabaseGauges(meter: Meter, private val clock: Clock = Clock.systemUTC())
     suspend fun refresh(db: Database) {
         val now = clock.instant()
 
-        // What is due and is not held by a suspended organisation, which is what is late if it is old
-        val due =
-            db.query(
-                "SELECT m.Type, COUNT(m.Id), MIN(m.NextAttemptAt) FROM OutboxMessage m WHERE m.Status = ? AND m.NextAttemptAt <= ? " +
-                    "AND NOT EXISTS (SELECT 1 FROM Tenant t WHERE t.Id = m.TenantId AND t.Status <> ?) GROUP BY m.Type",
-                OutboxStatus.Pending, now, TenantStatus.Active,
-            ) { TypeCount(it.string(1), it.long(2), it.instantOrNull(3)) }
-        val held =
-            db.count(
-                "SELECT COUNT(*) FROM OutboxMessage m WHERE m.Status = ? AND EXISTS (SELECT 1 FROM Tenant t WHERE t.Id = m.TenantId AND t.Status <> ?)",
-                OutboxStatus.Pending, TenantStatus.Active,
-            )
-        val dead = db.query("SELECT Type, COUNT(Id) FROM OutboxMessage WHERE Status = ? GROUP BY Type", OutboxStatus.Dead) { TypeCount(it.string(1), it.long(2), null) }
-        val tenants = statuses(db, "Tenant")
-        val members = statuses(db, "TenantMember")
-        val calendars = statuses(db, "CalendarConnection")
+        fun inactiveTenantOf(message: OutboxMessages) = Tenants.select(Tenants.id).where { (Tenants.id eq message.tenantId) and (Tenants.status neq TenantStatus.Active) }
+
+        val (due, held, dead, tenants, members, calendars) =
+            db.transaction {
+                // What is due and is not held by a suspended organisation, which is what is late if it is old
+                val count = OutboxMessages.id.count()
+                val oldest = OutboxMessages.nextAttemptAt.min()
+                val due =
+                    OutboxMessages.select(OutboxMessages.type, count, oldest)
+                        .where { (OutboxMessages.status eq OutboxStatus.Pending) and (OutboxMessages.nextAttemptAt lessEq now) and notExists(inactiveTenantOf(OutboxMessages)) }
+                        .groupBy(OutboxMessages.type)
+                        .map { TypeCount(it[OutboxMessages.type], it[count], it[oldest]) }
+                val held =
+                    OutboxMessages.selectAll().where { (OutboxMessages.status eq OutboxStatus.Pending) and exists(inactiveTenantOf(OutboxMessages)) }.count()
+                val dead =
+                    OutboxMessages.select(OutboxMessages.type, count).where { OutboxMessages.status eq OutboxStatus.Dead }.groupBy(OutboxMessages.type)
+                        .map { TypeCount(it[OutboxMessages.type], it[count], null) }
+                Snapshot(due, held, dead, statuses(Tenants, Tenants.id, Tenants.status), statuses(TenantMembers, TenantMembers.id, TenantMembers.status), statuses(CalendarConnections, CalendarConnections.id, CalendarConnections.status))
+            }
 
         // Every state is reported, including when there is none, so that a line doesn't disappear when it goes to 0
         current =
@@ -109,8 +128,20 @@ class DatabaseGauges(meter: Meter, private val clock: Clock = Clock.systemUTC())
             )
     }
 
-    private suspend fun statuses(db: Database, table: String): Map<Int, Long> =
-        db.query("SELECT Status, COUNT(Id) FROM $table GROUP BY Status") { it.int(1) to it.long(2) }.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+    private data class Snapshot(
+        val due: List<TypeCount>,
+        val held: Long,
+        val dead: List<TypeCount>,
+        val tenants: Map<Int, Long>,
+        val members: Map<Int, Long>,
+        val calendars: Map<Int, Long>,
+    )
+
+    /** How many rows of [table] have each stored status. */
+    private fun <E> statuses(table: Table, id: Column<*>, status: Column<E>): Map<Int, Long> where E : Enum<E>, E : IntEnum {
+        val count = id.count()
+        return table.select(status, count).groupBy(status).associate { it[status].value to it[count] }
+    }
 
     private inline fun <reified T> every(counts: Map<Int, Long>): Map<String, Long> where T : Enum<T>, T : IntEnum =
         enumValues<T>().associate { it.name to (counts[it.value] ?: 0L) }

@@ -3,11 +3,11 @@ package app.bookaspace.fbs.bookings
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.PhoneNumbers
 import app.bookaspace.fbs.data.TenantTimeZone
-import app.bookaspace.fbs.data.entities.Bookings
-import app.bookaspace.fbs.data.entities.Facilities
+import app.bookaspace.fbs.data.legacy.Bookings
+import app.bookaspace.fbs.data.legacy.Facilities
 import app.bookaspace.fbs.data.entities.Tenant
 import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.entities.Booking
 import app.bookaspace.fbs.outbox.BookingChange
 import app.bookaspace.fbs.outbox.CalendarOutbox
@@ -67,7 +67,7 @@ class DatabaseBookingService(
     override suspend fun create(bookings: List<Booking>): CreateResult {
         // The block can be run again (see Database.transaction), so what it makes is made in it, and what must happen once happens after it
         var created: List<DataBooking> = emptyList()
-        val result = db.transaction(retry = true) {
+        val result = db.legacyTransaction(retry = true) {
             val snapshot = load()
             val tenantId = snapshot.tenant.id
             val batchId = if (bookings.size > 1) UUID.randomUUID() else null
@@ -88,7 +88,7 @@ class DatabaseBookingService(
             val conflicts = BookingOverlaps.find(bookings, existing.map(snapshot::toBooking))
             if (conflicts.isNotEmpty()) {
                 metrics.bookingClashes.add(1)
-                return@transaction CreateResult(conflicts)
+                return@legacyTransaction CreateResult(conflicts)
             }
 
             db.insertAll(Bookings, rows)
@@ -120,7 +120,7 @@ class DatabaseBookingService(
 
     override suspend fun update(updated: Booking, updatedByPhone: String, checkForClash: Boolean): UpdateResult {
         var saved = false
-        val result = db.transaction(retry = true) {
+        val result = db.legacyTransaction(retry = true) {
             saved = false
             val snapshot = load()
             val tenantId = snapshot.tenant.id
@@ -149,7 +149,7 @@ class DatabaseBookingService(
                 val clash = BookingLocks.findBookingsBetween(db, tenantId, listOf(facility.id), start, end, excluding = bookingId).firstOrNull()
                 if (clash != null) {
                     metrics.bookingClashes.add(1)
-                    return@transaction UpdateResult(null, clash.id)
+                    return@legacyTransaction UpdateResult(null, clash.id)
                 }
             }
 
@@ -223,7 +223,7 @@ class DatabaseBookingService(
         val now = clock.instant()
 
         // Cancelling something already cancelled changes nothing, and tells nobody
-        val cancelled = db.transaction {
+        val cancelled = db.legacyTransaction {
             val count = db.execute(
                 "UPDATE Booking SET CancelledAt = ?, CancelledByMemberId = ?, UpdatedByMemberId = ?, UpdatedAt = ?, Revision = Revision + 1 " +
                     "WHERE Id = ? AND TenantId = ? AND CancelledAt IS NULL",
@@ -234,7 +234,7 @@ class DatabaseBookingService(
                 id,
                 tenantId,
             )
-            if (count == 0) return@transaction false
+            if (count == 0) return@legacyTransaction false
 
             outbox.enqueue(
                 tenantId,

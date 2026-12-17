@@ -3,7 +3,7 @@ package app.bookaspace.fbs.endpoints.org.members
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.data.isDuplicate
 import app.bookaspace.fbs.http.EndpointContext
 import app.bookaspace.fbs.http.Routes
@@ -129,21 +129,21 @@ private suspend fun EndpointContext<PutRequest>.changeMember() {
 
     val changed =
         try {
-            db.transaction(retry = true) {
+            db.legacyTransaction(retry = true) {
                 // The admins are locked before anything is decided from them, or two admins making each other members
                 // at the same moment would each see the other still there
                 val admins = MemberChecks.lockActiveAdmins(db, tenantId)
-                val before = db.selectOne(TenantMembers, "WHERE Id = ? AND TenantId = ? FOR UPDATE", id, tenantId) ?: return@transaction Changed.NotFound
+                val before = db.selectOne(TenantMembers, "WHERE Id = ? AND TenantId = ? FOR UPDATE", id, tenantId) ?: return@legacyTransaction Changed.NotFound
 
                 // Letting somebody back in is one more person, though they are on the list already
                 if (before.status == MemberStatus.Removed && req.membership == MembershipState.In) {
-                    core.quotas.checkMember(tenantId)?.let { refusal -> return@transaction Changed.Refused(403, null, refusal.reason, refusal.code) }
+                    core.quotas.checkMember(tenantId)?.let { refusal -> return@legacyTransaction Changed.Refused(403, null, refusal.reason, refusal.code) }
                 }
 
                 val status =
                     if (req.membership == MembershipState.Removed) MemberStatus.Removed else if (before.userId == null) MemberStatus.Unclaimed else MemberStatus.Active
                 if (status == MemberStatus.Unclaimed && phone == null) {
-                    return@transaction Changed.Refused(
+                    return@legacyTransaction Changed.Refused(
                         400,
                         "phone",
                         "Someone who hasn't signed in yet is found by their phone number, so it can't be left out.",
@@ -153,7 +153,7 @@ private suspend fun EndpointContext<PutRequest>.changeMember() {
 
                 val staysAnAdmin = status == MemberStatus.Active && role == MemberRole.Admin
                 if (admins.any { it.id == id } && !staysAnAdmin && admins.size == 1) {
-                    return@transaction Changed.Refused(409, null, "The organisation needs an admin, so the last one can't be made a member or removed.", "last-admin")
+                    return@legacyTransaction Changed.Refused(409, null, "The organisation needs an admin, so the last one can't be made a member or removed.", "last-admin")
                 }
 
                 db.execute(

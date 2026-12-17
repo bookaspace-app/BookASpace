@@ -3,9 +3,9 @@ package app.bookaspace.fbs.endpoints
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.TelegramLink
-import app.bookaspace.fbs.data.entities.TelegramLinks
+import app.bookaspace.fbs.data.legacy.TelegramLinks
 import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
 import app.bookaspace.fbs.testing.assertStatus
 import app.bookaspace.fbs.testing.deleteIt

@@ -17,7 +17,7 @@ import kotlinx.coroutines.isActive
  * anything. The work has to be the whole transaction, from taking the locks, and it must not do anything outside
  * the database until the transaction has committed.
  *
- * Usually used as `db.transaction(retry = true) { ... }`.
+ * Usually used as `db.legacyTransaction(retry = true) { ... }`.
  */
 class TransactionRetry(private val metrics: FbsMetrics) {
     /**

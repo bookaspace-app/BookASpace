@@ -2,7 +2,7 @@ package app.bookaspace.fbs.bookings
 
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.entities.Booking
-import app.bookaspace.fbs.data.entities.Bookings
+import app.bookaspace.fbs.data.legacy.Bookings
 import app.bookaspace.fbs.data.entities.TenantMember
 import app.bookaspace.fbs.outbox.BookingChange
 import app.bookaspace.fbs.outbox.CalendarOutbox
@@ -110,12 +110,12 @@ class TenantBookings(
 
         // Rolled back unless the block finishes, which lets go of the locks
         val result =
-            db.transaction(retry = true) {
+            db.legacyTransaction(retry = true) {
                 BookingLocks.lockFacilities(db, tenantId, facilityIds)
 
                 val existing = BookingLocks.findBookingsBetween(db, tenantId, facilityIds, rows.minOf { it.startUtc }, rows.maxOf { it.endUtc }, excluding = null)
                 val conflicts = findConflicts(rows, existing)
-                if (conflicts.isNotEmpty()) return@transaction TenantCreateResult(emptyList(), conflicts)
+                if (conflicts.isNotEmpty()) return@legacyTransaction TenantCreateResult(emptyList(), conflicts)
 
                 db.insertAll(Bookings, rows)
                 outbox.enqueue(
@@ -144,12 +144,12 @@ class TenantBookings(
         val known = find(tenantId, bookingId) ?: return TenantUpdateResult(null, null, notFound = true)
 
         val result =
-            db.transaction(retry = true) {
+            db.legacyTransaction(retry = true) {
                 BookingLocks.lockFacilities(db, tenantId, listOf(known.facilityId))
 
                 val row =
                     db.queryOne("SELECT ${Bookings.columnList("b")} FROM Booking b WHERE b.Id = ? AND b.TenantId = ? FOR UPDATE", bookingId, tenantId) { Bookings.read(it) }
-                if (row == null || row.cancelledAt != null) return@transaction TenantUpdateResult(null, null, notFound = true)
+                if (row == null || row.cancelledAt != null) return@legacyTransaction TenantUpdateResult(null, null, notFound = true)
 
                 val newStart = start ?: row.startUtc
                 val newEnd = end ?: row.endUtc
@@ -158,7 +158,7 @@ class TenantBookings(
                 val timeChanged = row.startUtc != newStart || row.endUtc != newEnd
                 if (timeChanged) {
                     val clash = BookingLocks.findBookingsBetween(db, tenantId, listOf(row.facilityId), newStart, newEnd, excluding = bookingId).firstOrNull()
-                    if (clash != null) return@transaction TenantUpdateResult(null, clash.id)
+                    if (clash != null) return@legacyTransaction TenantUpdateResult(null, clash.id)
                 }
 
                 val saved =
@@ -222,7 +222,7 @@ class TenantBookings(
         val cancelledById = cancelledBy.id
 
         val cancelled =
-            db.transaction(retry = true) {
+            db.legacyTransaction(retry = true) {
                 val now = clock.instant()
                 val changed =
                     db.execute(
@@ -235,7 +235,7 @@ class TenantBookings(
                         bookingId,
                         tenantId,
                     )
-                if (changed == 0) return@transaction false
+                if (changed == 0) return@legacyTransaction false
 
                 outbox.enqueue(
                     tenantId,

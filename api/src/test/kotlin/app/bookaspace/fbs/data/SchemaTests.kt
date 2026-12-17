@@ -7,6 +7,7 @@ import app.bookaspace.fbs.data.entities.Facility
 import app.bookaspace.fbs.data.entities.TenantMember
 import app.bookaspace.fbs.data.entities.TenantMembers
 import app.bookaspace.fbs.data.entities.Tables
+import app.bookaspace.fbs.data.entities.toBooking
 import app.bookaspace.fbs.testing.TestDatabase
 import java.time.Instant
 import java.util.UUID
@@ -16,6 +17,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /** The tables, as the code declares them and as the database has them. */
 class SchemaTests {
@@ -47,7 +50,7 @@ class SchemaTests {
 
         withDatabase { db ->
             for (table in Tables.all) {
-                val created = db.queryOne("SHOW CREATE TABLE ${table.sql}") { it.string(2) }!!
+                val created = db.queryOne("SHOW CREATE TABLE `${table.tableName}`") { it.string(2) }!!
                 assertEquals(whitespace(reference.getValue(table.tableName)), whitespace(created), "the table ${table.tableName}")
             }
         }
@@ -56,45 +59,37 @@ class SchemaTests {
     private fun whitespace(text: String) = text.trim().replace(Regex("\\s+"), " ")
 
     @Test
-    fun `Creating the schema twice is an error and not a silent change`() = runBlocking {
+    fun `Creating the schema twice leaves what is there as it is`() = runBlocking {
         withDatabase { db ->
-            val failure = runCatching { Schema.createAll(db) }.exceptionOrNull()
-            assertTrue(failure != null && failure.message!!.contains("already exists"))
+            Schema.createAll(db)
+
+            assertEquals(emptyList(), Migration.pending(db))
         }
     }
 
     @Test
     fun `A database without the tables is reported as needing all of them`() = runBlocking {
         withDatabase(applySchema = false) { db ->
-            val report = SchemaInspector.inspect(db)
+            val pending = Migration.pending(db)
 
-            assertTrue(report.hasDifferences)
-            assertEquals(Tables.all.size, report.tables.size)
-            assertTrue(report.tables.all { it.missing })
-            assertFalse(report.hasDestructiveChanges)
-            assertEquals(Tables.all.size, SchemaInspector.plan(report).size)
+            assertTrue(pending.isNotEmpty())
+            assertEquals(Tables.all.size, pending.count { it.sql.startsWith("CREATE TABLE") })
+            assertTrue(pending.none { it.destructive })
         }
     }
 
     @Test
-    fun `Applying the schema leaves nothing to change and no temporary tables`() = runBlocking {
-        withDatabase { db ->
-            val report = SchemaInspector.inspect(db)
-
-            assertFalse(report.hasDifferences, report.toString())
-            assertEquals(emptyList(), SchemaInspector.plan(report))
-            // The inspector reads, and makes nothing to compare with
-            assertEquals(Tables.all.map { it.tableName }.sorted(), SchemaInspector.read(db).tables.map { it.name }.sorted())
-        }
+    fun `Applying the schema leaves nothing to change`() = runBlocking {
+        withDatabase { db -> assertEquals(emptyList(), Migration.pending(db)) }
     }
 
     @Test
-    fun `Applying a difference report to an empty database makes the schema`() = runBlocking {
+    fun `Applying what is pending to an empty database makes the schema`() = runBlocking {
         withDatabase(applySchema = false) { db ->
-            SchemaInspector.apply(db, SchemaInspector.inspect(db))
+            Migration.apply(db, Migration.pending(db))
 
-            assertFalse(SchemaInspector.inspect(db).hasDifferences)
-            assertEquals(emptyList(), SchemaValidator.findProblems(db))
+            assertEquals(emptyList(), Migration.pending(db))
+            assertEquals(emptyList(), Migration.problems(db))
         }
     }
 
@@ -103,15 +98,13 @@ class SchemaTests {
         withDatabase { db ->
             db.execute("ALTER TABLE RosterEntry DROP COLUMN Unit")
 
-            val report = SchemaInspector.inspect(db)
+            val pending = Migration.pending(db)
 
-            val table = report.tables.single()
-            assertEquals("RosterEntry", table.tableName)
-            assertTrue(table.addColumns.single().message.contains("Unit"))
-            assertFalse(report.hasDestructiveChanges)
+            assertTrue(pending.single().sql.contains("RosterEntry ADD Unit"))
+            assertFalse(pending.any { it.destructive })
 
-            SchemaInspector.apply(db, report)
-            assertFalse(SchemaInspector.inspect(db).hasDifferences)
+            Migration.apply(db, pending)
+            assertEquals(emptyList(), Migration.pending(db))
         }
     }
 
@@ -121,29 +114,30 @@ class SchemaTests {
             db.execute("ALTER TABLE Facility MODIFY COLUMN Name varchar(50) NOT NULL")
             db.execute("ALTER TABLE Facility MODIFY COLUMN `Group` varchar(100) NOT NULL")
 
-            val report = SchemaInspector.inspect(db)
+            val pending = Migration.pending(db)
 
-            assertEquals(listOf("Name", "Group"), report.tables.single().updateColumns.map { it.columnName })
-            assertFalse(report.hasDestructiveChanges)
-            SchemaInspector.apply(db, report)
-            assertFalse(SchemaInspector.inspect(db).hasDifferences)
+            assertEquals(2, pending.size)
+            assertTrue(pending[0].sql.contains("MODIFY COLUMN `Name`") && pending[1].sql.contains("MODIFY COLUMN `Group`"))
+            assertFalse(pending.any { it.destructive })
+            Migration.apply(db, pending)
+            assertEquals(emptyList(), Migration.pending(db))
         }
     }
 
     @Test
-    fun `A column that is no longer in the entity is a destructive change that is only applied when it is allowed`() = runBlocking {
+    fun `A column that is no longer in the table is a destructive change that is only applied when it is allowed`() = runBlocking {
         withDatabase { db ->
             db.execute("ALTER TABLE Facility ADD COLUMN Retired INT NULL")
 
-            val report = SchemaInspector.inspect(db)
+            val pending = Migration.pending(db)
 
-            assertTrue(report.hasDestructiveChanges)
-            assertTrue(report.tables.single().deleteColumns.single().message.contains("Retired"))
+            assertTrue(pending.single().destructive)
+            assertTrue(pending.single().sql.contains("Retired"))
 
-            SchemaInspector.apply(db, report, allowDestructive = false)
-            assertTrue(SchemaInspector.inspect(db).hasDestructiveChanges)
-            SchemaInspector.apply(db, report, allowDestructive = true)
-            assertFalse(SchemaInspector.inspect(db).hasDifferences)
+            Migration.apply(db, pending, allowDestructive = false)
+            assertTrue(Migration.pending(db).single().destructive)
+            Migration.apply(db, pending, allowDestructive = true)
+            assertEquals(emptyList(), Migration.pending(db))
         }
     }
 
@@ -152,26 +146,14 @@ class SchemaTests {
         withDatabase { db ->
             db.execute("DROP INDEX UX_Facility_TenantId_Name ON Facility")
 
-            val report = SchemaInspector.inspect(db)
+            val pending = Migration.pending(db)
 
-            assertTrue(report.hasDifferences)
-            assertFalse(report.hasDestructiveChanges)
-            assertEquals(MissingIndex("Facility", "UX_Facility_TenantId_Name", isUnique = true), report.missingIndexes.single())
+            assertTrue(pending.single().sql.contains("UX_Facility_TenantId_Name") && pending.single().sql.contains("UNIQUE"))
+            assertFalse(pending.any { it.destructive })
 
-            SchemaInspector.apply(db, report)
+            Migration.apply(db, pending)
 
-            assertFalse(SchemaInspector.inspect(db).hasDifferences)
-        }
-    }
-
-    @Test
-    fun `The indexes are read with their columns in order`() = runBlocking {
-        withDatabase { db ->
-            val index = SchemaInspector.read(db)["Booking"]!!.indexes.single { it.name == "IX_Booking_TenantId_FacilityId_Start_End" }
-
-            assertEquals(listOf("TenantId", "FacilityId", "StartUtc", "EndUtc"), index.columns)
-            assertFalse(index.unique)
-            assertTrue(SchemaInspector.read(db)["Facility"]!!.indexes.single().unique)
+            assertEquals(emptyList(), Migration.pending(db))
         }
     }
 
@@ -179,13 +161,13 @@ class SchemaTests {
     fun `Two facilities in a tenant cannot share a name but two tenants can`() = runBlocking {
         withDatabase { db ->
             fun field(tenant: UUID) = Facility(UUID.randomUUID(), tenant, "Field")
-            db.insert(Facilities, field(tenantId))
+            db.transaction { Facilities.insert(field(tenantId)) }
 
-            val failure = runCatching { db.insert(Facilities, field(tenantId)) }.exceptionOrNull()
+            val failure = runCatching { db.transaction { Facilities.insert(field(tenantId)) } }.exceptionOrNull()
             assertTrue(failure != null && failure.isDuplicate(), "$failure")
-            db.insert(Facilities, field(UUID.randomUUID()))
+            db.transaction { Facilities.insert(field(UUID.randomUUID())) }
 
-            assertEquals(2, db.count("SELECT COUNT(*) FROM Facility"))
+            assertEquals(2L, db.transaction { Facilities.selectAll().count() })
         }
     }
 
@@ -194,11 +176,11 @@ class SchemaTests {
         withDatabase { db ->
             fun member(phone: String?) = TenantMember(UUID.randomUUID(), tenantId, displayName = "M", phone = phone)
 
-            db.insert(TenantMembers, member(null))
-            db.insert(TenantMembers, member(null))
-            db.insert(TenantMembers, member("+6591234567"))
+            db.transaction { TenantMembers.insert(member(null)) }
+            db.transaction { TenantMembers.insert(member(null)) }
+            db.transaction { TenantMembers.insert(member("+6591234567")) }
 
-            val failure = runCatching { db.insert(TenantMembers, member("+6591234567")) }.exceptionOrNull()
+            val failure = runCatching { db.transaction { TenantMembers.insert(member("+6591234567")) } }.exceptionOrNull()
             assertTrue(failure != null && failure.isDuplicate(), "$failure")
         }
     }
@@ -223,8 +205,10 @@ class SchemaTests {
                     batchId = UUID.randomUUID(),
                 )
 
-            db.insert(Bookings, booking)
-            val stored = db.selectOne(Bookings, "WHERE Id = ?", booking.id)!!
+            val stored = db.transaction {
+                Bookings.insert(booking)
+                Bookings.selectAll().where { Bookings.id eq booking.id }.single().toBooking()
+            }
 
             assertEquals(start, stored.startUtc)
             assertEquals(start.plusSeconds(2 * 3600), stored.endUtc)

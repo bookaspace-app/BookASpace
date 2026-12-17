@@ -6,7 +6,7 @@ import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.NotificationScope
 import app.bookaspace.fbs.data.entities.OutboxMessage
-import app.bookaspace.fbs.data.entities.OutboxMessages
+import app.bookaspace.fbs.data.legacy.OutboxMessages
 import app.bookaspace.fbs.data.entities.OutboxStatus
 import app.bookaspace.fbs.data.entities.TenantStatus
 import app.bookaspace.fbs.entities.Booking

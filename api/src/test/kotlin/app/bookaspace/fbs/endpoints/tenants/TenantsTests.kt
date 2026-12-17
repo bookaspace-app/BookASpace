@@ -4,8 +4,8 @@ import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.Tenant
 import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.entities.TenantMembers
-import app.bookaspace.fbs.data.entities.Tenants
+import app.bookaspace.fbs.data.legacy.TenantMembers
+import app.bookaspace.fbs.data.legacy.Tenants
 import app.bookaspace.fbs.data.entities.TenantStatus
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
 import app.bookaspace.fbs.testing.Users

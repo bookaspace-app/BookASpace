@@ -2,7 +2,7 @@ package app.bookaspace.fbs.outbox
 
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.entities.OutboxMessage
-import app.bookaspace.fbs.data.entities.OutboxMessages
+import app.bookaspace.fbs.data.legacy.OutboxMessages
 import app.bookaspace.fbs.data.entities.OutboxStatus
 import app.bookaspace.fbs.data.entities.TenantStatus
 import app.bookaspace.fbs.telemetry.FbsMetrics
@@ -376,7 +376,7 @@ class OutboxDispatcherTests {
         class NotCommitted : RuntimeException()
         assertThrows<NotCommitted> {
             runBlocking {
-                db.transaction {
+                db.legacyTransaction {
                     OutboxWriter(db).enqueue(setup.tenant.tenantId, type, Note("never"))
                     // Not committed
                     throw NotCommitted()

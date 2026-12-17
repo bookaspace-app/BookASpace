@@ -4,12 +4,16 @@ import app.bookaspace.fbs.auth.Principal
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.entities.UserAccount
 import app.bookaspace.fbs.data.entities.UserAccounts
+import app.bookaspace.fbs.data.entities.toUserAccount
 import app.bookaspace.fbs.data.isDuplicate
 import app.bookaspace.fbs.telemetry.FbsMetrics
 import app.bookaspace.fbs.tenancy.AuditLog
 import app.bookaspace.fbs.tenancy.MemberNames
 import java.time.Clock
 import java.util.UUID
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 import org.slf4j.LoggerFactory
 
 /**
@@ -35,21 +39,24 @@ class CurrentAccount(private val db: Database, private val metrics: FbsMetrics, 
         val name = trim(principal.claim("name"), 200)
         val email = trim(principal.claim("email"), 320)
 
-        var found = db.selectOne(UserAccounts, "WHERE ClerkUserId = ?", clerkUserId)
+        suspend fun load() = db.transaction { UserAccounts.selectAll().where { UserAccounts.clerkUserId eq clerkUserId }.firstOrNull()?.toUserAccount() }
+
+        var found = load()
         if (found == null) {
             found = UserAccount(id = UUID.randomUUID(), clerkUserId = clerkUserId, name = name, email = email, createdAt = clock.instant())
             try {
-                db.insert(UserAccounts, found)
+                db.transaction { UserAccounts.insert(found!!) }
                 metrics.accountsCreated.add(1)
             } catch (e: Exception) {
                 if (!e.isDuplicate()) throw e
                 // A request at the same moment made it first
-                found = db.selectOne(UserAccounts, "WHERE ClerkUserId = ?", clerkUserId)
+                found = load()
             }
         } else if (found.deletedAt == null && ((name != null && found.name != name) || (email != null && found.email != email))) {
             val before = MemberNames.of(found)
             found = found.copy(name = name ?: found.name, email = email ?: found.email)
-            db.execute("UPDATE UserAccount SET Name = ?, Email = ? WHERE Id = ?", found.name, found.email, found.id)
+            val renamed = found
+            db.transaction { UserAccounts.update({ UserAccounts.id eq renamed.id }) { it[UserAccounts.name] = renamed.name; it[UserAccounts.email] = renamed.email } }
             MemberNames.followAccount(db, AuditLog(db, clock), found, before)
         }
 

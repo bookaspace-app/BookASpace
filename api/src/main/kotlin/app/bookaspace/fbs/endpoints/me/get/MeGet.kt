@@ -5,9 +5,9 @@ package app.bookaspace.fbs.endpoints.me.get
 import app.bookaspace.fbs.data.CultureOrder
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.data.entities.TenantStatus
-import app.bookaspace.fbs.data.entities.Tenants
+import app.bookaspace.fbs.data.legacy.Tenants
 import app.bookaspace.fbs.http.EndpointContext
 import app.bookaspace.fbs.http.NoRequest
 import app.bookaspace.fbs.http.Routes

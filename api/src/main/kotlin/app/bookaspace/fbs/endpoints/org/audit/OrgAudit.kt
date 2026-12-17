@@ -2,7 +2,7 @@
 
 package app.bookaspace.fbs.endpoints.org.audit
 
-import app.bookaspace.fbs.data.entities.AuditEntries
+import app.bookaspace.fbs.data.legacy.AuditEntries
 import app.bookaspace.fbs.http.EndpointContext
 import app.bookaspace.fbs.http.Routes
 import app.bookaspace.fbs.json.InstantSerializer

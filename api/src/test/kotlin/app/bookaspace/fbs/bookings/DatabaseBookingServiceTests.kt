@@ -1,10 +1,10 @@
 package app.bookaspace.fbs.bookings
 
 import app.bookaspace.fbs.data.entities.Booking as DataBooking
-import app.bookaspace.fbs.data.entities.Bookings
+import app.bookaspace.fbs.data.legacy.Bookings
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.OutboxMessage
-import app.bookaspace.fbs.data.entities.OutboxMessages
+import app.bookaspace.fbs.data.legacy.OutboxMessages
 import app.bookaspace.fbs.data.entities.OutboxStatus
 import app.bookaspace.fbs.entities.Booking
 import app.bookaspace.fbs.json.Payloads

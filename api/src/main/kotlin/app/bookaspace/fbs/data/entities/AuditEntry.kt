@@ -1,9 +1,13 @@
 package app.bookaspace.fbs.data.entities
 
-import app.bookaspace.fbs.data.Row
-import app.bookaspace.fbs.data.Table
 import java.time.Instant
 import java.util.UUID
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
+import org.jetbrains.exposed.v1.jdbc.insert
+import app.bookaspace.fbs.data.instant
+import app.bookaspace.fbs.data.uuidText
 
 /**
  * Something an admin, or the system, did to an organisation: who did what, and when. It keeps no name of a person: who did it
@@ -25,29 +29,45 @@ data class AuditEntry(
     val at: Instant = Instant.now(),
 )
 
-object AuditEntries : Table<AuditEntry>("AuditEntry") {
-    val id = uuid("Id", AuditEntry::id).primaryKey()
-    val tenantId = uuid("TenantId", AuditEntry::tenantId)
-    val actorMemberId = uuidOrNull("ActorMemberId", AuditEntry::actorMemberId)
-    val action = string("Action", 64, AuditEntry::action)
-    val targetType = stringOrNull("TargetType", 32, AuditEntry::targetType)
-    val targetId = uuidOrNull("TargetId", AuditEntry::targetId)
-    val summary = string("Summary", 500, AuditEntry::summary)
-    val at = instant("At", microseconds = true, AuditEntry::at)
+object AuditEntries : Table("AuditEntry") {
+    val id = uuidText("Id")
+    val tenantId = uuidText("TenantId")
+    val actorMemberId = uuidText("ActorMemberId").nullable()
+    val action = varchar("Action", 64)
+    val targetType = varchar("TargetType", 32).nullable()
+    val targetId = uuidText("TargetId").nullable()
+    val summary = varchar("Summary", 500)
+    val at = instant("At", fractional = true)
+
+    override val primaryKey = PrimaryKey(id)
 
     init {
-        index("IX_AuditEntry_TenantId_At", tenantId.asc(), at.desc())
+        index("IX_AuditEntry_TenantId_At", false, tenantId, at)
     }
 
-    override fun read(row: Row) =
-        AuditEntry(
-            id = row[id],
-            tenantId = row[tenantId],
-            actorMemberId = row[actorMemberId],
-            action = row[action],
-            targetType = row[targetType],
-            targetId = row[targetId],
-            summary = row[summary],
-            at = row[at],
-        )
+    /** Writes every column of [e]: for `insert { it.from(e) }` and `update({ ... }) { it.from(e) }`. */
+    fun UpdateBuilder<*>.from(e: AuditEntry) {
+        this[AuditEntries.id] = e.id
+        this[AuditEntries.tenantId] = e.tenantId
+        this[AuditEntries.actorMemberId] = e.actorMemberId
+        this[AuditEntries.action] = e.action
+        this[AuditEntries.targetType] = e.targetType
+        this[AuditEntries.targetId] = e.targetId
+        this[AuditEntries.summary] = e.summary
+        this[AuditEntries.at] = e.at
+    }
+
+    fun insert(e: AuditEntry) = insert { it.from(e) }
 }
+
+fun ResultRow.toAuditEntry() =
+    AuditEntry(
+        id = this[AuditEntries.id],
+        tenantId = this[AuditEntries.tenantId],
+        actorMemberId = this[AuditEntries.actorMemberId],
+        action = this[AuditEntries.action],
+        targetType = this[AuditEntries.targetType],
+        targetId = this[AuditEntries.targetId],
+        summary = this[AuditEntries.summary],
+        at = this[AuditEntries.at],
+    )

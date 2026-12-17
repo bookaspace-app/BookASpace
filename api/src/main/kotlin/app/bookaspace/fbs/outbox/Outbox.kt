@@ -115,7 +115,7 @@ class OutboxWriter(private val db: Database, private val clock: Clock = Clock.sy
     suspend fun enqueueJson(tenantId: UUID, type: String, payload: String): UUID {
         val now = clock.instant()
         val id = UUID.randomUUID()
-        db.insert(OutboxMessages, OutboxMessage(id = id, tenantId = tenantId, type = type, payload = payload, nextAttemptAt = now, createdAt = now))
+        db.transaction { OutboxMessages.insert(OutboxMessage(id = id, tenantId = tenantId, type = type, payload = payload, nextAttemptAt = now, createdAt = now)) }
         return id
     }
 }

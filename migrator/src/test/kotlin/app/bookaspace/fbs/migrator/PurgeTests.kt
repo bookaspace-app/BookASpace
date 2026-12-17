@@ -1,15 +1,15 @@
 package app.bookaspace.fbs.migrator
 
 import app.bookaspace.fbs.data.entities.BookingCalendarEvent
-import app.bookaspace.fbs.data.entities.BookingCalendarEvents
+import app.bookaspace.fbs.data.legacy.BookingCalendarEvents
 import app.bookaspace.fbs.data.entities.CalendarConnection
-import app.bookaspace.fbs.data.entities.CalendarConnections
+import app.bookaspace.fbs.data.legacy.CalendarConnections
 import app.bookaspace.fbs.data.entities.MemberClaimToken
-import app.bookaspace.fbs.data.entities.MemberClaimTokens
+import app.bookaspace.fbs.data.legacy.MemberClaimTokens
 import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.RosterEntries
+import app.bookaspace.fbs.data.legacy.RosterEntries
 import app.bookaspace.fbs.data.entities.RosterEntry
-import app.bookaspace.fbs.data.entities.Tables
+import app.bookaspace.fbs.data.legacy.Tables
 import app.bookaspace.fbs.data.entities.TenantStatus
 import app.bookaspace.fbs.migrator.commands.PurgeTenantsCommand
 import app.bookaspace.fbs.tenancy.PurgeOutcome

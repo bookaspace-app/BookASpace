@@ -1,9 +1,9 @@
 package app.bookaspace.fbs.calendarsync
 
 import app.bookaspace.fbs.data.entities.Booking
-import app.bookaspace.fbs.data.entities.Bookings
+import app.bookaspace.fbs.data.legacy.Bookings
 import app.bookaspace.fbs.data.entities.CalendarConnectionStatus
-import app.bookaspace.fbs.data.entities.CalendarConnections
+import app.bookaspace.fbs.data.legacy.CalendarConnections
 import app.bookaspace.fbs.outbox.CalendarOutbox
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
 import app.bookaspace.fbs.testing.assertStatus

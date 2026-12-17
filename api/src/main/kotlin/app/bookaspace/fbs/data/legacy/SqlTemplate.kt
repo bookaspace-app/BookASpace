@@ -1,4 +1,4 @@
-package app.bookaspace.fbs.data
+package app.bookaspace.fbs.data.legacy
 
 /**
  * A statement ready to run: SQL with only `?` in it, and the values for them in order.

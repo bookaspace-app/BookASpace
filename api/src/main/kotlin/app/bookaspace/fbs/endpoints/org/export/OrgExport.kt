@@ -2,16 +2,16 @@
 
 package app.bookaspace.fbs.endpoints.org.export
 
-import app.bookaspace.fbs.data.entities.AuditEntries
-import app.bookaspace.fbs.data.entities.Bookings
-import app.bookaspace.fbs.data.entities.Facilities
-import app.bookaspace.fbs.data.entities.FacilityUnitAccesses
+import app.bookaspace.fbs.data.legacy.AuditEntries
+import app.bookaspace.fbs.data.legacy.Bookings
+import app.bookaspace.fbs.data.legacy.Facilities
+import app.bookaspace.fbs.data.legacy.FacilityUnitAccesses
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.NotificationScope
-import app.bookaspace.fbs.data.entities.TenantInvites
-import app.bookaspace.fbs.data.entities.TenantMembers
-import app.bookaspace.fbs.data.entities.Units
+import app.bookaspace.fbs.data.legacy.TenantInvites
+import app.bookaspace.fbs.data.legacy.TenantMembers
+import app.bookaspace.fbs.data.legacy.Units
 import app.bookaspace.fbs.http.EndpointContext
 import app.bookaspace.fbs.http.NoRequest
 import app.bookaspace.fbs.http.RateLimitPolicies

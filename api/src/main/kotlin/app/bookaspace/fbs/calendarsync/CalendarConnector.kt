@@ -3,7 +3,7 @@ package app.bookaspace.fbs.calendarsync
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.entities.CalendarConnection
 import app.bookaspace.fbs.data.entities.CalendarConnectionStatus
-import app.bookaspace.fbs.data.entities.CalendarConnections
+import app.bookaspace.fbs.data.legacy.CalendarConnections
 import app.bookaspace.fbs.data.isDuplicate
 import app.bookaspace.fbs.options.GoogleOptions
 import app.bookaspace.fbs.outbox.OutboxSignal
@@ -86,7 +86,7 @@ class CalendarConnector(
         val createdAt = own?.createdAt ?: clock.instant()
         try {
             val refused =
-                db.transaction {
+                db.legacyTransaction {
                     if (own == null) {
                         db.insert(
                             CalendarConnections,
@@ -113,7 +113,7 @@ class CalendarConnector(
                                 tenantId,
                                 CalendarConnectionStatus.Active,
                             )
-                        if (updated == 0) return@transaction true
+                        if (updated == 0) return@legacyTransaction true
                     }
 
                     audit.write(tenantId, actorMemberId, "calendar.started", "Asked to connect a Google Calendar.", "calendar", id)
@@ -168,7 +168,7 @@ class CalendarConnector(
         val id = connection.id
         val hash = connection.verificationCodeHash
         val confirmed =
-            db.transaction {
+            db.legacyTransaction {
                 val updated =
                     db.execute(
                         "UPDATE CalendarConnection SET Status = ?, LastError = NULL, VerificationCodeHash = NULL, VerificationExpiresAt = NULL " +
@@ -179,7 +179,7 @@ class CalendarConnector(
                         CalendarConnectionStatus.Pending,
                         hash,
                     )
-                if (updated == 0) return@transaction false
+                if (updated == 0) return@legacyTransaction false
 
                 audit.write(tenantId, actorMemberId, "calendar.connected", "Connected a Google Calendar, and bookings are copied to it.", "calendar", id)
                 true
@@ -208,7 +208,7 @@ class CalendarConnector(
         val connection = db.selectOne(CalendarConnections, "WHERE TenantId = ?", tenantId) ?: return
 
         deleteQuietly(connection.calendarId, CalendarVerification.eventId(tenantId))
-        db.transaction {
+        db.legacyTransaction {
             db.execute("DELETE FROM CalendarConnection WHERE Id = ? AND TenantId = ?", connection.id, tenantId)
             audit.write(tenantId, actorMemberId, "calendar.disconnected", "Stopped copying bookings to the Google Calendar.", "calendar", connection.id)
         }

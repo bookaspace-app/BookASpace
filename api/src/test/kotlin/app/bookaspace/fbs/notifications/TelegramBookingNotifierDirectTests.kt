@@ -1,13 +1,13 @@
 package app.bookaspace.fbs.notifications
 
 import app.bookaspace.fbs.config.Configuration
-import app.bookaspace.fbs.data.entities.Bookings
+import app.bookaspace.fbs.data.legacy.Bookings
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.NotificationScope
 import app.bookaspace.fbs.data.entities.OutboxMessage
-import app.bookaspace.fbs.data.entities.OutboxMessages
+import app.bookaspace.fbs.data.legacy.OutboxMessages
 import app.bookaspace.fbs.data.entities.TelegramLink
-import app.bookaspace.fbs.data.entities.TelegramLinks
+import app.bookaspace.fbs.data.legacy.TelegramLinks
 import app.bookaspace.fbs.data.entities.Booking as DataBooking
 import app.bookaspace.fbs.json.Payloads
 import app.bookaspace.fbs.outbox.BookingChange
@@ -104,14 +104,14 @@ class TelegramBookingNotifierDirectTests {
         val f = setUp()
         // Not one that another test connects: a chat is one account's, in the whole database
         val chat = 8_000_000_000L + java.util.concurrent.ThreadLocalRandom.current().nextLong(1_000_000_000L)
-        val everyone = f.tenant.db.select(app.bookaspace.fbs.data.entities.TenantMembers, "WHERE TenantId = ? AND DisplayName = ?", f.tenant.tenantId, "3SG Everyone").single()
+        val everyone = f.tenant.db.select(app.bookaspace.fbs.data.legacy.TenantMembers, "WHERE TenantId = ? AND DisplayName = ?", f.tenant.tenantId, "3SG Everyone").single()
         val accountId = UUID.randomUUID()
-        f.tenant.db.insert(app.bookaspace.fbs.data.entities.UserAccounts, app.bookaspace.fbs.data.entities.UserAccount(id = accountId, clerkUserId = "user_$accountId", name = "X", email = null))
+        f.tenant.db.insert(app.bookaspace.fbs.data.legacy.UserAccounts, app.bookaspace.fbs.data.entities.UserAccount(id = accountId, clerkUserId = "user_$accountId", name = "X", email = null))
         f.tenant.db.execute("UPDATE TenantMember SET UserId = ? WHERE Id = ?", accountId, everyone.id)
         f.tenant.db.insert(TelegramLinks, TelegramLink(id = UUID.randomUUID(), userId = accountId, chatId = chat.toString(), linkedAt = Instant.now()))
         val other = TestTenant.create()
         other.db.insert(
-            app.bookaspace.fbs.data.entities.TenantMembers,
+            app.bookaspace.fbs.data.legacy.TenantMembers,
             app.bookaspace.fbs.data.entities.TenantMember(id = UUID.randomUUID(), tenantId = other.tenantId, userId = accountId, displayName = "Elsewhere"),
         )
 

@@ -4,7 +4,7 @@ import app.bookaspace.fbs.auth.CookieKey
 import app.bookaspace.fbs.auth.clerk.ClerkOptions
 import app.bookaspace.fbs.config.Configuration
 import app.bookaspace.fbs.data.Database
-import app.bookaspace.fbs.data.SchemaValidator
+import app.bookaspace.fbs.data.Migration
 import app.bookaspace.fbs.http.Middleware
 import app.bookaspace.fbs.http.Router
 import app.bookaspace.fbs.http.Routes
@@ -92,7 +92,7 @@ class FbsApp private constructor(
             val clients = mutableListOf<AutoCloseable>()
             try {
                 if (config.getBoolean("Startup:ValidateDatabaseSchema", true)) {
-                    val problems = SchemaValidator.findProblems(db)
+                    val problems = Migration.problems(db)
                     if (problems.isNotEmpty()) {
                         log.error("Database schema does not match what this version needs: {}", problems.joinToString("; "))
                         throw IllegalStateException(

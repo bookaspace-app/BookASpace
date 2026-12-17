@@ -5,9 +5,9 @@ import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.Tenant
 import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.data.entities.TenantStatus
-import app.bookaspace.fbs.data.entities.Tenants
+import app.bookaspace.fbs.data.legacy.Tenants
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -40,10 +40,10 @@ class TenantDeletions(private val db: Database, private val limits: TenantLimits
     /** (`RequestAsync`) The outcome, and when it is deleted for good, if it is now to be. */
     suspend fun request(slug: String, accountId: UUID): DeletionRequest {
         val deleteAfter = clock.instant().plusSeconds(limits.deletionGraceDays * 86_400L)
-        return db.transaction {
-            val found = find(slug, accountId) ?: return@transaction DeletionRequest(DeletionOutcome.NotFound, null)
+        return db.legacyTransaction {
+            val found = find(slug, accountId) ?: return@legacyTransaction DeletionRequest(DeletionOutcome.NotFound, null)
             val (tenant, admin) = found
-            if (tenant.status != TenantStatus.Active) return@transaction DeletionRequest(DeletionOutcome.NotInThatState, null)
+            if (tenant.status != TenantStatus.Active) return@legacyTransaction DeletionRequest(DeletionOutcome.NotInThatState, null)
 
             val id = tenant.id
             db.execute("UPDATE Tenant SET Status = ?, DeleteAfter = ? WHERE Id = ?", TenantStatus.PendingDeletion, deleteAfter, id)
@@ -61,10 +61,10 @@ class TenantDeletions(private val db: Database, private val limits: TenantLimits
 
     /** (`RestoreAsync`) */
     suspend fun restore(slug: String, accountId: UUID): DeletionOutcome =
-        db.transaction {
-            val found = find(slug, accountId) ?: return@transaction DeletionOutcome.NotFound
+        db.legacyTransaction {
+            val found = find(slug, accountId) ?: return@legacyTransaction DeletionOutcome.NotFound
             val (tenant, admin) = found
-            if (tenant.status != TenantStatus.PendingDeletion) return@transaction DeletionOutcome.NotInThatState
+            if (tenant.status != TenantStatus.PendingDeletion) return@legacyTransaction DeletionOutcome.NotInThatState
 
             val id = tenant.id
             db.execute("UPDATE Tenant SET Status = ?, DeleteAfter = NULL WHERE Id = ?", TenantStatus.Active, id)

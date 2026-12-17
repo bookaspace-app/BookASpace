@@ -1,5 +1,6 @@
 package app.bookaspace.fbs.data
 
+import app.bookaspace.fbs.data.legacy.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

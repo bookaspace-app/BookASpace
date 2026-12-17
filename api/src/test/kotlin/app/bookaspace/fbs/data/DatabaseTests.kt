@@ -1,5 +1,6 @@
 package app.bookaspace.fbs.data
 
+import app.bookaspace.fbs.data.legacy.*
 import app.bookaspace.fbs.testing.TestDatabase
 import java.time.Instant
 import java.time.LocalDateTime
@@ -35,7 +36,7 @@ class DatabaseTests {
     private suspend fun withStampTable(block: suspend (Database) -> Unit) {
         TestDatabase.create().use { database ->
             val db = database.connect()
-            db.execute(Schema.createTableSql(Stamps))
+            db.execute("CREATE TABLE `Stamp` (`Id` int NOT NULL, `At` datetime NOT NULL, `Precise` datetime(6) NULL, PRIMARY KEY (`Id`))")
             block(db)
         }
     }
@@ -122,7 +123,7 @@ class DatabaseTests {
     fun `A transaction that does not finish is rolled back`() = runBlocking {
         withStampTable { db ->
             assertFailsWith<IllegalStateException> {
-                db.transaction {
+                db.legacyTransaction {
                     db.insert(Stamps, Stamp(1, utc1Am))
                     assertEquals(1, db.count("SELECT COUNT(*) FROM Stamp"))
                     error("Leaving without committing")
@@ -152,7 +153,7 @@ class DatabaseTests {
 
             coroutineScope {
             val first = async {
-                db.transaction {
+                db.legacyTransaction {
                     db.queryOne("SELECT Id FROM Stamp WHERE Id = 1 FOR UPDATE") { it.int(1) }
                     order += "first has the lock"
                     delay(600)
@@ -161,7 +162,7 @@ class DatabaseTests {
             }
             delay(200)
             val second = async {
-                db.transaction {
+                db.legacyTransaction {
                     db.queryOne("SELECT Id FROM Stamp WHERE Id = 1 FOR UPDATE") { it.int(1) }
                     order += "second has the lock"
                 }

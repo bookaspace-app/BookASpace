@@ -3,10 +3,10 @@
 package app.bookaspace.fbs.endpoints.org.facilities
 
 import app.bookaspace.fbs.data.Database
-import app.bookaspace.fbs.data.entities.Facilities
+import app.bookaspace.fbs.data.legacy.Facilities
 import app.bookaspace.fbs.data.entities.Facility
 import app.bookaspace.fbs.data.entities.FacilityUnitAccess
-import app.bookaspace.fbs.data.entities.FacilityUnitAccesses
+import app.bookaspace.fbs.data.legacy.FacilityUnitAccesses
 import app.bookaspace.fbs.data.isDuplicate
 import app.bookaspace.fbs.http.EndpointContext
 import app.bookaspace.fbs.http.NoRequest
@@ -134,7 +134,7 @@ private suspend fun EndpointContext<FacilityPostRequest>.createFacility() {
         )
 
     try {
-        db.transaction {
+        db.legacyTransaction {
             db.insert(Facilities, facility)
             if (unitIds.isNotEmpty()) {
                 db.insertAll(FacilityUnitAccesses, unitIds.map { FacilityUnitAccess(id = UUID.randomUUID(), tenantId = tenantId, facilityId = facility.id, unitId = it) })
@@ -171,10 +171,10 @@ private suspend fun EndpointContext<FacilityPutRequest>.changeFacility() {
     var changed: Facility? = null
     try {
         val outcome =
-            db.transaction {
+            db.legacyTransaction {
                 // Locked like it is when somebody books it, so a change and a booking are one after the other
                 val facility =
-                    db.selectOne(Facilities, "WHERE Id = ? AND TenantId = ? FOR UPDATE", id, tenantId) ?: return@transaction ChangeOutcome.NotFound
+                    db.selectOne(Facilities, "WHERE Id = ? AND TenantId = ? FOR UPDATE", id, tenantId) ?: return@legacyTransaction ChangeOutcome.NotFound
 
                 db.execute("UPDATE Facility SET Name = ?, `Group` = ?, AvailableToAll = ? WHERE Id = ? AND TenantId = ?", name, group, availableToAll, id, tenantId)
                 db.execute("DELETE FROM FacilityUnitAccess WHERE FacilityId = ? AND TenantId = ?", id, tenantId)
@@ -212,13 +212,13 @@ private suspend fun EndpointContext<FacilityDeleteRequest>.deleteFacility() {
     val id = req.id
 
     val outcome =
-        db.transaction {
+        db.legacyTransaction {
             // Locked the way bookings lock it, so that one made at the moment it is deleted is either seen here or finds it gone
             val facility =
-                db.selectOne(Facilities, "WHERE Id = ? AND TenantId = ? FOR UPDATE", id, tenantId) ?: return@transaction DeleteOutcome.NotFound
+                db.selectOne(Facilities, "WHERE Id = ? AND TenantId = ? FOR UPDATE", id, tenantId) ?: return@legacyTransaction DeleteOutcome.NotFound
 
             val booked = db.query("SELECT Id FROM Booking WHERE TenantId = ? AND FacilityId = ? LIMIT 1 FOR UPDATE", tenantId, id) { it.string(1) }.size
-            if (booked > 0) return@transaction DeleteOutcome.InUse
+            if (booked > 0) return@legacyTransaction DeleteOutcome.InUse
 
             db.execute("DELETE FROM FacilityUnitAccess WHERE FacilityId = ? AND TenantId = ?", id, tenantId)
             db.execute("DELETE FROM Facility WHERE Id = ? AND TenantId = ?", id, tenantId)

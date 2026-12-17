@@ -2,7 +2,7 @@ package app.bookaspace.fbs.endpoints.org.invites
 
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.TenantInvite
-import app.bookaspace.fbs.data.entities.TenantInvites
+import app.bookaspace.fbs.data.legacy.TenantInvites
 import app.bookaspace.fbs.endpoints.org.members.MemberChecks
 import app.bookaspace.fbs.http.EndpointContext
 import app.bookaspace.fbs.http.NoRequest

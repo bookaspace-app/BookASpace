@@ -3,9 +3,9 @@ package app.bookaspace.fbs.endpoints
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.data.entities.UserAccount
-import app.bookaspace.fbs.data.entities.UserAccounts
+import app.bookaspace.fbs.data.legacy.UserAccounts
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
 import app.bookaspace.fbs.testing.ClerkTestIssuer
 import app.bookaspace.fbs.testing.DatabaseFbsApiFactory

@@ -7,9 +7,9 @@ import app.bookaspace.fbs.bookings.BookingRules
 import app.bookaspace.fbs.bookings.NewSlot
 import app.bookaspace.fbs.bookings.TenantBookings
 import app.bookaspace.fbs.data.TenantTimeZone
-import app.bookaspace.fbs.data.entities.FacilityUnitAccesses
-import app.bookaspace.fbs.data.entities.Facilities
-import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.legacy.FacilityUnitAccesses
+import app.bookaspace.fbs.data.legacy.Facilities
+import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.http.EndpointContext
 import app.bookaspace.fbs.http.NoRequest
 import app.bookaspace.fbs.http.Routes

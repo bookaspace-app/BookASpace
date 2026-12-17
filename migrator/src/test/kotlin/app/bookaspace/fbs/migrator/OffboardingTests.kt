@@ -1,11 +1,11 @@
 package app.bookaspace.fbs.migrator
 
-import app.bookaspace.fbs.data.entities.AuditEntries
+import app.bookaspace.fbs.data.legacy.AuditEntries
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.Tenant
 import app.bookaspace.fbs.data.entities.TenantStatus
-import app.bookaspace.fbs.data.entities.Tenants
+import app.bookaspace.fbs.data.legacy.Tenants
 import app.bookaspace.fbs.migrator.commands.SuspendCommand
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
 import app.bookaspace.fbs.testing.TestOrg

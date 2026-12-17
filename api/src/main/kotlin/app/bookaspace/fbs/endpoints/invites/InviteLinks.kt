@@ -4,11 +4,11 @@ package app.bookaspace.fbs.endpoints.invites
 
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.Tenant
-import app.bookaspace.fbs.data.entities.TenantInvites
+import app.bookaspace.fbs.data.legacy.TenantInvites
 import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.data.entities.TenantStatus
-import app.bookaspace.fbs.data.entities.Tenants
+import app.bookaspace.fbs.data.legacy.Tenants
 import app.bookaspace.fbs.data.isDuplicate
 import app.bookaspace.fbs.endpoints.org.invites.InviteResponse
 import app.bookaspace.fbs.endpoints.org.invites.InviteStatus
@@ -141,11 +141,11 @@ private suspend fun EndpointContext<AcceptRequest>.acceptInvite() {
     val inviteId = invite.id
     val joined =
         try {
-            db.transaction(retry = true) {
+            db.legacyTransaction(retry = true) {
                 // A use is taken in the same statement that checks there is one left, so however many are joining
                 // at the same moment, no more than the link allows get in
                 val taken = db.execute("UPDATE TenantInvite SET Uses = Uses + 1 WHERE Id = ? AND RevokedAt IS NULL AND ExpiresAt > ? AND Uses < MaxUses", inviteId, now)
-                if (taken == 0) return@transaction Joined.NoUsesLeft
+                if (taken == 0) return@legacyTransaction Joined.NoUsesLeft
 
                 db.insert(TenantMembers, member)
                 core.audit.write(

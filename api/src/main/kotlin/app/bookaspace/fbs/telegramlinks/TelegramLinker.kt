@@ -2,8 +2,8 @@ package app.bookaspace.fbs.telegramlinks
 
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.entities.TelegramLink
-import app.bookaspace.fbs.data.entities.TelegramLinks
-import app.bookaspace.fbs.data.entities.UserAccounts
+import app.bookaspace.fbs.data.legacy.TelegramLinks
+import app.bookaspace.fbs.data.legacy.UserAccounts
 import app.bookaspace.fbs.data.isDuplicate
 import app.bookaspace.fbs.telegram.TelegramAccountLinks
 import app.bookaspace.fbs.telegram.TelegramBotIdentity
@@ -67,9 +67,9 @@ class TelegramLinker(
 
         val userId: UUID =
             try {
-                db.transaction {
+                db.legacyTransaction {
                     // Read for update: the token is used by whoever gets here first, and a plain read would see how it was when this began
-                    val link = db.selectOne(TelegramLinks, "WHERE TokenHash = ? AND TokenExpiresAt > ? FOR UPDATE", hash, now) ?: return@transaction null
+                    val link = db.selectOne(TelegramLinks, "WHERE TokenHash = ? AND TokenExpiresAt > ? FOR UPDATE", hash, now) ?: return@legacyTransaction null
                     db.execute("UPDATE TelegramLink SET ChatId = NULL, LinkedAt = NULL WHERE ChatId = ? AND UserId <> ?", chatId, link.userId)
                     db.execute(
                         "UPDATE TelegramLink SET ChatId = ?, LinkedAt = ?, TokenHash = NULL, TokenExpiresAt = NULL WHERE Id = ?",

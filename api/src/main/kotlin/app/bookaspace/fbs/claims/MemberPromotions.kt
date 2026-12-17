@@ -3,8 +3,8 @@ package app.bookaspace.fbs.claims
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.TenantMembers
-import app.bookaspace.fbs.data.entities.Tenants
+import app.bookaspace.fbs.data.legacy.TenantMembers
+import app.bookaspace.fbs.data.legacy.Tenants
 import app.bookaspace.fbs.tenancy.MemberPhones
 
 enum class PromotionOutcome {

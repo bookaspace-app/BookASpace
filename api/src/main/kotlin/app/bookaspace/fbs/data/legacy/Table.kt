@@ -1,5 +1,7 @@
-package app.bookaspace.fbs.data
+package app.bookaspace.fbs.data.legacy
 
+import app.bookaspace.fbs.data.IntEnum
+import app.bookaspace.fbs.data.intEnumOf
 import java.time.Instant
 import java.util.UUID
 

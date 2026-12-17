@@ -1,10 +1,10 @@
 package app.bookaspace.fbs.endpoints.orgbookings
 
 import app.bookaspace.fbs.data.entities.Booking
-import app.bookaspace.fbs.data.entities.Bookings
+import app.bookaspace.fbs.data.legacy.Bookings
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.OutboxMessages
+import app.bookaspace.fbs.data.legacy.OutboxMessages
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
 import app.bookaspace.fbs.testing.TestOrg
 import app.bookaspace.fbs.testing.assertStatus

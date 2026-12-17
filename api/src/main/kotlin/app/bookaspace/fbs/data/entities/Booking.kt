@@ -1,9 +1,13 @@
 package app.bookaspace.fbs.data.entities
 
-import app.bookaspace.fbs.data.Row
-import app.bookaspace.fbs.data.Table
 import java.time.Instant
 import java.util.UUID
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
+import org.jetbrains.exposed.v1.jdbc.insert
+import app.bookaspace.fbs.data.instant
+import app.bookaspace.fbs.data.uuidText
 
 data class Booking(
     val id: UUID,
@@ -33,51 +37,77 @@ data class Booking(
     val cancelledByMemberId: UUID? = null,
 )
 
-object Bookings : Table<Booking>("Booking") {
-    val id = uuid("Id", Booking::id).primaryKey()
-    val tenantId = uuid("TenantId", Booking::tenantId)
-    val facilityId = uuid("FacilityId", Booking::facilityId)
-    val startUtc = instant("StartUtc", get = Booking::startUtc)
-    val endUtc = instant("EndUtc", get = Booking::endUtc)
-    val conduct = string("Conduct", 200, Booking::conduct)
-    val description = stringOrNull("Description", 2000, Booking::description)
-    val pocName = stringOrNull("PocName", 200, Booking::pocName)
-    val pocPhone = stringOrNull("PocPhone", 32, Booking::pocPhone)
-    val bookedByMemberId = uuid("BookedByMemberId", Booking::bookedByMemberId)
-    val updatedByMemberId = uuidOrNull("UpdatedByMemberId", Booking::updatedByMemberId)
-    val unitId = uuidOrNull("UnitId", Booking::unitId)
-    val batchId = uuidOrNull("BatchId", Booking::batchId)
-    val revision = int("Revision", Booking::revision)
-    val createdAt = instant("CreatedAt", get = Booking::createdAt)
-    val updatedAt = instant("UpdatedAt", get = Booking::updatedAt)
-    val cancelledAt = instantOrNull("CancelledAt", get = Booking::cancelledAt)
-    val cancelledByMemberId = uuidOrNull("CancelledByMemberId", Booking::cancelledByMemberId)
+object Bookings : Table("Booking") {
+    val id = uuidText("Id")
+    val tenantId = uuidText("TenantId")
+    val facilityId = uuidText("FacilityId")
+    val startUtc = instant("StartUtc")
+    val endUtc = instant("EndUtc")
+    val conduct = varchar("Conduct", 200)
+    val description = varchar("Description", 2000).nullable()
+    val pocName = varchar("PocName", 200).nullable()
+    val pocPhone = varchar("PocPhone", 32).nullable()
+    val bookedByMemberId = uuidText("BookedByMemberId")
+    val updatedByMemberId = uuidText("UpdatedByMemberId").nullable()
+    val unitId = uuidText("UnitId").nullable()
+    val batchId = uuidText("BatchId").nullable()
+    val revision = integer("Revision")
+    val createdAt = instant("CreatedAt")
+    val updatedAt = instant("UpdatedAt")
+    val cancelledAt = instant("CancelledAt").nullable()
+    val cancelledByMemberId = uuidText("CancelledByMemberId").nullable()
+
+    override val primaryKey = PrimaryKey(id)
 
     init {
-        index("IX_Booking_TenantId_FacilityId_Start_End", tenantId, facilityId, startUtc, endUtc)
-        index("IX_Booking_TenantId_StartUtc", tenantId, startUtc)
-        index("IX_Booking_TenantId_BookedByMemberId_StartUtc", tenantId, bookedByMemberId, startUtc)
+        index("IX_Booking_TenantId_FacilityId_Start_End", false, tenantId, facilityId, startUtc, endUtc)
+        index("IX_Booking_TenantId_StartUtc", false, tenantId, startUtc)
+        index("IX_Booking_TenantId_BookedByMemberId_StartUtc", false, tenantId, bookedByMemberId, startUtc)
     }
 
-    override fun read(row: Row) =
-        Booking(
-            id = row[id],
-            tenantId = row[tenantId],
-            facilityId = row[facilityId],
-            startUtc = row[startUtc],
-            endUtc = row[endUtc],
-            conduct = row[conduct],
-            description = row[description],
-            pocName = row[pocName],
-            pocPhone = row[pocPhone],
-            bookedByMemberId = row[bookedByMemberId],
-            updatedByMemberId = row[updatedByMemberId],
-            unitId = row[unitId],
-            batchId = row[batchId],
-            revision = row[revision],
-            createdAt = row[createdAt],
-            updatedAt = row[updatedAt],
-            cancelledAt = row[cancelledAt],
-            cancelledByMemberId = row[cancelledByMemberId],
-        )
+    /** Writes every column of [e]: for `insert { it.from(e) }` and `update({ ... }) { it.from(e) }`. */
+    fun UpdateBuilder<*>.from(e: Booking) {
+        this[Bookings.id] = e.id
+        this[Bookings.tenantId] = e.tenantId
+        this[Bookings.facilityId] = e.facilityId
+        this[Bookings.startUtc] = e.startUtc
+        this[Bookings.endUtc] = e.endUtc
+        this[Bookings.conduct] = e.conduct
+        this[Bookings.description] = e.description
+        this[Bookings.pocName] = e.pocName
+        this[Bookings.pocPhone] = e.pocPhone
+        this[Bookings.bookedByMemberId] = e.bookedByMemberId
+        this[Bookings.updatedByMemberId] = e.updatedByMemberId
+        this[Bookings.unitId] = e.unitId
+        this[Bookings.batchId] = e.batchId
+        this[Bookings.revision] = e.revision
+        this[Bookings.createdAt] = e.createdAt
+        this[Bookings.updatedAt] = e.updatedAt
+        this[Bookings.cancelledAt] = e.cancelledAt
+        this[Bookings.cancelledByMemberId] = e.cancelledByMemberId
+    }
+
+    fun insert(e: Booking) = insert { it.from(e) }
 }
+
+fun ResultRow.toBooking() =
+    Booking(
+        id = this[Bookings.id],
+        tenantId = this[Bookings.tenantId],
+        facilityId = this[Bookings.facilityId],
+        startUtc = this[Bookings.startUtc],
+        endUtc = this[Bookings.endUtc],
+        conduct = this[Bookings.conduct],
+        description = this[Bookings.description],
+        pocName = this[Bookings.pocName],
+        pocPhone = this[Bookings.pocPhone],
+        bookedByMemberId = this[Bookings.bookedByMemberId],
+        updatedByMemberId = this[Bookings.updatedByMemberId],
+        unitId = this[Bookings.unitId],
+        batchId = this[Bookings.batchId],
+        revision = this[Bookings.revision],
+        createdAt = this[Bookings.createdAt],
+        updatedAt = this[Bookings.updatedAt],
+        cancelledAt = this[Bookings.cancelledAt],
+        cancelledByMemberId = this[Bookings.cancelledByMemberId],
+    )

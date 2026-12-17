@@ -2,7 +2,7 @@ package app.bookaspace.fbs.migrator.commands
 
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.SchemaInspector
-import app.bookaspace.fbs.data.entities.Tables
+import app.bookaspace.fbs.data.legacy.Tables
 import org.slf4j.LoggerFactory
 
 class ApplyCommand(private val db: Database, private val target: DatabaseTarget) {

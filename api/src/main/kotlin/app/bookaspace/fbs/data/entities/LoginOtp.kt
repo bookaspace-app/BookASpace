@@ -1,9 +1,13 @@
 package app.bookaspace.fbs.data.entities
 
-import app.bookaspace.fbs.data.Row
-import app.bookaspace.fbs.data.Table
 import java.time.Instant
 import java.util.UUID
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
+import org.jetbrains.exposed.v1.jdbc.insert
+import app.bookaspace.fbs.data.instant
+import app.bookaspace.fbs.data.uuidText
 
 /** The code last sent to sign in with a phone number. Goes away with signing in by phone number. */
 data class LoginOtp(
@@ -15,15 +19,33 @@ data class LoginOtp(
     val createdAt: Instant = Instant.now(),
 )
 
-object LoginOtps : Table<LoginOtp>("LoginOtp") {
-    val id = uuid("Id", LoginOtp::id).primaryKey()
-    val phone = string("Phone", 32, LoginOtp::phone)
-    val codeHash = string("CodeHash", 256, LoginOtp::codeHash)
-    val createdAt = instant("CreatedAt", get = LoginOtp::createdAt)
+object LoginOtps : Table("LoginOtp") {
+    val id = uuidText("Id")
+    val phone = varchar("Phone", 32)
+    val codeHash = varchar("CodeHash", 256)
+    val createdAt = instant("CreatedAt")
+
+    override val primaryKey = PrimaryKey(id)
 
     init {
         uniqueIndex("UX_LoginOtp_Phone", phone)
     }
 
-    override fun read(row: Row) = LoginOtp(id = row[id], phone = row[phone], codeHash = row[codeHash], createdAt = row[createdAt])
+    /** Writes every column of [e]: for `insert { it.from(e) }` and `update({ ... }) { it.from(e) }`. */
+    fun UpdateBuilder<*>.from(e: LoginOtp) {
+        this[LoginOtps.id] = e.id
+        this[LoginOtps.phone] = e.phone
+        this[LoginOtps.codeHash] = e.codeHash
+        this[LoginOtps.createdAt] = e.createdAt
+    }
+
+    fun insert(e: LoginOtp) = insert { it.from(e) }
 }
+
+fun ResultRow.toLoginOtp() =
+    LoginOtp(
+        id = this[LoginOtps.id],
+        phone = this[LoginOtps.phone],
+        codeHash = this[LoginOtps.codeHash],
+        createdAt = this[LoginOtps.createdAt],
+    )

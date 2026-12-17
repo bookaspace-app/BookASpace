@@ -3,12 +3,12 @@ package app.bookaspace.fbs.calendarsync
 import app.bookaspace.fbs.bookings.BookingService
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.entities.BookingCalendarEvent
-import app.bookaspace.fbs.data.entities.BookingCalendarEvents
+import app.bookaspace.fbs.data.legacy.BookingCalendarEvents
 import app.bookaspace.fbs.data.entities.CalendarConnection
 import app.bookaspace.fbs.data.entities.CalendarConnectionStatus
-import app.bookaspace.fbs.data.entities.CalendarConnections
+import app.bookaspace.fbs.data.legacy.CalendarConnections
 import app.bookaspace.fbs.data.entities.OutboxMessage
-import app.bookaspace.fbs.data.entities.OutboxMessages
+import app.bookaspace.fbs.data.legacy.OutboxMessages
 import app.bookaspace.fbs.data.entities.OutboxStatus
 import app.bookaspace.fbs.data.entities.TenantStatus
 import app.bookaspace.fbs.entities.Booking

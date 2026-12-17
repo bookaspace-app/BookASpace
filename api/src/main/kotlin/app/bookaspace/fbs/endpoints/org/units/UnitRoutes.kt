@@ -2,7 +2,7 @@ package app.bookaspace.fbs.endpoints.org.units
 
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.OrgUnit
-import app.bookaspace.fbs.data.entities.Units
+import app.bookaspace.fbs.data.legacy.Units
 import app.bookaspace.fbs.data.isDuplicate
 import app.bookaspace.fbs.http.EndpointContext
 import app.bookaspace.fbs.http.NoRequest
@@ -89,13 +89,13 @@ private suspend fun EndpointContext<DeleteRequest>.deleteUnit() {
     val db = core.db
 
     val outcome =
-        db.transaction {
+        db.legacyTransaction {
             // A locking read, so that nobody moves into the unit between the count and the delete
             val unit = db.queryOne("SELECT ${Units.columnList()} FROM Unit WHERE Id = ? AND TenantId = ? FOR UPDATE", id, tenantId) { Units.read(it) }
-                ?: return@transaction DeleteOutcome.NotFound
+                ?: return@legacyTransaction DeleteOutcome.NotFound
             val members = db.count("SELECT COUNT(*) FROM TenantMember WHERE TenantId = ? AND UnitId = ? AND Status <> ?", tenantId, id, MemberStatus.Removed)
             val bookings = db.count("SELECT COUNT(*) FROM Booking WHERE TenantId = ? AND UnitId = ?", tenantId, id)
-            if (members > 0 || bookings > 0) return@transaction DeleteOutcome.InUse
+            if (members > 0 || bookings > 0) return@legacyTransaction DeleteOutcome.InUse
 
             db.execute("UPDATE TenantMember SET UnitId = NULL WHERE TenantId = ? AND UnitId = ?", tenantId, id)
             db.execute("DELETE FROM FacilityUnitAccess WHERE TenantId = ? AND UnitId = ?", tenantId, id)

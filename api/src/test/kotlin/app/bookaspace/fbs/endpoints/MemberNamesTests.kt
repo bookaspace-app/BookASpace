@@ -2,7 +2,7 @@ package app.bookaspace.fbs.endpoints
 
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
 import app.bookaspace.fbs.testing.assertStatus
 import app.bookaspace.fbs.testing.json
@@ -100,7 +100,7 @@ class MemberNamesTests {
         assertEquals("CPT Tan", me.getValue("displayName").jsonPrimitive.content)
         assertEquals("Admin", me.getValue("role").jsonPrimitive.content)
         assertEquals("CPT Tan", client.get("/t/$slug").json().jsonObject.getValue("me").jsonObject.getValue("displayName").jsonPrimitive.content)
-        val entry = factory.db.select(app.bookaspace.fbs.data.entities.AuditEntries, "WHERE TenantId = ? AND Action = ?", tenantId, "member.renamed").first()
+        val entry = factory.db.select(app.bookaspace.fbs.data.legacy.AuditEntries, "WHERE TenantId = ? AND Action = ?", tenantId, "member.renamed").first()
         val memberId = UUID.fromString(me.getValue("memberId").jsonPrimitive.content)
         assertEquals(memberId, entry.actorMemberId)
         assertEquals(memberId, entry.targetId)

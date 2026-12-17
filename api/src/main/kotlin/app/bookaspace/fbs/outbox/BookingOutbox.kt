@@ -3,12 +3,17 @@
 package app.bookaspace.fbs.outbox
 
 import app.bookaspace.fbs.data.Database
+import app.bookaspace.fbs.data.entities.CalendarConnectionStatus
+import app.bookaspace.fbs.data.entities.CalendarConnections
 import app.bookaspace.fbs.json.InstantSerializer
 import app.bookaspace.fbs.json.UuidSerializer
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
  * The outbox messages that bookings write, which are made where a booking is made (the LegacyBookings and OrgBookings slices) and handled elsewhere
@@ -62,10 +67,10 @@ class CalendarOutbox(private val db: Database, private val writer: OutboxWriter)
      * @return Whether there was a calendar to send them to.
      */
     suspend fun enqueue(tenantId: UUID, bookingIds: Iterable<UUID>): Boolean {
-        // CalendarConnectionStatus.Active
-        if (!db.exists("SELECT 1 FROM CalendarConnection WHERE TenantId = ? AND Status = ? LIMIT 1", tenantId, app.bookaspace.fbs.data.entities.CalendarConnectionStatus.Active)) {
-            return false
+        val working = db.transaction {
+            !CalendarConnections.selectAll().where { (CalendarConnections.tenantId eq tenantId) and (CalendarConnections.status eq CalendarConnectionStatus.Active) }.limit(1).empty()
         }
+        if (!working) return false
 
         for (bookingId in bookingIds) {
             writer.enqueue(tenantId, MESSAGE_TYPE, CalendarBookingPayload(bookingId = bookingId))

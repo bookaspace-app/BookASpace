@@ -1,11 +1,16 @@
 package app.bookaspace.fbs.data.entities
 
 import app.bookaspace.fbs.data.IntEnum
-import app.bookaspace.fbs.data.Row
-import app.bookaspace.fbs.data.Table
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.Serializable
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
+import org.jetbrains.exposed.v1.jdbc.insert
+import app.bookaspace.fbs.data.instant
+import app.bookaspace.fbs.data.uuidText
+import app.bookaspace.fbs.data.intEnum
 
 /**
  * Someone who belongs to a tenant, and the one bookings are made by. Until they sign in with an
@@ -53,37 +58,56 @@ enum class MemberStatus(override val value: Int) : IntEnum {
     Removed(4),
 }
 
-object TenantMembers : Table<TenantMember>("TenantMember") {
-    val id = uuid("Id", TenantMember::id).primaryKey()
-    val tenantId = uuid("TenantId", TenantMember::tenantId)
-    val userId = uuidOrNull("UserId", TenantMember::userId)
-    val displayName = string("DisplayName", 200, TenantMember::displayName)
-    val phone = stringOrNull("Phone", 32, TenantMember::phone)
-    val unitId = uuidOrNull("UnitId", TenantMember::unitId)
-    val role = intEnum("Role", TenantMember::role)
-    val notificationScope = intEnum("NotificationScope", TenantMember::notificationScope)
-    val status = intEnum("Status", TenantMember::status)
-    val legacyChatId = stringOrNull("LegacyChatId", 32, TenantMember::legacyChatId)
-    val createdAt = instant("CreatedAt", get = TenantMember::createdAt)
+object TenantMembers : Table("TenantMember") {
+    val id = uuidText("Id")
+    val tenantId = uuidText("TenantId")
+    val userId = uuidText("UserId").nullable()
+    val displayName = varchar("DisplayName", 200)
+    val phone = varchar("Phone", 32).nullable()
+    val unitId = uuidText("UnitId").nullable()
+    val role = intEnum<MemberRole>("Role")
+    val notificationScope = intEnum<NotificationScope>("NotificationScope")
+    val status = intEnum<MemberStatus>("Status")
+    val legacyChatId = varchar("LegacyChatId", 32).nullable()
+    val createdAt = instant("CreatedAt")
+
+    override val primaryKey = PrimaryKey(id)
 
     init {
         uniqueIndex("UX_TenantMember_TenantId_Phone", tenantId, phone)
         uniqueIndex("UX_TenantMember_TenantId_UserId", tenantId, userId)
-        index("IX_TenantMember_UserId", userId)
+        index("IX_TenantMember_UserId", false, userId)
     }
 
-    override fun read(row: Row) =
-        TenantMember(
-            id = row[id],
-            tenantId = row[tenantId],
-            userId = row[userId],
-            displayName = row[displayName],
-            phone = row[phone],
-            unitId = row[unitId],
-            role = row[role],
-            notificationScope = row[notificationScope],
-            status = row[status],
-            legacyChatId = row[legacyChatId],
-            createdAt = row[createdAt],
-        )
+    /** Writes every column of [e]: for `insert { it.from(e) }` and `update({ ... }) { it.from(e) }`. */
+    fun UpdateBuilder<*>.from(e: TenantMember) {
+        this[TenantMembers.id] = e.id
+        this[TenantMembers.tenantId] = e.tenantId
+        this[TenantMembers.userId] = e.userId
+        this[TenantMembers.displayName] = e.displayName
+        this[TenantMembers.phone] = e.phone
+        this[TenantMembers.unitId] = e.unitId
+        this[TenantMembers.role] = e.role
+        this[TenantMembers.notificationScope] = e.notificationScope
+        this[TenantMembers.status] = e.status
+        this[TenantMembers.legacyChatId] = e.legacyChatId
+        this[TenantMembers.createdAt] = e.createdAt
+    }
+
+    fun insert(e: TenantMember) = insert { it.from(e) }
 }
+
+fun ResultRow.toTenantMember() =
+    TenantMember(
+        id = this[TenantMembers.id],
+        tenantId = this[TenantMembers.tenantId],
+        userId = this[TenantMembers.userId],
+        displayName = this[TenantMembers.displayName],
+        phone = this[TenantMembers.phone],
+        unitId = this[TenantMembers.unitId],
+        role = this[TenantMembers.role],
+        notificationScope = this[TenantMembers.notificationScope],
+        status = this[TenantMembers.status],
+        legacyChatId = this[TenantMembers.legacyChatId],
+        createdAt = this[TenantMembers.createdAt],
+    )

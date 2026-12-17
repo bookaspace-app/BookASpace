@@ -1,6 +1,6 @@
 package app.bookaspace.fbs.endpoints.tenants
 
-import app.bookaspace.fbs.data.entities.AuditEntries
+import app.bookaspace.fbs.data.legacy.AuditEntries
 import app.bookaspace.fbs.data.entities.AuditEntry
 import app.bookaspace.fbs.auth.clerk.AccountErasure
 import app.bookaspace.fbs.data.entities.MemberRole

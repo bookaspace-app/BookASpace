@@ -2,13 +2,13 @@ package app.bookaspace.fbs.claims
 
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.entities.MemberClaimToken
-import app.bookaspace.fbs.data.entities.MemberClaimTokens
+import app.bookaspace.fbs.data.legacy.MemberClaimTokens
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.Tenant
-import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.data.entities.TenantStatus
-import app.bookaspace.fbs.data.entities.Tenants
+import app.bookaspace.fbs.data.legacy.Tenants
 import app.bookaspace.fbs.data.isDuplicate
 import app.bookaspace.fbs.telegram.TelegramAccountLinks
 import app.bookaspace.fbs.telegram.TelegramBotIdentity
@@ -85,7 +85,7 @@ class MemberClaims(
     override suspend fun complete(token: String, chatId: String): ClaimResult {
         val result =
             try {
-                db.transaction(retry = true) { completeOnce(token, chatId) }
+                db.legacyTransaction(retry = true) { completeOnce(token, chatId) }
             } catch (e: Exception) {
                 if (!e.isDuplicate()) throw e
                 // The unique index on (TenantId, UserId): the account is already a member of this organisation

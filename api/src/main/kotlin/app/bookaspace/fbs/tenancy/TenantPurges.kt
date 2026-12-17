@@ -1,21 +1,21 @@
 package app.bookaspace.fbs.tenancy
 
 import app.bookaspace.fbs.data.Database
-import app.bookaspace.fbs.data.Table
-import app.bookaspace.fbs.data.entities.AuditEntries
-import app.bookaspace.fbs.data.entities.BookingCalendarEvents
-import app.bookaspace.fbs.data.entities.Bookings
-import app.bookaspace.fbs.data.entities.CalendarConnections
-import app.bookaspace.fbs.data.entities.Facilities
-import app.bookaspace.fbs.data.entities.FacilityUnitAccesses
-import app.bookaspace.fbs.data.entities.MemberClaimTokens
-import app.bookaspace.fbs.data.entities.OutboxMessages
-import app.bookaspace.fbs.data.entities.RosterEntries
-import app.bookaspace.fbs.data.entities.TenantInvites
-import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.legacy.Table
+import app.bookaspace.fbs.data.legacy.AuditEntries
+import app.bookaspace.fbs.data.legacy.BookingCalendarEvents
+import app.bookaspace.fbs.data.legacy.Bookings
+import app.bookaspace.fbs.data.legacy.CalendarConnections
+import app.bookaspace.fbs.data.legacy.Facilities
+import app.bookaspace.fbs.data.legacy.FacilityUnitAccesses
+import app.bookaspace.fbs.data.legacy.MemberClaimTokens
+import app.bookaspace.fbs.data.legacy.OutboxMessages
+import app.bookaspace.fbs.data.legacy.RosterEntries
+import app.bookaspace.fbs.data.legacy.TenantInvites
+import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.data.entities.TenantStatus
-import app.bookaspace.fbs.data.entities.Tenants
-import app.bookaspace.fbs.data.entities.Units
+import app.bookaspace.fbs.data.legacy.Tenants
+import app.bookaspace.fbs.data.legacy.Units
 import java.time.Instant
 
 enum class PurgeOutcome {
@@ -53,13 +53,13 @@ class TenantPurges(private val db: Database) {
      * @param dryRun Only say what would be deleted.
      */
     suspend fun purge(slug: String, now: Instant, early: Boolean, dryRun: Boolean): PurgeResult =
-        db.transaction {
+        db.legacyTransaction {
             // Locked, and looked at again in the lock: an admin restoring it at this moment either did before, and it stays, or is told there is nothing to restore
-            val tenant = db.selectOne(Tenants, "WHERE Slug = ? FOR UPDATE", slug) ?: return@transaction PurgeResult(slug, PurgeOutcome.NotFound, emptyMap())
+            val tenant = db.selectOne(Tenants, "WHERE Slug = ? FOR UPDATE", slug) ?: return@legacyTransaction PurgeResult(slug, PurgeOutcome.NotFound, emptyMap())
 
             val deleteAfter = tenant.deleteAfter
             if (tenant.status != TenantStatus.PendingDeletion || (!early && (deleteAfter == null || deleteAfter > now))) {
-                return@transaction PurgeResult(slug, PurgeOutcome.NotDue, emptyMap())
+                return@legacyTransaction PurgeResult(slug, PurgeOutcome.NotDue, emptyMap())
             }
 
             val id = tenant.id

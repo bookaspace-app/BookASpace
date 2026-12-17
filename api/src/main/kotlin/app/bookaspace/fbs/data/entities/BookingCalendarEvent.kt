@@ -1,9 +1,13 @@
 package app.bookaspace.fbs.data.entities
 
-import app.bookaspace.fbs.data.Row
-import app.bookaspace.fbs.data.Table
 import java.time.Instant
 import java.util.UUID
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
+import org.jetbrains.exposed.v1.jdbc.insert
+import app.bookaspace.fbs.data.instant
+import app.bookaspace.fbs.data.uuidText
 
 /**
  * Which version of a booking its event in the calendar shows, so a booking that is already up to date is
@@ -21,21 +25,35 @@ data class BookingCalendarEvent(
     val syncedAt: Instant = Instant.now(),
 )
 
-object BookingCalendarEvents : Table<BookingCalendarEvent>("BookingCalendarEvent") {
-    val bookingId = uuid("BookingId", BookingCalendarEvent::bookingId).primaryKey()
-    val tenantId = uuid("TenantId", BookingCalendarEvent::tenantId)
-    val calendarId = string("CalendarId", 256, BookingCalendarEvent::calendarId)
-    val eventId = string("EventId", 64, BookingCalendarEvent::eventId)
-    val syncedRevision = int("SyncedRevision", BookingCalendarEvent::syncedRevision)
-    val syncedAt = instant("SyncedAt", get = BookingCalendarEvent::syncedAt)
+object BookingCalendarEvents : Table("BookingCalendarEvent") {
+    val bookingId = uuidText("BookingId")
+    val tenantId = uuidText("TenantId")
+    val calendarId = varchar("CalendarId", 256)
+    val eventId = varchar("EventId", 64)
+    val syncedRevision = integer("SyncedRevision")
+    val syncedAt = instant("SyncedAt")
 
-    override fun read(row: Row) =
-        BookingCalendarEvent(
-            bookingId = row[bookingId],
-            tenantId = row[tenantId],
-            calendarId = row[calendarId],
-            eventId = row[eventId],
-            syncedRevision = row[syncedRevision],
-            syncedAt = row[syncedAt],
-        )
+    override val primaryKey = PrimaryKey(bookingId)
+
+    /** Writes every column of [e]: for `insert { it.from(e) }` and `update({ ... }) { it.from(e) }`. */
+    fun UpdateBuilder<*>.from(e: BookingCalendarEvent) {
+        this[BookingCalendarEvents.bookingId] = e.bookingId
+        this[BookingCalendarEvents.tenantId] = e.tenantId
+        this[BookingCalendarEvents.calendarId] = e.calendarId
+        this[BookingCalendarEvents.eventId] = e.eventId
+        this[BookingCalendarEvents.syncedRevision] = e.syncedRevision
+        this[BookingCalendarEvents.syncedAt] = e.syncedAt
+    }
+
+    fun insert(e: BookingCalendarEvent) = insert { it.from(e) }
 }
+
+fun ResultRow.toBookingCalendarEvent() =
+    BookingCalendarEvent(
+        bookingId = this[BookingCalendarEvents.bookingId],
+        tenantId = this[BookingCalendarEvents.tenantId],
+        calendarId = this[BookingCalendarEvents.calendarId],
+        eventId = this[BookingCalendarEvents.eventId],
+        syncedRevision = this[BookingCalendarEvents.syncedRevision],
+        syncedAt = this[BookingCalendarEvents.syncedAt],
+    )

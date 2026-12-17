@@ -4,7 +4,7 @@ import app.bookaspace.fbs.config.Configuration
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.NotificationScope
-import app.bookaspace.fbs.data.entities.RosterEntries
+import app.bookaspace.fbs.data.legacy.RosterEntries
 import app.bookaspace.fbs.data.entities.RosterEntry
 import app.bookaspace.fbs.entities.User
 import app.bookaspace.fbs.testing.TestDatabase

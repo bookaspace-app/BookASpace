@@ -1,10 +1,15 @@
 package app.bookaspace.fbs.data.entities
 
 import app.bookaspace.fbs.data.IntEnum
-import app.bookaspace.fbs.data.Row
-import app.bookaspace.fbs.data.Table
 import java.time.Instant
 import java.util.UUID
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
+import org.jetbrains.exposed.v1.jdbc.insert
+import app.bookaspace.fbs.data.instant
+import app.bookaspace.fbs.data.uuidText
+import app.bookaspace.fbs.data.intEnum
 
 /**
  * Something to do once a change has been saved, such as telling people about it. It is written in the
@@ -55,37 +60,57 @@ enum class OutboxStatus(override val value: Int) : IntEnum {
     Skipped(4),
 }
 
-object OutboxMessages : Table<OutboxMessage>("OutboxMessage") {
-    val id = uuid("Id", OutboxMessage::id).primaryKey()
-    val tenantId = uuid("TenantId", OutboxMessage::tenantId)
-    val type = string("Type", 64, OutboxMessage::type)
-    val payload = text("Payload", OutboxMessage::payload)
-    val status = intEnum("Status", OutboxMessage::status)
-    val attempts = int("Attempts", OutboxMessage::attempts)
-    val nextAttemptAt = instant("NextAttemptAt", microseconds = true, get = OutboxMessage::nextAttemptAt)
-    val lockedUntil = instantOrNull("LockedUntil", microseconds = true, get = OutboxMessage::lockedUntil)
-    val lockedBy = uuidOrNull("LockedBy", OutboxMessage::lockedBy)
-    val createdAt = instant("CreatedAt", microseconds = true, get = OutboxMessage::createdAt)
-    val completedAt = instantOrNull("CompletedAt", microseconds = true, get = OutboxMessage::completedAt)
-    val lastError = stringOrNull("LastError", 1000, OutboxMessage::lastError)
+object OutboxMessages : Table("OutboxMessage") {
+    val id = uuidText("Id")
+    val tenantId = uuidText("TenantId")
+    val type = varchar("Type", 64)
+    val payload = text("Payload")
+    val status = intEnum<OutboxStatus>("Status")
+    val attempts = integer("Attempts")
+    val nextAttemptAt = instant("NextAttemptAt", fractional = true)
+    val lockedUntil = instant("LockedUntil", fractional = true).nullable()
+    val lockedBy = uuidText("LockedBy").nullable()
+    val createdAt = instant("CreatedAt", fractional = true)
+    val completedAt = instant("CompletedAt", fractional = true).nullable()
+    val lastError = varchar("LastError", 1000).nullable()
+
+    override val primaryKey = PrimaryKey(id)
 
     init {
-        index("IX_OutboxMessage_Status_NextAttemptAt", status, nextAttemptAt)
+        index("IX_OutboxMessage_Status_NextAttemptAt", false, status, nextAttemptAt)
     }
 
-    override fun read(row: Row) =
-        OutboxMessage(
-            id = row[id],
-            tenantId = row[tenantId],
-            type = row[type],
-            payload = row[payload],
-            status = row[status],
-            attempts = row[attempts],
-            nextAttemptAt = row[nextAttemptAt],
-            lockedUntil = row[lockedUntil],
-            lockedBy = row[lockedBy],
-            createdAt = row[createdAt],
-            completedAt = row[completedAt],
-            lastError = row[lastError],
-        )
+    /** Writes every column of [e]: for `insert { it.from(e) }` and `update({ ... }) { it.from(e) }`. */
+    fun UpdateBuilder<*>.from(e: OutboxMessage) {
+        this[OutboxMessages.id] = e.id
+        this[OutboxMessages.tenantId] = e.tenantId
+        this[OutboxMessages.type] = e.type
+        this[OutboxMessages.payload] = e.payload
+        this[OutboxMessages.status] = e.status
+        this[OutboxMessages.attempts] = e.attempts
+        this[OutboxMessages.nextAttemptAt] = e.nextAttemptAt
+        this[OutboxMessages.lockedUntil] = e.lockedUntil
+        this[OutboxMessages.lockedBy] = e.lockedBy
+        this[OutboxMessages.createdAt] = e.createdAt
+        this[OutboxMessages.completedAt] = e.completedAt
+        this[OutboxMessages.lastError] = e.lastError
+    }
+
+    fun insert(e: OutboxMessage) = insert { it.from(e) }
 }
+
+fun ResultRow.toOutboxMessage() =
+    OutboxMessage(
+        id = this[OutboxMessages.id],
+        tenantId = this[OutboxMessages.tenantId],
+        type = this[OutboxMessages.type],
+        payload = this[OutboxMessages.payload],
+        status = this[OutboxMessages.status],
+        attempts = this[OutboxMessages.attempts],
+        nextAttemptAt = this[OutboxMessages.nextAttemptAt],
+        lockedUntil = this[OutboxMessages.lockedUntil],
+        lockedBy = this[OutboxMessages.lockedBy],
+        createdAt = this[OutboxMessages.createdAt],
+        completedAt = this[OutboxMessages.completedAt],
+        lastError = this[OutboxMessages.lastError],
+    )

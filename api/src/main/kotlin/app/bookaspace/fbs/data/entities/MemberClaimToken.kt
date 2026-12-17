@@ -1,9 +1,13 @@
 package app.bookaspace.fbs.data.entities
 
-import app.bookaspace.fbs.data.Row
-import app.bookaspace.fbs.data.Table
 import java.time.Instant
 import java.util.UUID
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
+import org.jetbrains.exposed.v1.jdbc.insert
+import app.bookaspace.fbs.data.instant
+import app.bookaspace.fbs.data.uuidText
 
 /**
  * A one-time token in the Telegram link a signed-in user opens to claim their imported member (see
@@ -19,26 +23,40 @@ data class MemberClaimToken(
     val usedAt: Instant? = null,
 )
 
-object MemberClaimTokens : Table<MemberClaimToken>("MemberClaimToken") {
-    val id = uuid("Id", MemberClaimToken::id).primaryKey()
-    val userId = uuid("UserId", MemberClaimToken::userId)
-    val tenantId = uuid("TenantId", MemberClaimToken::tenantId)
-    val tokenHash = string("TokenHash", 64, MemberClaimToken::tokenHash)
-    val expiresAt = instant("ExpiresAt", microseconds = true, get = MemberClaimToken::expiresAt)
-    val usedAt = instantOrNull("UsedAt", get = MemberClaimToken::usedAt)
+object MemberClaimTokens : Table("MemberClaimToken") {
+    val id = uuidText("Id")
+    val userId = uuidText("UserId")
+    val tenantId = uuidText("TenantId")
+    val tokenHash = varchar("TokenHash", 64)
+    val expiresAt = instant("ExpiresAt", fractional = true)
+    val usedAt = instant("UsedAt").nullable()
+
+    override val primaryKey = PrimaryKey(id)
 
     init {
         uniqueIndex("UX_MemberClaimToken_TokenHash", tokenHash)
-        index("IX_MemberClaimToken_UserId_TenantId", userId, tenantId)
+        index("IX_MemberClaimToken_UserId_TenantId", false, userId, tenantId)
     }
 
-    override fun read(row: Row) =
-        MemberClaimToken(
-            id = row[id],
-            userId = row[userId],
-            tenantId = row[tenantId],
-            tokenHash = row[tokenHash],
-            expiresAt = row[expiresAt],
-            usedAt = row[usedAt],
-        )
+    /** Writes every column of [e]: for `insert { it.from(e) }` and `update({ ... }) { it.from(e) }`. */
+    fun UpdateBuilder<*>.from(e: MemberClaimToken) {
+        this[MemberClaimTokens.id] = e.id
+        this[MemberClaimTokens.userId] = e.userId
+        this[MemberClaimTokens.tenantId] = e.tenantId
+        this[MemberClaimTokens.tokenHash] = e.tokenHash
+        this[MemberClaimTokens.expiresAt] = e.expiresAt
+        this[MemberClaimTokens.usedAt] = e.usedAt
+    }
+
+    fun insert(e: MemberClaimToken) = insert { it.from(e) }
 }
+
+fun ResultRow.toMemberClaimToken() =
+    MemberClaimToken(
+        id = this[MemberClaimTokens.id],
+        userId = this[MemberClaimTokens.userId],
+        tenantId = this[MemberClaimTokens.tenantId],
+        tokenHash = this[MemberClaimTokens.tokenHash],
+        expiresAt = this[MemberClaimTokens.expiresAt],
+        usedAt = this[MemberClaimTokens.usedAt],
+    )

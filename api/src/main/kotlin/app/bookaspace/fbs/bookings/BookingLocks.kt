@@ -3,8 +3,19 @@ package app.bookaspace.fbs.bookings
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.entities.Booking
 import app.bookaspace.fbs.data.entities.Bookings
+import app.bookaspace.fbs.data.entities.Facilities
+import app.bookaspace.fbs.data.entities.toBooking
 import java.time.Instant
 import java.util.UUID
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greater
+import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
  * What everything that books a facility, or moves a booking, does before it decides anything, see `DatabaseBookingService` for why. Both have to be
@@ -17,7 +28,9 @@ object BookingLocks {
      */
     suspend fun lockFacilities(db: Database, tenantId: UUID, facilityIds: List<UUID>) {
         if (facilityIds.isEmpty()) return
-        db.query("SELECT Id FROM Facility WHERE TenantId = ? AND Id IN (?) ORDER BY Id FOR UPDATE", tenantId, facilityIds) { it.string(1) }
+        db.transaction {
+            Facilities.select(Facilities.id).where { (Facilities.tenantId eq tenantId) and (Facilities.id inList facilityIds) }.orderBy(Facilities.id).forUpdate().toList()
+        }
     }
 
     /**
@@ -34,14 +47,14 @@ object BookingLocks {
     ): List<Booking> {
         if (facilityIds.isEmpty()) return emptyList()
         val except = excluding ?: UUID(0, 0)
-        return db.query(
-            "SELECT ${Bookings.columnList("b")} FROM Booking b WHERE b.TenantId = ? AND b.FacilityId IN (?) AND b.CancelledAt IS NULL " +
-                "AND b.StartUtc < ? AND b.EndUtc > ? AND b.Id <> ? FOR UPDATE",
-            tenantId,
-            facilityIds,
-            to,
-            from,
-            except,
-        ) { Bookings.read(it) }
+        return db.transaction {
+            Bookings.selectAll()
+                .where {
+                    (Bookings.tenantId eq tenantId) and (Bookings.facilityId inList facilityIds) and Bookings.cancelledAt.isNull() and
+                        (Bookings.startUtc less to) and (Bookings.endUtc greater from) and (Bookings.id neq except)
+                }
+                .forUpdate()
+                .map { it.toBooking() }
+        }
     }
 }

@@ -11,6 +11,8 @@ kotlin {
     compilerOptions {
         allWarningsAsErrors = true
         freeCompilerArgs.add("-Xjsr305=strict")
+        // The hand-written layers that are being replaced are @Deprecated; until the last use of them is gone they are warnings and not errors
+        freeCompilerArgs.add("-Xwarning-level=DEPRECATION:warning")
     }
 }
 
@@ -27,6 +29,23 @@ dependencies {
     // Platform slice: CORS, compression, forwarded headers, OTLP export
     implementation(libs.ktor.server.cors)
     implementation(libs.ktor.server.compression)
+    api(libs.ktor.server.auth)
+    api(libs.ktor.server.auth.jwt)
+    api(libs.ktor.server.sessions)
+    api(libs.ktor.server.content.negotiation)
+    api(libs.ktor.serialization.kotlinx.json)
+    api(libs.ktor.server.status.pages)
+    api(libs.ktor.server.request.validation)
+    api(libs.ktor.server.rate.limit)
+    api(libs.ktor.server.call.id)
+    api(libs.ktor.server.forwarded.header)
+    api(libs.jwks.rsa)
+    api(libs.exposed.core)
+    api(libs.exposed.jdbc)
+    api(libs.exposed.migration.core)
+    api(libs.exposed.migration.jdbc)
+    implementation(libs.opentelemetry.ktor)
+    implementation(libs.opentelemetry.autoconfigure)
     // Brotli, which Ktor's Compression plugin has no encoder for (the C# API compresses with it first)
     implementation(libs.brotli4j)
     runtimeOnly(libs.brotli4j.native.linux.amd64)

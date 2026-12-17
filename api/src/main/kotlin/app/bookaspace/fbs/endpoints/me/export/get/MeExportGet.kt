@@ -3,15 +3,15 @@
 package app.bookaspace.fbs.endpoints.me.export.get
 
 import app.bookaspace.fbs.data.CultureOrder
-import app.bookaspace.fbs.data.entities.Bookings
-import app.bookaspace.fbs.data.entities.Facilities
+import app.bookaspace.fbs.data.legacy.Bookings
+import app.bookaspace.fbs.data.legacy.Facilities
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.NotificationScope
-import app.bookaspace.fbs.data.entities.TelegramLinks
-import app.bookaspace.fbs.data.entities.TenantMembers
-import app.bookaspace.fbs.data.entities.Tenants
-import app.bookaspace.fbs.data.entities.Units
+import app.bookaspace.fbs.data.legacy.TelegramLinks
+import app.bookaspace.fbs.data.legacy.TenantMembers
+import app.bookaspace.fbs.data.legacy.Tenants
+import app.bookaspace.fbs.data.legacy.Units
 import app.bookaspace.fbs.http.EndpointContext
 import app.bookaspace.fbs.http.NoRequest
 import app.bookaspace.fbs.http.RateLimitPolicies

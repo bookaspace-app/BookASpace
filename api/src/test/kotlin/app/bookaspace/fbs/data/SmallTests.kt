@@ -1,5 +1,6 @@
 package app.bookaspace.fbs.data
 
+import app.bookaspace.fbs.data.legacy.*
 import app.bookaspace.fbs.data.entities.Tenant
 import java.time.ZoneId
 import java.time.ZoneOffset

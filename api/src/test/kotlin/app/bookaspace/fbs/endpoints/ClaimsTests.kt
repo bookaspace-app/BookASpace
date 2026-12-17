@@ -2,12 +2,12 @@ package app.bookaspace.fbs.endpoints
 
 import app.bookaspace.fbs.claims.MemberPromotions
 import app.bookaspace.fbs.claims.PromotionOutcome
-import app.bookaspace.fbs.data.entities.AuditEntries
+import app.bookaspace.fbs.data.legacy.AuditEntries
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.entities.TenantMembers
-import app.bookaspace.fbs.data.entities.Tenants
+import app.bookaspace.fbs.data.legacy.TenantMembers
+import app.bookaspace.fbs.data.legacy.Tenants
 import app.bookaspace.fbs.testing.BotUpdates
 import app.bookaspace.fbs.testing.BotUpdates.postToBot
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory

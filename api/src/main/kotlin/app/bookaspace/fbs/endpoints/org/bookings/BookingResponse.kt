@@ -6,8 +6,8 @@ import app.bookaspace.fbs.bookings.BookingRules
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.TenantTimeZone
 import app.bookaspace.fbs.data.entities.Booking
-import app.bookaspace.fbs.data.entities.Facilities
-import app.bookaspace.fbs.data.entities.TenantMembers
+import app.bookaspace.fbs.data.legacy.Facilities
+import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.json.OffsetDateTimeSerializer
 import app.bookaspace.fbs.json.UuidSerializer
 import app.bookaspace.fbs.tenancy.TenantContext

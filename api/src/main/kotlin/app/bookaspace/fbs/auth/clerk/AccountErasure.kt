@@ -4,7 +4,7 @@ import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.NotificationScope
-import app.bookaspace.fbs.data.entities.UserAccounts
+import app.bookaspace.fbs.data.legacy.UserAccounts
 import app.bookaspace.fbs.telemetry.FbsMetrics
 import java.time.Instant
 import java.util.UUID
@@ -25,9 +25,9 @@ class AccountErasure(private val db: Database, private val metrics: FbsMetrics) 
         val now = Instant.now()
 
         val tenantIds: List<UUID> =
-            db.transaction {
+            db.legacyTransaction {
                 val account = db.selectOne(UserAccounts, "WHERE ClerkUserId = ? FOR UPDATE", clerkUserId)
-                if (account == null || account.deletedAt != null) return@transaction null
+                if (account == null || account.deletedAt != null) return@legacyTransaction null
 
                 val userId = account.id
                 val places = db.query("SELECT TenantId FROM TenantMember WHERE UserId = ? FOR UPDATE", userId) { it.uuid(1) }

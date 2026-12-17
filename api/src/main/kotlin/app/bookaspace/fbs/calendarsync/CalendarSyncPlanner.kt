@@ -1,9 +1,9 @@
 package app.bookaspace.fbs.calendarsync
 
 import app.bookaspace.fbs.data.Database
-import app.bookaspace.fbs.data.entities.BookingCalendarEvents
+import app.bookaspace.fbs.data.legacy.BookingCalendarEvents
 import app.bookaspace.fbs.data.entities.CalendarConnectionStatus
-import app.bookaspace.fbs.data.entities.CalendarConnections
+import app.bookaspace.fbs.data.legacy.CalendarConnections
 import app.bookaspace.fbs.data.entities.TenantStatus
 import app.bookaspace.fbs.outbox.CalendarBookingPayload
 import app.bookaspace.fbs.outbox.CalendarOutbox
@@ -66,7 +66,7 @@ object CalendarSyncPlanner {
         // One transaction, so the messages are all written or none, and asking again doesn't double them:
         // a message for a booking that is up to date does nothing
         val writer = OutboxWriter(db, clock)
-        db.transaction {
+        db.legacyTransaction {
             for (id in outOfDate) {
                 writer.enqueue(tenantId, CalendarOutbox.MESSAGE_TYPE, CalendarBookingPayload(bookingId = id, force = id in forced))
             }

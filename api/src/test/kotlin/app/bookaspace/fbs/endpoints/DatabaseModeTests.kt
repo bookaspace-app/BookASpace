@@ -1,12 +1,12 @@
 package app.bookaspace.fbs.endpoints
 
 import app.bookaspace.fbs.data.entities.CalendarConnection
-import app.bookaspace.fbs.data.entities.CalendarConnections
+import app.bookaspace.fbs.data.legacy.CalendarConnections
 import app.bookaspace.fbs.data.entities.OutboxMessage
-import app.bookaspace.fbs.data.entities.OutboxMessages
+import app.bookaspace.fbs.data.legacy.OutboxMessages
 import app.bookaspace.fbs.data.entities.OutboxStatus
-import app.bookaspace.fbs.data.entities.TenantMembers
-import app.bookaspace.fbs.data.entities.Bookings
+import app.bookaspace.fbs.data.legacy.TenantMembers
+import app.bookaspace.fbs.data.legacy.Bookings
 import app.bookaspace.fbs.testing.BookingTimes.json
 import app.bookaspace.fbs.testing.BookingTimes.midnight
 import app.bookaspace.fbs.testing.DatabaseFbsApiFactory

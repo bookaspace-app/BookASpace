@@ -1,10 +1,10 @@
 package app.bookaspace.fbs.data.entities
 
-import app.bookaspace.fbs.data.Table
+import org.jetbrains.exposed.v1.core.Table
 
 /** Every table the API has, which is what the schema is made from and checked against. In the order the tables are created in. */
 object Tables {
-    val all: List<Table<*>> =
+    val all: List<Table> =
         listOf(
             AuditEntries,
             Bookings,
@@ -23,7 +23,4 @@ object Tables {
             Units,
             UserAccounts,
         )
-
-    /** By name, as the database has it: `Tables.named("Booking")`. */
-    fun named(name: String): Table<*> = all.first { it.tableName == name }
 }
