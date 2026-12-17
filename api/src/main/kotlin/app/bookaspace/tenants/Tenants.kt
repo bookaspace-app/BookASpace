@@ -249,6 +249,11 @@ class TenantRepository(private val db: Database) {
     suspend fun findTeam(tenantId: UUID, id: UUID): Team? =
         db.transaction { Teams.selectAll().where { (Teams.tenantId eq tenantId) and (Teams.id eq id) }.firstOrNull()?.toTeam() }
 
+    /** Whether every one of [ids] is a team of the organisation. */
+    suspend fun hasTeams(tenantId: UUID, ids: Collection<UUID>): Boolean =
+        ids.isEmpty() ||
+            db.transaction { Teams.select(Teams.id.count()).where { (Teams.tenantId eq tenantId) and (Teams.id inList ids) }.single()[Teams.id.count()] } == ids.toSet().size.toLong()
+
     /** The team, held until the transaction ends, so nobody can start to use it between looking and deleting. */
     suspend fun lockTeam(tenantId: UUID, id: UUID): Team? =
         db.transaction { Teams.selectAll().where { (Teams.tenantId eq tenantId) and (Teams.id eq id) }.forUpdate().firstOrNull()?.toTeam() }

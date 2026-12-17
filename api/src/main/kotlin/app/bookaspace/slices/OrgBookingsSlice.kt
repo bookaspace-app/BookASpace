@@ -5,7 +5,7 @@ import app.bookaspace.bookings.TenantBookings
 import app.bookaspace.outbox.OutboxHandler
 
 /**
- * The OrgBookings slice: the bookings of an organisation (`/t/{slug}/Bookings`, `/t/{slug}/Facilities/Bookable`) and [TenantBookings], which makes them.
+ * The OrgBookings slice: the bookings of an organisation (`/t/{slug}/Bookings`) and [TenantBookings], which makes them.
  *
  * Writes the outbox messages in the booking's transaction (`BookingLocks`, `BookingOverlaps`, `BookingRules`, `core.calendarOutbox`, `core.quotas.checkBookings`)
  * and calls `core.outboxSignal.notifyNew()` after it commits.

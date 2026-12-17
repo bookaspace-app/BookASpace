@@ -8,6 +8,7 @@ import app.bookaspace.tenants.Tenants
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.Serializable
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -15,7 +16,10 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.javatime.timestamp
@@ -186,8 +190,45 @@ class MemberRepository(private val db: Database) {
     suspend fun findByPhone(tenantId: UUID, phone: String): Member? =
         db.transaction { Members.selectAll().where { (Members.tenantId eq tenantId) and (Members.phone eq phone) }.firstOrNull()?.toMember() }
 
-    suspend fun ofTenant(tenantId: UUID): List<Member> =
-        db.transaction { Members.selectAll().where { Members.tenantId eq tenantId }.orderBy(Members.displayName to SortOrder.ASC, Members.createdAt to SortOrder.ASC).map { it.toMember() } }
+    suspend fun findByPhones(tenantId: UUID, phones: Collection<String>): List<Member> =
+        db.transaction { Members.selectAll().where { (Members.tenantId eq tenantId) and (Members.phone inList phones) }.map { it.toMember() } }
+
+    /** The member, held until the transaction ends. */
+    suspend fun lock(tenantId: UUID, id: UUID): Member? =
+        db.transaction { Members.selectAll().where { (Members.tenantId eq tenantId) and (Members.id eq id) }.forUpdate().firstOrNull()?.toMember() }
+
+    /**
+     * The admins who are active, held until the transaction ends: so that no other change can be made to them until then, and two admins making each other
+     * members at the same moment would not each see the other still there.
+     */
+    suspend fun lockActiveAdmins(tenantId: UUID): List<Member> =
+        db.transaction {
+            Members.selectAll()
+                .where { (Members.tenantId eq tenantId) and (Members.role eq MemberRole.Admin) and (Members.status eq MemberStatus.Active) }
+                .orderBy(Members.id to SortOrder.ASC)
+                .forUpdate()
+                .map { it.toMember() }
+        }
+
+    /** The members who have not signed in and whose old Telegram chat is [chatId], held until the transaction ends: so that of several accounts claiming from one chat only one gets it. */
+    suspend fun lockUnclaimedByChat(tenantId: UUID, chatId: String): List<Member> =
+        db.transaction {
+            Members.selectAll()
+                .where {
+                    (Members.tenantId eq tenantId) and (Members.legacyTelegramChatId eq chatId) and Members.accountId.isNull() and (Members.status eq MemberStatus.Unclaimed)
+                }
+                .orderBy(Members.id to SortOrder.ASC)
+                .forUpdate()
+                .map { it.toMember() }
+        }
+
+    suspend fun ofTenant(tenantId: UUID, includeRemoved: Boolean = true): List<Member> =
+        db.transaction {
+            Members.selectAll()
+                .where { (Members.tenantId eq tenantId) and (if (includeRemoved) Op.TRUE else Members.status neq MemberStatus.Removed) }
+                .orderBy(Members.displayName to SortOrder.ASC, Members.createdAt to SortOrder.ASC)
+                .map { it.toMember() }
+        }
 
     /** Every place the account has, in any organisation. With [forUpdate] they are held until the transaction ends. */
     suspend fun ofAccount(accountId: UUID, forUpdate: Boolean = false): List<Member> =
@@ -257,12 +298,22 @@ class MemberRepository(private val db: Database) {
 
     suspend fun delete(tenantId: UUID, id: UUID): Boolean = db.transaction { Members.deleteWhere { (Members.tenantId eq tenantId) and (Members.id eq id) } > 0 }
 
-    suspend fun findInvite(id: UUID): Invite? = db.transaction { Invites.selectAll().where { Invites.id eq id }.firstOrNull()?.toInvite() }
+    suspend fun findInvite(tenantId: UUID, id: UUID): Invite? =
+        db.transaction { Invites.selectAll().where { (Invites.tenantId eq tenantId) and (Invites.id eq id) }.firstOrNull()?.toInvite() }
 
     suspend fun findInviteByTokenHash(tokenHash: String): Invite? = db.transaction { Invites.selectAll().where { Invites.tokenHash eq tokenHash }.firstOrNull()?.toInvite() }
 
-    suspend fun invites(tenantId: UUID): List<Invite> =
-        db.transaction { Invites.selectAll().where { Invites.tenantId eq tenantId }.orderBy(Invites.createdAt to SortOrder.DESC).map { it.toInvite() } }
+    /** The latest [limit], newest first. */
+    suspend fun invites(tenantId: UUID, limit: Int = 100): List<Invite> =
+        db.transaction { Invites.selectAll().where { Invites.tenantId eq tenantId }.orderBy(Invites.createdAt to SortOrder.DESC).limit(limit).map { it.toInvite() } }
+
+    /** How many can still be used. */
+    suspend fun countUsableInvites(tenantId: UUID, at: Instant): Long =
+        db.transaction {
+            Invites.select(Invites.id.count())
+                .where { (Invites.tenantId eq tenantId) and Invites.revokedAt.isNull() and (Invites.expiresAt greater at) and (Invites.uses less Invites.maxUses) }
+                .single()[Invites.id.count()]
+        }
 
     suspend fun insertInvite(invite: Invite) {
         db.transaction { Invites.insert { it.write(invite) } }
@@ -271,6 +322,10 @@ class MemberRepository(private val db: Database) {
     suspend fun saveInvite(invite: Invite) {
         db.transaction { Invites.saveWhere({ Invites.id eq invite.id }) { it.write(invite) } }
     }
+
+    /** Stops the invite from working, unless it was stopped already (it keeps the time it was). False if it was. */
+    suspend fun revokeInvite(tenantId: UUID, id: UUID, at: Instant): Boolean =
+        db.transaction { Invites.update({ (Invites.tenantId eq tenantId) and (Invites.id eq id) and Invites.revokedAt.isNull() }) { it[revokedAt] = at } > 0 }
 
     /** Counts one use, if it is still usable: so two people can't both use the last use. False if it is not. */
     suspend fun useInvite(id: UUID, at: Instant): Boolean =
@@ -281,8 +336,15 @@ class MemberRepository(private val db: Database) {
             true
         }
 
-    suspend fun findClaimTokenByHash(tokenHash: String): MemberClaimToken? =
-        db.transaction { MemberClaimTokens.selectAll().where { MemberClaimTokens.tokenHash eq tokenHash }.firstOrNull()?.toClaimToken() }
+    /** The claim token that has not been used and has not expired, held until the transaction ends: so that it is used at most once, however many open it at the same moment. */
+    suspend fun lockUsableClaimToken(tokenHash: String, at: Instant): MemberClaimToken? =
+        db.transaction {
+            MemberClaimTokens.selectAll()
+                .where { (MemberClaimTokens.tokenHash eq tokenHash) and MemberClaimTokens.usedAt.isNull() and (MemberClaimTokens.expiresAt greater at) }
+                .forUpdate()
+                .firstOrNull()
+                ?.toClaimToken()
+        }
 
     suspend fun claimTokens(accountId: UUID, tenantId: UUID): List<MemberClaimToken> =
         db.transaction {
@@ -294,12 +356,16 @@ class MemberRepository(private val db: Database) {
     }
 
     /** Every claim token the account has, in any organisation. */
-    suspend fun deleteClaimTokens(accountId: UUID) {
+    suspend fun deleteAllClaimTokens(accountId: UUID) {
         db.transaction { MemberClaimTokens.deleteWhere { MemberClaimTokens.accountId eq accountId } }
     }
 
-    suspend fun deleteClaimTokens(accountId: UUID, tenantId: UUID) {
-        db.transaction { MemberClaimTokens.deleteWhere { (MemberClaimTokens.accountId eq accountId) and (MemberClaimTokens.tenantId eq tenantId) } }
+    suspend fun deleteUnusedClaimTokens(accountId: UUID, tenantId: UUID) {
+        db.transaction {
+            MemberClaimTokens.deleteWhere {
+                (MemberClaimTokens.accountId eq accountId) and (MemberClaimTokens.tenantId eq tenantId) and MemberClaimTokens.usedAt.isNull()
+            }
+        }
     }
 
     private fun UpdateBuilder<*>.write(m: Member) {

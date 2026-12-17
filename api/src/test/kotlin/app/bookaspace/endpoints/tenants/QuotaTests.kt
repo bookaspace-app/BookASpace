@@ -138,7 +138,7 @@ class QuotaTests {
         joined.assertStatus(HttpStatusCode.Forbidden)
         assertTrue(joined.text().contains("member-limit"))
         assertEquals(4, factory.repos.members.ofTenant(org.tenantId).size)
-        assertEquals(0, factory.repos.members.findInvite(body.guid("id"))!!.uses)
+        assertEquals(0, factory.repos.members.findInvite(org.tenantId, body.guid("id"))!!.uses)
     }
 
     @Test

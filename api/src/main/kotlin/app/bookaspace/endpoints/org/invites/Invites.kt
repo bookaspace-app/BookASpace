@@ -2,13 +2,12 @@
 
 package app.bookaspace.endpoints.org.invites
 
-import app.bookaspace.data.entities.MemberRole
-import app.bookaspace.data.entities.TenantInvite
 import app.bookaspace.json.InstantSerializer
 import app.bookaspace.json.UuidSerializer
+import app.bookaspace.members.Invite
+import app.bookaspace.members.MemberRole
 import java.time.Instant
 import java.util.UUID
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
@@ -24,7 +23,7 @@ enum class InviteStatus {
 class InviteResponse(
     val id: UUID,
     val role: MemberRole,
-    val unitId: UUID?,
+    val teamId: UUID?,
     val expiresAt: Instant,
     val maxUses: Int,
     val uses: Int,
@@ -32,10 +31,10 @@ class InviteResponse(
     val createdAt: Instant,
 ) {
     companion object {
-        fun from(invite: TenantInvite, now: Instant) =
-            InviteResponse(invite.id, invite.role, invite.unitId, invite.expiresAt, invite.maxUses, invite.uses, statusOf(invite, now), invite.createdAt)
+        fun from(invite: Invite, now: Instant) =
+            InviteResponse(invite.id, invite.role, invite.teamId, invite.expiresAt, invite.maxUses, invite.uses, statusOf(invite, now), invite.createdAt)
 
-        fun statusOf(invite: TenantInvite, now: Instant): InviteStatus =
+        private fun statusOf(invite: Invite, now: Instant): InviteStatus =
             if (invite.revokedAt != null) InviteStatus.Revoked
             else if (invite.expiresAt <= now) InviteStatus.Expired
             else if (invite.uses >= invite.maxUses) InviteStatus.UsedUp
@@ -43,34 +42,36 @@ class InviteResponse(
     }
 }
 
-/** The response of making a link: the same as [InviteResponse], and the token, which is only known now. (The C# `Response : InviteResponse`; the derived property comes first, as System.Text.Json writes it.) */
+/** The response of making a link: the same as [InviteResponse], and the token, which is only known now. */
 @Serializable
 class MadeInviteResponse(
     /** What to put in the link. It is only known now: only a hash of it is kept. */
     val token: String,
     val id: UUID,
     val role: MemberRole,
-    val unitId: UUID?,
+    val teamId: UUID?,
     val expiresAt: Instant,
     val maxUses: Int,
     val uses: Int,
     val status: InviteStatus,
     val createdAt: Instant,
-)
+) {
+    companion object {
+        fun from(token: String, invite: Invite, now: Instant): MadeInviteResponse {
+            val r = InviteResponse.from(invite, now)
+            return MadeInviteResponse(token, r.id, r.role, r.teamId, r.expiresAt, r.maxUses, r.uses, r.status, r.createdAt)
+        }
+    }
+}
 
 @Serializable
-@SerialName("Fbs.WebApi.Endpoints.Org.Invites.Post.Request")
-class PostRequest(
+class InviteRequest(
     /** What whoever joins is. A member if left out. */
-    var role: MemberRole = MemberRole.Member,
-    /** The unit they are put in, if any. */
-    var unitId: UUID? = null,
+    val role: MemberRole = MemberRole.Member,
+    /** The team they are put in, if any. */
+    val teamId: UUID? = null,
     /** How long it works for, from 1 to 30 days. 7 if left out. */
-    var expiresInDays: Int = 7,
+    val expiresInDays: Int = 7,
     /** How many people can join with it, from 1 to 100. 10 if left out. */
-    var maxUses: Int = 10,
+    val maxUses: Int = 10,
 )
-
-@Serializable
-@SerialName("Fbs.WebApi.Endpoints.Org.Invites.ById.Delete.Request")
-class DeleteRequest(var id: UUID = UUID(0, 0))

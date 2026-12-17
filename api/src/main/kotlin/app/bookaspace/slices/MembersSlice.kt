@@ -2,38 +2,21 @@ package app.bookaspace.slices
 
 import app.bookaspace.app.CoreServices
 import app.bookaspace.claims.MemberClaims
-import app.bookaspace.claims.MemberClaimsContract
 import app.bookaspace.claims.MemberPromotions
-import app.bookaspace.endpoints.claims.registerClaims
-import app.bookaspace.endpoints.invites.registerInviteLinks
-import app.bookaspace.endpoints.org.invites.registerOrgInvites
-import app.bookaspace.endpoints.org.members.registerOrgMembers
-import app.bookaspace.http.Routes
 import app.bookaspace.outbox.OutboxHandler
 
 /**
  * The Members slice: the people in an organisation, invite links, and claiming a place from before accounts (`/t/{slug}/Members`, `/t/{slug}/Invites`, `/Invites`,
- * `/Claims`), with [MemberClaims] and [MemberPromotions].
+ * `/Claims`, written as Ktor routes in `endpoints/org/members/MembersRoutes.kt`), with [MemberClaims] and [MemberPromotions].
  *
  * The Bot endpoint (Outbox slice) completes claims through [claims]. [MemberClaims] links accounts to Telegram chats through `core.slices.outbox.telegramLinks`.
  */
 class MembersSlice(val core: CoreServices) : Slice() {
-    /** What the bot needs of claiming a place. */
-    val claims: MemberClaimsContract get() = memberClaims
-
-    private val memberClaims: MemberClaims by lazy {
-        MemberClaims(core.db, core.telegramIdentity, core.metrics, core.clock, core.audit) { core.slices.outbox.telegramLinks }
-    }
+    /** Claiming a place, which the bot completes. */
+    val claims: MemberClaims by lazy { MemberClaims(core.db, core.telegramIdentity, core.metrics, core.clock, core.audit) { core.slices.outbox.telegramLinks } }
 
     /** Makes an active member an admin, for the `promote-admin` command (the migrator's). */
     val promotions: MemberPromotions by lazy { MemberPromotions(core.db) }
-
-    override fun routes(r: Routes) {
-        registerOrgMembers(r)
-        registerOrgInvites(r)
-        registerInviteLinks(r)
-        registerClaims(r, memberClaims)
-    }
 
     override fun outboxHandlers(): List<OutboxHandler> = emptyList()
 

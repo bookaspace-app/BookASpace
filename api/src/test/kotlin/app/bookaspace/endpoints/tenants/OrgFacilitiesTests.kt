@@ -37,11 +37,9 @@ class OrgFacilitiesTests {
         return response.id()
     }
 
-    private suspend fun accessOf(org: TestOrg, facilityId: UUID): List<UUID> = factory.repos.facilities.find(org.tenantId, facilityId)?.teamIds?.toList().orEmpty()
+    private suspend fun accessOf(org: TestOrg, facilityId: UUID): List<UUID> = factory.repos.facilities.find(org.tenantId, facilityId)!!.teamIds.toList()
 
     private suspend fun namesOf(tenantId: UUID): List<String> = factory.repos.facilities.ofTenant(tenantId).map { it.name }
-
-    private suspend fun count(tenantId: UUID): Long = factory.repos.facilities.count(tenantId)
 
     private fun body(name: String, all: Boolean, teams: List<UUID> = emptyList(), category: String? = null, withCategory: Boolean = false) =
         if (withCategory) jsonOf("name" to name, "category" to category, "availableToAll" to all, "teamIds" to teams)
@@ -50,19 +48,19 @@ class OrgFacilitiesTests {
     @Test
     fun `An admin makes a facility that is open to everyone or to some teams`() = runBlocking {
         val org = factory.createOrg()
-        val design = org.addTeam("Design")
-        val support = org.addTeam("Support")
+        val design = org.addTeam("Design team")
+        val ops = org.addTeam("Ops team")
 
         val open = make(org.admin, org.slug, body("Main Hall", true, category = "Outdoor", withCategory = true))
-        val limited = make(org.admin, org.slug, body(" Gym ", false, listOf(design, support, design)))
+        val limited = make(org.admin, org.slug, body(" Gym ", false, listOf(design, ops, design)))
 
         val listed = org.admin.getJson("/t/${org.slug}/Facilities")
         val byName = listed.items().associateBy { it.str("name")!! }
         assertEquals(setOf("Gym", "Main Hall"), byName.keys)
         assertTrue(byName.getValue("Main Hall").bool("availableToAll"))
         assertEquals("Outdoor", byName.getValue("Main Hall").str("category"))
-        assertEquals(setOf(design, support), byName.getValue("Gym").guids("teamIds").toSet())
-        assertEquals(setOf(design, support), accessOf(org, limited).toSet())
+        assertEquals(setOf(design, ops), byName.getValue("Gym").guids("teamIds").toSet())
+        assertEquals(setOf(design, ops), accessOf(org, limited).toSet())
         assertEquals(2, accessOf(org, limited).size)
         assertTrue(accessOf(org, open).isEmpty())
     }
@@ -70,13 +68,13 @@ class OrgFacilitiesTests {
     @Test
     fun `Changing a facility replaces who can book it`() = runBlocking {
         val org = factory.createOrg()
-        val design = org.addTeam("Design")
-        val support = org.addTeam("Support")
+        val design = org.addTeam("Design team")
+        val ops = org.addTeam("Ops team")
         val id = make(org.admin, org.slug, body("Gym", false, listOf(design)))
 
-        val toBravo = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym 2", false, listOf(support), category = "Indoor", withCategory = true))
+        val toBravo = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym 2", false, listOf(ops), category = "Indoor", withCategory = true))
         toBravo.assertStatus(HttpStatusCode.OK)
-        assertEquals(listOf(support), accessOf(org, id))
+        assertEquals(listOf(ops), accessOf(org, id))
 
         val toAll = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym 2", true))
         toAll.assertStatus(HttpStatusCode.OK)
@@ -89,7 +87,7 @@ class OrgFacilitiesTests {
     @Test
     fun `What will not do is refused and changes nothing`() = runBlocking {
         val org = factory.createOrg()
-        val design = org.addTeam("Design")
+        val design = org.addTeam("Design team")
         val id = make(org.admin, org.slug, body("Gym", false, listOf(design)))
 
         val noName = org.admin.postJson("/t/${org.slug}/Facilities", body(" ", true))
@@ -100,7 +98,7 @@ class OrgFacilitiesTests {
         both.assertStatus(HttpStatusCode.BadRequest)
         duplicate.assertStatus(HttpStatusCode.Conflict)
         assertTrue(duplicate.text().contains("facility-exists"))
-        assertEquals(1, count(org.tenantId))
+        assertEquals(1, namesOf(org.tenantId).size)
         assertFalse(factory.repos.facilities.find(org.tenantId, id)!!.isAvailableToAll)
         assertEquals(listOf(design), accessOf(org, id))
     }
@@ -119,15 +117,15 @@ class OrgFacilitiesTests {
         create.assertStatus(HttpStatusCode.BadRequest)
         assertTrue(create.text().contains("team-unknown"))
         change.assertStatus(HttpStatusCode.BadRequest)
-        assertEquals(1, count(org.tenantId))
+        assertEquals(1, namesOf(org.tenantId).size)
         assertEquals(listOf(mine), accessOf(org, id))
-        assertFalse(factory.repos.facilities.ofTenant(org.tenantId).any { theirs in it.teamIds })
+        assertTrue(factory.repos.facilities.ofTenant(org.tenantId).none { theirs in it.teamIds })
     }
 
     @Test
     fun `A facility nothing was booked on is deleted with who could book it and one that was is kept`() = runBlocking {
         val org = factory.createOrg()
-        val design = org.addTeam("Design")
+        val design = org.addTeam("Design team")
         val unused = make(org.admin, org.slug, body("Unused", false, listOf(design)))
         val used = make(org.admin, org.slug, body("Used", true))
         val (_, memberId) = org.addMember()
@@ -153,7 +151,7 @@ class OrgFacilitiesTests {
         assertTrue(keeps.text().contains("facility-in-use"))
         goes.assertStatus(HttpStatusCode.NoContent)
         assertEquals(listOf("Used"), namesOf(org.tenantId))
-        assertEquals(null, factory.repos.facilities.find(org.tenantId, unused))
+        assertNull(factory.repos.facilities.find(org.tenantId, unused))
     }
 
     @Test

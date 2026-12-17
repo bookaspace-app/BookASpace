@@ -7,6 +7,7 @@ import app.bookaspace.endpoints.bot.outboxRoutes
 import app.bookaspace.endpoints.me.get.meRoutes
 import app.bookaspace.endpoints.org.bookings.orgBookingsRoutes
 import app.bookaspace.endpoints.org.calendar.calendarRoutes
+import app.bookaspace.endpoints.org.facilities.facilitiesRoutes
 import app.bookaspace.endpoints.org.members.membersRoutes
 import app.bookaspace.endpoints.org.teams.teamsRoutes
 import app.bookaspace.endpoints.tenants.post.tenantsPostRoutes
@@ -49,6 +50,7 @@ fun Application.module(core: CoreServices, legacy: Router) {
         clerkAccountsRoutes(core)
         tenantsRoutes(core)
         membersRoutes(core)
+        facilitiesRoutes(core)
         orgBookingsRoutes(core)
 
         legacyRoutes(legacy)

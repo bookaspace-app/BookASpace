@@ -30,7 +30,7 @@ class AccountErasure(private val repos: Repositories, private val metrics: BookA
                 places.forEach { repos.members.save(it.detached(now)) }
                 repos.telegram.unlink(account.id)
                 repos.telegram.deleteToken(account.id)
-                repos.members.deleteClaimTokens(account.id)
+                repos.members.deleteAllClaimTokens(account.id)
                 places.map { it.tenantId }.distinct()
             } ?: return false
 

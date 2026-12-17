@@ -5,7 +5,6 @@ import app.bookaspace.bookings.BookingDetails
 import app.bookaspace.bookings.BookingRules
 import app.bookaspace.bookings.NewSlot
 import app.bookaspace.data.TenantTimeZone
-import app.bookaspace.endpoints.org.facilities.bookable.bookableFacilitiesRoute
 import app.bookaspace.http.Invalid
 import app.bookaspace.http.Refusal
 import app.bookaspace.http.ValidationFailure
@@ -29,15 +28,12 @@ import java.time.format.DateTimeParseException
 import java.util.UUID
 
 /**
- * The bookings of an organisation, `/t/{slug}/Bookings`, made, changed and cancelled by its members, and the facilities they can pick from,
- * `/t/{slug}/Facilities/Bookable`.
+ * The bookings of an organisation, `/t/{slug}/Bookings`, made, changed and cancelled by its members.
  */
 fun Route.orgBookingsRoutes(core: CoreServices) {
     val bookings = core.slices.orgBookings.tenantBookings
 
     tenantRoutes(core) {
-        bookableFacilitiesRoute(core)
-
         // Every booking that is not cancelled, earliest first: with no `from` and no `to`, all of them, which is what the list shows. With a window, those that share any
         // time with it, which is what the timeline and picking a time ask for. A window is at most MAX_DAYS days.
         get("/Bookings") {
