@@ -2,23 +2,28 @@
 
 package app.bookaspace.endpoints.tenants.deletion
 
-import app.bookaspace.http.EndpointContext
-import app.bookaspace.http.Routes
-import app.bookaspace.http.validator
+import app.bookaspace.app.CoreServices
+import app.bookaspace.http.Invalid
+import app.bookaspace.http.Refusal
+import app.bookaspace.http.ValidationFailure
+import app.bookaspace.http.postJson
 import app.bookaspace.json.InstantSerializer
 import app.bookaspace.tenancy.DeletionOutcome
 import app.bookaspace.tenancy.TenantDeletions
+import app.bookaspace.tenancy.account
+import app.bookaspace.tenancy.clerkRoutes
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
 import java.time.Instant
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 @Serializable
-@SerialName("Fbs.WebApi.Endpoints.Tenants.Deletion.Post.Request")
 class DeletionPostRequest(
-    var slug: String = "",
     /** The address of the organisation again, as it is typed to say that this is what is meant. */
-    var confirm: String = "",
+    val confirm: String = "",
 )
 
 @Serializable
@@ -27,56 +32,32 @@ class DeletionPostResponse(
     val deleteAfter: Instant,
 )
 
-@Serializable
-@SerialName("Fbs.WebApi.Endpoints.Tenants.Deletion.Delete.Request")
-class DeletionDeleteRequest(var slug: String = "")
-
-private val postValidator = validator<DeletionPostRequest> {
-    ruleFor("confirm", { it.confirm }) {
-        must { r, confirm -> confirm.trim() == r.slug }.withMessage("Type the address of the organisation to say that you mean it.")
-    }
-}
-
-/** `POST` and `DELETE /Tenants/{slug}/Deletion`: an admin asks for their organisation to be deleted, or takes that back. */
-fun registerTenantsDeletion(r: Routes, deletions: TenantDeletions) {
-    r.clerk {
-        post<DeletionPostRequest>("/Tenants/{slug}/Deletion", postValidator) { requestDeletion(deletions) }
-        delete<DeletionDeleteRequest>("/Tenants/{slug}/Deletion") { restoreDeletion(deletions) }
-    }
-}
-
 /**
- * An admin asks for their organisation to be deleted: nobody can use it from then, and it is deleted for good after
- * `Limits:DeletionGraceDays`, unless an admin restores it.
+ * `POST` and `DELETE /Tenants/{slug}/Deletion`: an admin asks for their organisation to be deleted, and nobody can use it from then, and it is deleted for good
+ * after `Limits:DeletionGraceDays`, unless an admin takes that back.
  */
-private suspend fun EndpointContext<DeletionPostRequest>.requestDeletion(deletions: TenantDeletions) {
-    val account = currentAccount() ?: return sendUnauthorized()
+fun Route.tenantsDeletionRoutes(core: CoreServices) {
+    val deletions = TenantDeletions(core.db, core.limits, core.clock)
 
-    val (outcome, deleteAfter) = deletions.request(req.slug, account.id)
-    when (outcome) {
-        DeletionOutcome.NotFound -> return sendNotFound()
-        DeletionOutcome.NotInThatState -> {
-            addError("It can't be deleted now: it is to be deleted already, or has been suspended.", "not-active")
-            return sendErrors(409)
+    clerkRoutes(core) {
+        postJson<DeletionPostRequest>("/Tenants/{slug}/Deletion") { request ->
+            val slug = call.parameters["slug"]!!
+            if (request.confirm.trim() != slug) throw Invalid(listOf(ValidationFailure("confirm", "Type the address of the organisation to say that you mean it.")))
+
+            val (outcome, deleteAfter) = deletions.request(slug, call.account(core).id)
+            when (outcome) {
+                DeletionOutcome.NotFound -> call.respond(HttpStatusCode.NotFound)
+                DeletionOutcome.NotInThatState -> throw Refusal(409, "not-active", "It can't be deleted now: it is to be deleted already, or has been suspended.")
+                DeletionOutcome.Changed -> call.respond(DeletionPostResponse(deleteAfter!!))
+            }
         }
-        DeletionOutcome.Changed -> Unit
-    }
 
-    sendOk(DeletionPostResponse(deleteAfter!!))
-}
-
-/** An admin takes back asking for their organisation to be deleted, while it is still there. */
-private suspend fun EndpointContext<DeletionDeleteRequest>.restoreDeletion(deletions: TenantDeletions) {
-    val account = currentAccount() ?: return sendUnauthorized()
-
-    when (deletions.restore(req.slug, account.id)) {
-        DeletionOutcome.NotFound -> return sendNotFound()
-        DeletionOutcome.NotInThatState -> {
-            addError("It isn't to be deleted.", "not-pending-deletion")
-            return sendErrors(409)
+        delete("/Tenants/{slug}/Deletion") {
+            when (deletions.restore(call.parameters["slug"]!!, call.account(core).id)) {
+                DeletionOutcome.NotFound -> call.respond(HttpStatusCode.NotFound)
+                DeletionOutcome.NotInThatState -> throw Refusal(409, "not-pending-deletion", "It isn't to be deleted.")
+                DeletionOutcome.Changed -> call.respond(HttpStatusCode.NoContent)
+            }
         }
-        DeletionOutcome.Changed -> Unit
     }
-
-    sendNoContent()
 }

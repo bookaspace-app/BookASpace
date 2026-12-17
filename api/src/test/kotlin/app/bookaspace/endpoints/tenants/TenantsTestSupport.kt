@@ -56,7 +56,7 @@ internal fun HttpResponse.mediaType(): String? = headers["Content-Type"]?.substr
 
 /** The organisation's facility names, ordered. */
 internal suspend fun ClerkApiFactory.facilityNames(org: TestOrg): List<String> =
-    db.query("SELECT Name FROM Facility WHERE TenantId = ?", org.tenantId) { it.string(1) }
+    repos.facilities.ofTenant(org.tenantId).map { it.name }
 
 /** `EnsureSuccessStatusCode`: any 2xx. */
 internal suspend fun HttpResponse.ensureSuccess(): HttpResponse {

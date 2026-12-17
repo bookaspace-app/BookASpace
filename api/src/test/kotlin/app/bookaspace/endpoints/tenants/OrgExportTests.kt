@@ -1,16 +1,17 @@
 package app.bookaspace.endpoints.tenants
 
+import app.bookaspace.bookings.Booking
+import app.bookaspace.members.Invite
 import app.bookaspace.members.MemberStatus
-import app.bookaspace.data.entities.TenantStatus
+import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.tenancy.InviteTokens
 import app.bookaspace.testing.ClerkApiFactory
+import app.bookaspace.testing.TestOrg
 import app.bookaspace.testing.assertStatus
-import app.bookaspace.testing.deleteIt
 import app.bookaspace.testing.json
-import app.bookaspace.testing.postJson
-import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
@@ -38,32 +39,42 @@ class OrgExportTests {
     @AfterAll
     fun close() = factory.close()
 
-    private fun booking(facilityId: UUID, day: Long, conduct: String = "Lesson"): String {
-        val start = LocalDate.now(ZoneOffset.UTC).plusDays(day).atStartOfDay().toInstant(ZoneOffset.UTC)
-        return """{"conduct":"$conduct","description":"Room 2","pocName":"LTA Contact","pocPhone":"+6591234567","slots":[{"facilityId":"$facilityId","startDateTime":"${start.plus(2, ChronoUnit.HOURS)}","endDateTime":"${start.plus(3, ChronoUnit.HOURS)}"}]}"""
+    private suspend fun adminMemberId(org: TestOrg): UUID = factory.repos.members.findByAccount(org.tenantId, factory.accountIdOf(org.admin))!!.id
+
+    /** A booking made the way the API makes one, arranged through the repository so this does not depend on the bookings endpoints. */
+    private suspend fun book(org: TestOrg, bookedBy: UUID, facilityId: UUID, day: Long, title: String): UUID {
+        val start = LocalDate.now(ZoneOffset.UTC).plusDays(day).atStartOfDay().toInstant(ZoneOffset.UTC).plus(2, ChronoUnit.HOURS)
+        val id = UUID.randomUUID()
+        factory.repos.bookings.insert(
+            Booking(
+                id = id, tenantId = org.tenantId, facilityId = facilityId, startsAt = start, endsAt = start.plus(1, ChronoUnit.HOURS), title = title, description = "Room 2",
+                contactName = "Sam Contact", contactPhone = "+6591234567", bookedByMemberId = bookedBy,
+            ),
+        )
+        return id
     }
 
-    private suspend fun book(client: HttpClient, slug: String, facilityId: UUID, day: Long, conduct: String = "Lesson"): UUID {
-        val response = client.postJson("/t/$slug/Bookings", booking(facilityId, day, conduct))
-        response.assertStatus(HttpStatusCode.Created)
-        return response.json().items().single().guid("id")
-    }
+    private suspend fun exports(org: TestOrg): Int = factory.repos.audit.recent(org.tenantId, 100).count { it.action == "tenant.exported" }
 
     @Test
     fun `An admin can download everything of their organisation and only theirs`() = runBlocking {
         val org = factory.createOrg(orgName = "Exported Org")
         val other = factory.createOrg(orgName = "Other Org")
-        val unit = org.addTeam("Alpha")
-        val hall = org.addFacility("Hall", false, unit)
-        val (member, memberId) = org.addMember("A Member", teamId = unit, phone = "+6590000003")
+        val team = org.addTeam("Design")
+        val hall = org.addFacility("Hall", false, team)
+        val (member, memberId) = org.addMember("A Member", teamId = team, phone = "+6590000003")
         org.addMember("Removed One", status = MemberStatus.Removed, phone = "+6590000004")
-        val kept = book(member, org.slug, hall, 3, "Kept")
-        val cancelled = book(org.admin, org.slug, hall, 4, "Cancelled")
-        org.admin.deleteIt("/t/${org.slug}/Bookings/$cancelled").also { check(it.status.value in 200..299) }
-        val invite = org.admin.postJson("/t/${org.slug}/Invites", "{}").json()
-        val token = invite.str("token")!!
+        val adminId = adminMemberId(org)
+        val kept = book(org, memberId, hall, 3, "Kept")
+        val cancelled = book(org, adminId, hall, 4, "Cancelled")
+        val toCancel = factory.repos.bookings.find(org.tenantId, cancelled)!!
+        factory.repos.bookings.save(toCancel.cancel(adminId, Instant.now()))
+        val token = InviteTokens.generate()
+        factory.repos.members.insertInvite(
+            Invite(id = UUID.randomUUID(), tenantId = org.tenantId, tokenHash = InviteTokens.hash(token), expiresAt = Instant.now().plus(1, ChronoUnit.DAYS), maxUses = 1, createdByMemberId = adminId),
+        )
         val elsewhere = other.addFacility("Elsewhere")
-        book(other.admin, other.slug, elsewhere, 5, "Somebody else's")
+        book(other, adminMemberId(other), elsewhere, 5, "Somebody else's")
         other.addMember("Other Member", phone = "+6590000005")
 
         val response = org.admin.get("/t/${org.slug}/Export")
@@ -74,10 +85,10 @@ class OrgExportTests {
         val text = response.text()
         val body = Json.parseToJsonElement(text)
         assertEquals("Exported Org", body["organization"].str("name"))
-        assertEquals(listOf("Alpha"), body["units"].items().map { it.str("name") })
+        assertEquals(listOf("Design"), body["teams"].items().map { it.str("name") })
         val facility = body["facilities"].items().single()
         assertEquals("Hall", facility.str("name"))
-        assertEquals(listOf(unit), facility.guids("unitIds"))
+        assertEquals(listOf(team), facility.guids("teamIds"))
 
         // Everybody in it, removed ones and phone numbers included
         val members = body["members"].items()
@@ -90,7 +101,7 @@ class OrgExportTests {
         val bookings = body["bookings"].items()
         assertEquals(setOf(kept, cancelled), bookings.map { it.guid("id") }.toSet())
         assertEquals(2, bookings.size)
-        assertEquals("+6591234567", bookings.single { it.guid("id") == kept }.str("pocPhone"))
+        assertEquals("+6591234567", bookings.single { it.guid("id") == kept }.str("contactPhone"))
         assertTrue((bookings.single { it.guid("id") == cancelled }["cancelledAt"] as JsonPrimitive).isString)
 
         // The links that were made, but not what could be used to join with
@@ -115,12 +126,12 @@ class OrgExportTests {
         member.get("/t/${org.slug}/Export").assertStatus(HttpStatusCode.Forbidden)
         other.admin.get("/t/${org.slug}/Export").assertStatus(HttpStatusCode.NotFound)
         assertNotEquals(HttpStatusCode.OK, nobody.get("/t/${org.slug}/Export").status)
-        assertEquals(0, factory.db.count("SELECT COUNT(*) FROM AuditEntry WHERE TenantId = ? AND Action = ?", org.tenantId, "tenant.exported"))
+        assertEquals(0, exports(org))
 
         org.admin.get("/t/${org.slug}/Export").ensureSuccess()
 
-        val written = factory.db.query("SELECT ActorMemberId FROM AuditEntry WHERE TenantId = ? AND Action = ?", org.tenantId, "tenant.exported") { it.uuidOrNull(1) }.single()
-        assertNotNull(written)
+        val written = factory.repos.audit.recent(org.tenantId, 100).single { it.action == "tenant.exported" }
+        assertNotNull(written.actorMemberId)
         val history = org.admin.get("/t/${org.slug}/Export").json()["history"]
         assertTrue(history.items().any { it.str("action") == "tenant.exported" })
     }
@@ -133,7 +144,7 @@ class OrgExportTests {
         org.admin.get("/t/${org.slug}/Export").assertStatus(HttpStatusCode.TooManyRequests)
 
         val suspended = factory.createOrg()
-        factory.db.execute("UPDATE Tenant SET Status = ? WHERE Id = ?", TenantStatus.Suspended, suspended.tenantId)
+        factory.repos.tenants.save(factory.repos.tenants.find(suspended.tenantId)!!.copy(status = TenantStatus.Suspended))
         suspended.admin.get("/t/${suspended.slug}/Export").assertStatus(HttpStatusCode.Forbidden)
     }
 }

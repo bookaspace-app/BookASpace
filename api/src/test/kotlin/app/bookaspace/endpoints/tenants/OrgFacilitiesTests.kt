@@ -1,8 +1,8 @@
 package app.bookaspace.endpoints.tenants
 
-import app.bookaspace.data.entities.Booking
-import app.bookaspace.data.legacy.Bookings
+import app.bookaspace.bookings.Booking
 import app.bookaspace.testing.ClerkApiFactory
+import app.bookaspace.testing.TestOrg
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
 import app.bookaspace.testing.json
@@ -23,7 +23,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 
-/** The facilities of an organisation, and which units can book them. */
+/** The facilities of an organisation, and which teams can book them. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class OrgFacilitiesTests {
     private val factory = ClerkApiFactory()
@@ -37,64 +37,63 @@ class OrgFacilitiesTests {
         return response.id()
     }
 
-    private suspend fun accessOf(facilityId: UUID): List<UUID> =
-        factory.db.query("SELECT UnitId FROM FacilityUnitAccess WHERE FacilityId = ?", facilityId) { it.uuid(1) }
+    private suspend fun accessOf(org: TestOrg, facilityId: UUID): List<UUID> = factory.repos.facilities.find(org.tenantId, facilityId)?.teamIds?.toList().orEmpty()
 
-    private suspend fun namesOf(tenantId: UUID): List<String> = factory.db.query("SELECT Name FROM Facility WHERE TenantId = ?", tenantId) { it.string(1) }
+    private suspend fun namesOf(tenantId: UUID): List<String> = factory.repos.facilities.ofTenant(tenantId).map { it.name }
 
-    private suspend fun count(tenantId: UUID): Long = factory.db.count("SELECT COUNT(*) FROM Facility WHERE TenantId = ?", tenantId)
+    private suspend fun count(tenantId: UUID): Long = factory.repos.facilities.count(tenantId)
 
-    private fun body(name: String, all: Boolean, units: List<UUID> = emptyList(), group: String? = null, withGroup: Boolean = false) =
-        if (withGroup) jsonOf("name" to name, "group" to group, "availableToAll" to all, "unitIds" to units)
-        else jsonOf("name" to name, "availableToAll" to all, "unitIds" to units)
+    private fun body(name: String, all: Boolean, teams: List<UUID> = emptyList(), group: String? = null, withGroup: Boolean = false) =
+        if (withGroup) jsonOf("name" to name, "group" to group, "availableToAll" to all, "teamIds" to teams)
+        else jsonOf("name" to name, "availableToAll" to all, "teamIds" to teams)
 
     @Test
-    fun `An admin makes a facility that is open to everyone or to some units`() = runBlocking {
+    fun `An admin makes a facility that is open to everyone or to some teams`() = runBlocking {
         val org = factory.createOrg()
-        val alpha = org.addTeam("Alpha")
-        val bravo = org.addTeam("Bravo")
+        val design = org.addTeam("Design")
+        val support = org.addTeam("Support")
 
-        val open = make(org.admin, org.slug, body("Parade Square", true, group = "Outdoor", withGroup = true))
-        val limited = make(org.admin, org.slug, body(" Gym ", false, listOf(alpha, bravo, alpha)))
+        val open = make(org.admin, org.slug, body("Main Hall", true, group = "Outdoor", withGroup = true))
+        val limited = make(org.admin, org.slug, body(" Gym ", false, listOf(design, support, design)))
 
         val listed = org.admin.getJson("/t/${org.slug}/Facilities")
         val byName = listed.items().associateBy { it.str("name")!! }
-        assertEquals(setOf("Gym", "Parade Square"), byName.keys)
-        assertTrue(byName.getValue("Parade Square").bool("availableToAll"))
-        assertEquals("Outdoor", byName.getValue("Parade Square").str("group"))
-        assertEquals(setOf(alpha, bravo), byName.getValue("Gym").guids("unitIds").toSet())
-        assertEquals(setOf(alpha, bravo), accessOf(limited).toSet())
-        assertEquals(2, accessOf(limited).size)
-        assertTrue(accessOf(open).isEmpty())
+        assertEquals(setOf("Gym", "Main Hall"), byName.keys)
+        assertTrue(byName.getValue("Main Hall").bool("availableToAll"))
+        assertEquals("Outdoor", byName.getValue("Main Hall").str("group"))
+        assertEquals(setOf(design, support), byName.getValue("Gym").guids("teamIds").toSet())
+        assertEquals(setOf(design, support), accessOf(org, limited).toSet())
+        assertEquals(2, accessOf(org, limited).size)
+        assertTrue(accessOf(org, open).isEmpty())
     }
 
     @Test
     fun `Changing a facility replaces who can book it`() = runBlocking {
         val org = factory.createOrg()
-        val alpha = org.addTeam("Alpha")
-        val bravo = org.addTeam("Bravo")
-        val id = make(org.admin, org.slug, body("Gym", false, listOf(alpha)))
+        val design = org.addTeam("Design")
+        val support = org.addTeam("Support")
+        val id = make(org.admin, org.slug, body("Gym", false, listOf(design)))
 
-        val toBravo = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym 2", false, listOf(bravo), group = "Indoor", withGroup = true))
+        val toBravo = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym 2", false, listOf(support), group = "Indoor", withGroup = true))
         toBravo.assertStatus(HttpStatusCode.OK)
-        assertEquals(listOf(bravo), accessOf(id))
+        assertEquals(listOf(support), accessOf(org, id))
 
         val toAll = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym 2", true))
         toAll.assertStatus(HttpStatusCode.OK)
-        val stored = factory.db.queryOne("SELECT AvailableToAll, `Group` FROM Facility WHERE Id = ?", id) { it.boolean(1) to it.stringOrNull(2) }!!
-        assertTrue(stored.first)
-        assertNull(stored.second)
-        assertTrue(accessOf(id).isEmpty())
+        val stored = factory.repos.facilities.find(org.tenantId, id)!!
+        assertTrue(stored.isAvailableToAll)
+        assertNull(stored.category)
+        assertTrue(accessOf(org, id).isEmpty())
     }
 
     @Test
     fun `What will not do is refused and changes nothing`() = runBlocking {
         val org = factory.createOrg()
-        val alpha = org.addTeam("Alpha")
-        val id = make(org.admin, org.slug, body("Gym", false, listOf(alpha)))
+        val design = org.addTeam("Design")
+        val id = make(org.admin, org.slug, body("Gym", false, listOf(design)))
 
         val noName = org.admin.postJson("/t/${org.slug}/Facilities", body(" ", true))
-        val both = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym", true, listOf(alpha)))
+        val both = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym", true, listOf(design)))
         val duplicate = org.admin.postJson("/t/${org.slug}/Facilities", body("Gym", true))
 
         noName.assertStatus(HttpStatusCode.BadRequest)
@@ -102,12 +101,12 @@ class OrgFacilitiesTests {
         duplicate.assertStatus(HttpStatusCode.Conflict)
         assertTrue(duplicate.text().contains("facility-exists"))
         assertEquals(1, count(org.tenantId))
-        assertFalse(factory.db.queryOne("SELECT AvailableToAll FROM Facility WHERE Id = ?", id) { it.boolean(1) }!!)
-        assertEquals(listOf(alpha), accessOf(id))
+        assertFalse(factory.repos.facilities.find(org.tenantId, id)!!.isAvailableToAll)
+        assertEquals(listOf(design), accessOf(org, id))
     }
 
     @Test
-    fun `A unit of another organisation cannot be given access`() = runBlocking {
+    fun `A team of another organisation cannot be given access`() = runBlocking {
         val org = factory.createOrg()
         val other = factory.createOrg()
         val theirs = other.addTeam("Theirs")
@@ -118,31 +117,30 @@ class OrgFacilitiesTests {
         val change = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym", false, listOf(mine, theirs)))
 
         create.assertStatus(HttpStatusCode.BadRequest)
-        assertTrue(create.text().contains("unit-unknown"))
+        assertTrue(create.text().contains("team-unknown"))
         change.assertStatus(HttpStatusCode.BadRequest)
         assertEquals(1, count(org.tenantId))
-        assertEquals(listOf(mine), accessOf(id))
-        assertFalse(factory.db.exists("SELECT 1 FROM FacilityUnitAccess WHERE UnitId = ?", theirs))
+        assertEquals(listOf(mine), accessOf(org, id))
+        assertFalse(factory.repos.facilities.ofTenant(org.tenantId).any { theirs in it.teamIds })
     }
 
     @Test
     fun `A facility nothing was booked on is deleted with who could book it and one that was is kept`() = runBlocking {
         val org = factory.createOrg()
-        val alpha = org.addTeam("Alpha")
-        val unused = make(org.admin, org.slug, body("Unused", false, listOf(alpha)))
+        val design = org.addTeam("Design")
+        val unused = make(org.admin, org.slug, body("Unused", false, listOf(design)))
         val used = make(org.admin, org.slug, body("Used", true))
         val (_, memberId) = org.addMember()
         // A booking that was cancelled is still one, as it is kept
         val yesterday = Instant.now().minus(1, ChronoUnit.DAYS)
-        factory.db.insert(
-            Bookings,
+        factory.repos.bookings.insert(
             Booking(
                 id = UUID.randomUUID(),
                 tenantId = org.tenantId,
                 facilityId = used,
-                startUtc = yesterday,
-                endUtc = yesterday.plus(1, ChronoUnit.HOURS),
-                conduct = "Lesson",
+                startsAt = yesterday,
+                endsAt = yesterday.plus(1, ChronoUnit.HOURS),
+                title = "Lesson",
                 bookedByMemberId = memberId,
                 cancelledAt = Instant.now(),
             ),
@@ -155,7 +153,7 @@ class OrgFacilitiesTests {
         assertTrue(keeps.text().contains("facility-in-use"))
         goes.assertStatus(HttpStatusCode.NoContent)
         assertEquals(listOf("Used"), namesOf(org.tenantId))
-        assertFalse(factory.db.exists("SELECT 1 FROM FacilityUnitAccess WHERE FacilityId = ?", unused))
+        assertEquals(null, factory.repos.facilities.find(org.tenantId, unused))
     }
 
     @Test
@@ -191,6 +189,6 @@ class OrgFacilitiesTests {
         assertEquals(listOf("Mine"), listed.items().map { it.str("name") })
         change.assertStatus(HttpStatusCode.NotFound)
         delete.assertStatus(HttpStatusCode.NotFound)
-        assertEquals("Theirs", factory.db.queryOne("SELECT Name FROM Facility WHERE Id = ?", theirs) { it.string(1) })
+        assertEquals("Theirs", factory.repos.facilities.find(other.tenantId, theirs)!!.name)
     }
 }

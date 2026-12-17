@@ -1,11 +1,17 @@
 package app.bookaspace.endpoints.org.settings
 
-import app.bookaspace.http.EndpointContext
-import app.bookaspace.http.NoRequest
-import app.bookaspace.http.Routes
+import app.bookaspace.app.CoreServices
+import app.bookaspace.http.Refusal
+import app.bookaspace.http.putJson
 import app.bookaspace.http.validator
 import app.bookaspace.tenancy.TimeZones
-import kotlinx.serialization.SerialName
+import app.bookaspace.tenancy.adminOnly
+import app.bookaspace.tenancy.tenantContext
+import app.bookaspace.tenancy.tenantRoutes
+import app.bookaspace.tenants.Tenant
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.get
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -18,78 +24,74 @@ class SettingsResponse(
     val requireApproval: Boolean,
     /** Whether members imported from the old version can still claim their rows. It can be turned off, but not back on. */
     val legacyClaimEnabled: Boolean,
-)
+) {
+    companion object {
+        fun of(t: Tenant) = SettingsResponse(t.name, t.timeZone, t.defaultCountryCode, t.slotMinutes, t.requiresApproval, t.isClaimingEnabled)
+    }
+}
 
 @Serializable
-@SerialName("Fbs.WebApi.Endpoints.Org.Settings.Put.Request")
 class SettingsPutRequest(
-    var name: String = "",
-    var timeZone: String = "",
-    var defaultCountryCode: String = "",
+    val name: String = "",
+    val timeZone: String = "",
+    val defaultCountryCode: String = "",
     /** 15, 30 or 60: the length of the smallest slot bookings start and end on. */
-    var slotMinutes: Int = 0,
-    var requireApproval: Boolean = false,
+    val slotMinutes: Int = 0,
+    val requireApproval: Boolean = false,
     /** Whether imported members can still claim. Leave it out to keep it as it is. It can be turned off, but not back on. */
-    var legacyClaimEnabled: Boolean? = null,
+    val legacyClaimEnabled: Boolean? = null,
 )
 
 private val putValidator = validator<SettingsPutRequest> {
-    ruleFor("name", { it.name }) { must { it.trim().length in 2..100 }.withMessage("The name has to be between 2 and 100 characters.") }
-    ruleFor("timeZone", { it.timeZone }) { must { TimeZones.isKnown(it) }.withMessage("That is not a time zone this server knows.") }
+    ruleFor(SettingsPutRequest::name) { must { it.trim().length in 2..100 }.withMessage("The name has to be between 2 and 100 characters.") }
+    ruleFor(SettingsPutRequest::timeZone) { must { TimeZones.isKnown(it) }.withMessage("That is not a time zone this server knows.") }
     ruleFor(SettingsPutRequest::defaultCountryCode) { matches("^[0-9]{1,4}$").withMessage("The calling code is 1 to 4 digits, without a plus.") }
-    ruleFor("slotMinutes", { it.slotMinutes }) { must { it == 15 || it == 30 || it == 60 }.withMessage("A slot is 15, 30 or 60 minutes.") }
+    ruleFor(SettingsPutRequest::slotMinutes) { must { it == 15 || it == 30 || it == 60 }.withMessage("A slot is 15, 30 or 60 minutes.") }
 }
 
 /** `GET` and `PUT /t/{slug}/Settings`: what only the admins of an organisation can read and change. */
-fun registerOrgSettings(r: Routes) {
-    r.tenant {
-        admin {
-            get("/Settings") { getSettings() }
-            put<SettingsPutRequest>("/Settings", putValidator) { putSettings() }
+fun Route.orgSettingsRoutes(core: CoreServices) {
+    tenantRoutes(core) {
+        adminOnly {
+            get("/Settings") { call.respond(SettingsResponse.of(call.tenantContext.tenant)) }
+
+            putJson<SettingsPutRequest>("/Settings", putValidator) { request ->
+                val context = call.tenantContext
+                val before = context.tenant
+                val claimEnabled = request.legacyClaimEnabled ?: before.isClaimingEnabled
+                if (claimEnabled && !before.isClaimingEnabled) {
+                    throw Refusal(400, "claim-cannot-enable", "Claiming places can be turned off, and not on again.", field = "legacyClaimEnabled")
+                }
+
+                val after =
+                    before.copy(
+                        name = request.name.trim(),
+                        timeZone = request.timeZone.trim(),
+                        defaultCountryCode = request.defaultCountryCode.trim(),
+                        slotMinutes = request.slotMinutes,
+                        requiresApproval = request.requireApproval,
+                        isClaimingEnabled = claimEnabled,
+                        updatedAt = core.clock.instant(),
+                    )
+                val changes =
+                    listOf(
+                        (after.name != before.name) to "name",
+                        (after.timeZone != before.timeZone) to "time zone",
+                        (after.defaultCountryCode != before.defaultCountryCode) to "calling code",
+                        (after.slotMinutes != before.slotMinutes) to "shortest booking",
+                        (after.requiresApproval != before.requiresApproval) to "whether people who join wait to be let in",
+                        (after.isClaimingEnabled != before.isClaimingEnabled) to "claiming places from the previous version",
+                    ).filter { it.first }.map { it.second }
+
+                core.db.transaction {
+                    core.repos.tenants.updateSettings(after)
+                    if (changes.isNotEmpty()) {
+                        core.audit.write(after.id, context.member.id, "settings.changed", "Changed the settings: ${changes.joinToString(", ")}.", "tenant", after.id)
+                    }
+                }
+
+                call.respond(SettingsResponse.of(after))
+            }
         }
     }
-}
-
-private suspend fun EndpointContext<NoRequest>.getSettings() {
-    val t = tenant
-    sendOk(SettingsResponse(t.name, t.timeZone, t.defaultCountryCode, t.slotMinutes, t.requireApproval, t.legacyClaimEnabled))
-}
-
-private suspend fun EndpointContext<SettingsPutRequest>.putSettings() {
-    val before = tenant
-    val id = before.id
-    val claimEnabled = req.legacyClaimEnabled ?: before.legacyClaimEnabled
-    if (claimEnabled && !before.legacyClaimEnabled) {
-        addError(SettingsPutRequest::legacyClaimEnabled, "Claiming places can be turned off, and not on again.", "claim-cannot-enable")
-        return sendErrors(400)
-    }
-
-    val name = req.name.trim()
-    val timeZone = req.timeZone.trim()
-    val countryCode = req.defaultCountryCode.trim()
-    core.db.execute(
-        "UPDATE Tenant SET Name = ?, TimeZone = ?, DefaultCountryCode = ?, SlotMinutes = ?, RequireApproval = ?, LegacyClaimEnabled = ? WHERE Id = ?",
-        name,
-        timeZone,
-        countryCode,
-        req.slotMinutes,
-        req.requireApproval,
-        claimEnabled,
-        id,
-    )
-
-    val changes =
-        listOf(
-            (name != before.name) to "name",
-            (timeZone != before.timeZone) to "time zone",
-            (countryCode != before.defaultCountryCode) to "calling code",
-            (req.slotMinutes != before.slotMinutes) to "shortest booking",
-            (req.requireApproval != before.requireApproval) to "whether people who join wait to be let in",
-            (claimEnabled != before.legacyClaimEnabled) to "claiming places from the previous version",
-        ).filter { it.first }.map { it.second }
-    if (changes.isNotEmpty()) {
-        core.audit.write(id, member.id, "settings.changed", "Changed the settings: ${changes.joinToString(", ")}.", "tenant", id)
-    }
-
-    sendOk(SettingsResponse(name, timeZone, countryCode, req.slotMinutes, req.requireApproval, claimEnabled))
 }

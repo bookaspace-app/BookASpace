@@ -1,10 +1,8 @@
 package app.bookaspace.tenancy
 
 import app.bookaspace.data.Database
-import app.bookaspace.data.entities.MemberStatus
-import app.bookaspace.data.entities.Tenant
-import app.bookaspace.data.entities.TenantStatus
-import app.bookaspace.data.legacy.Tenants
+import app.bookaspace.data.Repositories
+import app.bookaspace.tenants.TenantStatus
 import java.time.Clock
 import java.time.Instant
 
@@ -28,19 +26,19 @@ data class TenantSummary(val slug: String, val name: String, val status: TenantS
  * Stopping an organisation being used, and starting it again. This is for whoever runs the system, when one is being used
  * to abuse it: nobody in a suspended organisation can use it, its admins included, and nothing is deleted.
  */
-class TenantSuspensions(private val db: Database, private val clock: Clock = Clock.systemUTC()) {
+class TenantSuspensions(db: Database, private val clock: Clock = Clock.systemUTC()) {
+    private val repos = Repositories(db)
     private val audit = AuditLog(db, clock)
 
-    /** (`SetAsync`) */
     suspend fun set(tenantSlug: String, suspended: Boolean): SuspensionOutcome {
-        val tenant = db.selectOne(Tenants, "WHERE Slug = ?", tenantSlug) ?: return SuspensionOutcome.NoSuchOrganization
+        val tenant = repos.tenants.findBySlug(tenantSlug) ?: return SuspensionOutcome.NoSuchOrganization
         if (tenant.status == TenantStatus.PendingDeletion) return SuspensionOutcome.PendingDeletion
 
         val wanted = if (suspended) TenantStatus.Suspended else TenantStatus.Active
         if (tenant.status == wanted) return SuspensionOutcome.AlreadyThatWay
 
         val id = tenant.id
-        db.execute("UPDATE Tenant SET Status = ? WHERE Id = ?", wanted, id)
+        repos.tenants.setStatus(id, wanted, null, clock.instant())
         audit.write(
             id,
             null,
@@ -52,15 +50,13 @@ class TenantSuspensions(private val db: Database, private val clock: Clock = Clo
         return SuspensionOutcome.Changed
     }
 
-    /** (`ListAsync`) Every organisation, the newest first, with how many people it has and how much it has been used. */
+    /** Every organisation, the newest first, with how many people it has and how much it has been used. */
     suspend fun list(): List<TenantSummary> {
         val since = clock.instant().minusSeconds(24 * 3600L)
-        val tenants: List<Tenant> = db.select(Tenants, "ORDER BY CreatedAt DESC")
-        val people =
-            db.query("SELECT TenantId, COUNT(Id) FROM TenantMember WHERE Status <> ? GROUP BY TenantId", MemberStatus.Removed) { it.uuid(1) to it.int(2) }.toMap()
-        val bookings = db.query("SELECT TenantId, COUNT(Id) FROM Booking WHERE CreatedAt > ? GROUP BY TenantId", since) { it.uuid(1) to it.int(2) }.toMap()
+        val people = repos.members.countNotRemovedByTenant()
+        val bookings = repos.bookings.countCreatedSinceByTenant(since)
 
-        return tenants.map { t ->
+        return repos.tenants.all().asReversed().map { t ->
             TenantSummary(t.slug, t.name, t.status, people[t.id] ?: 0, bookings[t.id] ?: 0, t.createdAt)
         }
     }

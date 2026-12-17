@@ -2,28 +2,27 @@
 
 package app.bookaspace.endpoints.org.audit
 
-import app.bookaspace.data.legacy.AuditEntries
-import app.bookaspace.http.EndpointContext
-import app.bookaspace.http.Routes
+import app.bookaspace.app.CoreServices
+import app.bookaspace.audit.AuditEntry
+import app.bookaspace.http.Invalid
+import app.bookaspace.http.ValidationFailure
 import app.bookaspace.json.InstantSerializer
 import app.bookaspace.json.UuidSerializer
+import app.bookaspace.tenancy.adminOnly
+import app.bookaspace.tenancy.tenantContext
+import app.bookaspace.tenancy.tenantRoutes
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.get
 import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
 import java.util.UUID
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
-const val DEFAULT_LIMIT = 50
-const val MAX_LIMIT = 200
-
-@Serializable
-@SerialName("Fbs.WebApi.Endpoints.Org.Audit.Get.Request")
-class AuditGetRequest(
-    /** Only what was done before this, which is how the next page is asked for: the `at` of the last of the one before. */
-    var before: Instant? = null,
-    /** How many, from 1 to 200. 50 if left out. */
-    var limit: Int? = null,
-)
+private const val DEFAULT_LIMIT = 50
+private const val MAX_LIMIT = 200
 
 @Serializable
 class AuditPerson(val memberId: UUID, val displayName: String)
@@ -42,54 +41,39 @@ class AuditResponse(
     val target: AuditPerson?,
 )
 
-/** `GET /t/{slug}/Audit` */
-fun registerOrgAudit(r: Routes) {
-    r.tenant {
-        admin {
-            get<AuditGetRequest>("/Audit") { listAudit() }
+/**
+ * `GET /t/{slug}/Audit?before=&limit=`: what has been done to the organisation, the latest first, for its admins. `before` is the `at` of the last of the page
+ * before, which is how the next page is asked for; `limit` is 1 to 200, and 50 if left out. People are named as they are now: somebody whose account was erased is a
+ * former member.
+ */
+fun Route.orgAuditRoutes(core: CoreServices) {
+    tenantRoutes(core) {
+        adminOnly {
+            get("/Audit") {
+                val tenantId = call.tenantContext.tenant.id
+                val limit = (call.request.queryParameters["limit"]?.let { it.toIntOrNull() ?: invalid("limit", "'limit' must be a whole number.") } ?: DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
+                val before = call.request.queryParameters["before"]?.let { parseInstant(it) }
+
+                val entries = core.repos.audit.recent(tenantId, limit, before)
+                val memberIds = entries.flatMap { listOf(it.actorMemberId, if (it.targetType == "member") it.targetId else null) }.filterNotNull().distinct()
+                val names = core.repos.members.displayNames(tenantId, memberIds)
+
+                fun named(id: UUID?): AuditPerson? = names[id]?.let { AuditPerson(id!!, it) }
+
+                call.respond(entries.map { e -> e.toResponse(actor = named(e.actorMemberId), target = if (e.targetType == "member") named(e.targetId) else null) })
+            }
         }
     }
 }
 
-/**
- * What has been done to the organisation, the latest first, for its admins. People are named as they are now: somebody whose account was
- * erased is a former member.
- */
-private suspend fun EndpointContext<AuditGetRequest>.listAudit() {
-    val tenantId = tenant.id
-    val limit = (req.limit ?: DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
-    val before = req.before
+private fun AuditEntry.toResponse(actor: AuditPerson?, target: AuditPerson?) =
+    AuditResponse(id, occurredAt, actor, action, summary, targetType, targetId, target)
 
-    val entries =
-        if (before == null) {
-            core.db.select(AuditEntries, "WHERE TenantId = ? ORDER BY At DESC LIMIT ?", tenantId, limit)
-        } else {
-            core.db.select(AuditEntries, "WHERE TenantId = ? AND At < ? ORDER BY At DESC LIMIT ?", tenantId, before, limit)
-        }
+private fun invalid(name: String, message: String): Nothing = throw Invalid(listOf(ValidationFailure(name, message)))
 
-    val memberIds =
-        entries.flatMap { listOf(it.actorMemberId, if (it.targetType == "member") it.targetId else null) }.filterNotNull().distinct()
-    val names: Map<UUID, String> =
-        if (memberIds.isEmpty()) {
-            emptyMap()
-        } else {
-            core.db.query("SELECT Id, DisplayName FROM TenantMember WHERE TenantId = ? AND Id IN (?)", tenantId, memberIds) { it.uuid(1) to it.string(2) }.toMap()
-        }
-
-    fun named(id: UUID?): AuditPerson? = if (id != null && names.containsKey(id)) AuditPerson(id, names.getValue(id)) else null
-
-    sendOk(
-        entries.map { e ->
-            AuditResponse(
-                id = e.id,
-                at = e.at,
-                actor = named(e.actorMemberId),
-                action = e.action,
-                summary = e.summary,
-                targetType = e.targetType,
-                targetId = e.targetId,
-                target = if (e.targetType == "member") named(e.targetId) else null,
-            )
-        },
-    )
-}
+private fun parseInstant(text: String): Instant =
+    try {
+        OffsetDateTime.parse(text).toInstant()
+    } catch (_: DateTimeParseException) {
+        invalid("before", "'before' must be a date and time.")
+    }

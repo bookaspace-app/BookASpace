@@ -54,11 +54,11 @@ class ConfigurationTests {
 
     @Test
     fun `The overrides win over everything else, which is what tests use in place of UseSetting`() {
-        val config = load(mapOf("Limits__MaxUnits" to "5"), overrides = mapOf("limits:maxunits" to "1", "RateLimits:Limits:create-organization:PermitLimit" to "1"))
+        val config = load(mapOf("Limits__MaxTeams" to "5"), overrides = mapOf("limits:maxteams" to "1", "RateLimits:Limits:create-organization:PermitLimit" to "1"))
 
-        assertEquals(1, config.getInt("Limits:MaxUnits"))
+        assertEquals(1, config.getInt("Limits:MaxTeams"))
         assertEquals(1, config.getInt("RateLimits:Limits:create-organization:PermitLimit"))
-        assertEquals(1, config.section("Limits").getInt("MaxUnits"))
+        assertEquals(1, config.section("Limits").getInt("MaxTeams"))
     }
 
     @Test

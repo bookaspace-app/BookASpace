@@ -1,8 +1,7 @@
 package app.bookaspace.migrator
 
-import app.bookaspace.data.entities.MemberRole
-import app.bookaspace.data.entities.MemberStatus
-import app.bookaspace.data.legacy.TenantMembers
+import app.bookaspace.members.MemberRole
+import app.bookaspace.members.MemberStatus
 import app.bookaspace.migrator.commands.PromoteAdminCommand
 import app.bookaspace.testing.BotUpdates
 import app.bookaspace.testing.BotUpdates.postToBot
@@ -40,11 +39,11 @@ class PromoteAdminTests {
         for (phone in listOf(Users.BOOKER, Users.SAME_UNIT, Users.ALL_GROUP, Users.OTHER_UNIT, Users.ADMIN)) {
             val chat = Random.nextLong(1_000_000_000, 9_000_000_000)
             chats[phone] = chat
-            factory.db.execute("UPDATE TenantMember SET LegacyChatId = ? WHERE Id = ?", chat.toString(), factory.memberIdOf(phone))
+            val member = factory.repos.members.find(factory.memberIdOf(phone))!!
+            factory.repos.members.save(member.copy(legacyTelegramChatId = chat.toString(), status = MemberStatus.Unclaimed))
         }
 
-        factory.db.execute("UPDATE TenantMember SET Status = ? WHERE TenantId = ?", MemberStatus.Unclaimed, factory.tenantId)
-        factory.db.execute("UPDATE Tenant SET LegacyClaimEnabled = ? WHERE Id = ?", true, factory.tenantId)
+        factory.repos.tenants.save(factory.repos.tenants.find(factory.tenantId)!!.copy(isClaimingEnabled = true))
     }
 
     private fun person(name: String = "Claimer"): HttpClient = factory.clientFor(ClerkApiFactory.newUserId(), name)
@@ -68,6 +67,6 @@ class PromoteAdminTests {
         assertEquals(1, command.promote(factory.slug, Users.SAME_UNIT))
         assertEquals(1, command.promote(factory.slug, "+6500000000"))
         assertEquals(1, command.promote("no-such-org", Users.BOOKER))
-        assertEquals(MemberRole.Admin, factory.db.find(TenantMembers, factory.memberIdOf(Users.BOOKER))!!.role)
+        assertEquals(MemberRole.Admin, factory.repos.members.find(factory.memberIdOf(Users.BOOKER))!!.role)
     }
 }

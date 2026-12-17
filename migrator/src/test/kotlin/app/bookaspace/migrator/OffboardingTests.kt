@@ -1,11 +1,9 @@
 package app.bookaspace.migrator
 
-import app.bookaspace.data.legacy.AuditEntries
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
-import app.bookaspace.data.entities.Tenant
-import app.bookaspace.data.entities.TenantStatus
-import app.bookaspace.data.legacy.Tenants
+import app.bookaspace.tenants.Tenant
+import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.migrator.commands.SuspendCommand
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.TestOrg
@@ -51,13 +49,13 @@ class OffboardingTests {
     private suspend fun delete(client: HttpClient, slug: String, confirm: String?): HttpResponse =
         client.postJson("/Tenants/$slug/Deletion", """{"confirm":${if (confirm == null) "null" else "\"" + confirm + "\""}}""")
 
-    private suspend fun stored(org: TestOrg): Tenant = factory.db.find(Tenants, org.tenantId)!!
+    private suspend fun stored(org: TestOrg): Tenant = factory.repos.tenants.find(org.tenantId)!!
 
     private fun at(day: Int, hour: Int): String =
         LocalDate.now(ZoneOffset.UTC).plusDays(day.toLong()).atStartOfDay(ZoneOffset.UTC).plusHours(hour.toLong()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
 
     private fun booking(facilityId: UUID): String =
-        """{"conduct":"Lesson","slots":[{"facilityId":"$facilityId","startDateTime":"${at(3, 2)}","endDateTime":"${at(3, 3)}"}]}"""
+        """{"title":"Lesson","slots":[{"facilityId":"$facilityId","startDateTime":"${at(3, 2)}","endDateTime":"${at(3, 3)}"}]}"""
 
     private fun instant(element: JsonElement): Instant = OffsetDateTime.parse(element.jsonPrimitive.content).toInstant()
 
@@ -78,8 +76,8 @@ class OffboardingTests {
         assertTrue(org.admin.postJson("/t/${org.slug}/Bookings", booking(hall)).status.value in 200..299)
         val invite = org.admin.postJson("/t/${org.slug}/Invites", "{}").json().jsonObject
         val token = invite.getValue("token").jsonPrimitive.content
-        val bookings = factory.db.count("SELECT COUNT(*) FROM Booking WHERE TenantId = ?", org.tenantId)
-        val members = factory.db.count("SELECT COUNT(*) FROM TenantMember WHERE TenantId = ?", org.tenantId)
+        val bookings = factory.repos.bookings.ofTenant(org.tenantId).size
+        val members = factory.repos.members.ofTenant(org.tenantId).size
 
         val asked = delete(org.admin, org.slug, org.slug)
 
@@ -109,9 +107,9 @@ class OffboardingTests {
         within(deleteAfter, instant(me.getValue("deleteAfter")), Duration.ofSeconds(1))
 
         // Nothing is deleted, and it is written down
-        assertEquals(bookings, factory.db.count("SELECT COUNT(*) FROM Booking WHERE TenantId = ?", org.tenantId))
-        assertEquals(members, factory.db.count("SELECT COUNT(*) FROM TenantMember WHERE TenantId = ?", org.tenantId))
-        val written = factory.db.select(AuditEntries, "WHERE TenantId = ? AND Action = ?", org.tenantId, "tenant.deletion_requested").single()
+        assertEquals(bookings, factory.repos.bookings.ofTenant(org.tenantId).size)
+        assertEquals(members, factory.repos.members.ofTenant(org.tenantId).size)
+        val written = factory.repos.audit.ofTenant(org.tenantId).single { it.action == "tenant.deletion_requested" }
         assertNotNull(written.actorMemberId)
     }
 
@@ -156,7 +154,7 @@ class OffboardingTests {
         assertEquals(TenantStatus.PendingDeletion, stored(org).status)
 
         // Even after the time is up, until it has been purged
-        factory.db.execute("UPDATE Tenant SET DeleteAfter = ? WHERE Id = ?", Instant.now().minus(Duration.ofDays(1)), org.tenantId)
+        factory.repos.tenants.save(stored(org).copy(deleteAfter = Instant.now().minus(Duration.ofDays(1))))
         admin2.deleteIt("/Tenants/${org.slug}/Deletion").assertStatus(HttpStatusCode.NoContent)
 
         assertEquals(TenantStatus.Active, stored(org).status)
@@ -188,7 +186,7 @@ class OffboardingTests {
         assertTrue(delete(org.admin, org.slug, org.slug).status.value in 200..299)
         val again = delete(org.admin, org.slug, org.slug)
         again.assertStatus(HttpStatusCode.Conflict)
-        assertEquals(1L, factory.db.count("SELECT COUNT(*) FROM AuditEntry WHERE TenantId = ? AND Action = ?", org.tenantId, "tenant.deletion_requested"))
+        assertEquals(1, factory.repos.audit.ofTenant(org.tenantId).count { it.action == "tenant.deletion_requested" })
 
         // It is more than suspended, and is left as it is, with the time it has
         val before = stored(org).deleteAfter

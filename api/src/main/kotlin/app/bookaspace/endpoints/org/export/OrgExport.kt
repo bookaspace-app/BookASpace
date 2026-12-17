@@ -2,22 +2,25 @@
 
 package app.bookaspace.endpoints.org.export
 
-import app.bookaspace.data.legacy.AuditEntries
-import app.bookaspace.data.legacy.Bookings
-import app.bookaspace.data.legacy.Facilities
-import app.bookaspace.data.legacy.FacilityUnitAccesses
-import app.bookaspace.data.entities.MemberRole
-import app.bookaspace.data.entities.MemberStatus
-import app.bookaspace.data.entities.NotificationScope
-import app.bookaspace.data.legacy.TenantInvites
-import app.bookaspace.data.legacy.TenantMembers
-import app.bookaspace.data.legacy.Units
-import app.bookaspace.http.EndpointContext
-import app.bookaspace.http.NoRequest
+import app.bookaspace.app.CoreServices
+import app.bookaspace.audit.AuditEntry
+import app.bookaspace.bookings.Booking
 import app.bookaspace.http.RateLimitPolicies
-import app.bookaspace.http.Routes
 import app.bookaspace.json.InstantSerializer
 import app.bookaspace.json.UuidSerializer
+import app.bookaspace.members.Invite
+import app.bookaspace.members.MemberRole
+import app.bookaspace.members.MemberStatus
+import app.bookaspace.members.NotificationScope
+import app.bookaspace.ratelimiting.limited
+import app.bookaspace.tenancy.adminOnly
+import app.bookaspace.tenancy.tenantContext
+import app.bookaspace.tenancy.tenantRoutes
+import io.ktor.http.HttpHeaders
+import io.ktor.server.response.header
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.get
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -27,7 +30,7 @@ import kotlinx.serialization.UseSerializers
 class ExportResponse(
     val generatedAt: Instant,
     val organization: OrganizationData,
-    val units: List<UnitData>,
+    val teams: List<TeamData>,
     val facilities: List<FacilityData>,
     val members: List<MemberData>,
     /** Every booking there has been, cancelled ones included. */
@@ -49,17 +52,17 @@ class OrganizationData(
 )
 
 @Serializable
-class UnitData(val id: UUID, val name: String)
+class TeamData(val id: UUID, val name: String)
 
 @Serializable
-class FacilityData(val id: UUID, val name: String, val group: String? = null, val availableToAll: Boolean, val unitIds: List<UUID>)
+class FacilityData(val id: UUID, val name: String, val group: String? = null, val availableToAll: Boolean, val teamIds: List<UUID>)
 
 @Serializable
 class MemberData(
     val id: UUID,
     val displayName: String,
     val phone: String? = null,
-    val unitId: UUID? = null,
+    val teamId: UUID? = null,
     val role: MemberRole,
     val status: MemberStatus,
     val notificationScope: NotificationScope,
@@ -74,26 +77,36 @@ class BookingData(
     val facilityId: UUID,
     val start: Instant,
     val end: Instant,
-    val conduct: String,
+    val title: String,
     val description: String? = null,
-    val pocName: String? = null,
-    val pocPhone: String? = null,
+    val contactName: String? = null,
+    val contactPhone: String? = null,
     val bookedByMemberId: UUID,
     val updatedByMemberId: UUID? = null,
-    val unitId: UUID? = null,
+    val teamId: UUID? = null,
     val batchId: UUID? = null,
     val revision: Int,
     val createdAt: Instant,
     val updatedAt: Instant,
     val cancelledAt: Instant? = null,
     val cancelledByMemberId: UUID? = null,
-)
+) {
+    companion object {
+        /** The one place that says where `updatedByMemberId` and `cancelledByMemberId` come from. */
+        fun of(b: Booking) =
+            BookingData(
+                id = b.id, facilityId = b.facilityId, start = b.startsAt, end = b.endsAt, title = b.title, description = b.description, contactName = b.contactName,
+                contactPhone = b.contactPhone, bookedByMemberId = b.bookedByMemberId, updatedByMemberId = b.updatedByMemberId, teamId = b.teamId, batchId = b.batchId,
+                revision = b.revision, createdAt = b.createdAt, updatedAt = b.updatedAt, cancelledAt = b.cancelledAt, cancelledByMemberId = b.cancelledByMemberId,
+            )
+    }
+}
 
 @Serializable
 class InviteData(
     val id: UUID,
     val role: MemberRole,
-    val unitId: UUID? = null,
+    val teamId: UUID? = null,
     val expiresAt: Instant,
     val maxUses: Int,
     val uses: Int,
@@ -111,79 +124,55 @@ class AuditData(
     val targetId: UUID? = null,
 )
 
-/** `GET /t/{slug}/Export` */
-fun registerOrgExport(r: Routes) {
-    r.tenant {
-        admin {
-            get("/Export", policy = RateLimitPolicies.EXPORT) { exportOrganization() }
+/**
+ * `GET /t/{slug}/Export`: a copy of everything an organisation has, to keep, for its admins: who is in it, and every booking. It is the organisation's own,
+ * and it is limited and written in its history, as it has the phone numbers of everyone in it.
+ */
+fun Route.orgExportRoutes(core: CoreServices) {
+    tenantRoutes(core) {
+        adminOnly {
+            limited(RateLimitPolicies.EXPORT) {
+                get("/Export") {
+                    val context = call.tenantContext
+                    val tenant = context.tenant
+                    val tenantId = tenant.id
+                    val repos = core.repos
+
+                    val teams = repos.tenants.teams(tenantId)
+                    val facilities = repos.facilities.ofTenant(tenantId)
+                    val members = repos.members.ofTenant(tenantId)
+                    val bookings = repos.bookings.ofTenant(tenantId)
+                    val invites = repos.members.invites(tenantId).sortedBy { it.createdAt }
+                    val history = repos.audit.ofTenant(tenantId)
+
+                    // Taking a copy of everybody's phone numbers is something to be able to see was done, and by whom
+                    core.audit.write(tenantId, context.member.id, "tenant.exported", "Downloaded a copy of the organisation's data.", "tenant", tenantId)
+
+                    call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"${tenant.slug}-data.json\"")
+                    call.respond(
+                        ExportResponse(
+                            generatedAt = core.clock.instant(),
+                            organization =
+                                OrganizationData(
+                                    tenant.slug, tenant.name, tenant.timeZone, tenant.defaultCountryCode, tenant.slotMinutes, tenant.requiresApproval, tenant.createdAt,
+                                ),
+                            teams = teams.map { TeamData(it.id, it.name) },
+                            facilities = facilities.map { FacilityData(it.id, it.name, it.category, it.isAvailableToAll, it.teamIds.toList()) },
+                            members =
+                                members.map {
+                                    MemberData(it.id, it.displayName, it.phone, it.teamId, it.role, it.status, it.notificationScope, it.accountId != null, it.createdAt)
+                                },
+                            bookings = bookings.map(BookingData::of),
+                            invites = invites.map { it.toData() },
+                            history = history.map { it.toData() },
+                        ),
+                    )
+                }
+            }
         }
     }
 }
 
-/**
- * A copy of everything an organisation has, to keep, for its admins: who is in it, and every booking. It is the organisation's own,
- * and it is limited and written in its history, as it has the phone numbers of everyone in it.
- */
-private suspend fun EndpointContext<NoRequest>.exportOrganization() {
-    val tenant = tenant
-    val tenantId = tenant.id
-    val db = core.db
+private fun Invite.toData() = InviteData(id, role, teamId, expiresAt, maxUses, uses, revokedAt, createdAt)
 
-    val units = db.select(Units, "WHERE TenantId = ? ORDER BY Name", tenantId)
-    val facilities = db.select(Facilities, "WHERE TenantId = ? ORDER BY Name", tenantId)
-    val access = db.select(FacilityUnitAccesses, "WHERE TenantId = ?", tenantId).groupBy({ it.facilityId }, { it.unitId })
-    val members = db.select(TenantMembers, "WHERE TenantId = ? ORDER BY DisplayName", tenantId)
-    val bookings = db.select(Bookings, "WHERE TenantId = ? ORDER BY StartUtc, Id", tenantId)
-    val invites = db.select(TenantInvites, "WHERE TenantId = ? ORDER BY CreatedAt", tenantId)
-    val history = db.select(AuditEntries, "WHERE TenantId = ? ORDER BY At", tenantId)
-
-    // Taking a copy of everybody's phone numbers is something to be able to see was done, and by whom
-    core.audit.write(tenantId, member.id, "tenant.exported", "Downloaded a copy of the organisation's data.", "tenant", tenantId)
-
-    setHeader("Content-Disposition", "attachment; filename=\"${tenant.slug}-data.json\"")
-    sendOk(
-        ExportResponse(
-            generatedAt = core.clock.instant(),
-            organization =
-                OrganizationData(
-                    tenant.slug,
-                    tenant.name,
-                    tenant.timeZone,
-                    tenant.defaultCountryCode,
-                    tenant.slotMinutes,
-                    tenant.requireApproval,
-                    tenant.createdAt,
-                ),
-            units = units.map { UnitData(it.id, it.name) },
-            facilities = facilities.map { FacilityData(it.id, it.name, it.group, it.availableToAll, access[it.id] ?: emptyList()) },
-            members =
-                members.map {
-                    MemberData(it.id, it.displayName, it.phone, it.unitId, it.role, it.status, it.notificationScope, it.userId != null, it.createdAt)
-                },
-            bookings =
-                bookings.map {
-                    BookingData(
-                        id = it.id,
-                        facilityId = it.facilityId,
-                        start = it.startUtc,
-                        end = it.endUtc,
-                        conduct = it.conduct,
-                        description = it.description,
-                        pocName = it.pocName,
-                        pocPhone = it.pocPhone,
-                        bookedByMemberId = it.bookedByMemberId,
-                        updatedByMemberId = it.updatedByMemberId,
-                        unitId = it.unitId,
-                        batchId = it.batchId,
-                        revision = it.revision,
-                        createdAt = it.createdAt,
-                        updatedAt = it.updatedAt,
-                        cancelledAt = it.cancelledAt,
-                        cancelledByMemberId = it.cancelledByMemberId,
-                    )
-                },
-            invites = invites.map { InviteData(it.id, it.role, it.unitId, it.expiresAt, it.maxUses, it.uses, it.revokedAt, it.createdAt) },
-            history = history.map { AuditData(it.at, it.actorMemberId, it.action, it.summary, it.targetType, it.targetId) },
-        ),
-    )
-}
+private fun AuditEntry.toData() = AuditData(occurredAt, actorMemberId, action, summary, targetType, targetId)

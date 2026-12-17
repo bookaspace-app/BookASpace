@@ -55,7 +55,7 @@ class MaintenanceTests {
 
         val made = client.postJson(
             "/Booking",
-            """{"conduct":"Range","facilityName":"Field","startDateTime":"${day.plusHours(8)}","endDateTime":"${day.plusHours(10)}"}""",
+            """{"title":"Range","facilityName":"Field","startDateTime":"${day.plusHours(8)}","endDateTime":"${day.plusHours(10)}"}""",
         )
         val cancelled = client.deleteIt("/Booking/${UUID.randomUUID()}")
         val login = client.postJson("/Auth/Login", """{"phone":"${Users.BOOKER}"}""")

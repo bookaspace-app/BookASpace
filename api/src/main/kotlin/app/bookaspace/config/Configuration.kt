@@ -89,7 +89,7 @@ class Configuration private constructor(
                 ?: throw IllegalStateException("The value of $key is not one of ${enumValues<E>().joinToString { it.name }}: '$text'.")
         }
 
-    /** The view of the keys below [key]: `section("Limits").getInt("MaxUnits")` is `getInt("Limits:MaxUnits")`. */
+    /** The view of the keys below [key]: `section("Limits").getInt("MaxTeams")` is `getInt("Limits:MaxTeams")`. */
     fun section(key: String): Configuration = Configuration(entries, fullKey(key), environmentName)
 
     /** Whether there is a value at [key], or anything below it. */
@@ -145,7 +145,7 @@ class Configuration private constructor(
          * Reads the configuration.
          *
          * @param environment the environment variables: pass a map to make the result independent of the process's own.
-         * @param overrides what takes the place of everything else, by key. For tests: `mapOf("Limits:MaxUnits" to "1")`.
+         * @param overrides what takes the place of everything else, by key. For tests: `mapOf("Limits:MaxTeams" to "1")`.
          * @param environmentName the environment to use, in place of `ASPNETCORE_ENVIRONMENT` (or `DOTNET_ENVIRONMENT`).
          * @param contentRoot a directory that may have `appsettings.json` files of its own, which add to those of the
          * class path. Optional, as it is in ASP.NET.
