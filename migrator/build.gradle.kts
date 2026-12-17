@@ -20,7 +20,7 @@ dependencies {
 }
 
 application {
-    mainClass.set("app.bookaspace.fbs.migrator.MainKt")
+    mainClass.set("app.bookaspace.migrator.MainKt")
 }
 
 dependencies {

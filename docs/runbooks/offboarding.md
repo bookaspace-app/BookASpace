@@ -47,6 +47,6 @@ made as a former member's (see the README).
 
 - The address is free to be used again once it is purged, by anybody. Nobody from before is in the new organisation.
 - The purge is a deletion of rows by the organisation's ID, in one transaction for each organisation. If a new table with a `TenantId` is
-  added and left out of the list of tables in `TenantPurges` (`api/src/main/kotlin/app/bookaspace/fbs/tenancy/TenantPurges.kt`), a test fails.
+  added and left out of the list of tables in `TenantPurges` (`api/src/main/kotlin/app/bookaspace/tenancy/TenantPurges.kt`), a test fails.
 - Nothing is kept of a purged organisation but the log lines. Take a backup first if it may be wanted again: there is no undoing it.
 - To stop an organisation being used without deleting it, suspend it instead (`suspend --tenant <slug>`, see the README).

@@ -1,0 +1,315 @@
+package app.bookaspace.members
+
+import app.bookaspace.accounts.Accounts
+import app.bookaspace.data.Database
+import app.bookaspace.data.saveWhere
+import app.bookaspace.tenants.Teams
+import app.bookaspace.tenants.Tenants
+import java.time.Instant
+import java.util.UUID
+import kotlinx.serialization.Serializable
+import org.jetbrains.exposed.v1.core.ReferenceOption
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.count
+import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
+import org.jetbrains.exposed.v1.javatime.timestamp
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
+
+/** A person's place in an organisation. It exists before the person signs in, when they are on the roster or invited. The `members` table. */
+object Members : UUIDTable("members") {
+    val tenantId = reference("tenant_id", Tenants, onDelete = ReferenceOption.CASCADE)
+
+    /** Who it is, once they have signed in and joined. */
+    val accountId = optReference("account_id", Accounts, onDelete = ReferenceOption.SET_NULL)
+    val displayName = varchar("display_name", 200)
+    val phone = varchar("phone", 32).nullable()
+    val teamId = optReference("team_id", Teams, onDelete = ReferenceOption.SET_NULL)
+    val role = enumerationByName<MemberRole>("role", 16).default(MemberRole.Member)
+    val notificationScope = enumerationByName<NotificationScope>("notification_scope", 16).default(NotificationScope.None)
+    val status = enumerationByName<MemberStatus>("status", 16).default(MemberStatus.Active)
+
+    /** The Telegram chat from before Telegram was linked to accounts. Only phone sign-in uses it. */
+    val legacyTelegramChatId = varchar("legacy_telegram_chat_id", 32).nullable()
+    val createdAt = timestamp("created_at")
+    val updatedAt = timestamp("updated_at")
+
+    init {
+        uniqueIndex("ux_members_tenant_phone", tenantId, phone)
+        uniqueIndex("ux_members_tenant_account", tenantId, accountId)
+    }
+}
+
+/** A link that lets someone join an organisation. The `invites` table. */
+object Invites : UUIDTable("invites") {
+    val tenantId = reference("tenant_id", Tenants, onDelete = ReferenceOption.CASCADE)
+
+    /** Only a hash is kept, so a copy of the database can't be used to join. */
+    val tokenHash = varchar("token_hash", 64).uniqueIndex("ux_invites_token_hash")
+    val role = enumerationByName<MemberRole>("role", 16).default(MemberRole.Member)
+    val teamId = optReference("team_id", Teams, onDelete = ReferenceOption.SET_NULL)
+    val expiresAt = timestamp("expires_at")
+    val maxUses = integer("max_uses")
+    val uses = integer("uses").default(0)
+    val revokedAt = timestamp("revoked_at").nullable()
+
+    /** Whoever made it. Nobody, if they have been removed since. */
+    val createdByMemberId = optReference("created_by_member_id", Members, onDelete = ReferenceOption.SET_NULL)
+    val createdAt = timestamp("created_at")
+
+    init {
+        index("ix_invites_tenant_created", false, tenantId, createdAt)
+    }
+}
+
+/** Lets someone who signed in take over a member who was on the roster, once they have shown they own the phone number. The `member_claim_tokens` table. */
+object MemberClaimTokens : UUIDTable("member_claim_tokens") {
+    val accountId = reference("account_id", Accounts, onDelete = ReferenceOption.CASCADE)
+    val tenantId = reference("tenant_id", Tenants, onDelete = ReferenceOption.CASCADE)
+    val tokenHash = varchar("token_hash", 64).uniqueIndex("ux_member_claim_tokens_token_hash")
+    val expiresAt = timestamp("expires_at")
+    val usedAt = timestamp("used_at").nullable()
+
+    init {
+        index("ix_member_claim_tokens_account_tenant", false, accountId, tenantId)
+    }
+}
+
+@Serializable
+enum class MemberRole {
+    Member,
+    Admin,
+}
+
+/** Whose bookings someone is told about. */
+@Serializable
+enum class NotificationScope {
+    None,
+    Team,
+    All,
+}
+
+@Serializable
+enum class MemberStatus {
+    Active,
+    Pending,
+    Unclaimed,
+
+    /** Gone from the organisation, but kept so what they booked still says who booked it. */
+    Removed,
+}
+
+data class Member(
+    val id: UUID,
+    val tenantId: UUID,
+    val accountId: UUID? = null,
+    val displayName: String,
+    val phone: String? = null,
+    val teamId: UUID? = null,
+    val role: MemberRole = MemberRole.Member,
+    val notificationScope: NotificationScope = NotificationScope.None,
+    val status: MemberStatus = MemberStatus.Active,
+    val legacyTelegramChatId: String? = null,
+    val createdAt: Instant = Instant.now(),
+    val updatedAt: Instant = createdAt,
+) {
+    val isAdmin: Boolean get() = role == MemberRole.Admin
+    val isActive: Boolean get() = status == MemberStatus.Active
+}
+
+data class Invite(
+    val id: UUID,
+    val tenantId: UUID,
+    val tokenHash: String,
+    val role: MemberRole = MemberRole.Member,
+    val teamId: UUID? = null,
+    val expiresAt: Instant,
+    val maxUses: Int,
+    val uses: Int = 0,
+    val revokedAt: Instant? = null,
+    val createdByMemberId: UUID? = null,
+    val createdAt: Instant = Instant.now(),
+) {
+    fun isUsable(at: Instant): Boolean = revokedAt == null && expiresAt > at && uses < maxUses
+}
+
+data class MemberClaimToken(
+    val id: UUID,
+    val accountId: UUID,
+    val tenantId: UUID,
+    val tokenHash: String,
+    val expiresAt: Instant,
+    val usedAt: Instant? = null,
+) {
+    fun isUsable(at: Instant): Boolean = usedAt == null && expiresAt > at
+}
+
+/** The members package: members, invites and claim tokens. Aggregate root: [Member]. */
+class MemberRepository(private val db: Database) {
+    suspend fun find(id: UUID): Member? = db.transaction { Members.selectAll().where { Members.id eq id }.firstOrNull()?.toMember() }
+
+    /** Inside the organisation, so an ID from another organisation finds nothing. */
+    suspend fun find(tenantId: UUID, id: UUID): Member? =
+        db.transaction { Members.selectAll().where { (Members.tenantId eq tenantId) and (Members.id eq id) }.firstOrNull()?.toMember() }
+
+    suspend fun findByAccount(tenantId: UUID, accountId: UUID): Member? =
+        db.transaction { Members.selectAll().where { (Members.tenantId eq tenantId) and (Members.accountId eq accountId) }.firstOrNull()?.toMember() }
+
+    suspend fun findByPhone(tenantId: UUID, phone: String): Member? =
+        db.transaction { Members.selectAll().where { (Members.tenantId eq tenantId) and (Members.phone eq phone) }.firstOrNull()?.toMember() }
+
+    suspend fun ofTenant(tenantId: UUID): List<Member> =
+        db.transaction { Members.selectAll().where { Members.tenantId eq tenantId }.orderBy(Members.displayName to SortOrder.ASC, Members.createdAt to SortOrder.ASC).map { it.toMember() } }
+
+    /** Every place the account has, in any organisation. */
+    suspend fun ofAccount(accountId: UUID): List<Member> =
+        db.transaction { Members.selectAll().where { Members.accountId eq accountId }.orderBy(Members.createdAt).map { it.toMember() } }
+
+    /** How many are in the organisation, not counting those who were removed. */
+    suspend fun countNotRemoved(tenantId: UUID): Long =
+        db.transaction { Members.select(Members.id.count()).where { (Members.tenantId eq tenantId) and (Members.status neq MemberStatus.Removed) }.single()[Members.id.count()] }
+
+    /** How many are in the team, not counting those who were removed. */
+    suspend fun countInTeam(tenantId: UUID, teamId: UUID): Long =
+        db.transaction {
+            Members.select(Members.id.count()).where { (Members.tenantId eq tenantId) and (Members.teamId eq teamId) and (Members.status neq MemberStatus.Removed) }.single()[Members.id.count()]
+        }
+
+    suspend fun countByStatus(): Map<MemberStatus, Long> = db.transaction {
+        val count = Members.id.count()
+        Members.select(Members.status, count).groupBy(Members.status).associate { it[Members.status] to it[count] }
+    }
+
+    /**
+     * Gives the account's places that are called [before] the name [after], and returns those it changed. Only while a place is still called [before], so a
+     * request at the same moment does not change it twice. A place that was removed keeps its name.
+     */
+    suspend fun renameFollowing(accountId: UUID, before: String, after: String, at: Instant): List<Member> =
+        db.transaction {
+            Members.selectAll().where { (Members.accountId eq accountId) and (Members.displayName eq before) and (Members.status neq MemberStatus.Removed) }
+                .map { it.toMember() }
+                .filter { place ->
+                    Members.update({ (Members.id eq place.id) and (Members.displayName eq before) }) {
+                        it[displayName] = after
+                        it[updatedAt] = at
+                    } > 0
+                }
+                .map { it.copy(displayName = after, updatedAt = at) }
+        }
+
+    /** Adds one. A phone number or account that is already in the organisation is refused with a duplicate-key error. */
+    suspend fun insert(member: Member) {
+        db.transaction { Members.insert { it.write(member) } }
+    }
+
+    /** Adds the member, or changes the one with its ID. */
+    suspend fun save(member: Member) {
+        db.transaction { Members.saveWhere({ Members.id eq member.id }) { it.write(member) } }
+    }
+
+    suspend fun delete(tenantId: UUID, id: UUID): Boolean = db.transaction { Members.deleteWhere { (Members.tenantId eq tenantId) and (Members.id eq id) } > 0 }
+
+    suspend fun findInvite(id: UUID): Invite? = db.transaction { Invites.selectAll().where { Invites.id eq id }.firstOrNull()?.toInvite() }
+
+    suspend fun findInviteByTokenHash(tokenHash: String): Invite? = db.transaction { Invites.selectAll().where { Invites.tokenHash eq tokenHash }.firstOrNull()?.toInvite() }
+
+    suspend fun invites(tenantId: UUID): List<Invite> =
+        db.transaction { Invites.selectAll().where { Invites.tenantId eq tenantId }.orderBy(Invites.createdAt to SortOrder.DESC).map { it.toInvite() } }
+
+    suspend fun insertInvite(invite: Invite) {
+        db.transaction { Invites.insert { it.write(invite) } }
+    }
+
+    suspend fun saveInvite(invite: Invite) {
+        db.transaction { Invites.saveWhere({ Invites.id eq invite.id }) { it.write(invite) } }
+    }
+
+    /** Counts one use, if it is still usable: so two people can't both use the last use. False if it is not. */
+    suspend fun useInvite(id: UUID, at: Instant): Boolean =
+        db.transaction {
+            val invite = Invites.selectAll().where { Invites.id eq id }.forUpdate().firstOrNull()?.toInvite()
+            if (invite == null || !invite.isUsable(at)) return@transaction false
+            Invites.update({ Invites.id eq id }) { it[uses] = invite.uses + 1 }
+            true
+        }
+
+    suspend fun findClaimTokenByHash(tokenHash: String): MemberClaimToken? =
+        db.transaction { MemberClaimTokens.selectAll().where { MemberClaimTokens.tokenHash eq tokenHash }.firstOrNull()?.toClaimToken() }
+
+    suspend fun claimTokens(accountId: UUID, tenantId: UUID): List<MemberClaimToken> =
+        db.transaction {
+            MemberClaimTokens.selectAll().where { (MemberClaimTokens.accountId eq accountId) and (MemberClaimTokens.tenantId eq tenantId) }.map { it.toClaimToken() }
+        }
+
+    suspend fun saveClaimToken(token: MemberClaimToken) {
+        db.transaction { MemberClaimTokens.saveWhere({ MemberClaimTokens.id eq token.id }) { it.write(token) } }
+    }
+
+    suspend fun deleteClaimTokens(accountId: UUID, tenantId: UUID) {
+        db.transaction { MemberClaimTokens.deleteWhere { (MemberClaimTokens.accountId eq accountId) and (MemberClaimTokens.tenantId eq tenantId) } }
+    }
+
+    private fun UpdateBuilder<*>.write(m: Member) {
+        this[Members.id] = m.id
+        this[Members.tenantId] = m.tenantId
+        this[Members.accountId] = m.accountId
+        this[Members.displayName] = m.displayName
+        this[Members.phone] = m.phone
+        this[Members.teamId] = m.teamId
+        this[Members.role] = m.role
+        this[Members.notificationScope] = m.notificationScope
+        this[Members.status] = m.status
+        this[Members.legacyTelegramChatId] = m.legacyTelegramChatId
+        this[Members.createdAt] = m.createdAt
+        this[Members.updatedAt] = m.updatedAt
+    }
+
+    private fun UpdateBuilder<*>.write(i: Invite) {
+        this[Invites.id] = i.id
+        this[Invites.tenantId] = i.tenantId
+        this[Invites.tokenHash] = i.tokenHash
+        this[Invites.role] = i.role
+        this[Invites.teamId] = i.teamId
+        this[Invites.expiresAt] = i.expiresAt
+        this[Invites.maxUses] = i.maxUses
+        this[Invites.uses] = i.uses
+        this[Invites.revokedAt] = i.revokedAt
+        this[Invites.createdByMemberId] = i.createdByMemberId
+        this[Invites.createdAt] = i.createdAt
+    }
+
+    private fun UpdateBuilder<*>.write(t: MemberClaimToken) {
+        this[MemberClaimTokens.id] = t.id
+        this[MemberClaimTokens.accountId] = t.accountId
+        this[MemberClaimTokens.tenantId] = t.tenantId
+        this[MemberClaimTokens.tokenHash] = t.tokenHash
+        this[MemberClaimTokens.expiresAt] = t.expiresAt
+        this[MemberClaimTokens.usedAt] = t.usedAt
+    }
+
+    private fun ResultRow.toMember() =
+        Member(
+            this[Members.id].value, this[Members.tenantId].value, this[Members.accountId]?.value, this[Members.displayName], this[Members.phone], this[Members.teamId]?.value,
+            this[Members.role], this[Members.notificationScope], this[Members.status], this[Members.legacyTelegramChatId], this[Members.createdAt], this[Members.updatedAt],
+        )
+
+    private fun ResultRow.toInvite() =
+        Invite(
+            this[Invites.id].value, this[Invites.tenantId].value, this[Invites.tokenHash], this[Invites.role], this[Invites.teamId]?.value, this[Invites.expiresAt],
+            this[Invites.maxUses], this[Invites.uses], this[Invites.revokedAt], this[Invites.createdByMemberId]?.value, this[Invites.createdAt],
+        )
+
+    private fun ResultRow.toClaimToken() =
+        MemberClaimToken(
+            this[MemberClaimTokens.id].value, this[MemberClaimTokens.accountId].value, this[MemberClaimTokens.tenantId].value, this[MemberClaimTokens.tokenHash],
+            this[MemberClaimTokens.expiresAt], this[MemberClaimTokens.usedAt],
+        )
+}

@@ -79,7 +79,7 @@ dependencies {
 }
 
 application {
-    mainClass.set("app.bookaspace.fbs.MainKt")
+    mainClass.set("app.bookaspace.MainKt")
     // What the start script (bin/api, in the container image) runs the JVM with: the heap is sized from the container's memory
     applicationDefaultJvmArgs = listOf("-XX:MaxRAMPercentage=75", "-Dfile.encoding=UTF-8")
 }

@@ -49,7 +49,7 @@ The last thing that can be undone by deploying the old build. Everything after i
 
 - Remove `endpoints/auth`, `endpoints/booking`, `endpoints/facility`, `endpoints/nominalroll`, `endpoints/admin` (`/Cache` has gone already), the cookie
   and phone number authentication, `OtpAttemptTracker`, `OtpRepository` (and its implementation, `DatabaseOtpRepository`), and the parts of
-  `endpoints/bot` that answer a shared contact (linking, and the claim link, stay). These are under `api/src/main/kotlin/app/bookaspace/fbs/`, and the LegacyAuth and LegacyBookings
+  `endpoints/bot` that answer a shared contact (linking, and the claim link, stay). These are under `api/src/main/kotlin/app/bookaspace/`, and the LegacyAuth and LegacyBookings
   slices in `slices/` are what registers them.
 - Remove the events: `events` (with `BackgroundPublisher`) and `eventhandlers`, which only the old endpoints raise. What tells people about bookings is the outbox.
 - Remove their tests: `AuthTests`, `Booking*Tests`, `CachePurgeTests`, the phone number parts of `BotTests`.
