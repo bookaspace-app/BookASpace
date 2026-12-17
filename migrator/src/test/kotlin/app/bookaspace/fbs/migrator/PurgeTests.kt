@@ -6,7 +6,7 @@ import app.bookaspace.fbs.data.entities.CalendarConnection
 import app.bookaspace.fbs.data.legacy.CalendarConnections
 import app.bookaspace.fbs.data.entities.MemberClaimToken
 import app.bookaspace.fbs.data.legacy.MemberClaimTokens
-import app.bookaspace.fbs.data.entities.MemberStatus
+import app.bookaspace.fbs.members.MemberStatus
 import app.bookaspace.fbs.data.legacy.RosterEntries
 import app.bookaspace.fbs.data.entities.RosterEntry
 import app.bookaspace.fbs.data.legacy.Tables
@@ -56,9 +56,9 @@ class PurgeTests {
     /** An organisation with one of everything that belongs to one, made mostly the way it would be. */
     private suspend fun filledOrg(name: String): TestOrg {
         val org = factory.createOrg(orgName = name)
-        val unit = org.addUnit("Alpha")
+        val unit = org.addTeam("Alpha")
         val hall = org.addFacility("Hall", false, unit)
-        org.addMember("Member", unitId = unit)
+        org.addMember("Member", teamId = unit)
         org.addMember("Waiting", status = MemberStatus.Pending)
         org.addMember("Removed", status = MemberStatus.Removed)
         org.admin.postJson("/t/${org.slug}/Bookings", booking(hall, 3)).assertStatus(HttpStatusCode.Created)

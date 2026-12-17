@@ -2,7 +2,6 @@ package app.bookaspace.fbs.migrator
 
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.Schema
-import app.bookaspace.fbs.data.Migration
 import app.bookaspace.fbs.migrator.commands.ApplyCommand
 import app.bookaspace.fbs.migrator.commands.DatabaseTarget
 import app.bookaspace.fbs.migrator.commands.DiffCommand
@@ -13,7 +12,6 @@ import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -22,17 +20,15 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 class MigratorTests {
-    private data class Commands(val diff: DiffCommand, val apply: ApplyCommand, val db: Database)
-
-    private fun commands(database: TestDatabase): Commands {
+    private fun diffAndApply(database: TestDatabase): Pair<DiffCommand, ApplyCommand> {
         val db = database.connect()
-        return Commands(DiffCommand(db), ApplyCommand(db, DatabaseTarget(database.connectionString)), db)
+        return DiffCommand(db) to ApplyCommand(database.connectionString, DatabaseTarget(database.connectionString))
     }
 
     @Test
     fun `Diff says there is something to apply until it has been`() = runBlocking {
         TestDatabase.create().use { database ->
-            val (diff, apply) = commands(database)
+            val (diff, apply) = diffAndApply(database)
 
             assertEquals(2, diff.diff())
             apply.apply()
@@ -43,58 +39,39 @@ class MigratorTests {
     @Test
     fun `Applying twice changes nothing the second time`() = runBlocking {
         TestDatabase.create().use { database ->
-            val commands = commands(database)
+            val (diff, apply) = diffAndApply(database)
 
-            commands.apply.apply()
-            commands.apply.apply()
-
-            assertEquals(emptyList(), Migration.problems(commands.db))
-        }
-    }
-
-    @Test
-    fun `Applying puts back an index that was dropped`() = runBlocking {
-        TestDatabase.create().use { database ->
-            val (diff, apply, db) = commands(database)
             apply.apply()
-            db.execute("DROP INDEX UX_Facility_TenantId_Name ON Facility")
-
-            assertEquals(2, diff.diff())
             apply.apply()
 
             assertEquals(0, diff.diff())
+            assertEquals(0, Schema.migrate(database.connectionString))
         }
     }
 
     @Test
-    fun `Applying refuses to drop a column unless allowed`() = runBlocking {
+    fun `Diff finds a table that was changed by hand`() = runBlocking {
         TestDatabase.create().use { database ->
-            val (_, apply, db) = commands(database)
+            val (diff, apply) = diffAndApply(database)
             apply.apply()
-            db.execute("ALTER TABLE Facility ADD COLUMN Retired INT NULL")
+            database.connect().transaction { exec("DROP INDEX ix_bookings_tenant_starts ON bookings") }
 
-            assertFailsWith<IllegalStateException> { apply.apply() }
-            assertTrue(hasColumn(db, "Facility", "Retired"))
-
-            apply.apply(allowDestructive = true)
-            assertFalse(hasColumn(db, "Facility", "Retired"))
+            assertEquals(2, diff.diff())
         }
     }
 
     @Test
     fun `Applying can create the database first`() = runBlocking {
-        val name = "fbs_test_${UUID.randomUUID().toString().replace("-", "")}"
+        val name = "bookaspace_test_${UUID.randomUUID().toString().replace("-", "")}"
         val server = TestDatabase.server()
         val connectionString = server.withDatabase(name)
-        val db = Database(connectionString, FbsMetrics.noop())
-        val apply = ApplyCommand(db, DatabaseTarget(connectionString))
+        val apply = ApplyCommand(connectionString, DatabaseTarget(connectionString))
         try {
             apply.apply(createDatabase = true)
 
-            assertEquals(emptyList(), Migration.problems(db))
+            Database(connectionString, FbsMetrics.noop()).use { assertEquals(emptyList(), Schema.differences(it)) }
         } finally {
-            db.close()
-            Database(server, FbsMetrics.noop()).use { it.execute(Schema.dropDatabaseSql(name)) }
+            Database(server, FbsMetrics.noop()).use { db -> db.transaction { exec(Schema.dropDatabaseSql(name)) } }
         }
     }
 
@@ -112,18 +89,16 @@ class MigratorTests {
     }
 
     @Test
-    fun `A destructive change fails the run until it is allowed`() = runBlocking {
+    fun `Diff prints the statements that would be needed`() = runBlocking {
         TestDatabase.create().use { database ->
             val connectionString = database.connectionString.toAdoNetString()
             run(connectionString, "apply")
-            database.connect().execute("ALTER TABLE Facility ADD COLUMN Retired INT NULL")
+            database.connect().transaction { exec("ALTER TABLE teams ADD COLUMN colour VARCHAR(10) NULL") }
 
-            val refused = run(connectionString, "apply")
-            val allowed = run(connectionString, "apply", "--allow-destructive")
+            val result = run(connectionString, "diff")
 
-            assertNotEquals(0, refused.exitCode)
-            assertContains(refused.output, "--allow-destructive")
-            assertEquals(0, allowed.exitCode)
+            assertEquals(2, result.exitCode)
+            assertContains(result.output, "ALTER TABLE teams DROP COLUMN colour;")
         }
     }
 
@@ -147,9 +122,6 @@ class MigratorTests {
             assertFalse(result.output.contains("import-legacy"))
         }
     }
-
-    private suspend fun hasColumn(db: Database, table: String, column: String): Boolean =
-        db.exists("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?", table, column)
 
     private class Result(val exitCode: Int, val output: String)
 

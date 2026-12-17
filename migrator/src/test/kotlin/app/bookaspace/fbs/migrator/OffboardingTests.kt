@@ -1,8 +1,8 @@
 package app.bookaspace.fbs.migrator
 
 import app.bookaspace.fbs.data.legacy.AuditEntries
-import app.bookaspace.fbs.data.entities.MemberRole
-import app.bookaspace.fbs.data.entities.MemberStatus
+import app.bookaspace.fbs.members.MemberRole
+import app.bookaspace.fbs.members.MemberStatus
 import app.bookaspace.fbs.data.entities.Tenant
 import app.bookaspace.fbs.data.entities.TenantStatus
 import app.bookaspace.fbs.data.legacy.Tenants
