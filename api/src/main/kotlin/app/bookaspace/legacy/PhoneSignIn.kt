@@ -96,6 +96,8 @@ class PhoneSignInRepository(private val db: Database) {
     suspend fun roster(tenantId: UUID): List<RosterEntry> =
         db.transaction { RosterEntries.selectAll().where { RosterEntries.tenantId eq tenantId }.orderBy(RosterEntries.name to SortOrder.ASC).map { it.toEntry() } }
 
+    suspend fun findRosterEntry(id: UUID): RosterEntry? = db.transaction { RosterEntries.selectAll().where { RosterEntries.id eq id }.firstOrNull()?.toEntry() }
+
     suspend fun findRosterEntry(tenantId: UUID, phone: String): RosterEntry? =
         db.transaction { RosterEntries.selectAll().where { (RosterEntries.tenantId eq tenantId) and (RosterEntries.phone eq phone) }.firstOrNull()?.toEntry() }
 

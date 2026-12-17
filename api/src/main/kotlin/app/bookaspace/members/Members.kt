@@ -346,6 +346,11 @@ class MemberRepository(private val db: Database) {
                 ?.toClaimToken()
         }
 
+    suspend fun findClaimToken(id: UUID): MemberClaimToken? = db.transaction { MemberClaimTokens.selectAll().where { MemberClaimTokens.id eq id }.firstOrNull()?.toClaimToken() }
+
+    suspend fun findClaimTokenByHash(tokenHash: String): MemberClaimToken? =
+        db.transaction { MemberClaimTokens.selectAll().where { MemberClaimTokens.tokenHash eq tokenHash }.firstOrNull()?.toClaimToken() }
+
     suspend fun claimTokens(accountId: UUID, tenantId: UUID): List<MemberClaimToken> =
         db.transaction {
             MemberClaimTokens.selectAll().where { (MemberClaimTokens.accountId eq accountId) and (MemberClaimTokens.tenantId eq tenantId) }.map { it.toClaimToken() }

@@ -8,16 +8,20 @@ COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
 COPY gradle ./gradle
 COPY api/build.gradle.kts ./api/
 COPY migrator/build.gradle.kts ./migrator/
+COPY importer/build.gradle.kts ./importer/
 RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon --version
 COPY api ./api
 COPY migrator ./migrator
-# Two start scripts, bin/api and bin/migrator. The migrator's libraries are the API's and its own jar, so they go into one lib folder
+COPY importer ./importer
+# Three start scripts, bin/api, bin/migrator and bin/bookaspace-import. The libraries of the last two are the API's and their own jar, so they go into one lib folder
 RUN --mount=type=cache,target=/root/.gradle \
-    ./gradlew --no-daemon :api:installDist :migrator:installDist \
+    ./gradlew --no-daemon :api:installDist :migrator:installDist :importer:installDist \
     && mkdir /app \
     && cp -r api/build/install/api/. /app/ \
     && cp -r migrator/build/install/migrator/lib/. /app/lib/ \
     && cp migrator/build/install/migrator/bin/migrator /app/bin/migrator \
+    && cp -r importer/build/install/bookaspace-import/lib/. /app/lib/ \
+    && cp importer/build/install/bookaspace-import/bin/bookaspace-import /app/bin/bookaspace-import \
     # Created here so it can be copied below, owned by the app user
     && mkdir /app/keys
 

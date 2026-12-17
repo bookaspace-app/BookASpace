@@ -80,6 +80,9 @@ class TelegramLinkRepository(private val db: Database) {
     suspend fun tokenOf(accountId: UUID): TelegramLinkToken? =
         db.transaction { TelegramLinkTokens.selectAll().where { TelegramLinkTokens.accountId eq accountId }.firstOrNull()?.toToken() }
 
+    suspend fun findTokenByAccount(accountId: UUID): TelegramLinkToken? =
+        db.transaction { TelegramLinkTokens.selectAll().where { TelegramLinkTokens.accountId eq accountId }.firstOrNull()?.toToken() }
+
     /** Makes this the account's pending code, replacing the last. */
     suspend fun saveToken(token: TelegramLinkToken) {
         db.transaction {

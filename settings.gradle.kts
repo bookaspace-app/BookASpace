@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":api", ":migrator")
+include(":api", ":migrator", ":importer")
