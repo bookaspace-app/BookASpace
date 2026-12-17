@@ -1,6 +1,5 @@
 package app.bookaspace.testing
 
-import app.bookaspace.config.Configuration
 import app.bookaspace.data.Database
 import app.bookaspace.data.Repositories
 import app.bookaspace.facilities.Facility

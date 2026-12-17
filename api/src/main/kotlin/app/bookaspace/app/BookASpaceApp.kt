@@ -35,7 +35,7 @@ import org.slf4j.LoggerFactory
  *    fails here, before it takes any traffic. The migrator applies it.
  * 3. The Telegram options are checked, and the webhook is registered (`setWebhook`, with the secret).
  * 4. Clerk's options and Google's are checked.
- * 5. The slices' startup checks run, the background jobs start, and the server listens: on `Urls` (`ASPNETCORE_URLS`), else `ASPNETCORE_HTTP_PORTS`
+ * 5. The background jobs start, and the server listens: on `Urls` (`ASPNETCORE_URLS`), else `ASPNETCORE_HTTP_PORTS`
  *    on all addresses (the container uses 8080), else `http://localhost:5204`. `http://127.0.0.1:0` is a port the system picks, which is [port].
  *
  * [close] is the graceful stop: the server stops taking requests, then the background jobs are cancelled, and what the application holds is closed.
@@ -76,20 +76,20 @@ class BookASpaceApp private constructor(
 
         /** Starts the application on [config], with what [overrides] puts in the place of its parts. */
         suspend fun start(config: Configuration, overrides: AppOverrides = AppOverrides()): BookASpaceApp {
-            // Everything is kept in the database
             val connectionString = config["ConnectionStrings:db"]
             if (connectionString.isNullOrEmpty()) {
                 throw IllegalStateException("ConnectionStrings:db is required: everything is kept in the database.")
             }
+            val connection = ConnectionString.parse(connectionString)
 
             val (defaultMetrics, telemetry) = if (overrides.metrics == null) OpenTelemetrySetup.create(config) else null to AutoCloseable { }
             val metrics = overrides.metrics ?: defaultMetrics!!
             val clock = overrides.clock ?: Clock.systemUTC()
-            val db = Database.connect(config, metrics)
+            val db = Database(connection, metrics)
             val clients = mutableListOf<AutoCloseable>()
             try {
                 if (config.getBoolean("Startup:ValidateDatabaseSchema", true)) {
-                    val problems = Schema.problems(ConnectionString.parse(connectionString), db)
+                    val problems = Schema.problems(connection, db)
                     if (problems.isNotEmpty()) {
                         log.error("Database schema does not match what this version needs: {}", problems.joinToString("; "))
                         throw IllegalStateException(
@@ -104,7 +104,6 @@ class BookASpaceApp private constructor(
                 val telegramOptions = TelegramOptions.from(config)
                 val telegramHttp = HttpClients.create(overrides.telegramEngine).also { clients += it }
                 val googleHttp = HttpClients.create(overrides.googleEngine).also { clients += it }
-                val clerkHttp = HttpClients.create(overrides.clerkEngine).also { clients += it }
                 val clerkOptions = ClerkOptions.validated(config)
                 val googleOptions = GoogleOptions.from(config)
                 val keysPath = config["DataProtection:KeysPath"]
@@ -115,7 +114,7 @@ class BookASpaceApp private constructor(
                     CoreServices(
                         config, overrides, metrics, clock, db, scope, telegramOptions, googleOptions, clerkOptions, TenantLimits.from(config),
                         OutboxOptions.from(config),
-                        telegramHttp, googleHttp, clerkHttp, cookieKey,
+                        telegramHttp, googleHttp, cookieKey,
                     )
                 try {
                     return launch(core, telemetry, config)
@@ -135,8 +134,6 @@ class BookASpaceApp private constructor(
         private suspend fun launch(core: CoreServices, telemetry: AutoCloseable, config: Configuration): BookASpaceApp {
             core.telegram.setWebhook(core.telegramOptions.webhookUrl, core.telegramOptions.webhookSecret)
 
-            for (slice in core.slices.all) slice.startupChecks().forEach { it.check() }
-
             val addresses = addressesOf(config)
             val server =
                 embeddedServer(
@@ -144,7 +141,7 @@ class BookASpaceApp private constructor(
                     configure = { addresses.forEach { (host, port) -> connector { this.host = host; this.port = port } } },
                 ) { module(core) }
 
-            val jobs = core.slices.all.flatMap { it.backgroundJobs() }.map { job ->
+            val jobs = core.backgroundJobs.map { job ->
                 core.scope.launch(CoroutineName(job.name)) {
                     try {
                         job.run(this)
@@ -171,7 +168,7 @@ class BookASpaceApp private constructor(
             }
         }
 
-        /** Where to listen, as ASP.NET did: `Urls`, `ASPNETCORE_HTTP_PORTS`, or the port the project has always used. */
+        /** Where to listen: `Urls`, `ASPNETCORE_HTTP_PORTS` (the names deployments already set), or port 5204. */
         internal fun addressesOf(config: Configuration): List<Pair<String, Int>> {
             val urls = config["Urls"] ?: config["URLS"] ?: config["ASPNETCORE_URLS"]
             if (!urls.isNullOrBlank()) {

@@ -17,7 +17,6 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.javatime.timestamp
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -111,10 +110,6 @@ class PhoneSignInRepository(private val db: Database) {
                 it[RosterEntries.phone] = entry.phone
             }
         }
-    }
-
-    suspend fun deleteRoster(tenantId: UUID) {
-        db.transaction { RosterEntries.deleteWhere { RosterEntries.tenantId eq tenantId } }
     }
 
     private fun ResultRow.toEntry() = RosterEntry(this[RosterEntries.id].value, this[RosterEntries.tenantId].value, this[RosterEntries.name], this[RosterEntries.teamName], this[RosterEntries.phone])

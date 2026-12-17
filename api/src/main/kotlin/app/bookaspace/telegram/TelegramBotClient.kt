@@ -55,7 +55,7 @@ class BotUser(val id: Long, val isBot: Boolean, val firstName: String, val usern
 /**
  * The Bot API over HTTP, as much of it as the application uses: `sendMessage`, `getMe` and `setWebhook`, at
  * `https://api.telegram.org/bot{token}/{method}` with a JSON body. A reply that isn't `ok` is an [ApiRequestException]. There are no retries here:
- * the application's client has them (the standard resilience handler of the C# service defaults), and the tests' has none.
+ * the application's client has them, and the tests' has none.
  *
  * @param baseUrl Where the Bot API is, for a test that points it somewhere else.
  */

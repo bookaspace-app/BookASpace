@@ -1,6 +1,5 @@
 package app.bookaspace.http
 
-import app.bookaspace.json.ApiJson
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall

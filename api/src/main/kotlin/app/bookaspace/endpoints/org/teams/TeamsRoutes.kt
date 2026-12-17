@@ -20,7 +20,7 @@ import java.util.UUID
 
 /**
  * The endpoints of an organisation's teams, `/t/{slug}/Teams`: every member can list them (they are what people are asked to pick from), and admins add, rename and
- * delete them. This is the exemplar of a converted slice: ordinary Ktor routes, a request class in `Teams.kt`, the validator on the route, repositories for the data, a
+ * delete them. Ordinary Ktor routes: a request class in `Teams.kt`, the validator on the route, repositories for the data, a
  * [Refusal] for what is refused, and the organisation and the member from [tenantContext], which [tenantRoutes] found before the request was read.
  */
 fun Route.teamsRoutes(core: CoreServices) {

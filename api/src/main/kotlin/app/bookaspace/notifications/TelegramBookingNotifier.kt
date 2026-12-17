@@ -29,7 +29,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 
 /** More than one send failed: what each of them was (`AggregateException`). */
@@ -182,7 +181,7 @@ class TelegramBookingNotifier(
 
         // Keep who was told, so trying again doesn't tell them twice
         payload.delivered = payload.delivered + told
-        repos.outbox.updatePayload(message.id, Json.parseToJsonElement(Payloads.encode(payload)))
+        repos.outbox.updatePayload(message.id, Payloads.encode(payload))
 
         throw if (failures.size == 1) failures.first() else AggregateException(failures.toList())
     }

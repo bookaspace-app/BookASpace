@@ -12,13 +12,10 @@ import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
- * The outbox messages that bookings write, which are made where a booking is made (the LegacyBookings and OrgBookings slices) and handled elsewhere
- * (the Outbox and Calendar slices), so that what they hold is in one place, for both sides. They are read and written with `Payloads`
- * (the property names as they are in C#).
+ * The outbox messages that bookings write, which are made where a booking is made and handled elsewhere (by Telegram and the calendar), so that what
+ * they hold is in one place, for both sides. They are read and written with `Payloads`.
  */
 @Serializable
 enum class BookingChange {

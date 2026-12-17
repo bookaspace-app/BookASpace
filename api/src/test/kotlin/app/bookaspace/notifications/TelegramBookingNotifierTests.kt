@@ -34,7 +34,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
@@ -272,7 +271,7 @@ class TelegramBookingNotifierTests {
                 id = UUID.randomUUID(),
                 tenantId = setup.tenant.tenantId,
                 type = TelegramBookingNotifier.MESSAGE_TYPE,
-                payload = Json.parseToJsonElement(Payloads.encode(TelegramBookingPayload(bookingIds = listOf(UUID.randomUUID())))),
+                payload = Payloads.encode(TelegramBookingPayload(bookingIds = listOf(UUID.randomUUID()))),
             )
 
         assertFailsWith<OutboxPermanentFailureException> { setup.handle(message) }

@@ -11,8 +11,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Configuration the way ASP.NET Core's `IConfiguration` reads it, so that the keys and environment variables of the
- * C# deployment keep working.
+ * Configuration read the way ASP.NET Core's `IConfiguration` does (the keys and environment variables of existing deployments depend on it).
  *
  * Every value is text, found by a key of `:`-separated parts, such as `Telegram:Token` or `Clerk:AuthorizedParties:0`.
  * Keys are not case-sensitive. A JSON object makes a part of the key and a JSON array makes parts that are
@@ -23,7 +22,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * 2. `appsettings.{Environment}.json` from the class path, if there is one
  * 3. the same two files in the content root directory, if one is given and they are there
  * 4. environment variables, with `__` for `:`, as in `ConnectionStrings__db`
- * 5. the overrides given to [load], which is what tests use where C# tests call `UseSetting`
+ * 5. the overrides given to [load], which is what tests use
  *
  * A [Configuration] does not change once it is made. [section] gives a view of the part of it below a key.
  */
@@ -148,7 +147,7 @@ class Configuration private constructor(
          * @param overrides what takes the place of everything else, by key. For tests: `mapOf("Limits:MaxTeams" to "1")`.
          * @param environmentName the environment to use, in place of `ASPNETCORE_ENVIRONMENT` (or `DOTNET_ENVIRONMENT`).
          * @param contentRoot a directory that may have `appsettings.json` files of its own, which add to those of the
-         * class path. Optional, as it is in ASP.NET.
+         * class path.
          * @param classLoader where the `appsettings` resources are found.
          */
         fun load(

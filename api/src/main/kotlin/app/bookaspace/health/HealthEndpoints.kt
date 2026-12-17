@@ -18,7 +18,7 @@ import io.ktor.server.routing.route
  * details, so it is safe to expose, and it is there in production, without signing in. Adding more health checks endpoints to applications in
  * non-development environments has security implications, so `/alive`, for which only the liveness check (the API is responsive) has to pass, is only there in development.
  *
- * They answer for GET, POST, PUT and DELETE, and say not to keep the answer. Any other method is a 405: the .NET version's `MapHealthChecks` answered those too.
+ * They answer for GET, POST, PUT and DELETE, and say not to keep the answer. Any other method is a 405.
  */
 fun Route.healthRoutes(database: DatabaseHealthCheck, development: Boolean) {
     val methods = setOf(HttpMethod.Get, HttpMethod.Post, HttpMethod.Put, HttpMethod.Delete)
@@ -36,6 +36,3 @@ fun Route.healthRoutes(database: DatabaseHealthCheck, development: Boolean) {
         }
     }
 }
-
-/** The paths that are health checks, which are not part of the API that the OpenAPI document describes. */
-val HEALTH_PATHS = setOf("/health", "/alive")

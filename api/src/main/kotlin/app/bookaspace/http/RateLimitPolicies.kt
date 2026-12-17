@@ -2,7 +2,7 @@ package app.bookaspace.http
 
 /**
  * The names of what is limited, and for whom, that endpoints give as their `policy` (`RequireRateLimiting`). Each is counted separately, so using one
- * doesn't use up another. The limits themselves, and the limiter, are the Platform slice's.
+ * doesn't use up another. The limits themselves are in `ratelimiting`.
  */
 object RateLimitPolicies {
     /** Making an organisation: a person can only make a few anyway, and this stops trying to fill the database faster than that. */

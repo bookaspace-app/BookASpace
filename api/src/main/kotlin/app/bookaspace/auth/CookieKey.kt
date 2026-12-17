@@ -8,9 +8,8 @@ import java.security.SecureRandom
 import java.util.Base64
 
 /**
- * The key that cookies are encrypted and signed with (AES-256-GCM does both), which ASP.NET kept in the Data Protection key ring. By default that
- * lived inside the container and was regenerated on every redeploy, logging everyone out, so `DataProtection:KeysPath` points at a persistent volume to
- * keep sessions across deploys: the key is made the first time and read from then on. Without it the key is made for this run and nobody keeps it.
+ * The key that cookies are encrypted and signed with (AES-256-GCM does both). In a container it would be regenerated on every redeploy, logging everyone out, so
+ * `DataProtection:KeysPath` points at a persistent volume to keep sessions across deploys: the key is made the first time and read from then on. Without it the key is made for this run and nobody keeps it.
  */
 class CookieKey private constructor(internal val bytes: ByteArray) {
     companion object {

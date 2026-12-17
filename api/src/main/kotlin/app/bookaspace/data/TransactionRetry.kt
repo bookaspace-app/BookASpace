@@ -59,11 +59,9 @@ class TransactionRetry(private val metrics: BookASpaceMetrics) {
                 "Write conflict" to "write_conflict",
             )
 
-        fun isTransient(exception: Throwable): Boolean = reasonOf(exception) != null
-
         /** Why the database turned it away, as something to tag by, or null if it isn't one of those. */
         private fun reasonOf(exception: Throwable): String? {
-            // As .NET walks InnerException, and with a guard against a cause that leads back
+            // Walks the causes, with a guard against one that leads back
             val seen = HashSet<Throwable>()
             var e: Throwable? = exception
             while (e != null && seen.add(e)) {

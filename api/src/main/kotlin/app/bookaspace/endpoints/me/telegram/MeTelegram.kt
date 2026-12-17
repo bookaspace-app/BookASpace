@@ -37,7 +37,7 @@ class LinkResponse(
  * Disconnecting stops notifications going to Telegram, and a link that was made and not used from working.
  */
 fun Route.meTelegramRoutes(core: CoreServices) {
-    val linker = core.slices.outbox.linker
+    val linker = core.linker
 
     clerkRoutes(core) {
         get("/Me/Telegram") {

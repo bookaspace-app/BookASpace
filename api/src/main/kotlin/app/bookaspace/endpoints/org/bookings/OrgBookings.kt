@@ -2,6 +2,8 @@
 
 package app.bookaspace.endpoints.org.bookings
 
+import app.bookaspace.bookings.MAX_SLOTS
+import app.bookaspace.bookings.NO_TIME
 import app.bookaspace.http.validator
 import app.bookaspace.json.OffsetDateTimeSerializer
 import app.bookaspace.json.UuidSerializer
@@ -9,14 +11,6 @@ import java.time.OffsetDateTime
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-
-const val DEFAULT_DAYS = 31
-const val MAX_DAYS = 93
-const val MAX_BOOKINGS = 2000
-const val MAX_SLOTS = 50
-
-/** What a `DateTimeOffset` that was not sent is: the start of the year 1. */
-private val DEFAULT_TIME: OffsetDateTime = OffsetDateTime.of(1, 1, 1, 0, 0, 0, 0, java.time.ZoneOffset.UTC)
 
 @Serializable
 class BookingPutRequest(
@@ -42,7 +36,7 @@ class BookingPostRequest(
 )
 
 @Serializable
-class Slot(val facilityId: UUID = UUID(0, 0), val startDateTime: OffsetDateTime = DEFAULT_TIME, val endDateTime: OffsetDateTime = DEFAULT_TIME)
+class Slot(val facilityId: UUID = UUID(0, 0), val startDateTime: OffsetDateTime = NO_TIME, val endDateTime: OffsetDateTime = NO_TIME)
 
 internal val bookingPostValidator =
     validator<BookingPostRequest> {

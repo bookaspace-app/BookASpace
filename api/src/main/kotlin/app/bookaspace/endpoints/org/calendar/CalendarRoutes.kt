@@ -19,7 +19,7 @@ import io.ktor.server.routing.get
  * copying, and stopping (events already there are left).
  */
 fun Route.calendarRoutes(core: CoreServices) {
-    val connector = core.slices.calendar.connector
+    val connector = core.connector
 
     tenantRoutes(core) {
         adminOnly {

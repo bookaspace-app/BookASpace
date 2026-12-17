@@ -29,7 +29,7 @@ fun Application.module(core: CoreServices) {
     installRateLimits(core)
 
     routing {
-        healthRoutes(core.slices.platform.health, core.config.isDevelopment)
+        healthRoutes(core.health, core.config.isDevelopment)
         apiReferenceRoutes()
 
         // One for each feature: a function in the feature's file, which is where an endpoint of it is written

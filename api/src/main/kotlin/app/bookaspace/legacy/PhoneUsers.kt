@@ -1,15 +1,24 @@
 package app.bookaspace.legacy
 
+import app.bookaspace.auth.Principal
 import app.bookaspace.config.Configuration
 import app.bookaspace.data.PhoneNumbers
 import app.bookaspace.data.Repositories
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.tenants.Tenant
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.auth.principal
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
-/** A person as the phone number sign-in's endpoints have always shown them. */
+/** The claim of the sign-in cookie that holds the phone number. */
+const val PHONE_CLAIM = "Phone"
+
+/** The phone number the cookie was made for, or null if nobody is signed in with one. */
+val ApplicationCall.phone: String? get() = principal<Principal>()?.claim(PHONE_CLAIM)
+
+/** A person as the phone number sign-in's endpoints show them. */
 @Serializable
 class PhoneUser(
     val teamName: String?,

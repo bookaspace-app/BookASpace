@@ -24,9 +24,6 @@ class ClerkOptions(
     val enabled: Boolean get() = !issuer.isNullOrBlank()
 
     companion object {
-        /** Whether signing in with Clerk is turned on: there is an issuer. */
-        fun isEnabled(config: Configuration): Boolean = from(config).enabled
-
         fun from(config: Configuration): ClerkOptions {
             val section = config.section("Clerk")
             return ClerkOptions(section["Issuer"], section.getArray("AuthorizedParties"), section["JwksUrl"], section["WebhookSecret"])

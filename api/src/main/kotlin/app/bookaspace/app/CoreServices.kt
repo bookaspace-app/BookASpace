@@ -1,6 +1,20 @@
 package app.bookaspace.app
 
 import app.bookaspace.auth.CookieKey
+import app.bookaspace.bookings.TenantBookings
+import app.bookaspace.calendarsync.CalendarBookingSync
+import app.bookaspace.calendarsync.CalendarConnector
+import app.bookaspace.calendarsync.CalendarReconciler
+import app.bookaspace.calendarsync.CalendarSyncOptions
+import app.bookaspace.calendarsync.GoogleCalendar
+import app.bookaspace.calendarsync.ServiceAccountTokens
+import app.bookaspace.claims.MemberClaims
+import app.bookaspace.health.DatabaseHealthCheck
+import app.bookaspace.notifications.TelegramBookingNotifier
+import app.bookaspace.notifications.TelegramThrottle
+import app.bookaspace.outbox.OutboxDispatcher
+import app.bookaspace.telegramlinks.TelegramLinker
+import app.bookaspace.telemetry.DatabaseGauges
 import app.bookaspace.auth.clerk.ClerkOptions
 import app.bookaspace.config.Configuration
 import app.bookaspace.data.Database
@@ -13,7 +27,6 @@ import app.bookaspace.outbox.OutboxOptions
 import app.bookaspace.outbox.OutboxSignal
 import app.bookaspace.outbox.OutboxWriter
 import app.bookaspace.outbox.CalendarOutbox
-import app.bookaspace.slices.Slices
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telegram.TelegramBotClient
 import app.bookaspace.telegram.TelegramBotIdentity
@@ -25,13 +38,12 @@ import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 
+/** Work that runs for as long as the application does. It is cancelled when the application stops. */
+class BackgroundJob(val name: String, val run: suspend CoroutineScope.() -> Unit)
+
 /**
- * What every slice shares, made once for an application and passed where it is needed: this is the whole of what a DI container did in the C#, and
- * there is no other way to get at any of it (no global state, so several applications run side by side in one JVM).
- *
- * Everything here is made from the configuration and the [overrides] when the application starts (see [BookASpaceApp]). A slice is given the
- * [CoreServices] when it is made, and builds its own services from it in its own file, once, lazily. A service that other slices need is a
- * property of the slice, reached through [slices]: `core.slices.orgBookings.tenantBookings`.
+ * What the application is made of, built once from the configuration and the [overrides] when it starts (see [BookASpaceApp]) and passed to every route
+ * function. There is no global state, so several applications run side by side in one JVM.
  */
 class CoreServices internal constructor(
     val config: Configuration,
@@ -49,10 +61,8 @@ class CoreServices internal constructor(
     val outboxOptions: OutboxOptions,
     /** The client that talks to Telegram, which is what [telegram] sends through. */
     val telegramHttp: HttpClient,
-    /** For the Google Calendar API (the Calendar slice builds its client on this). */
+    /** For the Google Calendar API (the Google Calendar client is built on this). */
     val googleHttp: HttpClient,
-    /** For fetching Clerk's keys. */
-    val clerkHttp: HttpClient,
     val cookieKey: CookieKey,
 ) : AutoCloseable {
     val telegram: TelegramBotClient = TelegramBotClient(telegramOptions.token, telegramHttp, telegramOptions.baseUrl)
@@ -77,18 +87,51 @@ class CoreServices internal constructor(
     /** The people the phone number sign-in knows. */
     val phoneUsers: PhoneUsers = PhoneUsers(repos, config)
 
-    /** The slices. */
-    val slices: Slices = Slices(this)
+    val databaseGauges: DatabaseGauges = DatabaseGauges(metrics.meter, clock)
 
-    /** The handlers of every slice, for the dispatcher. */
-    val outboxHandlers: List<OutboxHandler> by lazy { slices.all.flatMap { it.outboxHandlers() } }
+    val health: DatabaseHealthCheck = DatabaseHealthCheck(db)
+
+    /** Connects accounts to Telegram chats: for `/Me/Telegram`, the bot, and claiming a place. */
+    val linker: TelegramLinker = TelegramLinker(repos, telegramIdentity, metrics, clock)
+
+    /** Claiming a place from before accounts, which the bot completes. */
+    val claims: MemberClaims = MemberClaims(db, telegramIdentity, metrics, clock, audit, linker)
+
+    /** The bookings of an organisation, made by its members. */
+    val tenantBookings: TenantBookings = TenantBookings(db, outboxSignal, outbox, calendarOutbox, metrics, clock)
+
+    /**
+     * The Google Calendar client, made when first used from the service account (a credential that isn't one fails there). A test that replaces
+     * the Google engine replaces the calendar client too, so no access token is asked for.
+     */
+    val calendar: GoogleCalendar by lazy {
+        val tokens = if (overrides.googleEngine != null) null else ServiceAccountTokens.from(googleHttp, googleOptions)
+        GoogleCalendar(googleHttp, tokens)
+    }
+
+    val connector: CalendarConnector by lazy { CalendarConnector(repos, calendar, outboxSignal, audit, googleOptions, clock) }
+
+    private val calendarSync: CalendarBookingSync by lazy { CalendarBookingSync(repos, calendar, metrics, clock) }
+
+    /** Keeps what is sent to Telegram, all of it together, to what it allows a bot. */
+    private val telegramNotifier: TelegramBookingNotifier by lazy { TelegramBookingNotifier(repos, telegram, TelegramThrottle(config), metrics) }
+
+    /** One handler for each message type the dispatcher is given. */
+    val outboxHandlers: List<OutboxHandler> by lazy { listOf(telegramNotifier, calendarSync) }
+
+    val backgroundJobs: List<BackgroundJob> =
+        listOf(
+            BackgroundJob("database-gauges") { DatabaseGauges.keepUpToDate(databaseGauges, db, config) },
+            BackgroundJob("outbox-dispatcher") { OutboxDispatcher(db, { outboxHandlers }, outboxSignal, outboxOptions, metrics, clock).run() },
+            BackgroundJob("calendar-reconciler") { CalendarReconciler(repos, outboxSignal, outboxOptions, CalendarSyncOptions.from(config), clock).run() },
+        )
 
     override fun close() {
         scope.cancel("The application is stopping.")
-        slices.close()
+        health.close()
+        databaseGauges.close()
         telegramHttp.close()
         googleHttp.close()
-        clerkHttp.close()
         db.close()
     }
 }

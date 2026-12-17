@@ -27,19 +27,18 @@ class ValidationFailure(val property: String, val message: String, val code: Str
     }
 }
 
-/** The property name FastEndpoints gives an error that is not about a property, as `AddError("...")` does. */
+/** The property name of an error that is not about a property. */
 const val GENERAL_ERRORS = "generalErrors"
 
 /**
- * The problem details FastEndpoints answered with (`Errors.UseProblemDetails` with `IndicateErrorCode`): content type
- * `application/problem+json; charset=utf-8`, and
+ * The problem details of a refused request: content type `application/problem+json; charset=utf-8`, and
  *
  * ```
  * {"type":"https://www.rfc-editor.org/rfc/rfc7231#section-6.5.1","title":"Bad Request","status":400,"instance":"/Tenants","traceId":"0HNQQAO3SV51J:00000001",
  *  "detail":"…only when there is just one error…","errors":[{"name":"slug","reason":"That address is taken.","code":"slug-taken"}]}
  * ```
  *
- * The type and title go with the status (a 409 is `Conflict`, with its own link), the way FastEndpoints has them. (The OpenAPI document says the title
+ * The type and title go with the status (a 409 is `Conflict`, with its own link). (The OpenAPI document says the title
  * is "One or more validation errors occurred."; that is only the default shown in it, and is never what is sent.)
  */
 object ProblemDetails {
@@ -104,7 +103,7 @@ object ProblemDetails {
 
 /**
  * The refusal that says why, in a form that is not the validation errors', and that has `code`: so whoever reads it can tell "you are not allowed
- * to do this" from a session that has run out (a 403 with nothing in it). See `Tenancy.Problem` in the C#.
+ * to do this" from a session that has run out (a 403 with nothing in it).
  * `{"title":"Admins only","status":403,"detail":"Only an admin can do this.","code":"admin-only"}`, content type `application/problem+json`.
  */
 object Problem {

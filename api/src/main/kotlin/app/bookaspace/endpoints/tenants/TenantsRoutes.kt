@@ -9,7 +9,7 @@ import app.bookaspace.endpoints.org.settings.orgSettingsRoutes
 import app.bookaspace.endpoints.tenants.deletion.tenantsDeletionRoutes
 import io.ktor.server.routing.Route
 
-/** The Tenants slice's routes: asking for an organisation to be deleted, and `/t/{slug}` with its Me, Settings, Audit and Export. */
+/** Asking for an organisation to be deleted, and `/t/{slug}` with its Me, Settings, Audit and Export. */
 fun Route.tenantsRoutes(core: CoreServices) {
     tenantsDeletionRoutes(core)
     orgGetRoutes(core)

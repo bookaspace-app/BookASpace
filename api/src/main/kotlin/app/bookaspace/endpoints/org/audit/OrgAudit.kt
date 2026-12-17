@@ -6,6 +6,7 @@ import app.bookaspace.app.CoreServices
 import app.bookaspace.audit.AuditEntry
 import app.bookaspace.http.Invalid
 import app.bookaspace.http.ValidationFailure
+import app.bookaspace.http.queryTime
 import app.bookaspace.json.InstantSerializer
 import app.bookaspace.json.UuidSerializer
 import app.bookaspace.tenancy.adminOnly
@@ -15,8 +16,6 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.format.DateTimeParseException
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
@@ -51,8 +50,8 @@ fun Route.orgAuditRoutes(core: CoreServices) {
         adminOnly {
             get("/Audit") {
                 val tenantId = call.tenantContext.tenant.id
-                val limit = (call.request.queryParameters["limit"]?.let { it.toIntOrNull() ?: invalid("limit", "'limit' must be a whole number.") } ?: DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
-                val before = call.request.queryParameters["before"]?.let { parseInstant(it) }
+                val limit = (call.request.queryParameters["limit"]?.let { it.toIntOrNull() ?: throw Invalid(listOf(ValidationFailure("limit", "'limit' must be a whole number."))) } ?: DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
+                val before = call.queryTime("before", "'before' must be a date and time.")?.toInstant()
 
                 val entries = core.repos.audit.recent(tenantId, limit, before)
                 val memberIds = entries.flatMap { listOf(it.actorMemberId, if (it.targetType == "member") it.targetId else null) }.filterNotNull().distinct()
@@ -68,12 +67,3 @@ fun Route.orgAuditRoutes(core: CoreServices) {
 
 private fun AuditEntry.toResponse(actor: AuditPerson?, target: AuditPerson?) =
     AuditResponse(id, occurredAt, actor, action, summary, targetType, targetId, target)
-
-private fun invalid(name: String, message: String): Nothing = throw Invalid(listOf(ValidationFailure(name, message)))
-
-private fun parseInstant(text: String): Instant =
-    try {
-        OffsetDateTime.parse(text).toInstant()
-    } catch (_: DateTimeParseException) {
-        invalid("before", "'before' must be a date and time.")
-    }

@@ -23,7 +23,7 @@ import org.slf4j.LoggerFactory
  * time, and a lease that has run out, because its holder died or was too slow, lets another take over.
  * If the slow one then finishes, it is too late to say anything about the message.
  *
- * @param handlers The handlers, of every slice, for the types of message there are. Asked for each time messages are taken, so a handler
+ * @param handlers The handlers, for the types of message there are. Asked for each time messages are taken, so a handler
  * list that is made late (the application's own, `CoreServices.outboxHandlers`) is read when it is first needed.
  */
 class OutboxDispatcher(

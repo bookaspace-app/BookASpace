@@ -69,7 +69,6 @@ open class ApiFactory(private val metrics: BookASpaceMetrics? = null, private va
             val overrides = AppOverrides(
                 telegramEngine = telegram.engine,
                 googleEngine = google.engine,
-                clerkEngine = null,
                 sessionAuthentication = if (headerSignIn) ({ testPhoneSession() }) else null,
                 metrics = metrics,
                 clock = clock,

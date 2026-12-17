@@ -1,7 +1,5 @@
 package app.bookaspace.migrator
 
-import app.bookaspace.testing.ClerkApiFactory
-import app.bookaspace.testing.TestOrg
 import app.bookaspace.testing.json
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get

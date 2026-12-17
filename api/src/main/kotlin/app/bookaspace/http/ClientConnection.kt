@@ -4,8 +4,7 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.util.AttributeKey
 
 /**
- * Who a request came from and how, once the Platform slice's forwarded headers middleware has been over it (`HttpContext.Connection.RemoteIpAddress` and
- * `Request.Scheme` after `UseForwardedHeaders`): the address of the connection, or of the client a trusted proxy says it is forwarding. Before
+ * Who a request came from and how, once the forwarded headers plugin has been over it: the address of the connection, or of the client a trusted proxy says it is forwarding. Before
  * that has run, or where it isn't installed, it is the connection's own.
  */
 object ClientConnection {

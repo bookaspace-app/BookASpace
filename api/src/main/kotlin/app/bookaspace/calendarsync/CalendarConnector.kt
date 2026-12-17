@@ -162,26 +162,13 @@ class CalendarConnector(
                 put("end", buildJsonObject { put("dateTime", CalendarBookingSync.rfc3339(start.plusMinutes(30))); put("timeZone", JsonPrimitive("UTC")) })
             }
 
-        try {
-            calendar.update(calendarId, eventId, body)
-            return
-        } catch (e: GoogleApiException) {
-            if (!e.isNotFoundOrGone) throw e
-        }
-
-        try {
-            calendar.insert(calendarId, body)
-        } catch (e: GoogleApiException) {
-            if (!e.isConflict) throw e
-            calendar.update(calendarId, eventId, body)
-        }
+        calendar.upsert(calendarId, eventId, body)
     }
 
     private suspend fun deleteQuietly(calendarId: String, eventId: String) {
         try {
-            calendar.delete(calendarId, eventId)
+            calendar.deleteIfPresent(calendarId, eventId)
         } catch (e: GoogleApiException) {
-            if (e.isNotFoundOrGone) return
             log.warn("The check event on calendar $calendarId could not be removed", e)
         }
     }

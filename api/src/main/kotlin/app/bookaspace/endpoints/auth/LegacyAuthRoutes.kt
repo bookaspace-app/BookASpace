@@ -3,19 +3,18 @@ package app.bookaspace.endpoints.auth
 import app.bookaspace.app.CoreServices
 import app.bookaspace.auth.AuthProviders
 import app.bookaspace.auth.BookASpaceSession
-import app.bookaspace.auth.Principal
 import app.bookaspace.data.PhoneNumbers
 import app.bookaspace.http.Invalid
 import app.bookaspace.http.ValidationFailure
 import app.bookaspace.http.postJson
 import app.bookaspace.legacy.LoginCode
+import app.bookaspace.legacy.PHONE_CLAIM
 import app.bookaspace.legacy.RosterEntry
+import app.bookaspace.legacy.phone
 import app.bookaspace.members.MemberRole
 import app.bookaspace.telegram.ChatId
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.authenticate
-import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -47,8 +46,6 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
     val repos = core.repos
     val users = core.phoneUsers
     val attempts = OtpAttemptTracker()
-
-    fun ApplicationCall.phone(): String? = principal<Principal>()?.claim("Phone")
 
     postJson<LoginRequest>("/Auth/Login") { request ->
         val member = users.find(request.phone)
@@ -83,7 +80,7 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
         val member = users.find(request.phone) ?: return@postJson call.respond(HttpStatusCode.Unauthorized)
         repos.phoneSignIn.deleteLoginCode(login.phone)
         log.info("User {} verified OTP", login.phone)
-        call.sessions.set(BookASpaceSession(listOf(listOf("Phone", PhoneNumbers.toApi(member.phone)!!)), core.clock.instant().epochSecond))
+        call.sessions.set(BookASpaceSession(listOf(listOf(PHONE_CLAIM, PhoneNumbers.toApi(member.phone)!!)), core.clock.instant().epochSecond))
         call.respond(HttpStatusCode.NoContent)
     }
 
@@ -93,7 +90,7 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
     }
 
     authenticate(AuthProviders.SESSION) {
-        get("/Auth/Me") { call.respond(users.toUser(users.get(call.phone()))) }
+        get("/Auth/Me") { call.respond(users.toUser(users.get(call.phone))) }
 
         get("/Roster") {
             val roster = repos.phoneSignIn.roster(users.tenantId()).distinctBy(RosterEntry::phone)
@@ -101,15 +98,15 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
         }
     }
 
-    // These look at the cookie themselves: somebody who isn't signed in, or isn't an admin, is told by an exception, which is a 500, as it always was
+    // These look at the cookie themselves: somebody who isn't signed in, or isn't an admin, is told by an exception, which is a 500
     authenticate(AuthProviders.SESSION, optional = true) {
         get("/Admin/Users") {
-            if (!users.get(call.phone()).isAdmin) throw IllegalStateException("You do not have permission to access this resource.")
+            if (!users.get(call.phone).isAdmin) throw IllegalStateException("You do not have permission to access this resource.")
             call.respond(users.toUsers(users.all()))
         }
 
         post("/Admin/Users/{phone}/Admin") {
-            if (!users.get(call.phone()).isAdmin) throw IllegalStateException("You do not have permission to manage admin status.")
+            if (!users.get(call.phone).isAdmin) throw IllegalStateException("You do not have permission to manage admin status.")
             val target = users.get(call.parameters["phone"])
             val changed = target.copy(role = if (target.isAdmin) MemberRole.Member else MemberRole.Admin, updatedAt = core.clock.instant())
             repos.members.save(changed)

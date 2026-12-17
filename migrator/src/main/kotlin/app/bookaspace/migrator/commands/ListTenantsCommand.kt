@@ -25,7 +25,7 @@ class ListTenantsCommand(db: Database) {
     companion object {
         const val DESCRIPTION = "Lists the organisations, the newest first, with their status, how many people they have and how many bookings they made in the last day."
 
-        /** .NET's `u` format: `2026-01-02 03:04:05Z`. */
+        /** `2026-01-02 03:04:05Z`. */
         private val UNIVERSAL = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss'Z'").withZone(ZoneOffset.UTC)
     }
 }

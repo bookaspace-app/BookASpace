@@ -5,6 +5,7 @@ package app.bookaspace.endpoints.booking
 import app.bookaspace.data.PhoneNumbers
 import app.bookaspace.data.TenantTimeZone
 import app.bookaspace.bookings.Booking
+import app.bookaspace.bookings.NO_TIME
 import app.bookaspace.facilities.Facility
 import app.bookaspace.json.OffsetDateTimeSerializer
 import app.bookaspace.legacy.PhoneUser
@@ -14,16 +15,9 @@ import app.bookaspace.members.MemberStatus
 import app.bookaspace.tenants.Team
 import app.bookaspace.tenants.Tenant
 import java.time.OffsetDateTime
-import java.time.ZoneOffset
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-
-/** `default(DateTimeOffset)`: what a time that a request did not have is. */
-internal val NO_TIME: OffsetDateTime = OffsetDateTime.of(1, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC)
-
-/** The most bookings one batch can make. */
-const val MAX_SLOTS = 50
 
 /** A booking, as the phone number sign-in's endpoints show it: the facility by name, the booker by phone number, the times in the organisation's time zone. */
 @Serializable
@@ -120,7 +114,7 @@ internal class PhoneDirectory(val tenant: Tenant, val facilities: List<Facility>
     private val current = members.filter { it.status != MemberStatus.Removed }
     private val currentByPhone = current.filter { it.phone != null }.associateBy { it.phone!! }
 
-    /** The member with the phone number, who has not left: not being one is a server error, as it always was. */
+    /** The member with the phone number, who has not left: not being one is a server error. */
     fun memberByPhone(phone: String?): Member =
         PhoneNumbers.toStored(phone)?.let { currentByPhone[it] } ?: throw IllegalStateException("'$phone' is not a member.")
 

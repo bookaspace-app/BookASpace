@@ -16,7 +16,7 @@ import io.opentelemetry.api.metrics.Meter
  * None of them is by organisation, so their number doesn't grow with the number of organisations. The tags have a few
  * values each, all of which are ours (a type of message, an outcome), never something a person typed.
  *
- * Unlike the C# class, which is static, this is made once for each application and handed to what counts: several
+ * Made once for each application and handed to what counts: several
  * applications run in one JVM in the tests, and each has its own, which a test can read (see `MetricsRecorder` in the test
  * fixtures). [meter] is there for what registers gauges of its own.
  *

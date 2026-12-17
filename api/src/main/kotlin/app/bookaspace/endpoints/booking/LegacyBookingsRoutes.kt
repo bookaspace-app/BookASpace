@@ -2,10 +2,10 @@ package app.bookaspace.endpoints.booking
 
 import app.bookaspace.app.CoreServices
 import app.bookaspace.auth.AuthProviders
-import app.bookaspace.auth.Principal
 import app.bookaspace.bookings.Booking
 import app.bookaspace.bookings.BookingDetails
 import app.bookaspace.bookings.BookingRules
+import app.bookaspace.bookings.MAX_SLOTS
 import app.bookaspace.bookings.NewSlot
 import app.bookaspace.facilities.Facility
 import app.bookaspace.http.GENERAL_ERRORS
@@ -13,14 +13,15 @@ import app.bookaspace.http.Invalid
 import app.bookaspace.http.ValidationFailure
 import app.bookaspace.http.postJson
 import app.bookaspace.http.putJson
+import app.bookaspace.http.queryTime
 import app.bookaspace.http.uuid
 import app.bookaspace.http.validator
+import app.bookaspace.legacy.phone
 import app.bookaspace.members.Member
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.authenticate
-import io.ktor.server.auth.principal
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -46,17 +47,17 @@ private const val CONTACT_PHONE_LENGTH = 32
  * `/Booking`, `/Booking/Batch`, `/Booking/{id}` and `/Admin/Bookings`. The cookie says who is making the request, by phone number.
  */
 fun Route.legacyBookingsRoutes(core: CoreServices) {
-    val bookings = core.slices.orgBookings.tenantBookings
+    val bookings = core.tenantBookings
 
     suspend fun directory(): PhoneDirectory {
         val tenant = core.phoneUsers.tenant()
         return PhoneDirectory(tenant, core.repos.facilities.ofTenant(tenant.id), core.repos.members.ofTenant(tenant.id), core.repos.tenants.teams(tenant.id))
     }
 
-    /** Somebody who is signed in with a phone number that is not a member's is a server error, as it always was. */
+    /** Somebody who is signed in with a phone number that is not a member's is a server error. */
     suspend fun RoutingContext.signedIn(directory: PhoneDirectory): Member = directory.memberByPhone(call.phone)
 
-    /** For the endpoints of admins: anybody else is a server error, as it always was. */
+    /** For the endpoints of admins: anybody else is a server error. */
     suspend fun RoutingContext.signedInAdmin(directory: PhoneDirectory, what: String): Member =
         directory.memberByPhone(call.phone).also { if (!it.isAdmin) throw IllegalStateException(what) }
 
@@ -72,8 +73,8 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
         }
 
         get("/Facility/{name}/TimeSlots") {
-            val start = call.queryTime("startTime")
-            val end = call.queryTime("endTime")
+            val start = call.queryTime("startTime", "'startTime' is not a valid time.") ?: OffsetDateTime.MIN
+            val end = call.queryTime("endTime", "'endTime' is not a valid time.") ?: OffsetDateTime.MIN
             if (start >= end || start.minute % 30 != 0 || end.minute % 30 != 0) {
                 throw IllegalStateException("Either the start time is greater than end time, or the time values provided are not in the correct intervals.")
             }
@@ -231,7 +232,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
     }
 }
 
-/** Whether somebody can book something that is for nobody: no, which is how `/Facility` has always been, and a facility like that does not exist to a booking. */
+/** Whether somebody can book something that is for nobody: no, and a facility like that does not exist to a booking. */
 private val Facility.isBookable: Boolean get() = isAvailableToAll || teamIds.isNotEmpty()
 
 /** Whether this is who made the booking, or in their team. */
@@ -242,23 +243,11 @@ private fun BookingDetails.fits(): Boolean =
 
 private fun forbidden(reason: String) = Invalid(listOf(ValidationFailure(GENERAL_ERRORS, reason)), status = 403)
 
-/** The phone number the cookie was made for. */
-private val ApplicationCall.phone: String get() = principal<Principal>()?.claim("Phone") ?: throw IllegalStateException("User does not exist")
-
 /** Where to get the booking: the same host the request came to. */
 private fun ApplicationCall.locationOf(booking: Booking): String {
     val host = request.headers[HttpHeaders.Host] ?: "${request.local.serverHost}:${request.local.serverPort}"
     return "${request.local.scheme}://$host/Booking/${booking.id}"
 }
-
-private fun ApplicationCall.queryTime(name: String): OffsetDateTime =
-    request.queryParameters[name]?.let { text ->
-        try {
-            OffsetDateTime.parse(text)
-        } catch (_: DateTimeParseException) {
-            throw Invalid(listOf(ValidationFailure(name, "'$name' is not a valid time.")))
-        }
-    } ?: OffsetDateTime.MIN
 
 /**
  * A time from the query string: with an offset it is that moment, without one it is a time in the server's own time zone. Nothing, or what is not a time, is none.

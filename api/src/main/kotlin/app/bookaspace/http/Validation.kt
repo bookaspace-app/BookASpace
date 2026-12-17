@@ -4,8 +4,7 @@ import java.util.UUID
 import kotlin.reflect.KProperty1
 
 /**
- * Validation of a request, which is what FluentValidation did in the C# API, with the messages and codes it gives when a rule doesn't say its own, as the web
- * app and the tests read them. Rules are written the way they were there:
+ * Validation of a request. The default messages and codes are the ones the web app and the tests read (FluentValidation's wording). Rules read like this:
  *
  * ```
  * val validator = validator<Request> {
@@ -18,24 +17,19 @@ import kotlin.reflect.KProperty1
  *
  * A failing rule gives `{ "name": "title", "reason": "'title' must not be empty.", "code": "NotEmptyValidator" }`. Every validator of a rule is run
  * (a failure doesn't stop the next), as FluentValidation does by default. Property names are the JSON names (camelCase, which a Kotlin property already is);
- * in the default messages they are written as FluentValidation writes them, in words (`'contact Name'`).
- *
- * The `request` is whatever was bound, and is never null; a request that could not be bound is refused before any rule is run.
+ * in the default messages they are written in words (`'contact Name'`).
  */
 class Validator<T> internal constructor(private val rules: List<Rule<T>>) {
-    /** The failures, in the order of the rules. [outOfRange] holds enum numbers that the binder could not keep (see `isInEnum`). */
-    fun validate(request: T, outOfRange: Map<String, String> = emptyMap()): List<ValidationFailure> {
+    /** The failures, in the order of the rules. */
+    fun validate(request: T): List<ValidationFailure> {
         val failures = mutableListOf<ValidationFailure>()
-        val context = ValidationContext(failures, outOfRange)
-        for (rule in rules) rule.run(request, "", context)
+        for (rule in rules) rule.run(request, "", failures)
         return failures
     }
 }
 
-internal class ValidationContext(val failures: MutableList<ValidationFailure>, val outOfRange: Map<String, String>)
-
 internal fun interface Rule<T> {
-    fun run(request: T, prefix: String, context: ValidationContext)
+    fun run(request: T, prefix: String, failures: MutableList<ValidationFailure>)
 }
 
 fun <T> validator(build: ValidatorBuilder<T>.() -> Unit): Validator<T> = Validator(ValidatorBuilder<T>().apply(build).rules)
@@ -47,22 +41,15 @@ open class ValidatorBuilder<T> {
     fun <V> ruleFor(property: KProperty1<T, V>, build: RuleBuilder<T, V>.() -> Unit) {
         val builder = RuleBuilder<T, V>(property.name) { property.get(it) }
         builder.build()
-        rules += Rule { request, prefix, context -> builder.run(request, prefix, context) }
-    }
-
-    /** Rules for a value worked out from the request, under a name of its own. */
-    fun <V> ruleFor(name: String, select: (T) -> V, build: RuleBuilder<T, V>.() -> Unit) {
-        val builder = RuleBuilder<T, V>(name, select)
-        builder.build()
-        rules += Rule { request, prefix, context -> builder.run(request, prefix, context) }
+        rules += Rule { request, prefix, failures -> builder.run(request, prefix, failures) }
     }
 
     /** Rules for each element of a list, whose errors are named `list[0].property`. A list that is null has none. */
     fun <E> ruleForEach(property: KProperty1<T, List<E>?>, build: ValidatorBuilder<E>.() -> Unit) {
         val child = ValidatorBuilder<E>().apply(build).rules
-        rules += Rule { request, prefix, context ->
+        rules += Rule { request, prefix, failures ->
             property.get(request)?.forEachIndexed { index, element ->
-                for (rule in child) rule.run(element, "$prefix${property.name}[$index].", context)
+                for (rule in child) rule.run(element, "$prefix${property.name}[$index].", failures)
             }
         }
     }
@@ -71,98 +58,53 @@ open class ValidatorBuilder<T> {
 /** The validators of one property, run in the order they are added. */
 class RuleBuilder<T, V> internal constructor(private val name: String, private val select: (T) -> V) {
     private class Check<T, V>(
-        val defaultCode: String,
-        var code: String,
+        val code: String,
         var message: (display: String, value: V) -> String,
-        val test: (request: T, value: V, context: ValidationContext, name: String) -> Boolean,
+        val test: (request: T, value: V) -> Boolean,
     ) {
         var condition: ((T) -> Boolean)? = null
     }
 
     private val checks = mutableListOf<Check<T, V>>()
 
-    private fun add(code: String, message: (String, V) -> String, test: (T, V, ValidationContext, String) -> Boolean): RuleBuilder<T, V> {
-        checks += Check(code, code, message, test)
+    private fun add(code: String, message: (String, V) -> String, test: (T, V) -> Boolean): RuleBuilder<T, V> {
+        checks += Check(code, message, test)
         return this
     }
 
     /** Not null, not empty, and for text not only white space. Zero and a Guid of zeros are empty, as in FluentValidation. */
-    fun notEmpty(): RuleBuilder<T, V> = add("NotEmptyValidator", { d, _ -> "'$d' must not be empty." }) { _, v, _, _ -> !isEmpty(v) }
+    fun notEmpty(): RuleBuilder<T, V> = add("NotEmptyValidator", { d, _ -> "'$d' must not be empty." }) { _, v -> !isEmpty(v) }
 
-    fun notNull(): RuleBuilder<T, V> = add("NotNullValidator", { d, _ -> "'$d' must not be empty." }) { _, v, _, _ -> v != null }
+    fun notNull(): RuleBuilder<T, V> = add("NotNullValidator", { d, _ -> "'$d' must not be empty." }) { _, v -> v != null }
 
     /** A null passes: it has no length. */
     fun maximumLength(max: Int): RuleBuilder<T, V> =
-        add("MaximumLengthValidator", { d, v -> "The length of '$d' must be $max characters or fewer. You entered ${lengthOf(v)} characters." }) { _, v, _, _ ->
+        add("MaximumLengthValidator", { d, v -> "The length of '$d' must be $max characters or fewer. You entered ${lengthOf(v)} characters." }) { _, v ->
             v == null || lengthOf(v) <= max
-        }
-
-    fun minimumLength(min: Int): RuleBuilder<T, V> =
-        add("MinimumLengthValidator", { d, v -> "The length of '$d' must be at least $min characters. You entered ${lengthOf(v)} characters." }) { _, v, _, _ ->
-            v == null || lengthOf(v) >= min
-        }
-
-    fun length(min: Int, max: Int): RuleBuilder<T, V> =
-        add("LengthValidator", { d, v -> "'$d' must be between $min and $max characters. You entered ${lengthOf(v)} characters." }) { _, v, _, _ ->
-            v == null || lengthOf(v) in min..max
         }
 
     /** The whole of the text is matched, as FluentValidation's `Matches` does with an anchored pattern. A null passes. */
     fun matches(pattern: String): RuleBuilder<T, V> = matches(Regex(pattern))
 
     fun matches(regex: Regex): RuleBuilder<T, V> =
-        add("RegularExpressionValidator", { d, _ -> "'$d' is not in the correct format." }) { _, v, _, _ -> v == null || regex.containsMatchIn(v.toString()) }
+        add("RegularExpressionValidator", { d, _ -> "'$d' is not in the correct format." }) { _, v -> v == null || regex.containsMatchIn(v.toString()) }
 
     /** A condition on the value. FluentValidation's `Must`: the message, unless one is given, is "The specified condition was not met for 'name'." */
     fun must(predicate: (V) -> Boolean): RuleBuilder<T, V> =
-        add("PredicateValidator", { d, _ -> "The specified condition was not met for '$d'." }) { _, v, _, _ -> predicate(v) }
+        add("PredicateValidator", { d, _ -> "The specified condition was not met for '$d'." }) { _, v -> predicate(v) }
 
     /** A condition on the value and the request it is in. */
     fun must(predicate: (T, V) -> Boolean): RuleBuilder<T, V> =
-        add("PredicateValidator", { d, _ -> "The specified condition was not met for '$d'." }) { r, v, _, _ -> predicate(r, v) }
+        add("PredicateValidator", { d, _ -> "The specified condition was not met for '$d'." }) { r, v -> predicate(r, v) }
 
     fun inclusiveBetween(from: Int, to: Int): RuleBuilder<T, V> =
-        add("InclusiveBetweenValidator", { d, v -> "'$d' must be between $from and $to. You entered $v." }) { _, v, _, _ ->
+        add("InclusiveBetweenValidator", { d, v -> "'$d' must be between $from and $to. You entered $v." }) { _, v ->
             (v as? Number)?.toLong()?.let { it in from..to } ?: false
-        }
-
-    fun exclusiveBetween(from: Int, to: Int): RuleBuilder<T, V> =
-        add("ExclusiveBetweenValidator", { d, v -> "'$d' must be between $from and $to (exclusive). You entered $v." }) { _, v, _, _ ->
-            (v as? Number)?.toLong()?.let { it > from && it < to } ?: false
-        }
-
-    fun greaterThan(than: Int): RuleBuilder<T, V> =
-        add("GreaterThanValidator", { d, _ -> "'$d' must be greater than '$than'." }) { _, v, _, _ -> (v as? Number)?.toLong()?.let { it > than } ?: false }
-
-    fun greaterThanOrEqualTo(than: Int): RuleBuilder<T, V> =
-        add("GreaterThanOrEqualValidator", { d, _ -> "'$d' must be greater than or equal to '$than'." }) { _, v, _, _ -> (v as? Number)?.toLong()?.let { it >= than } ?: false }
-
-    fun lessThan(than: Int): RuleBuilder<T, V> =
-        add("LessThanValidator", { d, _ -> "'$d' must be less than '$than'." }) { _, v, _, _ -> (v as? Number)?.toLong()?.let { it < than } ?: false }
-
-    fun lessThanOrEqualTo(than: Int): RuleBuilder<T, V> =
-        add("LessThanOrEqualValidator", { d, _ -> "'$d' must be less than or equal to '$than'." }) { _, v, _, _ -> (v as? Number)?.toLong()?.let { it <= than } ?: false }
-
-    fun equalTo(other: Any?): RuleBuilder<T, V> = add("EqualValidator", { d, _ -> "'$d' must be equal to '$other'." }) { _, v, _, _ -> v == other }
-
-    /**
-     * That the number a request had for an enum is one of its members: FluentValidation's `IsInEnum`. A Kotlin enum can't hold a number that isn't one of its members,
-     * so the binder keeps the number aside and the property has its default, and this is what reports it: `'role' has a range of values which does not include '9'.`
-     */
-    fun isInEnum(): RuleBuilder<T, V> =
-        add("EnumValidator", { d, _ -> "'$d' has a range of values which does not include ''." }) { _, _, context, name ->
-            if (context.outOfRange.containsKey(name)) false else true
         }
 
     /** The message of the validator just added, in place of its default. */
     fun withMessage(message: String): RuleBuilder<T, V> {
         checks.last().message = { _, _ -> message }
-        return this
-    }
-
-    /** The code of the validator just added, in place of its default (the name of the FluentValidation validator). */
-    fun withErrorCode(code: String): RuleBuilder<T, V> {
-        checks.last().code = code
         return this
     }
 
@@ -175,21 +117,12 @@ class RuleBuilder<T, V> internal constructor(private val name: String, private v
     /** Only when this is not true of the request. */
     fun unless(condition: (T) -> Boolean): RuleBuilder<T, V> = whenever { !condition(it) }
 
-    internal fun run(request: T, prefix: String, context: ValidationContext) {
+    internal fun run(request: T, prefix: String, failures: MutableList<ValidationFailure>) {
         val value = select(request)
-        val property = prefix + name
         val display = display(name)
         for (check in checks) {
             if (check.condition?.invoke(request) == false) continue
-            if (!check.test(request, value, context, property)) {
-                val message =
-                    if (check.defaultCode == "EnumValidator" && check.message(display, value).endsWith("''.")) {
-                        "'$display' has a range of values which does not include '${context.outOfRange[property]}'."
-                    } else {
-                        check.message(display, value)
-                    }
-                context.failures += ValidationFailure(property, message, check.code)
-            }
+            if (!check.test(request, value)) failures += ValidationFailure(prefix + name, check.message(display, value), check.code)
         }
     }
 

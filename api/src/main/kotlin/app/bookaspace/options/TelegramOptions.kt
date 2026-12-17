@@ -15,7 +15,7 @@ class TelegramOptions(
     val webhookUrl: String,
     val webhookSecret: String,
     val botUsername: String? = null,
-    /** Where the Bot API is (`Telegram:BaseUrl`, which the C# did not have: it is for pointing a run at something that is not Telegram). */
+    /** Where the Bot API is (`Telegram:BaseUrl`: for pointing a run at something that is not Telegram). */
     val baseUrl: String = "https://api.telegram.org",
 ) {
     companion object {
@@ -27,7 +27,7 @@ class TelegramOptions(
          */
         fun isValidWebhookSecret(secret: String?): Boolean = secret != null && webhookSecretPattern.matches(secret)
 
-        /** Read from `Telegram`, and checked: what is missing stops the application from starting, as the C# options validation did. */
+        /** Read from `Telegram`, and checked: what is missing stops the application from starting. */
         fun from(config: Configuration): TelegramOptions {
             val section = config.section("Telegram")
             val token = section["Token"]
@@ -45,5 +45,5 @@ class TelegramOptions(
     }
 }
 
-/** What the C# `OptionsValidationException` was: the options are not what the application needs. */
+/** The options are not what the application needs. */
 class OptionsValidationException(message: String) : IllegalStateException(message)
