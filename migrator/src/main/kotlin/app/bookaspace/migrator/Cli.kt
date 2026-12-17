@@ -4,7 +4,6 @@ import app.bookaspace.config.Configuration
 import app.bookaspace.config.ConnectionString
 import app.bookaspace.data.Database
 import app.bookaspace.migrator.commands.ApplyCommand
-import app.bookaspace.migrator.commands.DatabaseTarget
 import app.bookaspace.migrator.commands.DiffCommand
 import app.bookaspace.migrator.commands.ListTenantsCommand
 import app.bookaspace.migrator.commands.PromoteAdminCommand
@@ -22,10 +21,7 @@ import com.github.ajalt.clikt.parameters.options.required
 import kotlinx.coroutines.runBlocking
 
 /** What the commands work with, made when one is run: the connection string, and the database on it. */
-class Services(connectionString: ConnectionString) : AutoCloseable {
-    val target = DatabaseTarget(connectionString)
-    val connection = connectionString
-
+class Services(val connection: ConnectionString) : AutoCloseable {
     /** Made when it is first used, so a command that creates the database first connects to it afterwards. */
     private val opened = lazy { Database(connection, BookASpaceMetrics.noop(), poolName = "bookaspace-migrator") }
     val db: Database by opened
@@ -76,7 +72,7 @@ private class Apply : DatabaseCommand("apply", ApplyCommand.DESCRIPTION) {
     val createDatabase by option("--create-database", help = "Create the database first if it isn't there, for a fresh server.").flag()
 
     override suspend fun execute(services: Services): Int {
-        ApplyCommand(services.connection, services.target).apply(createDatabase)
+        ApplyCommand(services.connection).apply(createDatabase)
         return 0
     }
 }

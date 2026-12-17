@@ -3,7 +3,6 @@ package app.bookaspace.migrator
 import app.bookaspace.data.Database
 import app.bookaspace.data.Schema
 import app.bookaspace.migrator.commands.ApplyCommand
-import app.bookaspace.migrator.commands.DatabaseTarget
 import app.bookaspace.migrator.commands.DiffCommand
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.testing.TestDatabase
@@ -21,7 +20,7 @@ import kotlinx.coroutines.withContext
 class MigratorTests {
     private fun diffAndApply(database: TestDatabase): Pair<DiffCommand, ApplyCommand> {
         val db = database.connect()
-        return DiffCommand(db) to ApplyCommand(database.connectionString, DatabaseTarget(database.connectionString))
+        return DiffCommand(db) to ApplyCommand(database.connectionString)
     }
 
     @Test
@@ -64,7 +63,7 @@ class MigratorTests {
         val name = "bookaspace_test_${UUID.randomUUID().toString().replace("-", "")}"
         val server = TestDatabase.server()
         val connectionString = server.withDatabase(name)
-        val apply = ApplyCommand(connectionString, DatabaseTarget(connectionString))
+        val apply = ApplyCommand(connectionString)
         try {
             apply.apply(createDatabase = true)
 
