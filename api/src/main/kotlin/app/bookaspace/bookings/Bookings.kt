@@ -156,31 +156,6 @@ class BookingRepository(private val db: Database) {
             (if (limit == null) query else query.limit(limit)).map { it.toBooking() }
         }
 
-    /**
-     * The bookings that are not cancelled, by when they start. All of them, or with [from] and [to] only those that take any of the time between; only the
-     * ones of [facilityId] or made by [bookedByMemberId] if they are given; at most [limit].
-     */
-    suspend fun active(
-        tenantId: UUID,
-        from: Instant? = null,
-        to: Instant? = null,
-        facilityId: UUID? = null,
-        bookedByMemberId: UUID? = null,
-        limit: Int? = null,
-    ): List<Booking> =
-        db.transaction {
-            val query =
-                Bookings.selectAll()
-                    .where {
-                        (Bookings.tenantId eq tenantId) and Bookings.cancelledAt.isNull() and
-                            (if (from == null || to == null) Op.TRUE else (Bookings.startsAt less to) and (Bookings.endsAt greater from)) and
-                            (if (facilityId == null) Op.TRUE else Bookings.facilityId eq facilityId) and
-                            (if (bookedByMemberId == null) Op.TRUE else Bookings.bookedByMemberId eq bookedByMemberId)
-                    }
-                    .orderBy(Bookings.startsAt to SortOrder.ASC, Bookings.id to SortOrder.ASC)
-            (if (limit == null) query else query.limit(limit)).map { it.toBooking() }
-        }
-
     suspend fun ofBatch(tenantId: UUID, batchId: UUID): List<Booking> =
         db.transaction { Bookings.selectAll().where { (Bookings.tenantId eq tenantId) and (Bookings.batchId eq batchId) }.orderBy(Bookings.startsAt).map { it.toBooking() } }
 

@@ -190,7 +190,7 @@ class TenantBookingsTests {
         )
         together.assertStatus(HttpStatusCode.Created)
         assertEquals(4, count(org))
-        val batches = factory.repos.bookings.between(org.tenantId, Instant.EPOCH, Instant.parse("2100-01-01T00:00:00Z")).filter { it.title == "Circuit" }.map { it.batchId }
+        val batches = factory.repos.bookings.active(org.tenantId, Instant.EPOCH, Instant.parse("2100-01-01T00:00:00Z")).filter { it.title == "Circuit" }.map { it.batchId }
         assertEquals(1, batches.distinct().size)
         assertNotNull(batches[0])
     }
