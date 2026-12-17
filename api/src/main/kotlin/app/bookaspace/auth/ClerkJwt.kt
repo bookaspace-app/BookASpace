@@ -30,6 +30,8 @@ import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.sessions.SessionTransportTransformerEncrypt
 import io.ktor.server.sessions.Sessions
+import io.ktor.server.sessions.sessions
+import io.ktor.server.sessions.set
 import io.ktor.server.sessions.cookie
 import io.ktor.util.hex
 import java.net.URI
@@ -48,7 +50,7 @@ object AuthProviders {
 
 /** What the cookie of the phone number sign-in holds: the claims of whoever signed in (`Phone`). */
 @Serializable
-class BookASpaceSession(val claims: List<List<String>>, val issuedAt: Long) {
+data class BookASpaceSession(val claims: List<List<String>>, val issuedAt: Long) {
     fun principal(): Principal = Principal("Cookies", claims.map { it[0] to it[1] })
 }
 
@@ -74,7 +76,7 @@ fun Application.installAuthentication(core: CoreServices) {
     install(Sessions) {
         cookie<BookASpaceSession>(SESSION_COOKIE) {
             cookie.path = "/"
-            cookie.maxAgeInSeconds = 24 * 3600
+            cookie.maxAgeInSeconds = SESSION_LIFETIME
             cookie.httpOnly = true
             cookie.secure = secure
             cookie.domain = domain
@@ -86,7 +88,13 @@ fun Application.installAuthentication(core: CoreServices) {
     install(Authentication) {
         if (options.enabled) clerk(core)
         core.overrides.sessionAuthentication?.invoke(this) ?: session<BookASpaceSession>(AuthProviders.SESSION) {
-            validate { session -> session.takeIf { core.clock.epochSecond() - it.issuedAt < 24 * 3600 }?.principal() }
+            validate { session ->
+                val now = core.clock.epochSecond()
+                val age = now - session.issuedAt
+                // Sliding: a cookie that has been used for more than half of its day is given a new day
+                if (age in SESSION_LIFETIME / 2 until SESSION_LIFETIME) sessions.set(session.copy(issuedAt = now))
+                session.takeIf { age < SESSION_LIFETIME }?.principal()
+            }
             challenge { call.respond(HttpStatusCode.Unauthorized) }
         }
     }
@@ -95,6 +103,8 @@ fun Application.installAuthentication(core: CoreServices) {
 private fun java.time.Clock.epochSecond(): Long = instant().epochSecond
 
 const val SESSION_COOKIE = "bookaspace_session"
+
+private const val SESSION_LIFETIME = 24 * 3600L
 
 private fun AuthenticationConfig.clerk(core: CoreServices) {
     val options = core.clerkOptions

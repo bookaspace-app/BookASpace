@@ -40,19 +40,19 @@ class PhoneUser(
  */
 class PhoneUsers(private val repos: Repositories, private val config: Configuration) {
     @Volatile
-    private var tenant: Tenant? = null
+    private var tenantId: UUID? = null
 
     val slug: String get() = config["Storage:TenantSlug"] ?: "3sib"
 
-    /** The organisation the phone number sign-in is for. */
+    /** The organisation the phone number sign-in is for, as it is now: its settings can change. */
     suspend fun tenant(): Tenant {
-        tenant?.let { return it }
+        tenantId?.let { id -> repos.tenants.find(id)?.let { return it } }
         val tenant = repos.tenants.findBySlug(slug)
             ?: throw IllegalStateException("There is no tenant with the slug '$slug'. Set Storage:TenantSlug to the organisation the phone number sign-in is for.")
-        return tenant.also { this.tenant = it }
+        return tenant.also { tenantId = it.id }
     }
 
-    suspend fun tenantId(): UUID = tenant().id
+    suspend fun tenantId(): UUID = tenantId ?: tenant().id
 
     suspend fun find(phone: String?): Member? {
         val stored = PhoneNumbers.toStored(phone) ?: return null

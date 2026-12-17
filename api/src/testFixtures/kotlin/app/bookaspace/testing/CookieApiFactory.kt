@@ -6,6 +6,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
+import java.time.Clock
 import app.bookaspace.auth.AuthScheme
 import app.bookaspace.auth.SESSION_COOKIE
 
@@ -13,7 +14,7 @@ import app.bookaspace.auth.SESSION_COOKIE
  * The API with the real cookie scheme as its default one, instead of the `X-Test-Phone` header the other factories sign in with, for tests of the
  * cookie itself: signing in by Telegram code, and what is sent to a request that isn't signed in.
  */
-class CookieApiFactory : DatabaseApiFactory() {
+class CookieApiFactory(clock: Clock? = null) : DatabaseApiFactory(clock = clock) {
     override val authentication: AuthScheme? get() = null
 
     /** A client that does not keep cookies: a test passes the one it was given with [cookieOf]. */
