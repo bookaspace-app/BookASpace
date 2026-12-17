@@ -152,14 +152,6 @@ class CalendarBookingSync(
         }
     }
 
-    /** The organisation's time zone, or UTC when the host doesn't know it (a minimal image with no zone data), which still shows the right moments. */
-    private fun zoneOf(name: String): ZoneId =
-        try {
-            ZoneId.of(name)
-        } catch (_: DateTimeException) {
-            ZoneOffset.UTC
-        }
-
     private suspend fun markFailed(connection: CalendarConnection, e: GoogleApiException) {
         val error = "${e.statusCode} ${e.message}".take(1000)
         if (repos.tenants.failCalendarConnection(connection.tenantId, error)) {
