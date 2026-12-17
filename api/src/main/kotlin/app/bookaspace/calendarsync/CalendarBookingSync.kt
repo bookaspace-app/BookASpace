@@ -65,7 +65,7 @@ class CalendarBookingSync(
         try {
             if (booking.isCancelled) {
                 // Even without a record of sending it: it may be one that was there before bookings were in the database
-                delete(connection.calendarId, eventId)
+                calendar.deleteIfPresent(connection.calendarId, eventId)
                 repos.bookings.deleteCalendarEvent(bookingId)
                 return
             }
@@ -74,7 +74,7 @@ class CalendarBookingSync(
                 return
             }
 
-            upsert(connection, booking, eventId)
+            calendar.upsert(connection.calendarId, eventId, buildEvent(booking, eventId))
         } catch (e: GoogleApiException) {
             if (!e.isPermanent) throw e
             markFailed(connection, e)
@@ -90,35 +90,6 @@ class CalendarBookingSync(
         }
 
         repos.bookings.recordCalendarEvent(BookingCalendarEvent(bookingId, connection.calendarId, eventId, booking.revision, clock.instant()))
-    }
-
-    private suspend fun upsert(connection: CalendarConnection, booking: Booking, eventId: String) {
-        val body = buildEvent(booking, eventId)
-        val calendarId = connection.calendarId
-
-        try {
-            calendar.update(calendarId, eventId, body)
-            return
-        } catch (e: GoogleApiException) {
-            if (!e.isNotFoundOrGone) throw e
-        }
-
-        try {
-            calendar.insert(calendarId, body)
-        } catch (e: GoogleApiException) {
-            if (!e.isConflict) throw e
-            // The ID is taken by an event that was removed, which is brought back by saying it is confirmed
-            log.info("Event {} already exists in the calendar, updating it instead", eventId)
-            calendar.update(calendarId, eventId, body)
-        }
-    }
-
-    private suspend fun delete(calendarId: String, eventId: String) {
-        try {
-            calendar.delete(calendarId, eventId)
-        } catch (e: GoogleApiException) {
-            if (!e.isNotFoundOrGone) throw e
-        }
     }
 
     private suspend fun buildEvent(booking: Booking, eventId: String): JsonObject {

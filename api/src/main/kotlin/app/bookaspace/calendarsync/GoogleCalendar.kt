@@ -81,6 +81,32 @@ class GoogleCalendar(private val http: HttpClient, private val tokens: ServiceAc
         send(HttpMethod.Delete, calendarId, eventId, null)
     }
 
+    /** Updates the event, or adds it if it is not there. An event of that ID that was removed is still there as far as Google is concerned, and an update that says it is confirmed brings it back. */
+    suspend fun upsert(calendarId: String, eventId: String, event: JsonObject) {
+        try {
+            update(calendarId, eventId, event)
+            return
+        } catch (e: GoogleApiException) {
+            if (!e.isNotFoundOrGone) throw e
+        }
+
+        try {
+            insert(calendarId, event)
+        } catch (e: GoogleApiException) {
+            if (!e.isConflict) throw e
+            update(calendarId, eventId, event)
+        }
+    }
+
+    /** Deletes the event. One that is not there already is as good as deleted. */
+    suspend fun deleteIfPresent(calendarId: String, eventId: String) {
+        try {
+            delete(calendarId, eventId)
+        } catch (e: GoogleApiException) {
+            if (!e.isNotFoundOrGone) throw e
+        }
+    }
+
     private suspend fun send(method: HttpMethod, calendarId: String, eventId: String?, body: JsonObject?): JsonObject {
         var response = sendOnce(method, calendarId, eventId, body)
         if (response.status == HttpStatusCode.Unauthorized && tokens != null) {

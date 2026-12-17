@@ -22,7 +22,6 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.AuthenticationConfig
 import io.ktor.util.AttributeKey
 import app.bookaspace.telemetry.tags
-import io.ktor.server.auth.jwt.JWTPrincipal
 import io.ktor.server.auth.jwt.jwt
 import io.ktor.server.auth.session
 import io.ktor.server.response.header
@@ -32,7 +31,6 @@ import io.ktor.server.sessions.Sessions
 import io.ktor.server.sessions.sessions
 import io.ktor.server.sessions.set
 import io.ktor.server.sessions.cookie
-import io.ktor.util.hex
 import java.net.URI
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit

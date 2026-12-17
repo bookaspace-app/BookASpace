@@ -12,8 +12,6 @@ import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
  * The outbox messages that bookings write, which are made where a booking is made and handled elsewhere (by Telegram and the calendar), so that what
