@@ -1,11 +1,7 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.bookings.Booking
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberStatus
-import app.bookaspace.outbox.BookingChange
-import app.bookaspace.outbox.OutboxWriter
-import app.bookaspace.outbox.TelegramBookingPayload
 import app.bookaspace.telegram.TelegramLink
 import app.bookaspace.testing.BotUpdates
 import app.bookaspace.testing.BotUpdates.postToBot
@@ -15,6 +11,7 @@ import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
 import app.bookaspace.testing.json
+import app.bookaspace.testing.postJson
 import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -211,7 +208,7 @@ class TelegramLinkingTests {
     }
 
     @Test
-    fun `Whoever starts it at the same moment still has one row and a link that works`() = runBlocking {
+    fun `Whoever starts it at the same moment still has one row and a link that works`(): Unit = runBlocking {
         val client = factory.clientFor(ClerkApiFactory.newUserId(), "Linker")
         val accountId = factory.accountIdOf(client)
 
@@ -251,26 +248,15 @@ class TelegramLinkingTests {
         return client
     }
 
-    /** A booking of the booker's, and the outbox message that says so, as the booking endpoint writes them. */
-    private suspend fun book() {
+    private suspend fun book(client: HttpClient): HttpResponse {
         val singapore = ZoneOffset.ofHours(8)
-        val start = LocalDate.now(singapore).plusDays(4).atStartOfDay().plusHours(9).atOffset(singapore).toInstant()
-        val booker = factory.memberIdOf(Users.BOOKER)
-        val booking =
-            Booking(
-                id = UUID.randomUUID(),
-                tenantId = factory.tenantId,
-                facilityId = factory.repos.facilities.findByName(factory.tenantId, "Eiger")!!.id,
-                startsAt = start,
-                endsAt = start.plusSeconds(3600),
-                title = "Lesson",
-                bookedByMemberId = booker,
-            )
-        factory.repos.bookings.insert(booking)
-        OutboxWriter(factory.db).enqueue(
-            factory.tenantId,
-            TelegramBookingPayload.TYPE,
-            TelegramBookingPayload(change = BookingChange.Created, bookingIds = listOf(booking.id), actorMemberId = booker),
+        val day = LocalDate.now(singapore).plusDays(4).atStartOfDay()
+        val start = day.plusHours(9).atOffset(singapore)
+        val end = day.plusHours(10).atOffset(singapore)
+        val facility = factory.repos.facilities.findByName(factory.tenantId, "Eiger")!!.id
+        return client.postJson(
+            "/t/${factory.slug}/Bookings",
+            """{"title":"Lesson","slots":[{"facilityId":"$facility","startDateTime":"$start","endDateTime":"$end"}]}""",
         )
     }
 
@@ -278,10 +264,10 @@ class TelegramLinkingTests {
     fun `Bookings are told in the chat the account connected and otherwise the one a phone number was linked to`() = runBlocking {
         // The booker has no chat connected to their account, so it is the one their number had. Everyone's has
         // one connected, so that is where it goes rather than to the one their number had
-        signedInAsMember(Users.BOOKER)
+        val booker = signedInAsMember(Users.BOOKER)
         signedInAsMember(Users.ALL_GROUP, chat = "9100")
 
-        book()
+        book(booker).assertStatus(HttpStatusCode.Created)
 
         // The booker (1001), their team (1002 has the team scope), and everyone's, who is in 9100
         val messages = factory.telegram.waitForMessages(3)
@@ -290,14 +276,14 @@ class TelegramLinkingTests {
 
     @Test
     fun `Someone in several organisations is told which one a booking is in`() = runBlocking {
-        signedInAsMember(Users.BOOKER)
+        val booker = signedInAsMember(Users.BOOKER)
         val everyone = signedInAsMember(Users.ALL_GROUP, chat = "9101")
         // Also in another organisation
         val other = factory.createOrg()
         val accountId = factory.accountIdOf(everyone)
         factory.repos.members.insert(Member(id = UUID.randomUUID(), tenantId = other.tenantId, accountId = accountId, displayName = "Elsewhere", status = MemberStatus.Active))
 
-        book()
+        book(booker).assertStatus(HttpStatusCode.Created)
 
         val messages = factory.telegram.waitForMessages(3)
         assertTrue(messages.single { it.chatId == 9101L }.text.startsWith("<b>Test</b>\n"))
@@ -306,13 +292,13 @@ class TelegramLinkingTests {
 
     @Test
     fun `Someone who is waiting to be let in or has left is told nothing`() = runBlocking {
-        signedInAsMember(Users.BOOKER)
+        val booker = signedInAsMember(Users.BOOKER)
         signedInAsMember(Users.ALL_GROUP, chat = "9102")
-        for ((phone, status) in listOf(Users.ALL_GROUP to MemberStatus.Pending, Users.SAME_UNIT to MemberStatus.Removed)) {
+        for ((phone, status) in listOf(Users.ALL_GROUP to MemberStatus.Pending, Users.SAME_TEAM to MemberStatus.Removed)) {
             factory.repos.members.save(factory.repos.members.find(factory.memberIdOf(phone))!!.copy(status = status))
         }
 
-        book()
+        book(booker).assertStatus(HttpStatusCode.Created)
 
         factory.telegram.waitForMessages(1)
         delay(1500)

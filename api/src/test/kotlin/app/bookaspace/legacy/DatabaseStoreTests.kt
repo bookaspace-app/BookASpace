@@ -60,21 +60,20 @@ class DatabaseStoreTests {
 
     @Test
     fun `Facilities of another tenant are not seen`() = runBlocking {
-        val theirs = TestTenant.create()
-        theirs.addFacility("Theirs", all = true)
+        val names = DatabaseApiFactory().use { own ->
+            TestTenant.create().addFacility("Theirs", all = true)
+            own.createClientFor(Users.BOOKER).get("/Facility").json().jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }
+        }
 
-        val names = factory.createClientFor(Users.BOOKER).get("/Facility").json().jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }
-
-        assertTrue("Eiger" in names)
-        assertTrue("Theirs" !in names)
+        assertEquals(listOf("Eiger", "Field"), names)
     }
 
     @Test
     fun `A member is a user with their team and a phone number the way the api shows it`() = runBlocking {
         val user = factory.createClientFor(Users.ADMIN).get("/Auth/Me").json().jsonObject
 
-        assertEquals("MAJ Admin", user.getValue("name").jsonPrimitive.content)
-        assertEquals("Charlie", user.getValue("teamName").jsonPrimitive.content)
+        assertEquals("Pat Admin", user.getValue("name").jsonPrimitive.content)
+        assertEquals("Ops team", user.getValue("teamName").jsonPrimitive.content)
         assertEquals(Users.ADMIN, user.getValue("phone").jsonPrimitive.content)
         assertEquals("true", user.getValue("isAdmin").jsonPrimitive.content)
     }
@@ -97,7 +96,7 @@ class DatabaseStoreTests {
 
     @Test
     fun `Making someone an admin changes their role only`() = runBlocking {
-        factory.addUser("Alpha", "Sam Lee", "6597778888", "4242", "Team")
+        factory.addUser("Design team", "Sam Lee", "6597778888", "4242", "Team")
 
         val made = factory.createClientFor(Users.ADMIN).postJson("/Admin/Users/6597778888/Admin", "{}")
 
@@ -119,12 +118,12 @@ class DatabaseStoreTests {
     @Test
     fun `The roster has phone numbers the way the api shows them, once each`() = runBlocking {
         val signIn = factory.repos.phoneSignIn
-        signIn.saveRosterEntry(RosterEntry(UUID.randomUUID(), factory.tenantId, "Sam Roster", "Alpha", "+6598765432"))
+        signIn.saveRosterEntry(RosterEntry(UUID.randomUUID(), factory.tenantId, "Sam Roster", "Design team", "+6598765432"))
 
         val roster = factory.createClientFor(Users.BOOKER).get("/Roster").json().jsonArray.single().jsonObject
 
         assertEquals("Sam Roster", roster.getValue("name").jsonPrimitive.content)
-        assertEquals("Alpha", roster.getValue("teamName").jsonPrimitive.content)
+        assertEquals("Design team", roster.getValue("teamName").jsonPrimitive.content)
         assertEquals("6598765432", roster.getValue("phone").jsonPrimitive.content)
     }
 

@@ -39,7 +39,7 @@ class FacilityTests {
         factory.createClientFor(phone).get("/Facility").json().jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }
 
     @Test
-    fun `Facilities are those that are for everyone, or for the user's unit`() = runBlocking {
+    fun `Facilities are those that are for everyone, or for the user's team`() = runBlocking {
         assertEquals(listOf("Eiger", "Field"), facilitiesOf(Users.BOOKER))
         assertEquals(listOf("Eiger", "Field", "Gym"), facilitiesOf(Users.ALL_GROUP))
         assertEquals(listOf("Eiger"), facilitiesOf(Users.ADMIN))
@@ -47,7 +47,16 @@ class FacilityTests {
         val field = factory.createClientFor(Users.BOOKER).get("/Facility").json().jsonArray[1].jsonObject
         assertEquals(listOf("name", "category", "scope"), field.keys.toList())
         assertEquals("Sports", field.getValue("category").jsonPrimitive.content)
-        assertEquals(listOf("Alpha", "Bravo"), field.getValue("scope").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(listOf("Design team", "Support team"), field.getValue("scope").jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    @Test
+    fun `A facility is scoped to the names of the teams that can book it, and one open to everyone to All`() = runBlocking {
+        val facilities = factory.createClientFor(Users.ALL_GROUP).get("/Facility").json().jsonArray.associate {
+            it.jsonObject.getValue("name").jsonPrimitive.content to it.jsonObject.getValue("scope").jsonArray.map { name -> name.jsonPrimitive.content }
+        }
+
+        assertEquals(mapOf("Eiger" to listOf("All"), "Field" to listOf("Design team", "Support team"), "Gym" to listOf("Support team")), facilities)
     }
 
     @Test
@@ -73,7 +82,7 @@ class FacilityTests {
         val slots = response.json().jsonArray
         assertEquals(5, slots.size)
         assertNull(slots[0].jsonObject["booking"]?.takeIf { it.toString() != "null" })
-        assertEquals("CPT Booker", slots[1].jsonObject.getValue("booking").jsonObject.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
+        assertEquals("Sam Booker", slots[1].jsonObject.getValue("booking").jsonObject.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
         assertEquals(slots[1].jsonObject.getValue("booking").toString(), slots[2].jsonObject.getValue("booking").toString())
         assertNull(slots[3].jsonObject["booking"]?.takeIf { it.toString() != "null" })
     }

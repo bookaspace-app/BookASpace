@@ -58,8 +58,8 @@ class DatabaseBookingServiceTests {
 
     private suspend fun setUp(timeZone: String = "Asia/Singapore"): Setup {
         val tenant = TestTenant.create(timeZone)
-        val alpha = tenant.addTeam("Alpha")
-        val bravo = tenant.addTeam("Bravo")
+        val alpha = tenant.addTeam("Design team")
+        val bravo = tenant.addTeam("Support team")
         val booker = tenant.addMember("Sam Lee", "+6591000001", alpha)
         val colleague = tenant.addMember("Alex Kim", "+6591000002", bravo)
         val leaver = tenant.addMember("Jo Tan", "+6591000003", alpha, status = MemberStatus.Removed)

@@ -36,7 +36,7 @@ class PromoteAdminTests {
 
     /** The state the import from the previous version left the organisation in: every member unclaimed, each with a legacy chat, and claiming on. */
     private suspend fun asImported() {
-        for (phone in listOf(Users.BOOKER, Users.SAME_UNIT, Users.ALL_GROUP, Users.OTHER_UNIT, Users.ADMIN)) {
+        for (phone in listOf(Users.BOOKER, Users.SAME_TEAM, Users.ALL_GROUP, Users.OTHER_TEAM, Users.ADMIN)) {
             val chat = Random.nextLong(1_000_000_000, 9_000_000_000)
             chats[phone] = chat
             val member = factory.repos.members.find(factory.memberIdOf(phone))!!
@@ -64,7 +64,7 @@ class PromoteAdminTests {
 
         assertEquals(0, command.promote(factory.slug, Users.BOOKER))
         assertEquals(0, command.promote(factory.slug, Users.BOOKER))
-        assertEquals(1, command.promote(factory.slug, Users.SAME_UNIT))
+        assertEquals(1, command.promote(factory.slug, Users.SAME_TEAM))
         assertEquals(1, command.promote(factory.slug, "+6500000000"))
         assertEquals(1, command.promote("no-such-org", Users.BOOKER))
         assertEquals(MemberRole.Admin, factory.repos.members.find(factory.memberIdOf(Users.BOOKER))!!.role)

@@ -82,14 +82,14 @@ class TelegramBookingMessagesTests {
                 null,
                 "Jo Park",
                 "6598765432",
-                Person("Bravo", "LTA Colleague", "6591000002"),
+                Person("Support team", "Alex Colleague", "6591000002"),
                 previousStart = at(3, 8),
                 previousEnd = at(3, 10),
             )
 
         assertTrue(text.startsWith("<b>UPDATED</b> · <b>Field</b>"))
         assertTrue(text.contains("\nWas: Saturday, 03 October 2026 08:00 – Saturday, 03 October 2026 10:00"))
-        assertTrue(text.contains("Updated by: Bravo / LTA Colleague, 6591000002"))
+        assertTrue(text.contains("Updated by: Support team / Alex Colleague, 6591000002"))
     }
 
     @Test
@@ -109,11 +109,11 @@ class TelegramBookingMessagesTests {
                 null,
                 null,
                 null,
-                Person("Bravo", "LTA Colleague", "6591000002"),
+                Person("Support team", "Alex Colleague", "6591000002"),
             )
 
         assertTrue(text.startsWith("<b>CANCELLED</b> · <b>Field</b>"))
-        assertTrue(text.contains("Cancelled by: Bravo / LTA Colleague, 6591000002"))
+        assertTrue(text.contains("Cancelled by: Support team / Alex Colleague, 6591000002"))
     }
 
     @Test

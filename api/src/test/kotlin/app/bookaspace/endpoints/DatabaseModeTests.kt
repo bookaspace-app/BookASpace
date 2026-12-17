@@ -49,7 +49,7 @@ class DatabaseModeTests {
         val client = factory.createClientFor(Users.BOOKER)
 
         client.get("/Facility").assertStatus(HttpStatusCode.OK)
-        val created = client.postJson("/Booking", field(extra = ""","contactName":"CPT Booker","contactPhone":"6591234567""""))
+        val created = client.postJson("/Booking", field(extra = ""","contactName":"Sam Booker","contactPhone":"6591234567""""))
         created.assertStatus(HttpStatusCode.Created)
         val id = idOf(created.json())
         client.get("/Booking").assertStatus(HttpStatusCode.OK)
@@ -62,19 +62,19 @@ class DatabaseModeTests {
     @Test
     fun `The contact is kept with the booking and the booker stays theirs`() = runBlocking {
         val booker = factory.createClientFor(Users.BOOKER)
-        val created = booker.postJson("/Booking", field(extra = ""","contactName":"SGT Someone Else","contactPhone":"6598765432""""))
+        val created = booker.postJson("/Booking", field(extra = ""","contactName":"Jamie Contact","contactPhone":"6598765432""""))
         val id = idOf(created.json())
 
         // Someone in the same team changes it
-        val colleague = factory.createClientFor(Users.SAME_UNIT)
-        colleague.postJson("/Booking/$id", """{"title":"Range practice","contactName":"SGT Someone Else","contactPhone":"6598765432"}""").assertStatus(HttpStatusCode.Created)
+        val colleague = factory.createClientFor(Users.SAME_TEAM)
+        colleague.postJson("/Booking/$id", """{"title":"Range practice","contactName":"Jamie Contact","contactPhone":"6598765432"}""").assertStatus(HttpStatusCode.Created)
 
         val row = factory.repos.bookings.find(factory.tenantId, id)!!
         val members = factory.repos.members.ofTenant(factory.tenantId)
-        assertEquals("SGT Someone Else", row.contactName)
+        assertEquals("Jamie Contact", row.contactName)
         assertEquals("6598765432", row.contactPhone)
-        assertEquals("CPT Booker", members.single { it.id == row.bookedByMemberId }.displayName)
-        assertEquals("LTA Same Unit", members.single { it.id == row.updatedByMemberId }.displayName)
+        assertEquals("Sam Booker", members.single { it.id == row.bookedByMemberId }.displayName)
+        assertEquals("Alex Teammate", members.single { it.id == row.updatedByMemberId }.displayName)
         val listed = booker.get("/Booking").json().jsonArray.single().jsonObject
         assertEquals("Sam Booker", listed.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
     }
@@ -137,7 +137,7 @@ class DatabaseModeTests {
         waitForEvents(1)
         val event = factory.google.events(FakeGoogle.MAIN_CALENDAR).single()
         assertEquals(id.toString().replace("-", ""), event.getValue("id").jsonPrimitive.content)
-        assertEquals("Alpha Range", event.getValue("summary").jsonPrimitive.content)
+        assertEquals("Design team Range", event.getValue("summary").jsonPrimitive.content)
 
         client.deleteIt("/Booking/$id").assertStatus(HttpStatusCode.NoContent)
 

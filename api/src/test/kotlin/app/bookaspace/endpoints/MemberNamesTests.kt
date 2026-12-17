@@ -85,7 +85,7 @@ class MemberNamesTests {
         val tenantId = makeOrg(client)
         val slug = factory.repos.tenants.find(tenantId)!!.slug
 
-        val response = client.putJson("/t/$slug/Me", """{"displayName":" CPT Tan "}""")
+        val response = client.putJson("/t/$slug/Me", """{"displayName":" Sammy "}""")
 
         response.assertStatus(HttpStatusCode.OK)
         val me = response.json().jsonObject

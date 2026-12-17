@@ -60,7 +60,7 @@ import org.junit.jupiter.api.TestInstance
 class MetricsTests {
     private val metrics = MetricsRecorder()
 
-    /** One unit an organisation, and one organisation an hour each. */
+    /** One team an organisation, and one organisation an hour each. */
     private val factory =
         ClerkApiFactory(metrics.metrics).also {
             it.useSetting("Limits:MaxTeams", "1")
@@ -202,11 +202,11 @@ class MetricsTests {
         val org = factory.createOrg()
         metrics.mark()
 
-        org.admin.postJson("/t/${org.slug}/Teams", """{"name":"Alpha"}""").assertStatus(HttpStatusCode.Created)
+        org.admin.postJson("/t/${org.slug}/Teams", """{"name":"Design team"}""").assertStatus(HttpStatusCode.Created)
         assertEquals(0.0, sum("bookaspace.quota.refusals"))
 
-        org.admin.postJson("/t/${org.slug}/Teams", """{"name":"Bravo"}""").assertStatus(HttpStatusCode.Forbidden)
-        org.admin.postJson("/t/${org.slug}/Teams", """{"name":"Charlie"}""").assertStatus(HttpStatusCode.Forbidden)
+        org.admin.postJson("/t/${org.slug}/Teams", """{"name":"Support team"}""").assertStatus(HttpStatusCode.Forbidden)
+        org.admin.postJson("/t/${org.slug}/Teams", """{"name":"Ops team"}""").assertStatus(HttpStatusCode.Forbidden)
 
         assertEquals(2.0, sum("bookaspace.quota.refusals", "limit" to "team-limit"))
         assertEquals(2.0, sum("bookaspace.quota.refusals"))

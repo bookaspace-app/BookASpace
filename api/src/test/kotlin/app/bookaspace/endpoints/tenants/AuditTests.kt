@@ -183,7 +183,7 @@ class AuditTests {
         assertFalse(written.any { it.summary.contains("Leaving", ignoreCase = true) })
 
         val accountId = factory.accountIdOf(org.admin)
-        val clerkUserId = factory.db.queryOne("SELECT ClerkUserId FROM UserAccount WHERE Id = ?", accountId) { it.string(1) }!!
+        val clerkUserId = factory.repos.accounts.find(accountId)!!.clerkUserId
         assertTrue(AccountErasure(factory.repos, BookASpaceMetrics.noop(), Clock.systemUTC()).erase(clerkUserId))
 
         val entries = auditOf(other, org.slug)

@@ -28,7 +28,7 @@ class Slot(val facility: String, val start: OffsetDateTime, val end: OffsetDateT
  * follows a booking, such as the messages it writes.
  */
 class TestBookings(private val tenant: TestTenant, val engine: TenantBookings) {
-    private val details = BookingDetails(TITLE, "Bring water", "SGT Poc", "6598765432")
+    private val details = BookingDetails(TITLE, "Bring water", "Sam Contact", "6598765432")
 
     private suspend fun member(phone: String): Member = tenant.repos.members.findByPhone(tenant.tenantId, "+$phone")!!
 
@@ -46,7 +46,7 @@ class TestBookings(private val tenant: TestTenant, val engine: TenantBookings) {
     suspend fun cancel(id: UUID, phone: String): Boolean = engine.cancel(tenant.tenantId, member(phone), id)
 
     private companion object {
-        const val TITLE = "Section training"
+        const val TITLE = "Team training"
     }
 }
 

@@ -64,7 +64,7 @@ class ClaimsTests {
      */
     private suspend fun asImported(claimEnabled: Boolean = true) {
         // Random chat IDs, as the database is shared with other tests
-        for (phone in listOf(Users.BOOKER, Users.SAME_UNIT, Users.ALL_GROUP, Users.OTHER_UNIT, Users.ADMIN)) {
+        for (phone in listOf(Users.BOOKER, Users.SAME_TEAM, Users.ALL_GROUP, Users.OTHER_TEAM, Users.ADMIN)) {
             val chat = Random.nextLong(1_000_000_000, 9_000_000_000)
             chats[phone] = chat
             change(phone) { it.copy(legacyTelegramChatId = chat.toString()) }
@@ -235,7 +235,7 @@ class ClaimsTests {
         asImported()
         val client = person()
         val accountId = factory.accountIdOf(client)
-        change(Users.SAME_UNIT) { it.copy(accountId = accountId, status = MemberStatus.Active) }
+        change(Users.SAME_TEAM) { it.copy(accountId = accountId, status = MemberStatus.Active) }
         val nobody = factory.createClient()
 
         client.get("/Claims/${factory.slug}").assertStatus(HttpStatusCode.NotFound)
@@ -251,7 +251,7 @@ class ClaimsTests {
         val parameter = start(client, factory.slug)
         // Booker is already active rather than unclaimed, and AllGroup now has the same legacy chat as SameUnit
         change(Users.BOOKER) { it.copy(status = MemberStatus.Active) }
-        val shared = chatOf(Users.SAME_UNIT)
+        val shared = chatOf(Users.SAME_TEAM)
         change(Users.ALL_GROUP) { it.copy(legacyTelegramChatId = shared.toString()) }
 
         open(parameter, chat = chatOf(Users.BOOKER)).assertStatus(HttpStatusCode.OK)
@@ -281,14 +281,14 @@ class ClaimsTests {
         val org = factory.createOrg()
         setClaiming(true, org.tenantId)
         fun settings(claim: Boolean?) =
-            """{"name":"Test Org","timeZone":"Asia/Singapore","defaultCountryCode":"65","slotMinutes":30,"requireApproval":true,"legacyClaimEnabled":$claim}"""
+            """{"name":"Test Org","timeZone":"Asia/Singapore","defaultCountryCode":"65","slotMinutes":30,"requireApproval":true,"claimingEnabled":$claim}"""
 
         val kept = org.admin.putJson("/t/${org.slug}/Settings", settings(null))
         val off = org.admin.putJson("/t/${org.slug}/Settings", settings(false))
         val on = org.admin.putJson("/t/${org.slug}/Settings", settings(true))
 
-        assertTrue(kept.json().jsonObject.getValue("legacyClaimEnabled").jsonPrimitive.boolean)
-        assertEquals(false, off.json().jsonObject.getValue("legacyClaimEnabled").jsonPrimitive.boolean)
+        assertTrue(kept.json().jsonObject.getValue("claimingEnabled").jsonPrimitive.boolean)
+        assertEquals(false, off.json().jsonObject.getValue("claimingEnabled").jsonPrimitive.boolean)
         on.assertStatus(HttpStatusCode.BadRequest)
         assertTrue(on.bodyAsText().contains("claim-cannot-enable"))
         assertEquals(false, factory.repos.tenants.find(org.tenantId)!!.isClaimingEnabled)
@@ -296,7 +296,7 @@ class ClaimsTests {
         val plain = factory.createOrg()
         plain.admin.putJson("/t/${plain.slug}/Settings", settings(true)).assertStatus(HttpStatusCode.BadRequest)
         val read = plain.admin.get("/t/${plain.slug}/Settings").json()
-        assertEquals(false, read.jsonObject.getValue("legacyClaimEnabled").jsonPrimitive.boolean)
+        assertEquals(false, read.jsonObject.getValue("claimingEnabled").jsonPrimitive.boolean)
     }
 
     @Test
@@ -310,7 +310,7 @@ class ClaimsTests {
         factory.repos.members.insert(Member(id = UUID.randomUUID(), tenantId = other.tenantId, displayName = "Same number", phone = "+6591234567", status = MemberStatus.Active))
         change(Users.BOOKER) { it.copy(phone = "+6591234567") }
 
-        val unclaimed = promotions.promote(factory.slug, Users.SAME_UNIT)
+        val unclaimed = promotions.promote(factory.slug, Users.SAME_TEAM)
         val missing = promotions.promote(factory.slug, "+6500000000")
         val noOrg = promotions.promote("no-such-org", "+6591234567")
         // A local number is read in the organisation's country

@@ -92,6 +92,34 @@ class BookingBatchTests {
         factory.assertStoredBookings(3)
     }
 
+    private suspend fun postBatchWith(fields: String): HttpResponse =
+        client.postJson("/Booking/Batch", """{"title":"Design review",$fields"slots":[${slot("Eiger", midnight(10), midnight(11))}]}""")
+
+    @Test
+    fun `What a booking holds is limited to what it can store`() = runBlocking {
+        for (fields in listOf(""""description":"${"a".repeat(2001)}",""", """"contactName":"${"a".repeat(201)}",""", """"contactPhone":"${"1".repeat(33)}",""")) {
+            val response = postBatchWith(fields)
+
+            response.assertStatus(HttpStatusCode.BadRequest)
+            val error = errorsOf(response).single()
+            assertEquals("description", error.name)
+            assertEquals("Event information is too long.", error.reason)
+            assertEquals("EX14", error.code)
+        }
+        factory.assertStoredBookings(0)
+
+        postBatchWith(""""description":"${"a".repeat(2000)}","contactName":"${"a".repeat(200)}","contactPhone":"${"1".repeat(32)}",""").assertStatus(HttpStatusCode.OK)
+        factory.assertStoredBookings(1)
+    }
+
+    @Test
+    fun `A title of more than 100 characters is refused`() = runBlocking {
+        val response = client.postJson("/Booking/Batch", """{"title":"${"a".repeat(101)}","slots":[${slot("Eiger", midnight(10), midnight(11))}]}""")
+
+        response.assertStatus(HttpStatusCode.BadRequest)
+        factory.assertStoredBookings(0)
+    }
+
     @Test
     fun `Created bookings are listed`() = runBlocking {
         val response = postBatch(
@@ -132,7 +160,7 @@ class BookingBatchTests {
             title = "Existing",
             startDateTime = midnight(11).plusHours(9),
             endDateTime = midnight(11).plusHours(10),
-            userPhone = Users.SAME_UNIT,
+            userPhone = Users.SAME_TEAM,
         )
         factory.addBooking(existing)
 
@@ -176,7 +204,7 @@ class BookingBatchTests {
                 facilityName = "Eiger",
                 startDateTime = midnight(10).plusHours(7),
                 endDateTime = midnight(10).plusHours(9),
-                userPhone = Users.SAME_UNIT,
+                userPhone = Users.SAME_TEAM,
             ),
         )
 
@@ -243,7 +271,7 @@ class BookingBatchTests {
 
     @Test
     fun `Concurrent overlapping batches cannot both succeed`() = runBlocking {
-        val otherClient = factory.createClientFor(Users.SAME_UNIT)
+        val otherClient = factory.createClientFor(Users.SAME_TEAM)
         val body = """{"title":"Race","slots":[${slot("Eiger", midnight(10), midnight(11))},${slot("Field", midnight(10), midnight(11))}]}"""
 
         val responses = listOf(

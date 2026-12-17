@@ -34,11 +34,11 @@ class LegacyEndpointsTests {
         response.assertStatus(HttpStatusCode.OK)
         val user = response.json().jsonObject
         assertEquals(
-            listOf("unit", "name", "phone", "telegramChatId", "notificationGroup", "isAdmin", "row"),
+            listOf("teamName", "name", "phone", "telegramChatId", "notificationGroup", "isAdmin", "row"),
             user.keys.toList(),
         )
         assertEquals("Sam Booker", user.getValue("name").jsonPrimitive.content)
-        assertEquals("Unit", user.getValue("notificationGroup").jsonPrimitive.content)
+        assertEquals("Team", user.getValue("notificationGroup").jsonPrimitive.content)
     }
 
     @Test
@@ -55,22 +55,22 @@ class LegacyEndpointsTests {
     }
 
     @Test
-    fun `The nominal roll is listed`() = runBlocking {
+    fun `The roster is listed`() = runBlocking {
         factory.createClientFor(Users.BOOKER).get("/Roster").assertStatus(HttpStatusCode.OK)
     }
 
     @Test
     fun `Only an admin lists the users and changes who is an admin`() = runBlocking {
         assertEquals(HttpStatusCode.InternalServerError, factory.createClientFor(Users.BOOKER).get("/Admin/Users").status)
-        assertEquals(HttpStatusCode.InternalServerError, factory.createClientFor(Users.BOOKER).postJson("/Admin/Users/${Users.SAME_UNIT}/Admin", "{}").status)
+        assertEquals(HttpStatusCode.InternalServerError, factory.createClientFor(Users.BOOKER).postJson("/Admin/Users/${Users.SAME_TEAM}/Admin", "{}").status)
 
         val admin = factory.createClientFor(Users.ADMIN)
         val users = admin.get("/Admin/Users")
         users.assertStatus(HttpStatusCode.OK)
-        assertEquals(5, users.json().jsonArray.count { it.jsonObject.getValue("phone").jsonPrimitive.content in setOf(Users.BOOKER, Users.SAME_UNIT, Users.ALL_GROUP, Users.OTHER_UNIT, Users.ADMIN) })
+        assertEquals(5, users.json().jsonArray.count { it.jsonObject.getValue("phone").jsonPrimitive.content in setOf(Users.BOOKER, Users.SAME_TEAM, Users.ALL_GROUP, Users.OTHER_TEAM, Users.ADMIN) })
 
         fun toggle() = runBlocking {
-            admin.postJson("/Admin/Users/${Users.OTHER_UNIT}/Admin", "{}")
+            admin.postJson("/Admin/Users/${Users.OTHER_TEAM}/Admin", "{}")
         }
 
         val made = toggle()

@@ -106,7 +106,7 @@ class BookingUpdateTests {
     @Test
     fun `Moving onto another booking is rejected`() = runBlocking {
         val booking = addBooking("Field", midnight(10).plusHours(8), midnight(10).plusHours(10))
-        val other = addBooking("Field", midnight(10).plusHours(12), midnight(10).plusHours(14), Users.OTHER_UNIT)
+        val other = addBooking("Field", midnight(10).plusHours(12), midnight(10).plusHours(14), Users.OTHER_TEAM)
         addBooking("Eiger", midnight(10).plusHours(9), midnight(10).plusHours(13))
 
         val response = update(client, booking.id, midnight(10).plusHours(9), midnight(10).plusHours(13))
@@ -170,7 +170,7 @@ class BookingUpdateTests {
     @Test
     fun `Someone in the same team can move a booking`() = runBlocking {
         val booking = addBooking("Field", midnight(10).plusHours(8), midnight(10).plusHours(10))
-        val sameTeam = factory.createClientFor(Users.SAME_UNIT)
+        val sameTeam = factory.createClientFor(Users.SAME_TEAM)
 
         val response = update(sameTeam, booking.id, midnight(10).plusHours(12), midnight(10).plusHours(14))
 
@@ -180,7 +180,7 @@ class BookingUpdateTests {
     @Test
     fun `Other teams cannot update a booking`() = runBlocking {
         val booking = addBooking("Field", midnight(10).plusHours(8), midnight(10).plusHours(10))
-        val otherTeam = factory.createClientFor(Users.OTHER_UNIT)
+        val otherTeam = factory.createClientFor(Users.OTHER_TEAM)
 
         val response = update(otherTeam, booking.id, midnight(10).plusHours(12), midnight(10).plusHours(14))
 

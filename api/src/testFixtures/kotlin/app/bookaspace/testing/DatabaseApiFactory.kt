@@ -44,21 +44,21 @@ open class DatabaseApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? 
 
     private suspend fun seed() {
         repos.tenants.insert(Tenant(id = tenantId, slug = slug, name = "Test"))
-        for (team in listOf("Alpha", "Bravo", "Charlie")) {
+        for (team in listOf("Design team", "Support team", "Ops team")) {
             val id = UUID.randomUUID()
             teams[team] = id
             repos.tenants.insertTeam(Team(id = id, tenantId = tenantId, name = team))
         }
 
-        addUser("Alpha", "Sam Booker", Users.BOOKER, "1001", "Team")
-        addUser("Alpha", "Alex Teammate", Users.SAME_UNIT, "1002", "Team")
-        addUser("Bravo", "Jo Everyone", Users.ALL_GROUP, "1003", "All")
-        addUser("Bravo", "Kim Other Team", Users.OTHER_UNIT, "1004", "Team")
-        addUser("Charlie", "Pat Admin", Users.ADMIN, "1005", "None", isAdmin = true)
+        addUser("Design team", "Sam Booker", Users.BOOKER, "1001", "Team")
+        addUser("Design team", "Alex Teammate", Users.SAME_TEAM, "1002", "Team")
+        addUser("Support team", "Jo Everyone", Users.ALL_GROUP, "1003", "All")
+        addUser("Support team", "Kim Other Team", Users.OTHER_TEAM, "1004", "Team")
+        addUser("Ops team", "Pat Admin", Users.ADMIN, "1005", "None", isAdmin = true)
 
         addFacility("Eiger", "Main Hall", all = true)
-        addFacility("Field", "Sports", all = false, "Alpha", "Bravo")
-        addFacility("Gym", "Sports", all = false, "Bravo")
+        addFacility("Field", "Sports", all = false, "Design team", "Support team")
+        addFacility("Gym", "Sports", all = false, "Support team")
     }
 
     private suspend fun addFacility(name: String, category: String, all: Boolean, vararg teamNames: String) {

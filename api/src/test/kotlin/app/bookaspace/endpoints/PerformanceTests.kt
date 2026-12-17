@@ -36,7 +36,7 @@ class PerformanceTests {
     @BeforeEach
     fun addBookingsAndSubscribers() = runBlocking {
         val facilities = listOf("Eiger", "Field", "Gym")
-        val users = listOf(Users.BOOKER, Users.SAME_UNIT, Users.ALL_GROUP, Users.OTHER_UNIT)
+        val users = listOf(Users.BOOKER, Users.SAME_TEAM, Users.ALL_GROUP, Users.OTHER_TEAM)
         factory.addBookings(
             (0 until EXISTING_BOOKINGS).map { i ->
                 val start = midnight(-1 - i / 3).plusHours((8 + i % 3 * 3).toLong())

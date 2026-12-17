@@ -54,10 +54,10 @@ class BookingCancelTests {
     }
 
     @Test
-    fun `Someone in the same unit can cancel the booking and the booker is told who`() = runBlocking {
+    fun `Someone in the same team can cancel the booking and the booker is told who`() = runBlocking {
         val booking = addBooking()
 
-        val response = cancel(Users.SAME_UNIT, booking.id)
+        val response = cancel(Users.SAME_TEAM, booking.id)
 
         response.assertStatus(HttpStatusCode.NoContent)
         factory.assertStoredBookings(0)
@@ -70,10 +70,10 @@ class BookingCancelTests {
     }
 
     @Test
-    fun `Other units cannot cancel the booking`() = runBlocking {
+    fun `Other teams cannot cancel the booking`() = runBlocking {
         val booking = addBooking()
 
-        val response = cancel(Users.OTHER_UNIT, booking.id)
+        val response = cancel(Users.OTHER_TEAM, booking.id)
 
         response.assertStatus(HttpStatusCode.Forbidden)
         factory.assertStoredBookings(1)
