@@ -32,7 +32,7 @@ class BookingCancelTests {
             PhoneBooking(
                 id = UUID.randomUUID(),
                 facilityName = "Field",
-                title = "Section training",
+                title = "Team training",
                 startDateTime = start,
                 endDateTime = start.plusHours(2),
                 userPhone = userPhone,
