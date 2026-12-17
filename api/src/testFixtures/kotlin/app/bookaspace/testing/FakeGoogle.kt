@@ -1,6 +1,6 @@
 package app.bookaspace.testing
 
-import app.bookaspace.entities.Booking
+import app.bookaspace.endpoints.booking.PhoneBooking
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -74,7 +74,7 @@ class FakeGoogle {
         synchronized(lock) { calendar(calendarId).values.filter { !it.deleted }.map { it.body } }
 
     /** Adds or replaces a booking's events in both calendars, as the version before the database kept them there. */
-    fun addBooking(booking: Booking) {
+    fun addBooking(booking: PhoneBooking) {
         synchronized(lock) {
             for (calendarId in listOf(MAIN_CALENDAR, CARBON_COPY_CALENDAR)) {
                 store(
@@ -82,7 +82,7 @@ class FakeGoogle {
                     buildJsonObject {
                         put("id", booking.id.toString().replace("-", ""))
                         put("status", "confirmed")
-                        put("summary", booking.conduct)
+                        put("summary", booking.title)
                         put("start", buildJsonObject { put("dateTime", rfc3339(booking.startDateTime!!)) })
                         put("end", buildJsonObject { put("dateTime", rfc3339(booking.endDateTime!!)) })
                     },

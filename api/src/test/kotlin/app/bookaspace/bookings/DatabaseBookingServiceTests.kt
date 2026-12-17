@@ -1,29 +1,23 @@
 package app.bookaspace.bookings
 
-import app.bookaspace.data.entities.Booking as DataBooking
-import app.bookaspace.data.legacy.Bookings
-import app.bookaspace.members.MemberStatus
-import app.bookaspace.data.entities.OutboxMessage
-import app.bookaspace.data.legacy.OutboxMessages
-import app.bookaspace.data.entities.OutboxStatus
-import app.bookaspace.entities.Booking
 import app.bookaspace.json.Payloads
+import app.bookaspace.members.Member
+import app.bookaspace.members.MemberStatus
 import app.bookaspace.outbox.BookingChange
+import app.bookaspace.outbox.OutboxMessage
 import app.bookaspace.outbox.OutboxSignal
+import app.bookaspace.outbox.OutboxStatus
 import app.bookaspace.outbox.TelegramBookingPayload
 import app.bookaspace.testing.BookingTimes
 import app.bookaspace.testing.TestTenant
-import app.bookaspace.testing.bookingServiceFor
+import app.bookaspace.testing.bookingsOver
 import java.time.Duration
 import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -36,102 +30,70 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 
 /**
- * The booking rules against TiDB, without the API in front: that a facility is never booked twice, even by
- * requests at the same moment, and that a batch is made whole or not at all.
+ * The booking rules of [TenantBookings] against TiDB, without the API in front: that a facility is never booked twice, even by requests at the same
+ * moment, that a batch is made whole or not at all, and that the outbox messages that tell people are written with the change and only with it.
  */
 class DatabaseBookingServiceTests {
-    /** Hours after midnight, Singapore time, ten days from now. */
-    private fun at(hours: Double, days: Int = 10): OffsetDateTime = BookingTimes.midnight(days).plusNanos((hours * 3_600_000_000_000.0).toLong())
+    /** Hours after midnight, Singapore time, a number of days from now. */
+    private fun at(hours: Double, days: Int = 10): Instant = BookingTimes.midnight(days).plusNanos((hours * 3_600_000_000_000.0).toLong()).toInstant()
 
-    private fun newBooking(facility: String, from: Double, to: Double, phone: String = BOOKER_PHONE, days: Int = 10) =
-        Booking(
-            facilityName = facility,
-            startDateTime = at(from, days),
-            endDateTime = at(to, days),
-            conduct = "Section training",
-            description = "Bring water",
-            pocName = "CPT Booker",
-            pocPhone = "6598765432",
-            userPhone = phone,
-        )
+    private fun notThere(from: Double, to: Double) = NewSlot(UUID.randomUUID(), at(from), at(to))
 
-    private class Setup(val tenant: TestTenant, val service: DatabaseBookingService, val booker: UUID, val colleague: UUID, val leaver: UUID, val alpha: UUID) {
-        suspend fun storedCount(): Int = tenant.db.count("SELECT COUNT(*) FROM Booking WHERE TenantId = ?", tenant.tenantId).toInt()
+    private val details = BookingDetails("Design review", "Bring water", "Sam Lee", "6598765432")
 
-        suspend fun row(id: UUID): DataBooking = tenant.db.find(Bookings, id)!!
+    private class Setup(val tenant: TestTenant, val bookings: TenantBookings, val booker: Member, val colleague: Member, val leaver: Member, val alpha: UUID, val facilities: Map<String, UUID>) {
+        suspend fun storedCount(): Int = tenant.repos.bookings.countActive(tenant.tenantId).toInt()
+
+        suspend fun row(id: UUID): Booking = tenant.repos.bookings.find(tenant.tenantId, id)!!
 
         /** The messages written to tell people, oldest first. */
         suspend fun outbox(): List<Pair<OutboxMessage, TelegramBookingPayload>> =
-            tenant.db.select(OutboxMessages, "WHERE TenantId = ? ORDER BY CreatedAt", tenant.tenantId).map { it to Payloads.decode<TelegramBookingPayload>(it.payload) }
+            tenant.repos.outbox.forTenant(tenant.tenantId).map { it to Payloads.decode<TelegramBookingPayload>(it.payloadText) }
     }
+
+    private fun Setup.slot(facility: String, from: Double, to: Double, days: Int = 10) = NewSlot(facilities.getValue(facility), at(from, days), at(to, days))
+
+    private suspend fun Setup.make(vararg slots: NewSlot, by: Member = booker, with: BookingDetails = details, over: TenantBookings = bookings): TenantCreateResult =
+        over.create(tenant.tenantId, by, with, slots.toList())
 
     private suspend fun setUp(timeZone: String = "Asia/Singapore"): Setup {
         val tenant = TestTenant.create(timeZone)
         val alpha = tenant.addTeam("Alpha")
         val bravo = tenant.addTeam("Bravo")
-        val booker = tenant.addMember("CPT Booker", "+$BOOKER_PHONE", alpha)
-        val colleague = tenant.addMember("LTA Colleague", "+$COLLEAGUE_PHONE", bravo)
-        val leaver = tenant.addMember("PTE Leaver", "+$LEAVER_PHONE", alpha, status = MemberStatus.Removed)
-        tenant.addFacility("Eiger", all = true)
-        tenant.addFacility("Field", all = true)
-        tenant.addFacility("Gym", all = true)
+        val booker = tenant.addMember("Sam Lee", "+6591000001", alpha)
+        val colleague = tenant.addMember("Alex Kim", "+6591000002", bravo)
+        val leaver = tenant.addMember("Jo Tan", "+6591000003", alpha, status = MemberStatus.Removed)
+        val facilities = listOf("Eiger", "Field", "Gym").associateWith { tenant.addFacility(it, all = true) }
 
-        return Setup(tenant, tenant.bookingServiceFor(tenant.newClient()), booker, colleague, leaver, alpha)
+        return Setup(
+            tenant, bookingsOver(tenant.newClient()), tenant.repos.members.find(booker)!!, tenant.repos.members.find(colleague)!!, tenant.repos.members.find(leaver)!!, alpha, facilities,
+        )
     }
 
     @Test
-    fun `A booking is stored with who made it, their unit and the point of contact`() = runBlocking {
+    fun `A booking is stored with who made it, their team and the contact`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
 
-        val result = setup.service.create(listOf(booking))
+        val result = setup.make(setup.slot("Field", 8.0, 10.0))
 
         assertTrue(result.succeeded)
-        assertNotEquals(UUID(0, 0), booking.id)
-        val row = setup.row(booking.id)
-        assertEquals(setup.booker, row.bookedByMemberId)
-        assertEquals(setup.alpha, row.unitId)
-        assertEquals("CPT Booker", row.pocName)
-        assertEquals("6598765432", row.pocPhone)
+        val row = setup.row(result.created.single().id)
+        assertEquals(setup.booker.id, row.bookedByMemberId)
+        assertEquals(setup.alpha, row.teamId)
+        assertEquals("Sam Lee", row.contactName)
+        assertEquals("6598765432", row.contactPhone)
         assertEquals(1, row.revision)
         assertNull(row.batchId)
-        assertEquals(at(8.0).toInstant(), row.startUtc)
-    }
-
-    @Test
-    fun `Bookings are listed the way the API shows them, in the tenant's time zone`() = runBlocking {
-        val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
-
-        val listed = setup.service.list().single()
-
-        assertEquals(booking.id, listed.id)
-        assertEquals("Field", listed.facilityName)
-        assertEquals(BOOKER_PHONE, listed.userPhone)
-        assertEquals(at(8.0).toInstant(), listed.startDateTime!!.toInstant())
-        assertEquals(BookingTimes.SINGAPORE, listed.startDateTime!!.offset)
-    }
-
-    @Test
-    fun `A time zone that is not known shows times in UTC`() = runBlocking {
-        val setup = setUp(timeZone = "Not/AZone")
-        setup.service.create(listOf(newBooking("Field", 8.0, 10.0)))
-
-        val listed = setup.service.list().single()
-
-        assertEquals(ZoneOffset.UTC, listed.startDateTime!!.offset)
-        assertEquals(at(8.0).toInstant(), listed.startDateTime!!.toInstant())
+        assertEquals(at(8.0), row.startsAt)
     }
 
     @Test
     fun `Bookings made together share a batch`(): Unit = runBlocking {
         val setup = setUp()
-        val bookings = listOf(newBooking("Field", 8.0, 10.0, days = 10), newBooking("Field", 8.0, 10.0, days = 11), newBooking("Gym", 8.0, 10.0, days = 12))
 
-        setup.service.create(bookings)
+        val result = setup.make(setup.slot("Field", 8.0, 10.0, days = 10), setup.slot("Field", 8.0, 10.0, days = 11), setup.slot("Gym", 8.0, 10.0, days = 12))
 
-        val batches = bookings.map { setup.row(it.id).batchId }.distinct()
+        val batches = result.created.map { setup.row(it.id).batchId }.distinct()
         assertEquals(1, batches.size)
         assertNotNull(batches[0])
     }
@@ -139,10 +101,9 @@ class DatabaseBookingServiceTests {
     @Test
     fun `A clash with a booking that is there is reported and nothing is stored`() = runBlocking {
         val setup = setUp()
-        val existing = newBooking("Field", 9.0, 11.0)
-        setup.service.create(listOf(existing))
+        val existing = setup.make(setup.slot("Field", 9.0, 11.0)).created.single()
 
-        val result = setup.service.create(listOf(newBooking("Gym", 8.0, 10.0), newBooking("Field", 10.0, 12.0)))
+        val result = setup.make(setup.slot("Gym", 8.0, 10.0), setup.slot("Field", 10.0, 12.0))
 
         assertEquals(listOf(BookingConflict(1, existing.id, null)), result.conflicts)
         assertEquals(1, setup.storedCount())
@@ -152,7 +113,7 @@ class DatabaseBookingServiceTests {
     fun `A clash within the batch is reported against the earlier slot`() = runBlocking {
         val setup = setUp()
 
-        val result = setup.service.create(listOf(newBooking("Field", 8.0, 10.0), newBooking("Field", 9.0, 11.0)))
+        val result = setup.make(setup.slot("Field", 8.0, 10.0), setup.slot("Field", 9.0, 11.0))
 
         assertEquals(listOf(BookingConflict(1, null, 0)), result.conflicts)
         assertEquals(0, setup.storedCount())
@@ -161,9 +122,9 @@ class DatabaseBookingServiceTests {
     @Test
     fun `Bookings that only touch do not clash`() = runBlocking {
         val setup = setUp()
-        setup.service.create(listOf(newBooking("Field", 8.0, 10.0)))
+        setup.make(setup.slot("Field", 8.0, 10.0))
 
-        val result = setup.service.create(listOf(newBooking("Field", 10.0, 12.0), newBooking("Field", 6.0, 8.0)))
+        val result = setup.make(setup.slot("Field", 10.0, 12.0), setup.slot("Field", 6.0, 8.0))
 
         assertTrue(result.succeeded)
         assertEquals(3, setup.storedCount())
@@ -173,68 +134,58 @@ class DatabaseBookingServiceTests {
     fun `Another tenant's bookings of a facility with the same name do not clash or show`() = runBlocking {
         val setup = setUp()
         val other = setUp()
-        other.service.create(listOf(newBooking("Field", 8.0, 10.0)))
+        other.make(other.slot("Field", 8.0, 10.0))
 
-        val result = setup.service.create(listOf(newBooking("Field", 8.0, 10.0)))
+        val result = setup.make(setup.slot("Field", 8.0, 10.0))
 
         assertTrue(result.succeeded)
-        assertEquals(1, setup.service.list().size)
+        assertEquals(1, setup.bookings.listAll(setup.tenant.tenantId, null, null).size)
     }
 
     @Test
     fun `A cancelled booking is kept but no longer listed or in the way`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
+        val booking = setup.make(setup.slot("Field", 8.0, 10.0)).created.single()
 
-        setup.service.delete(booking.id, COLLEAGUE_PHONE)
+        assertTrue(setup.bookings.cancel(setup.tenant.tenantId, setup.colleague, booking.id))
 
         val row = setup.row(booking.id)
         assertNotNull(row.cancelledAt)
-        assertEquals(setup.colleague, row.cancelledByMemberId)
-        assertEquals(setup.booker, row.bookedByMemberId)
+        assertEquals(setup.colleague.id, row.cancelledByMemberId)
+        assertEquals(setup.booker.id, row.bookedByMemberId)
         assertEquals(2, row.revision)
-        assertTrue(setup.service.list().isEmpty())
-        assertNull(setup.service.find(booking.id))
-        assertTrue(setup.service.create(listOf(newBooking("Field", 8.0, 10.0))).succeeded)
+        assertTrue(setup.bookings.listAll(setup.tenant.tenantId, null, null).isEmpty())
+        assertNull(setup.bookings.find(setup.tenant.tenantId, booking.id))
+        assertTrue(setup.make(setup.slot("Field", 8.0, 10.0)).succeeded)
     }
 
     @Test
     fun `Cancelling a booking twice changes nothing the second time`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
-        setup.service.delete(booking.id, COLLEAGUE_PHONE)
+        val booking = setup.make(setup.slot("Field", 8.0, 10.0)).created.single()
+        setup.bookings.cancel(setup.tenant.tenantId, setup.colleague, booking.id)
         val first = setup.row(booking.id)
 
-        setup.service.delete(booking.id, BOOKER_PHONE)
+        assertFalse(setup.bookings.cancel(setup.tenant.tenantId, setup.booker, booking.id))
 
-        val second = setup.row(booking.id)
-        assertEquals(setup.colleague, second.cancelledByMemberId)
-        assertEquals(first.revision, second.revision)
+        assertEquals(first, setup.row(booking.id))
     }
 
     @Test
     fun `Updating a booking keeps who made it and records who changed it`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
-        val changes = newBooking("Field", 8.0, 10.0)
-        changes.id = booking.id
-        changes.conduct = "Renamed"
-        changes.pocName = "LTA Colleague"
-        changes.userPhone = COLLEAGUE_PHONE
+        val booking = setup.make(setup.slot("Field", 8.0, 10.0)).created.single()
 
-        val result = setup.service.update(changes, COLLEAGUE_PHONE, checkForClash = false)
+        val result = setup.bookings.update(setup.tenant.tenantId, setup.colleague, booking.id, BookingDetails("Renamed", null, "Alex Kim", null), null, null)
 
         assertNotNull(result.updated)
-        assertEquals(BOOKER_PHONE, result.updated.userPhone)
+        assertEquals(setup.booker.id, result.updated.bookedByMemberId)
         val row = setup.row(booking.id)
-        assertEquals(setup.booker, row.bookedByMemberId)
-        assertEquals(setup.alpha, row.unitId)
-        assertEquals(setup.colleague, row.updatedByMemberId)
-        assertEquals("Renamed", row.conduct)
-        assertEquals("LTA Colleague", row.pocName)
+        assertEquals(setup.booker.id, row.bookedByMemberId)
+        assertEquals(setup.alpha, row.teamId)
+        assertEquals(setup.colleague.id, row.updatedByMemberId)
+        assertEquals("Renamed", row.title)
+        assertEquals("Alex Kim", row.contactName)
         assertEquals(2, row.revision)
         assertTrue(row.createdAt <= row.updatedAt)
     }
@@ -242,123 +193,81 @@ class DatabaseBookingServiceTests {
     @Test
     fun `A booking cannot move onto another`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        val other = newBooking("Field", 12.0, 14.0)
-        setup.service.create(listOf(booking, other))
-        val move = newBooking("Field", 9.0, 13.0)
-        move.id = booking.id
+        val (booking, other) = setup.make(setup.slot("Field", 8.0, 10.0), setup.slot("Field", 12.0, 14.0)).created
 
-        val result = setup.service.update(move, BOOKER_PHONE, checkForClash = true)
+        val result = setup.bookings.update(setup.tenant.tenantId, setup.booker, booking.id, details, at(9.0), at(13.0))
 
         assertNull(result.updated)
         assertEquals(other.id, result.clashesWith)
-        assertEquals(at(8.0).toInstant(), setup.row(booking.id).startUtc)
+        assertEquals(at(8.0), setup.row(booking.id).startsAt)
         assertEquals(1, setup.row(booking.id).revision)
     }
 
     @Test
     fun `A booking can move within its own slot`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
-        val move = newBooking("Field", 9.0, 11.0)
-        move.id = booking.id
+        val booking = setup.make(setup.slot("Field", 8.0, 10.0)).created.single()
 
-        val result = setup.service.update(move, BOOKER_PHONE, checkForClash = true)
+        val result = setup.bookings.update(setup.tenant.tenantId, setup.booker, booking.id, details, at(9.0), at(11.0))
 
         assertNotNull(result.updated)
-        assertEquals(at(9.0).toInstant(), setup.row(booking.id).startUtc)
+        assertEquals(at(9.0), setup.row(booking.id).startsAt)
     }
 
     @Test
-    fun `A move is checked for clashes even when the caller said it was not`() = runBlocking {
+    fun `A move onto the exact time of another booking is refused`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        val other = newBooking("Field", 12.0, 14.0)
-        setup.service.create(listOf(booking, other))
-        val move = newBooking("Field", 12.0, 14.0)
-        move.id = booking.id
+        val (booking, other) = setup.make(setup.slot("Field", 8.0, 10.0), setup.slot("Field", 12.0, 14.0)).created
 
-        val result = setup.service.update(move, BOOKER_PHONE, checkForClash = false)
+        val result = setup.bookings.update(setup.tenant.tenantId, setup.booker, booking.id, details, at(12.0), at(14.0))
 
         assertNull(result.updated)
         assertEquals(other.id, result.clashesWith)
     }
 
     @Test
-    fun `Updating a cancelled or missing booking fails`(): Unit = runBlocking {
+    fun `Updating a cancelled or missing booking finds nothing`(): Unit = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
-        setup.service.delete(booking.id, BOOKER_PHONE)
-        booking.conduct = "Too late"
+        val booking = setup.make(setup.slot("Field", 8.0, 10.0)).created.single()
+        setup.bookings.cancel(setup.tenant.tenantId, setup.booker, booking.id)
 
-        // The C# KeyNotFoundException
-        assertFailsWith<NoSuchElementException> { setup.service.update(booking, BOOKER_PHONE, checkForClash = false) }
-        booking.id = UUID.randomUUID()
-        assertFailsWith<NoSuchElementException> { setup.service.update(booking, BOOKER_PHONE, checkForClash = false) }
-    }
-
-    @Test
-    fun `A booking by someone who has left is still listed with their number`() = runBlocking {
-        val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
-        setup.tenant.db.execute("UPDATE Booking SET BookedByMemberId = ? WHERE Id = ?", setup.leaver, booking.id)
-
-        val listed = setup.service.list().single()
-
-        assertEquals(LEAVER_PHONE, listed.userPhone)
-    }
-
-    @Test
-    fun `What a booking holds is limited to what the columns do`() = runBlocking {
-        val setup = setUp()
-
-        assertTrue(setup.service.canStore(newBooking("Field", 8.0, 10.0)))
-        assertFalse(setup.service.canStore(Booking(conduct = "a".repeat(201))))
-        assertFalse(setup.service.canStore(Booking(description = "a".repeat(2001))))
-        assertTrue(setup.service.canStore(Booking(description = "a".repeat(2000))))
-        assertFalse(setup.service.canStore(Booking(pocName = "a".repeat(201))))
-        assertFalse(setup.service.canStore(Booking(pocPhone = "1".repeat(33))))
+        assertTrue(setup.bookings.update(setup.tenant.tenantId, setup.booker, booking.id, details, null, null).notFound)
+        assertTrue(setup.bookings.update(setup.tenant.tenantId, setup.booker, UUID.randomUUID(), details, null, null).notFound)
     }
 
     @Test
     fun `A batch that fails part way stores none and lets go of the facility`() = runBlocking {
         val setup = setUp()
-        val tooLong = newBooking("Field", 12.0, 14.0)
-        tooLong.conduct = "a".repeat(500)
 
-        // The database refuses the third, after the first two were written
-        assertFailsWith<Exception> { setup.service.create(listOf(newBooking("Field", 8.0, 10.0), newBooking("Field", 10.0, 12.0), tooLong)) }
+        // The database refuses the third, a facility that is not there, after the first two were written
+        assertFailsWith<Exception> { setup.make(setup.slot("Field", 8.0, 10.0), setup.slot("Field", 10.0, 12.0), notThere(12.0, 14.0)) }
 
         assertEquals(0, setup.storedCount())
+
         // Another request for the facility isn't left waiting for a lock the failure still holds
-        val next = withTimeout(10_000) { setup.service.create(listOf(newBooking("Field", 8.0, 10.0))) }
+        val next = withTimeout(10_000) { setup.make(setup.slot("Field", 8.0, 10.0)) }
         assertTrue(next.succeeded)
     }
 
     @Test
     fun `A booking writes a message to tell people about it`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
 
-        setup.service.create(listOf(booking))
+        val booking = setup.make(setup.slot("Field", 8.0, 10.0)).created.single()
 
         val (message, payload) = setup.outbox().single()
         assertEquals(TelegramBookingPayload.TYPE, message.type)
         assertEquals(OutboxStatus.Pending, message.status)
         assertEquals(BookingChange.Created, payload.change)
         assertEquals(listOf(booking.id), payload.bookingIds)
-        assertEquals(setup.booker, payload.actorMemberId)
+        assertEquals(setup.booker.id, payload.actorMemberId)
     }
 
     @Test
     fun `Bookings made together write one message between them`() = runBlocking {
         val setup = setUp()
-        val bookings = listOf(newBooking("Field", 8.0, 10.0, days = 10), newBooking("Field", 8.0, 10.0, days = 11), newBooking("Gym", 8.0, 10.0, days = 12))
 
-        setup.service.create(bookings)
+        val bookings = setup.make(setup.slot("Field", 8.0, 10.0, days = 10), setup.slot("Field", 8.0, 10.0, days = 11), setup.slot("Gym", 8.0, 10.0, days = 12)).created
 
         val (_, payload) = setup.outbox().single()
         assertEquals(bookings.map { it.id }.toSet(), payload.bookingIds.toSet())
@@ -368,12 +277,10 @@ class DatabaseBookingServiceTests {
     @Test
     fun `Nobody is told about a booking that was not made`() = runBlocking {
         val setup = setUp()
-        setup.service.create(listOf(newBooking("Field", 8.0, 10.0)))
-        val tooLong = newBooking("Field", 14.0, 16.0)
-        tooLong.conduct = "a".repeat(500)
+        setup.make(setup.slot("Field", 8.0, 10.0))
 
-        setup.service.create(listOf(newBooking("Field", 9.0, 11.0)))
-        assertFailsWith<Exception> { setup.service.create(listOf(newBooking("Field", 12.0, 13.0), tooLong)) }
+        setup.make(setup.slot("Field", 9.0, 11.0))
+        assertFailsWith<Exception> { setup.make(setup.slot("Field", 12.0, 13.0), notThere(14.0, 16.0)) }
 
         // Only the first, which was made
         assertEquals(1, setup.outbox().size)
@@ -382,35 +289,26 @@ class DatabaseBookingServiceTests {
     @Test
     fun `An update writes a message that says where it was only when it moved`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
-        val rename = newBooking("Field", 8.0, 10.0)
-        rename.id = booking.id
-        rename.conduct = "Renamed"
-        val move = newBooking("Field", 12.0, 14.0)
-        move.id = booking.id
+        val booking = setup.make(setup.slot("Field", 8.0, 10.0)).created.single()
 
-        setup.service.update(rename, COLLEAGUE_PHONE, checkForClash = false)
-        setup.service.update(move, COLLEAGUE_PHONE, checkForClash = true)
+        setup.bookings.update(setup.tenant.tenantId, setup.colleague, booking.id, details.copy(title = "Renamed"), null, null)
+        setup.bookings.update(setup.tenant.tenantId, setup.colleague, booking.id, details, at(12.0), at(14.0))
 
         val outbox = setup.outbox()
         assertEquals(3, outbox.size)
         assertEquals(BookingChange.Updated, outbox[1].second.change)
-        assertEquals(setup.colleague, outbox[1].second.actorMemberId)
+        assertEquals(setup.colleague.id, outbox[1].second.actorMemberId)
         assertNull(outbox[1].second.previousStartUtc)
-        assertEquals(at(8.0).toInstant(), outbox[2].second.previousStartUtc)
-        assertEquals(at(10.0).toInstant(), outbox[2].second.previousEndUtc)
+        assertEquals(at(8.0), outbox[2].second.previousStartUtc)
+        assertEquals(at(10.0), outbox[2].second.previousEndUtc)
     }
 
     @Test
     fun `A clash on update writes nothing`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking, newBooking("Field", 12.0, 14.0)))
-        val move = newBooking("Field", 12.0, 14.0)
-        move.id = booking.id
+        val booking = setup.make(setup.slot("Field", 8.0, 10.0), setup.slot("Field", 12.0, 14.0)).created.first()
 
-        setup.service.update(move, BOOKER_PHONE, checkForClash = true)
+        setup.bookings.update(setup.tenant.tenantId, setup.booker, booking.id, details, at(12.0), at(14.0))
 
         assertEquals(1, setup.outbox().size)
     }
@@ -418,16 +316,15 @@ class DatabaseBookingServiceTests {
     @Test
     fun `Cancelling writes a message once`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
+        val booking = setup.make(setup.slot("Field", 8.0, 10.0)).created.single()
 
-        setup.service.delete(booking.id, COLLEAGUE_PHONE)
-        setup.service.delete(booking.id, COLLEAGUE_PHONE)
+        setup.bookings.cancel(setup.tenant.tenantId, setup.colleague, booking.id)
+        setup.bookings.cancel(setup.tenant.tenantId, setup.colleague, booking.id)
 
         val outbox = setup.outbox()
         assertEquals(2, outbox.size)
         assertEquals(BookingChange.Cancelled, outbox[1].second.change)
-        assertEquals(setup.colleague, outbox[1].second.actorMemberId)
+        assertEquals(setup.colleague.id, outbox[1].second.actorMemberId)
         assertEquals(listOf(booking.id), outbox[1].second.bookingIds)
     }
 
@@ -435,17 +332,17 @@ class DatabaseBookingServiceTests {
     fun `The dispatcher is woken when a booking is saved and not when it is not`() = runBlocking {
         val setup = setUp()
         val signal = OutboxSignal()
-        val service = setup.tenant.bookingServiceFor(setup.tenant.newClient(), signal)
+        val bookings = bookingsOver(setup.tenant.newClient(), signal)
         suspend fun woken(): Boolean {
             val started = Instant.now()
             signal.await(Duration.ofSeconds(1))
             return Duration.between(started, Instant.now()) < Duration.ofMillis(500)
         }
 
-        service.create(listOf(newBooking("Field", 8.0, 10.0)))
+        setup.make(setup.slot("Field", 8.0, 10.0), over = bookings)
         assertTrue(woken())
 
-        val clash = service.create(listOf(newBooking("Field", 9.0, 11.0)))
+        val clash = setup.make(setup.slot("Field", 9.0, 11.0), over = bookings)
         assertFalse(clash.succeeded)
         assertFalse(woken())
     }
@@ -457,13 +354,11 @@ class DatabaseBookingServiceTests {
 
         for (round in 0 until 5) {
             val day = 20 + round
-            val results = runTogether(8) { i ->
-                setup.tenant.bookingServiceFor(client).create(listOf(newBooking("Field", 8.0, 10.0, if (i % 2 == 0) BOOKER_PHONE else COLLEAGUE_PHONE, day)))
-            }
+            val results = runTogether(8) { i -> setup.make(setup.slot("Field", 8.0, 10.0, day), by = if (i % 2 == 0) setup.booker else setup.colleague, over = bookingsOver(client)) }
 
             assertEquals(1, results.count { it.succeeded })
-            val start = at(8.0, day).toInstant()
-            assertEquals(1L, setup.tenant.db.count("SELECT COUNT(*) FROM Booking WHERE TenantId = ? AND StartUtc = ?", setup.tenant.tenantId, start))
+            val start = at(8.0, day)
+            assertEquals(1, setup.bookings.listAll(setup.tenant.tenantId, null, null).count { it.startsAt == start })
         }
     }
 
@@ -473,9 +368,9 @@ class DatabaseBookingServiceTests {
         val client = setup.tenant.newClient()
 
         // Each starts half an hour after the last and lasts two hours, so neighbours clash, and every other does
-        runTogether(10) { i -> setup.tenant.bookingServiceFor(client).create(listOf(newBooking("Field", 6 + i * 0.5, 8 + i * 0.5))) }
+        runTogether(10) { i -> setup.make(setup.slot("Field", 6 + i * 0.5, 8 + i * 0.5), over = bookingsOver(client)) }
 
-        val stored = setup.service.list()
+        val stored = setup.bookings.listAll(setup.tenant.tenantId, null, null)
         assertTrue(stored.isNotEmpty())
         assertNoOverlaps(stored)
     }
@@ -489,8 +384,7 @@ class DatabaseBookingServiceTests {
         // locked in the order asked for rather than in an order that is the same for everyone
         val results = runTogether(8) { i ->
             val (first, second) = if (i % 2 == 0) "Eiger" to "Gym" else "Gym" to "Eiger"
-            setup.tenant.bookingServiceFor(client)
-                .create(listOf(newBooking(first, 8.0, 10.0, days = 30 + i), newBooking(second, 8.0, 10.0, days = 30 + i), newBooking(first, 12.0, 14.0, days = 30 + i)))
+            setup.make(setup.slot(first, 8.0, 10.0, 30 + i), setup.slot(second, 8.0, 10.0, 30 + i), setup.slot(first, 12.0, 14.0, 30 + i), over = bookingsOver(client))
         }
 
         assertTrue(results.all { it.succeeded })
@@ -501,31 +395,28 @@ class DatabaseBookingServiceTests {
     fun `Moving bookings and making them at the same moment never leaves two that overlap`() = runBlocking {
         val setup = setUp()
         val client = setup.tenant.newClient()
-        val existing = (0 until 4).map { newBooking("Field", 6.0 + it * 4, 8.0 + it * 4) }
-        setup.service.create(existing)
+        val existing = setup.make(*(0 until 4).map { setup.slot("Field", 6.0 + it * 4, 8.0 + it * 4) }.toTypedArray()).created
 
         // Four move to the same slot and four more ask for it. Whichever wins, only one has it
         runTogether(8) { i ->
-            val service = setup.tenant.bookingServiceFor(client)
+            val engine = bookingsOver(client)
             if (i < 4) {
-                val move = newBooking("Field", 30.0, 32.0)
-                move.id = existing[i].id
-                val moved = service.update(move, BOOKER_PHONE, checkForClash = true)
-                CreateResult(if (moved.updated == null) listOf(BookingConflict(0, moved.clashesWith, null)) else emptyList())
+                val moved = engine.update(setup.tenant.tenantId, setup.booker, existing[i].id, details, at(30.0), at(32.0))
+                TenantCreateResult(emptyList(), if (moved.updated == null) listOf(BookingConflict(0, moved.clashesWith, null)) else emptyList())
             } else {
-                service.create(listOf(newBooking("Field", 30.0, 32.0, COLLEAGUE_PHONE)))
+                setup.make(setup.slot("Field", 30.0, 32.0), by = setup.colleague, over = engine)
             }
         }
 
-        val stored = setup.service.list()
-        assertEquals(1, stored.count { it.startDateTime!!.toInstant() == at(30.0).toInstant() })
+        val stored = setup.bookings.listAll(setup.tenant.tenantId, null, null)
+        assertEquals(1, stored.count { it.startsAt == at(30.0) })
         assertNoOverlaps(stored)
     }
 
     private fun assertNoOverlaps(stored: List<Booking>) {
         for (i in stored.indices) {
             for (j in i + 1 until stored.size) {
-                assertFalse(BookingOverlaps.overlap(stored[i], stored[j]))
+                assertFalse(stored[i].overlaps(stored[j].facilityId, stored[j].startsAt, stored[j].endsAt))
             }
         }
     }
@@ -545,11 +436,5 @@ class DatabaseBookingServiceTests {
 
         start.complete(Unit)
         withTimeout(60_000) { tasks.awaitAll() }
-    }
-
-    private companion object {
-        const val BOOKER_PHONE = "6591000001"
-        const val COLLEAGUE_PHONE = "6591000002"
-        const val LEAVER_PHONE = "6591000003"
     }
 }

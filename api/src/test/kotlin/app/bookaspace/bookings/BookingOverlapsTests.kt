@@ -1,8 +1,6 @@
 package app.bookaspace.bookings
 
-import app.bookaspace.entities.Booking
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
+import java.time.Instant
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,15 +9,23 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 
 class BookingOverlapsTests {
-    private val nine = OffsetDateTime.of(2026, 10, 5, 9, 0, 0, 0, ZoneOffset.ofHours(8))
+    private val nine = Instant.parse("2026-10-05T01:00:00Z")
+    private val tenant = UUID.randomUUID()
+    private val member = UUID.randomUUID()
+    private val facilities = mapOf("Field" to UUID.randomUUID(), "Gym" to UUID.randomUUID())
 
-    private fun at(facility: String, fromHour: Int, toHour: Int, id: UUID? = null) =
+    private fun at(facility: String, fromHour: Int, toHour: Int) =
         Booking(
-            id = id ?: UUID.randomUUID(),
-            facilityName = facility,
-            startDateTime = nine.plusHours((fromHour - 9).toLong()),
-            endDateTime = nine.plusHours((toHour - 9).toLong()),
+            id = UUID.randomUUID(),
+            tenantId = tenant,
+            facilityId = facilities.getValue(facility),
+            startsAt = nine.plusSeconds((fromHour - 9) * 3600L),
+            endsAt = nine.plusSeconds((toHour - 9) * 3600L),
+            title = "Design review",
+            bookedByMemberId = member,
         )
+
+    private fun overlap(a: Booking, b: Booking) = a.overlaps(b.facilityId, b.startsAt, b.endsAt)
 
     @ParameterizedTest
     @CsvSource(
@@ -33,12 +39,12 @@ class BookingOverlapsTests {
         "9,10,11,12,false", // Apart
     )
     fun `Bookings of a facility clash when they share any time`(aFrom: Int, aTo: Int, bFrom: Int, bTo: Int, clash: Boolean) {
-        assertEquals(clash, BookingOverlaps.overlap(at("Field", aFrom, aTo), at("Field", bFrom, bTo)))
+        assertEquals(clash, overlap(at("Field", aFrom, aTo), at("Field", bFrom, bTo)))
     }
 
     @Test
     fun `Different facilities never clash`() {
-        assertEquals(false, BookingOverlaps.overlap(at("Field", 9, 11), at("Gym", 9, 11)))
+        assertEquals(false, overlap(at("Field", 9, 11), at("Gym", 9, 11)))
     }
 
     @Test

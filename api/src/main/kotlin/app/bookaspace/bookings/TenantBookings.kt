@@ -1,9 +1,8 @@
 package app.bookaspace.bookings
 
 import app.bookaspace.data.Database
-import app.bookaspace.data.entities.Booking
-import app.bookaspace.data.legacy.Bookings
-import app.bookaspace.data.entities.TenantMember
+import app.bookaspace.facilities.FacilityRepository
+import app.bookaspace.members.Member
 import app.bookaspace.outbox.BookingChange
 import app.bookaspace.outbox.CalendarOutbox
 import app.bookaspace.outbox.OutboxSignal
@@ -15,7 +14,7 @@ import java.time.Instant
 import java.util.UUID
 
 /** What is written on a booking, apart from when and where. */
-data class BookingDetails(val conduct: String, val description: String?, val pocName: String?, val pocPhone: String?)
+data class BookingDetails(val title: String, val description: String?, val contactName: String?, val contactPhone: String?)
 
 data class NewSlot(val facilityId: UUID, val start: Instant, val end: Instant)
 
@@ -31,11 +30,14 @@ class TenantCreateResult(val created: List<Booking>, val conflicts: List<Booking
 class TenantUpdateResult(val updated: Booking?, val clashesWith: UUID?, val notFound: Boolean = false)
 
 /**
- * The bookings of an organisation, made by its members. Who is making a change, and which organisation, are
- * given, never looked up here, and every read and write is of that organisation's bookings only.
+ * The bookings of an organisation, made by its members. Who is making a change, and which organisation, are given, never looked up here, and every read and
+ * write is of that organisation's bookings only.
  *
- * The facility is never booked twice at the same time for the same reason as in `DatabaseBookingService`:
- * whatever books it, or moves a booking, locks its row first, and then looks for a clash with a locking read, see [BookingLocks].
+ * A facility is never booked twice at the same time because everything that could book it, or move a booking onto it, first takes a lock on the facility's
+ * row, and only then looks for a clash. Looking has to be a locking read (`FOR UPDATE`): TiDB reads inside a transaction as of when it began, so an ordinary
+ * read after waiting for the lock still can't see what the transaction that held it has just booked, and both go ahead. A locking read sees what has been
+ * committed. Nothing locks the gap a new booking would go into, which is why it is the facility that is locked. The change, and the outbox messages that
+ * tell people about it, are written in the same transaction. See docs/adr/spikes/s3-tidb-concurrency.
  */
 class TenantBookings(
     private val db: Database,
@@ -45,45 +47,23 @@ class TenantBookings(
     private val metrics: BookASpaceMetrics,
     private val clock: Clock = Clock.systemUTC(),
 ) {
+    private val bookings = BookingRepository(db)
+    private val facilities = FacilityRepository(db)
+
     /** Every booking that has not been cancelled, earliest first. This is what the list shows. */
-    suspend fun listAll(tenantId: UUID, facilityId: UUID?, bookedByMemberId: UUID?): List<Booking> {
-        val args = mutableListOf<Any?>(tenantId)
-        val sql = StringBuilder("WHERE TenantId = ? AND CancelledAt IS NULL")
-        if (facilityId != null) {
-            sql.append(" AND FacilityId = ?")
-            args += facilityId
-        }
-        if (bookedByMemberId != null) {
-            sql.append(" AND BookedByMemberId = ?")
-            args += bookedByMemberId
-        }
-        sql.append(" ORDER BY StartUtc, Id")
-        return db.select(Bookings, sql.toString(), *args.toTypedArray())
-    }
+    suspend fun listAll(tenantId: UUID, facilityId: UUID?, bookedByMemberId: UUID?): List<Booking> = bookings.active(tenantId, facilityId = facilityId, bookedByMemberId = bookedByMemberId)
 
     /** The bookings that share any time with the window, earliest first, cancelled ones left out. */
-    suspend fun list(tenantId: UUID, from: Instant, to: Instant, facilityId: UUID?, bookedByMemberId: UUID?, limit: Int): List<Booking> {
-        val args = mutableListOf<Any?>(tenantId, to, from)
-        val sql = StringBuilder("WHERE TenantId = ? AND CancelledAt IS NULL AND StartUtc < ? AND EndUtc > ?")
-        if (facilityId != null) {
-            sql.append(" AND FacilityId = ?")
-            args += facilityId
-        }
-        if (bookedByMemberId != null) {
-            sql.append(" AND BookedByMemberId = ?")
-            args += bookedByMemberId
-        }
-        sql.append(" ORDER BY StartUtc, Id LIMIT $limit")
-        return db.select(Bookings, sql.toString(), *args.toTypedArray())
-    }
+    suspend fun list(tenantId: UUID, from: Instant, to: Instant, facilityId: UUID?, bookedByMemberId: UUID?, limit: Int): List<Booking> =
+        bookings.active(tenantId, from, to, facilityId, bookedByMemberId, limit)
 
-    suspend fun find(tenantId: UUID, id: UUID): Booking? = db.selectOne(Bookings, "WHERE Id = ? AND TenantId = ? AND CancelledAt IS NULL", id, tenantId)
+    suspend fun find(tenantId: UUID, id: UUID): Booking? = bookings.find(tenantId, id)?.takeUnless { it.isCancelled }
 
     /**
      * Makes every one of the slots a booking of [booker]'s, or none of them if any would clash with
      * a booking that is there or with an earlier slot.
      */
-    suspend fun create(tenantId: UUID, booker: TenantMember, details: BookingDetails, slots: List<NewSlot>): TenantCreateResult {
+    suspend fun create(tenantId: UUID, booker: Member, details: BookingDetails, slots: List<NewSlot>): TenantCreateResult {
         val batchId = if (slots.size > 1) UUID.randomUUID() else null
         val now = clock.instant()
         val rows =
@@ -92,32 +72,31 @@ class TenantBookings(
                     id = UUID.randomUUID(),
                     tenantId = tenantId,
                     facilityId = slot.facilityId,
-                    startUtc = slot.start,
-                    endUtc = slot.end,
-                    conduct = details.conduct,
+                    startsAt = slot.start,
+                    endsAt = slot.end,
+                    title = details.title,
                     description = details.description,
-                    pocName = details.pocName,
-                    pocPhone = details.pocPhone,
+                    contactName = details.contactName,
+                    contactPhone = details.contactPhone,
                     bookedByMemberId = booker.id,
-                    unitId = booker.unitId,
+                    teamId = booker.teamId,
                     batchId = batchId,
-                    revision = 1,
                     createdAt = now,
                     updatedAt = now,
                 )
             }
-        val facilityIds = rows.map { it.facilityId }.distinct().sortedBy { it.toString() }
+        val byFacility = rows.groupBy { it.facilityId }
 
         // Rolled back unless the block finishes, which lets go of the locks
         val result =
-            db.legacyTransaction(retry = true) {
-                BookingLocks.lockFacilities(db, tenantId, facilityIds)
+            db.transaction(retry = true) {
+                facilities.lock(tenantId, byFacility.keys)
 
-                val existing = BookingLocks.findBookingsBetween(db, tenantId, facilityIds, rows.minOf { it.startUtc }, rows.maxOf { it.endUtc }, excluding = null)
-                val conflicts = findConflicts(rows, existing)
-                if (conflicts.isNotEmpty()) return@legacyTransaction TenantCreateResult(emptyList(), conflicts)
+                val existing = byFacility.flatMap { (facilityId, of) -> bookings.overlapping(tenantId, facilityId, of.minOf { it.startsAt }, of.maxOf { it.endsAt }, forUpdate = true) }
+                val conflicts = BookingOverlaps.find(rows, existing)
+                if (conflicts.isNotEmpty()) return@transaction TenantCreateResult(emptyList(), conflicts)
 
-                db.insertAll(Bookings, rows)
+                bookings.insertAll(rows)
                 outbox.enqueue(
                     tenantId,
                     TelegramBookingPayload.TYPE,
@@ -138,56 +117,41 @@ class TenantBookings(
     }
 
     /** Saves a booking's new details, and its new time if it is given. Who made it, and where it is, never change. */
-    suspend fun update(tenantId: UUID, editor: TenantMember, bookingId: UUID, details: BookingDetails, start: Instant?, end: Instant?): TenantUpdateResult {
+    suspend fun update(tenantId: UUID, editor: Member, bookingId: UUID, details: BookingDetails, start: Instant?, end: Instant?): TenantUpdateResult {
         // Which facility to lock has to be known before locking, and locking has to come before the booking itself
         // is, or this and a booking being made could each be waiting for the other
         val known = find(tenantId, bookingId) ?: return TenantUpdateResult(null, null, notFound = true)
 
         val result =
-            db.legacyTransaction(retry = true) {
-                BookingLocks.lockFacilities(db, tenantId, listOf(known.facilityId))
+            db.transaction(retry = true) {
+                facilities.lock(tenantId, listOf(known.facilityId))
 
-                val row =
-                    db.queryOne("SELECT ${Bookings.columnList("b")} FROM Booking b WHERE b.Id = ? AND b.TenantId = ? FOR UPDATE", bookingId, tenantId) { Bookings.read(it) }
-                if (row == null || row.cancelledAt != null) return@legacyTransaction TenantUpdateResult(null, null, notFound = true)
+                val row = bookings.findForUpdate(tenantId, bookingId)?.takeUnless { it.isCancelled } ?: return@transaction TenantUpdateResult(null, null, notFound = true)
 
-                val newStart = start ?: row.startUtc
-                val newEnd = end ?: row.endUtc
+                val newStart = start ?: row.startsAt
+                val newEnd = end ?: row.endsAt
 
                 // Work out here whether the time moved. The caller's copy can be stale.
-                val timeChanged = row.startUtc != newStart || row.endUtc != newEnd
+                val timeChanged = row.startsAt != newStart || row.endsAt != newEnd
                 if (timeChanged) {
-                    val clash = BookingLocks.findBookingsBetween(db, tenantId, listOf(row.facilityId), newStart, newEnd, excluding = bookingId).firstOrNull()
-                    if (clash != null) return@legacyTransaction TenantUpdateResult(null, clash.id)
+                    val clash = bookings.overlapping(tenantId, row.facilityId, newStart, newEnd, excluding = bookingId, forUpdate = true).firstOrNull()
+                    if (clash != null) return@transaction TenantUpdateResult(null, clash.id)
                 }
 
+                val now = clock.instant()
                 val saved =
                     row.copy(
-                        startUtc = newStart,
-                        endUtc = newEnd,
-                        conduct = details.conduct,
+                        startsAt = newStart,
+                        endsAt = newEnd,
+                        title = details.title,
                         description = details.description,
-                        pocName = details.pocName,
-                        pocPhone = details.pocPhone,
+                        contactName = details.contactName,
+                        contactPhone = details.contactPhone,
                         updatedByMemberId = editor.id,
-                        updatedAt = clock.instant(),
+                        updatedAt = now,
                         revision = row.revision + 1,
                     )
-
-                // Only these, so who made the booking, and what for, can't be changed by it
-                db.execute(
-                    "UPDATE Booking SET StartUtc = ?, EndUtc = ?, Conduct = ?, Description = ?, PocName = ?, PocPhone = ?, UpdatedByMemberId = ?, UpdatedAt = ?, Revision = ? WHERE Id = ?",
-                    saved.startUtc,
-                    saved.endUtc,
-                    saved.conduct,
-                    saved.description,
-                    saved.pocName,
-                    saved.pocPhone,
-                    saved.updatedByMemberId,
-                    saved.updatedAt,
-                    saved.revision,
-                    saved.id,
-                )
+                bookings.save(saved)
                 outbox.enqueue(
                     tenantId,
                     TelegramBookingPayload.TYPE,
@@ -195,8 +159,8 @@ class TenantBookings(
                         change = BookingChange.Updated,
                         bookingIds = listOf(row.id),
                         actorMemberId = editor.id,
-                        previousStartUtc = if (timeChanged) row.startUtc else null,
-                        previousEndUtc = if (timeChanged) row.endUtc else null,
+                        previousStartUtc = if (timeChanged) row.startsAt else null,
+                        previousEndUtc = if (timeChanged) row.endsAt else null,
                     ),
                 )
                 calendarOutbox.enqueue(tenantId, listOf(row.id))
@@ -218,29 +182,16 @@ class TenantBookings(
      *
      * @return Whether it was cancelled by this.
      */
-    suspend fun cancel(tenantId: UUID, cancelledBy: TenantMember, bookingId: UUID): Boolean {
-        val cancelledById = cancelledBy.id
-
+    suspend fun cancel(tenantId: UUID, cancelledBy: Member, bookingId: UUID): Boolean {
         val cancelled =
-            db.legacyTransaction(retry = true) {
-                val now = clock.instant()
-                val changed =
-                    db.execute(
-                        "UPDATE Booking SET CancelledAt = ?, CancelledByMemberId = ?, UpdatedByMemberId = ?, UpdatedAt = ?, Revision = Revision + 1 " +
-                            "WHERE Id = ? AND TenantId = ? AND CancelledAt IS NULL",
-                        now,
-                        cancelledById,
-                        cancelledById,
-                        now,
-                        bookingId,
-                        tenantId,
-                    )
-                if (changed == 0) return@legacyTransaction false
+            db.transaction(retry = true) {
+                val row = bookings.findForUpdate(tenantId, bookingId)?.takeUnless { it.isCancelled } ?: return@transaction false
 
+                bookings.save(row.cancel(cancelledBy.id, clock.instant()))
                 outbox.enqueue(
                     tenantId,
                     TelegramBookingPayload.TYPE,
-                    TelegramBookingPayload(change = BookingChange.Cancelled, bookingIds = listOf(bookingId), actorMemberId = cancelledById),
+                    TelegramBookingPayload(change = BookingChange.Cancelled, bookingIds = listOf(bookingId), actorMemberId = cancelledBy.id),
                 )
                 calendarOutbox.enqueue(tenantId, listOf(bookingId))
                 true
@@ -252,28 +203,5 @@ class TenantBookings(
         }
 
         return cancelled
-    }
-
-    /**
-     * Every one of the new bookings that clashes with one that is there already, or failing that with an earlier one
-     * in the list. Bookings that touch, one ending as the next starts, don't clash.
-     */
-    private fun findConflicts(bookings: List<Booking>, existing: List<Booking>): List<BookingConflict> {
-        fun overlap(a: Booking, b: Booking) = a.facilityId == b.facilityId && a.startUtc < b.endUtc && a.endUtc > b.startUtc
-
-        val conflicts = mutableListOf<BookingConflict>()
-        for (i in bookings.indices) {
-            val booking = bookings[i]
-            val there = existing.firstOrNull { overlap(it, booking) }
-            if (there != null) {
-                conflicts += BookingConflict(i, there.id, null)
-                continue
-            }
-
-            val earlier = (0 until i).firstOrNull { overlap(bookings[it], booking) }
-            if (earlier != null) conflicts += BookingConflict(i, null, earlier)
-        }
-
-        return conflicts
     }
 }

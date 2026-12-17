@@ -2,8 +2,6 @@ package app.bookaspace.repository
 
 import app.bookaspace.data.Database
 import app.bookaspace.data.PhoneNumbers
-import app.bookaspace.data.legacy.FacilityUnitAccesses
-import app.bookaspace.data.legacy.Facilities
 import app.bookaspace.data.entities.LoginOtp
 import app.bookaspace.data.legacy.LoginOtps
 import app.bookaspace.data.entities.MemberRole
@@ -12,51 +10,12 @@ import app.bookaspace.data.entities.NotificationScope
 import app.bookaspace.data.legacy.RosterEntries
 import app.bookaspace.data.legacy.TenantMembers
 import app.bookaspace.data.legacy.Units
-import app.bookaspace.entities.Facility
 import app.bookaspace.entities.NominalRoll
 import app.bookaspace.entities.Otp
 import app.bookaspace.entities.User
 import java.time.Clock
 import java.time.ZoneOffset
 import java.util.UUID
-
-/** Facilities from the tenant's, with the units that can book them as their scope. */
-class DatabaseFacilityRepository(private val db: Database, private val tenant: DefaultTenant) : FacilityRepository {
-    override suspend fun getList(): List<Facility> {
-        val tenantId = tenant.getId()
-        val facilities = db.select(Facilities, "WHERE TenantId = ? ORDER BY Name", tenantId)
-        val units = db.select(Units, "WHERE TenantId = ?", tenantId).associate { it.id to it.name }
-        val access = db.select(FacilityUnitAccesses, "WHERE TenantId = ?", tenantId).groupBy({ it.facilityId }, { units[it.unitId] })
-
-        return facilities.map { f -> toFacility(f, (access[f.id] ?: emptyList()).filterNotNull().sortedWith(ORDINAL)) }
-    }
-
-    override suspend fun find(predicate: (Facility) -> Boolean): Facility? = getList().singleMatchOrNull(predicate)
-
-    override suspend fun get(predicate: (Facility) -> Boolean): Facility = getList().singleMatch(predicate)
-
-    override suspend fun insert(entity: Facility): Facility = throw NotImplementedError()
-
-    override suspend fun update(entity: Facility): Facility = throw NotImplementedError()
-
-    override suspend fun delete(predicate: (Facility) -> Boolean) = throw NotImplementedError()
-
-    /**
-     * A facility that nobody can book has no scope at all, which is different to one whose scope is
-     * empty, and is how the API has always told them apart.
-     */
-    private fun toFacility(facility: app.bookaspace.data.entities.Facility, unitNames: List<String>) =
-        Facility(
-            name = facility.name,
-            group = facility.group,
-            scope = if (facility.availableToAll) listOf("All") else unitNames.ifEmpty { null },
-        )
-
-    private companion object {
-        /** `Order()` on strings in C# is the culture's; names are compared as they are. */
-        val ORDINAL = compareBy<String> { it }
-    }
-}
 
 class DatabaseNominalRollRepository(private val db: Database, private val tenant: DefaultTenant) : NominalRollRepository {
     override suspend fun getList(): List<NominalRoll> {

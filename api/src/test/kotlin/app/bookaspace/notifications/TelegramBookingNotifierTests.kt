@@ -1,6 +1,5 @@
 package app.bookaspace.notifications
 
-import app.bookaspace.bookings.BookingService
 import app.bookaspace.config.Configuration
 import app.bookaspace.data.Database
 import app.bookaspace.members.MemberStatus
@@ -9,7 +8,6 @@ import app.bookaspace.data.entities.OutboxMessage
 import app.bookaspace.data.legacy.OutboxMessages
 import app.bookaspace.data.entities.OutboxStatus
 import app.bookaspace.data.entities.TenantStatus
-import app.bookaspace.entities.Booking
 import app.bookaspace.json.Payloads
 import app.bookaspace.outbox.OutboxDispatcher
 import app.bookaspace.outbox.OutboxPermanentFailureException
@@ -20,7 +18,10 @@ import app.bookaspace.telegram.TelegramBotClient
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.testing.FakeTelegram
 import app.bookaspace.testing.MetricsRecorder
+import app.bookaspace.testing.Slot
+import app.bookaspace.testing.TestBookings
 import app.bookaspace.testing.TestTenant
+import app.bookaspace.testing.bookings
 import io.ktor.client.HttpClient
 import java.time.Duration
 import java.time.LocalDate
@@ -52,17 +53,7 @@ class TelegramBookingNotifierTests {
         return today.atStartOfDay().atOffset(singapore).plusDays(days).plusMinutes((hours * 60).toLong())
     }
 
-    private fun newBooking(facility: String, from: Double, to: Double, days: Long = 10) =
-        Booking(
-            facilityName = facility,
-            startDateTime = at(from, days),
-            endDateTime = at(to, days),
-            conduct = "Section training",
-            description = "Bring water",
-            pocName = "SGT Poc",
-            pocPhone = "6598765432",
-            userPhone = bookerPhone,
-        )
+    private fun newBooking(facility: String, from: Double, to: Double, days: Long = 10) = Slot(facility, at(from, days), at(to, days))
 
     private val clients = mutableListOf<Database>()
     private val http = mutableListOf<HttpClient>()
@@ -77,17 +68,16 @@ class TelegramBookingNotifierTests {
         lateinit var booker: UUID
         lateinit var colleague: UUID
 
-        private var made: BookingService? = null
+        private var made: TestBookings? = null
 
-        /** Made when first used, as it is the LegacyBookings slice's (see [BookingServices]). */
-        suspend fun service(): BookingService = made ?: BookingServices.forTenant(tenant, tenant.newClient().also { clients += it }).also { made = it }
+        suspend fun service(): TestBookings = made ?: tenant.bookings(tenant.newClient().also { clients += it }).also { made = it }
 
         fun notifier(configuration: Configuration = Configuration.of(), metrics: BookASpaceMetrics = BookASpaceMetrics.noop()): TelegramBookingNotifier {
             val client = HttpClient(telegram.engine).also { http += it }
             return TelegramBookingNotifier(tenant.db, TelegramBotClient("123456:test-token", client), TelegramThrottle(configuration), metrics)
         }
 
-        suspend fun create(vararg bookings: Booking) = service().create(bookings.toList())
+        suspend fun create(vararg bookings: Slot, by: String = bookerPhone) = service().create(by, *bookings)
 
         suspend fun messages(): List<OutboxMessage> = tenant.db.select(OutboxMessages, "WHERE TenantId = ? ORDER BY CreatedAt", tenant.tenantId)
 
@@ -145,9 +135,7 @@ class TelegramBookingNotifierTests {
     @Test
     fun `Someone with no telegram who made the booking does not stop the others hearing`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        booking.userPhone = "6591000006"
-        setup.create(booking)
+        setup.create(newBooking("Field", 8.0, 10.0), by = "6591000006")
 
         setup.handle(setup.messages().single())
 
@@ -188,12 +176,9 @@ class TelegramBookingNotifierTests {
     @Test
     fun `An update says where it was and who changed it`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.create(booking)
-        val move = newBooking("Field", 12.0, 14.0)
-        move.id = booking.id
+        val booking = setup.create(newBooking("Field", 8.0, 10.0)).created.single()
 
-        setup.service().update(move, colleaguePhone, checkForClash = true)
+        setup.service().update(booking.id, colleaguePhone, start = at(12.0), end = at(14.0))
         setup.handle(setup.messages()[1])
 
         val text = setup.telegram.messages.first().text
@@ -206,13 +191,9 @@ class TelegramBookingNotifierTests {
     @Test
     fun `A change that does not move it has no was`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.create(booking)
-        val rename = newBooking("Field", 8.0, 10.0)
-        rename.id = booking.id
-        rename.conduct = "Renamed"
+        val booking = setup.create(newBooking("Field", 8.0, 10.0)).created.single()
 
-        setup.service().update(rename, bookerPhone, checkForClash = false)
+        setup.service().update(booking.id, bookerPhone, title = "Renamed")
         setup.handle(setup.messages()[1])
 
         assertFalse(setup.telegram.messages.first().text.contains("Was:"))
@@ -221,10 +202,9 @@ class TelegramBookingNotifierTests {
     @Test
     fun `A cancellation says who cancelled it`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.create(booking)
+        val booking = setup.create(newBooking("Field", 8.0, 10.0)).created.single()
 
-        setup.service().delete(booking.id, colleaguePhone)
+        setup.service().cancel(booking.id, colleaguePhone)
         setup.handle(setup.messages()[1])
 
         val text = setup.telegram.messages.first().text

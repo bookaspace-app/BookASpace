@@ -1,7 +1,6 @@
 package app.bookaspace.repository
 
 import app.bookaspace.entities.Entity
-import app.bookaspace.entities.Facility
 import app.bookaspace.entities.NominalRoll
 import app.bookaspace.entities.Otp
 import app.bookaspace.entities.User
@@ -25,8 +24,6 @@ interface Repository<T : Entity> {
 
     suspend fun delete(predicate: (T) -> Boolean)
 }
-
-interface FacilityRepository : Repository<Facility>
 
 interface NominalRollRepository : Repository<NominalRoll>
 
