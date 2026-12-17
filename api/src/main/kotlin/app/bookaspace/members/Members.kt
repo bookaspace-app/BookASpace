@@ -241,6 +241,8 @@ class MemberRepository(private val db: Database) {
             true
         }
 
+    suspend fun findClaimToken(id: UUID): MemberClaimToken? = db.transaction { MemberClaimTokens.selectAll().where { MemberClaimTokens.id eq id }.firstOrNull()?.toClaimToken() }
+
     suspend fun findClaimTokenByHash(tokenHash: String): MemberClaimToken? =
         db.transaction { MemberClaimTokens.selectAll().where { MemberClaimTokens.tokenHash eq tokenHash }.firstOrNull()?.toClaimToken() }
 
