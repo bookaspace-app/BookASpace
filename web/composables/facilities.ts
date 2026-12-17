@@ -1,8 +1,8 @@
-import type { FbsWebApiEndpointsOrgFacilitiesBookableGetResponse } from '~/api'
+import type { OrgFacilitiesBookableGetResponse } from '~/api'
 
 /** Facilities grouped by what kind they are, for a menu: with the kind as a label above each. */
-export function facilityMenuItems(facilities: FbsWebApiEndpointsOrgFacilitiesBookableGetResponse[] | undefined) {
-  const groups = new Map<string, FbsWebApiEndpointsOrgFacilitiesBookableGetResponse[]>()
+export function facilityMenuItems(facilities: OrgFacilitiesBookableGetResponse[] | undefined) {
+  const groups = new Map<string, OrgFacilitiesBookableGetResponse[]>()
   for (const facility of facilities ?? []) {
     const group = facility.group ?? 'Other'
     groups.set(group, [...(groups.get(group) ?? []), facility])

@@ -8,12 +8,12 @@ import type { Call, Table } from './support'
 test.use({ timezoneId: 'America/Los_Angeles', viewport: { width: 1200, height: 900 } })
 
 const org = (role = 'Member') => ({
-  slug: 'alpha',
-  name: 'Alpha Company',
+  slug: 'acme',
+  name: 'Acme Studio',
   timeZone: 'Asia/Singapore',
   defaultCountryCode: '65',
   slotMinutes: 30,
-  me: { memberId: 'm1', displayName: 'CPT Sam', role, notificationScope: 'None', phone: null },
+  me: { memberId: 'm1', displayName: 'Sam Lee', role, notificationScope: 'None', phone: null },
 })
 const facilities = [
   { id: 'f-hall', name: 'Hall', group: 'Indoor' },
@@ -32,9 +32,9 @@ const at = (offset: number, hour: number, minute = 0) => {
   const today = wall()
   return new Date(Date.UTC(today.year, today.month - 1, today.day + offset, hour - 8, minute)).toISOString()
 }
-const booking = (id: string, facilityId: string, facilityName: string, start: string, end: string, conduct: string) => ({
-  id, facilityId, facilityName, startDateTime: start, endDateTime: end, conduct, description: null, pocName: 'CPT Sam', pocPhone: '91234567',
-  bookedBy: { memberId: 'm2', displayName: 'SGT Other', unitId: null }, updatedBy: null, canManage: false,
+const booking = (id: string, facilityId: string, facilityName: string, start: string, end: string, title: string) => ({
+  id, facilityId, facilityName, startDateTime: start, endDateTime: end, title, description: null, contactName: 'Sam Lee', contactPhone: '91234567',
+  bookedBy: { memberId: 'm2', displayName: 'Robin Park', teamId: null }, updatedBy: null, canManage: false,
 })
 
 const bookings = [
@@ -45,16 +45,16 @@ const bookings = [
 ]
 
 const table = (extra: Table = {}, role = 'Member'): Table => ({
-  'GET /Me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'alpha', tenantName: 'Alpha Company', role, status: 'Active', displayName: 'CPT Sam' }] }),
-  'GET /t/alpha': () => json(org(role)),
-  'GET /t/alpha/Facilities/Bookable': () => json(facilities),
-  'GET /t/alpha/Bookings': () => json(bookings),
+  'GET /Me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role, status: 'Active', displayName: 'Sam Lee' }] }),
+  'GET /t/acme': () => json(org(role)),
+  'GET /t/acme/Facilities/Bookable': () => json(facilities),
+  'GET /t/acme/Bookings': () => json(bookings),
   ...extra,
 })
 
 /** How many days the last window asked for is */
 const daysAsked = (calls: Call[]) => {
-  const { from, to } = calls.filter(c => c.key === 'GET /t/alpha/Bookings').at(-1)!.query
+  const { from, to } = calls.filter(c => c.key === 'GET /t/acme/Bookings').at(-1)!.query
   return (new Date(to!).getTime() - new Date(from!).getTime()) / 86_400_000
 }
 const styleOf = (locator: Locator, property: 'left' | 'width') => locator.evaluate((el, p) => (el as HTMLElement).style[p], property)
@@ -63,10 +63,10 @@ test.describe('where things are drawn', () => {
   test('the window asked for is a week from midnight in the organization, not in the browser', async ({ page, goto, api }) => {
     const calls = await api(table())
 
-    await goto('/t/alpha/timeline', { waitUntil: 'hydration' })
+    await goto('/t/acme/timeline', { waitUntil: 'hydration' })
 
     await expect(page.getByRole('button', { name: /Hall: Circuit training/ })).toBeVisible()
-    const { from } = calls.filter(c => c.key === 'GET /t/alpha/Bookings').at(-1)!.query
+    const { from } = calls.filter(c => c.key === 'GET /t/acme/Bookings').at(-1)!.query
     expect(new Date(from!).toISOString()).toMatch(/T16:00:00\.000Z$/)
     expect(daysAsked(calls)).toBe(7)
   })
@@ -74,7 +74,7 @@ test.describe('where things are drawn', () => {
   test('a booking is where its hour is in the organization, and what is not in the window is not drawn', async ({ page, goto, api }) => {
     await api(table())
 
-    await goto('/t/alpha/timeline', { waitUntil: 'hydration' })
+    await goto('/t/acme/timeline', { waitUntil: 'hydration' })
 
     const hall = page.getByRole('button', { name: /Hall: Circuit training/ })
     const field = page.getByRole('button', { name: /Field: Run/ })
@@ -94,7 +94,7 @@ test.describe('where things are drawn', () => {
   test('now, and the days, are as they are in the organization', async ({ page, goto, api }) => {
     await api(table())
 
-    await goto('/t/alpha/timeline', { waitUntil: 'hydration' })
+    await goto('/t/acme/timeline', { waitUntil: 'hydration' })
 
     // The browser writes calc() with its terms in an order of its own, so it is the pixels that are looked for
     const left = await page.getByTestId('now-marker').evaluate(el => (el as HTMLElement).style.left)
@@ -107,18 +107,18 @@ test.describe('where things are drawn', () => {
 
   test('a booking opens', async ({ page, goto, api }) => {
     await api(table())
-    await goto('/t/alpha/timeline', { waitUntil: 'hydration' })
+    await goto('/t/acme/timeline', { waitUntil: 'hydration' })
 
     await page.getByRole('button', { name: /Hall: Circuit training/ }).click()
 
-    await expect(page).toHaveURL(/\/t\/alpha\/bookings\/b-hall$/)
+    await expect(page).toHaveURL(/\/t\/acme\/bookings\/b-hall$/)
   })
 })
 
 test.describe('filtering', () => {
   test('a facility can be picked out, and put back', async ({ page, goto, api }) => {
     await api(table())
-    await goto('/t/alpha/timeline', { waitUntil: 'hydration' })
+    await goto('/t/acme/timeline', { waitUntil: 'hydration' })
     await expect(page.getByRole('button', { name: /Hall: Circuit training/ })).toBeVisible()
 
     await page.getByRole('button', { name: 'Field', exact: true }).click()
@@ -136,7 +136,7 @@ test.describe('filtering', () => {
 
   test('more days asks for more', async ({ page, goto, api }) => {
     const calls = await api(table())
-    await goto('/t/alpha/timeline', { waitUntil: 'hydration' })
+    await goto('/t/acme/timeline', { waitUntil: 'hydration' })
     await expect(page.getByRole('button', { name: /Hall: Circuit training/ })).toBeVisible()
 
     await page.getByRole('combobox', { name: 'Days to show' }).click()
@@ -148,7 +148,7 @@ test.describe('filtering', () => {
 
   test('facilities with nothing booked can be hidden', async ({ page, goto, api }) => {
     await api(table())
-    await goto('/t/alpha/timeline', { waitUntil: 'hydration' })
+    await goto('/t/acme/timeline', { waitUntil: 'hydration' })
     await expect(page.getByRole('button', { name: 'Gym', exact: true })).toBeVisible()
 
     await page.getByRole('switch', { name: 'Only with bookings' }).click()
@@ -160,7 +160,7 @@ test.describe('filtering', () => {
   test('what is in the address is what is filtered', async ({ page, goto, api }) => {
     await api(table())
 
-    await goto('/t/alpha/timeline?facility=f-gym&days=3', { waitUntil: 'hydration' })
+    await goto('/t/acme/timeline?facility=f-gym&days=3', { waitUntil: 'hydration' })
 
     await expect(page.getByTitle('Show all facilities')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Hall', exact: true })).toHaveCount(0)
@@ -169,31 +169,31 @@ test.describe('filtering', () => {
 
 test('a facility that has gone is drawn with its bookings', async ({ page, goto, api }) => {
   await api(table({
-    'GET /t/alpha/Bookings': () => json([booking('b-gone', 'f-old', 'Old hall', at(1, 9), at(1, 10), 'Lesson')]),
+    'GET /t/acme/Bookings': () => json([booking('b-gone', 'f-old', 'Old hall', at(1, 9), at(1, 10), 'Lesson')]),
   }))
 
-  await goto('/t/alpha/timeline', { waitUntil: 'hydration' })
+  await goto('/t/acme/timeline', { waitUntil: 'hydration' })
 
   await expect(page.getByRole('button', { name: /Old hall: Lesson/ })).toBeVisible()
   await expect(page.getByText('Other', { exact: true })).toHaveCount(1)
 })
 
 test.describe('no facilities', () => {
-  const empty: Table = { 'GET /t/alpha/Facilities/Bookable': () => json([]), 'GET /t/alpha/Bookings': () => json([]) }
+  const empty: Table = { 'GET /t/acme/Facilities/Bookable': () => json([]), 'GET /t/acme/Bookings': () => json([]) }
 
   test('an admin is told where to add them', async ({ page, goto, api }) => {
     await api(table(empty, 'Admin'))
 
-    await goto('/t/alpha/timeline', { waitUntil: 'hydration' })
+    await goto('/t/acme/timeline', { waitUntil: 'hydration' })
 
     await expect(page.getByText('There are no facilities yet.')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Add facilities' })).toHaveAttribute('href', '/t/alpha/admin/facilities')
+    await expect(page.getByRole('link', { name: 'Add facilities' })).toHaveAttribute('href', '/t/acme/admin/facilities')
   })
 
   test('a member is not sent somewhere they can\'t go', async ({ page, goto, api }) => {
     await api(table(empty))
 
-    await goto('/t/alpha/timeline', { waitUntil: 'hydration' })
+    await goto('/t/acme/timeline', { waitUntil: 'hydration' })
 
     await expect(page.getByText('There are no facilities to book yet.')).toBeVisible()
     await expect(page.getByRole('link', { name: 'Add facilities' })).toHaveCount(0)
@@ -202,10 +202,10 @@ test.describe('no facilities', () => {
 
 test('when the API can\'t say what is booked, why is said', async ({ page, goto, api }) => {
   await api(table({
-    'GET /t/alpha/Bookings': () => problem(400, [{ name: 'to', reason: 'There are too many bookings in that window to show at once, so ask for a shorter one.', code: 'window-too-large' }]),
+    'GET /t/acme/Bookings': () => problem(400, [{ name: 'to', reason: 'There are too many bookings in that window to show at once, so ask for a shorter one.', code: 'window-too-large' }]),
   }))
 
-  await goto('/t/alpha/timeline', { waitUntil: 'hydration' })
+  await goto('/t/acme/timeline', { waitUntil: 'hydration' })
 
   // The app asks three more times before it gives up (plugins/vue-query.ts), which takes about seven seconds
   await expect(page.getByText('Couldn\'t load the bookings')).toBeVisible({ timeout: 15_000 })

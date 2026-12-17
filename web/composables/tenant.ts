@@ -48,7 +48,7 @@ export function fromLocalInput(value: string, timeZone: string): Date | undefine
   return toZoned(new CalendarDateTime(year, month, day, hour, minute), timeZone).toDate()
 }
 
-/** Forgets what was fetched of one part of an organization, such as `Units`, so lists and details are read again. */
+/** Forgets what was fetched of one part of an organization, such as `Teams`, so lists and details are read again. */
 export function invalidateUnder(queryClient: QueryClient, slug: string, ...parts: string[]) {
   return queryClient.invalidateQueries({
     predicate: (query) => {

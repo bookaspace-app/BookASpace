@@ -8,16 +8,16 @@ test.use({ timezoneId: 'America/Los_Angeles', viewport: { width: 1200, height: 9
 
 // The walkthrough of the booking page starts on a first visit, and has tests of its own (booking-help.spec.ts)
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('fbs:booking-tour-done', 'true'))
+  await page.addInitScript(() => localStorage.setItem('bookaspace:booking-tour-done', 'true'))
 })
 
 const org = {
-  slug: 'alpha',
-  name: 'Alpha Company',
+  slug: 'acme',
+  name: 'Acme Studio',
   timeZone: 'Asia/Singapore',
   defaultCountryCode: '65',
   slotMinutes: 30,
-  me: { memberId: 'm1', displayName: 'CPT Sam', role: 'Member', notificationScope: 'None', phone: '91234567' },
+  me: { memberId: 'm1', displayName: 'Sam Lee', role: 'Member', notificationScope: 'None', phone: '91234567' },
 }
 const facilities = [
   { id: 'f-hall', name: 'Hall', group: 'Indoor' },
@@ -25,19 +25,19 @@ const facilities = [
   { id: 'f-field', name: 'Field', group: 'Outdoor' },
 ]
 interface Slot { facilityId: string, startDateTime: string, endDateTime: string }
-const created = (slots: Slot[], conduct: string) => slots.map((s, i) => ({
-  id: `new-${i}`, facilityId: s.facilityId, facilityName: facilities.find(f => f.id === s.facilityId)!.name, startDateTime: s.startDateTime, endDateTime: s.endDateTime, conduct,
-  description: null, pocName: null, pocPhone: null, bookedBy: { memberId: 'm1', displayName: 'CPT Sam', unitId: null }, updatedBy: null, canManage: true,
+const created = (slots: Slot[], title: string) => slots.map((s, i) => ({
+  id: `new-${i}`, facilityId: s.facilityId, facilityName: facilities.find(f => f.id === s.facilityId)!.name, startDateTime: s.startDateTime, endDateTime: s.endDateTime, title,
+  description: null, contactName: null, contactPhone: null, bookedBy: { memberId: 'm1', displayName: 'Sam Lee', teamId: null }, updatedBy: null, canManage: true,
 }))
 
 const table = (extra: Table = {}): Table => ({
-  'GET /Me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'alpha', tenantName: 'Alpha Company', role: 'Member', status: 'Active', displayName: 'CPT Sam' }] }),
-  'GET /t/alpha': () => json(org),
-  'GET /t/alpha/Facilities/Bookable': () => json(facilities),
-  'GET /t/alpha/Bookings': () => json([]),
-  'POST /t/alpha/Bookings': (request) => {
+  'GET /Me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role: 'Member', status: 'Active', displayName: 'Sam Lee' }] }),
+  'GET /t/acme': () => json(org),
+  'GET /t/acme/Facilities/Bookable': () => json(facilities),
+  'GET /t/acme/Bookings': () => json([]),
+  'POST /t/acme/Bookings': (request) => {
     const body = request.postDataJSON()
-    return json(created(body.slots, body.conduct), 201)
+    return json(created(body.slots, body.title), 201)
   },
   ...extra,
 })
@@ -51,7 +51,7 @@ const wallToday = () => {
 
 test('a slot dragged on the calendar is described, and sent, in the organization\'s time', async ({ page, goto, api }) => {
   const calls = await api(table())
-  await goto('/t/alpha/book', { waitUntil: 'hydration' })
+  await goto('/t/acme/book', { waitUntil: 'hydration' })
   await expect(page.locator('.vuecal__schedule--cell').first()).toBeVisible()
 
   // Tomorrow in the organization, when it is not the day the browser thinks it is
@@ -75,15 +75,15 @@ test('a slot dragged on the calendar is described, and sent, in the organization
   await expect(summary).toContainText('10:00 am – 11:00 am')
 
   await page.getByRole('button', { name: 'Confirm selection' }).click()
-  await expect(page).toHaveURL(/\/t\/alpha\/book\/confirm$/)
-  await page.getByPlaceholder('Conduct name').fill('Circuit training')
+  await expect(page).toHaveURL(/\/t\/acme\/book\/confirm$/)
+  await page.getByPlaceholder('Title').fill('Circuit training')
   // The point of contact starts as who they are
-  await expect(page.getByLabel('Point of contact')).toHaveValue('CPT Sam')
+  await expect(page.getByLabel('Point of contact')).toHaveValue('Sam Lee')
   await page.getByRole('button', { name: 'Confirm', exact: true }).click()
 
-  await expect(page).toHaveURL(/\/t\/alpha\/bookings\/new-0$/)
-  const sent = calls.filter(c => c.key === 'POST /t/alpha/Bookings').at(-1)!.body
-  expect(sent).toMatchObject({ conduct: 'Circuit training', pocName: 'CPT Sam', pocPhone: '91234567' })
+  await expect(page).toHaveURL(/\/t\/acme\/bookings\/new-0$/)
+  const sent = calls.filter(c => c.key === 'POST /t/acme/Bookings').at(-1)!.body
+  expect(sent).toMatchObject({ title: 'Circuit training', contactName: 'Sam Lee', contactPhone: '91234567' })
   expect(sent.slots[0].facilityId).toBe('f-hall')
   // Ten in the morning in Singapore is 02:00 UTC, and the end is an hour or half hour on
   const start = new Date(sent.slots[0].startDateTime)
@@ -93,7 +93,7 @@ test('a slot dragged on the calendar is described, and sent, in the organization
 
 test('two facilities on two days with the builder are four bookings, all day from midnight in the organization', async ({ page, goto, api }) => {
   const calls = await api(table())
-  await goto('/t/alpha/book', { waitUntil: 'hydration' })
+  await goto('/t/acme/book', { waitUntil: 'hydration' })
   await page.getByRole('button', { name: 'Book multiple' }).click()
   await expect(page.getByText('Book multiple facilities or days')).toBeVisible()
 
@@ -123,12 +123,12 @@ test('two facilities on two days with the builder are four bookings, all day fro
   await page.getByRole('button', { name: 'Add 4 to list' }).click()
   await expect(page.getByRole('heading', { name: 'Your list' })).toBeVisible()
   await page.getByRole('button', { name: 'Continue with 4 slots' }).click()
-  await expect(page).toHaveURL(/\/t\/alpha\/book\/confirm$/)
-  await page.getByPlaceholder('Conduct name').fill('Exercise')
+  await expect(page).toHaveURL(/\/t\/acme\/book\/confirm$/)
+  await page.getByPlaceholder('Title').fill('Exercise')
   await page.getByRole('button', { name: 'Confirm 4 bookings' }).click()
 
   await expect(page.getByText('4 bookings created').first()).toBeVisible()
-  const sent = calls.filter(c => c.key === 'POST /t/alpha/Bookings').at(-1)!.body as { slots: Slot[] }
+  const sent = calls.filter(c => c.key === 'POST /t/acme/Bookings').at(-1)!.body as { slots: Slot[] }
   expect(sent.slots).toHaveLength(4)
   expect(new Set(sent.slots.map(s => s.facilityId)).size).toBe(2)
   // Midnight in Singapore is 16:00 UTC the day before
@@ -139,18 +139,18 @@ test('two facilities on two days with the builder are four bookings, all day fro
 
 test('a slot the API says can\'t be booked is shown as such, and nothing is confirmed', async ({ page, goto, api }) => {
   await api(table({
-    'POST /t/alpha/Bookings': () => problem(409, [{ name: 'slots[0]', reason: 'Overlaps with booking abc.', code: 'clash' }]),
+    'POST /t/acme/Bookings': () => problem(409, [{ name: 'slots[0]', reason: 'Overlaps with booking abc.', code: 'clash' }]),
   }))
   // A slot picked earlier, three days from now at ten in the morning in Singapore
   await page.addInitScript(() => {
     const start = new Date(Date.now() + 3 * 86_400_000)
     start.setUTCHours(2, 0, 0, 0)
     const end = new Date(start.getTime() + 3_600_000)
-    sessionStorage.setItem('booking-basket:alpha', JSON.stringify([{ id: 's1', facilityId: 'f-hall', start: start.toISOString(), end: end.toISOString() }]))
+    sessionStorage.setItem('booking-basket:acme', JSON.stringify([{ id: 's1', facilityId: 'f-hall', start: start.toISOString(), end: end.toISOString() }]))
   })
-  await goto('/t/alpha/book/confirm', { waitUntil: 'hydration' })
+  await goto('/t/acme/book/confirm', { waitUntil: 'hydration' })
 
-  await page.getByPlaceholder('Conduct name').fill('Clash')
+  await page.getByPlaceholder('Title').fill('Clash')
   await page.getByRole('button', { name: 'Confirm', exact: true }).click()
 
   await expect(page.getByText('Overlaps with booking abc.').first()).toBeVisible()

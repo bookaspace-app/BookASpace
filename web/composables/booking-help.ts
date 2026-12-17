@@ -8,9 +8,9 @@ import { classifyPress, IDLE_MS, MIN_DRAG_PX, NEWCOMER_RULE, noteMiss, REGULAR_R
 export function useBookingHelpMemory() {
   return {
     /** They finished or closed the walkthrough */
-    toured: useLocalStorage('fbs:booking-tour-done', false),
+    toured: useLocalStorage('bookaspace:booking-tour-done', false),
     /** They have picked a time on the calendar at least once, so they know it is dragged out */
-    picked: useLocalStorage('fbs:picked-a-time', false),
+    picked: useLocalStorage('bookaspace:picked-a-time', false),
   }
 }
 

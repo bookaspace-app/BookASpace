@@ -63,13 +63,6 @@ const links = computed<NavigationMenuItem[][]>(() => [
       target: '_blank',
       onSelect: close,
     },
-    {
-      label: 'Support & helpline',
-      icon: 'i-lucide-life-buoy',
-      to: 'https://www.cmpb.gov.sg/life-in-ns/saf/where-to-seek-help/',
-      target: '_blank',
-      onSelect: close,
-    },
   ],
 ])
 </script>
@@ -88,10 +81,10 @@ const links = computed<NavigationMenuItem[][]>(() => [
         :class="{ 'mx-auto': collapsed }"
       >
         <img
-          src="/images/logo.png"
-          alt="3SIB crest"
-          width="32"
-          height="26"
+          src="/icon-192.png"
+          alt=""
+          width="28"
+          height="28"
           class="h-7 w-auto shrink-0"
         >
         <template v-if="!collapsed">

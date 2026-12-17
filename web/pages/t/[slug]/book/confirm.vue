@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FormError, FormErrorEvent } from '@nuxt/ui'
-import { usePostOrgBookings, useGetOrgBookings, useGetOrgFacilitiesBookable, type FbsWebApiEndpointsOrgBookingsBookingResponse } from '~/api'
+import { usePostOrgBookings, useGetOrgBookings, useGetOrgFacilitiesBookable, type OrgBookingsBookingResponse } from '~/api'
 import { describeSlot, findClashes, type KnownBooking } from '~/lib/slots'
 
 definePageMeta({
@@ -35,11 +35,11 @@ const { data: bookings } = useGetOrgBookings({
   query: computed(() => ({ from: span.value?.from, to: span.value?.to, mine: false })),
 }, { query: { enabled: spanFits } })
 
-const known = computed<KnownBooking[]>(() => (bookings.value ?? []).map(b => ({ id: b.id, facilityId: b.facilityId, startDateTime: b.startDateTime, endDateTime: b.endDateTime, conduct: b.conduct, bookedBy: b.bookedBy })))
+const known = computed<KnownBooking[]>(() => (bookings.value ?? []).map(b => ({ id: b.id, facilityId: b.facilityId, startDateTime: b.startDateTime, endDateTime: b.endDateTime, title: b.title, bookedBy: b.bookedBy })))
 const clashes = computed(() => findClashes(slots.value, known.value, now.value))
 const serverErrors = ref<Record<number, string>>({})
 const problemCount = computed(() => slots.value.filter((_, i) => clashes.value[i] || serverErrors.value[i]).length)
-const created = ref<FbsWebApiEndpointsOrgBookingsBookingResponse[]>([])
+const created = ref<OrgBookingsBookingResponse[]>([])
 let errorToastId: string | number | undefined
 
 watch(slots, () => {
@@ -47,19 +47,19 @@ watch(slots, () => {
 })
 
 const state = reactive({
-  conduct: '',
-  pocName: '',
-  pocPhone: '',
+  title: '',
+  contactName: '',
+  contactPhone: '',
   description: '',
 })
 
 // Default the point of contact to the caller, without overwriting anything already entered
 whenever(org, (value) => {
-  if (!state.pocName) {
-    state.pocName = value.me.displayName
+  if (!state.contactName) {
+    state.contactName = value.me.displayName
   }
-  if (!state.pocPhone && value.me.phone) {
-    state.pocPhone = value.me.phone
+  if (!state.contactPhone && value.me.phone) {
+    state.contactPhone = value.me.phone
   }
 }, { immediate: true, once: true })
 
@@ -74,19 +74,19 @@ function removeProblemSlots() {
 
 function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
-  if (!values.conduct.trim()) {
-    errors.push({ name: 'conduct', message: 'Conduct name is required.' })
+  if (!values.title.trim()) {
+    errors.push({ name: 'title', message: 'Title is required.' })
   }
-  else if (values.conduct.length > 100) {
-    errors.push({ name: 'conduct', message: 'Conduct name must be 100 characters or fewer.' })
-  }
-
-  if (!values.pocName.trim()) {
-    errors.push({ name: 'pocName', message: 'Point of contact is required.' })
+  else if (values.title.length > 100) {
+    errors.push({ name: 'title', message: 'Title must be 100 characters or fewer.' })
   }
 
-  if (!values.pocPhone.trim()) {
-    errors.push({ name: 'pocPhone', message: 'Phone number is required.' })
+  if (!values.contactName.trim()) {
+    errors.push({ name: 'contactName', message: 'Point of contact is required.' })
+  }
+
+  if (!values.contactPhone.trim()) {
+    errors.push({ name: 'contactPhone', message: 'Phone number is required.' })
   }
 
   return errors
@@ -114,9 +114,9 @@ function onSubmit() {
   create({
     path: { slug: slug.value },
     body: {
-      conduct: state.conduct.trim(),
-      pocName: state.pocName.trim(),
-      pocPhone: state.pocPhone.trim(),
+      title: state.title.trim(),
+      contactName: state.contactName.trim(),
+      contactPhone: state.contactPhone.trim(),
       description: state.description.trim() || null,
       slots: submitted.map(slot => ({ facilityId: slot.facilityId, startDateTime: slot.start, endDateTime: slot.end })),
     },
@@ -305,13 +305,13 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
           <UPageCard variant="subtle">
             <div class="grid gap-5 sm:grid-cols-2">
               <UFormField
-                label="Conduct"
-                name="conduct"
+                label="Title"
+                name="title"
                 class="sm:col-span-2"
               >
                 <UInput
-                  v-model="state.conduct"
-                  placeholder="Conduct name"
+                  v-model="state.title"
+                  placeholder="Title"
                   size="xl"
                   autofocus
                   class="w-full"
@@ -320,10 +320,10 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
 
               <UFormField
                 label="Point of contact"
-                name="pocName"
+                name="contactName"
               >
                 <UInput
-                  v-model="state.pocName"
+                  v-model="state.contactName"
                   placeholder="Name or appointment"
                   class="w-full"
                 />
@@ -331,10 +331,10 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
 
               <UFormField
                 label="Phone number"
-                name="pocPhone"
+                name="contactPhone"
               >
                 <UInput
-                  v-model="state.pocPhone"
+                  v-model="state.contactPhone"
                   type="tel"
                   inputmode="tel"
                   placeholder="8888 9999"

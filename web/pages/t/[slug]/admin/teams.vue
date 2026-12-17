@@ -1,28 +1,28 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
-import { useDeleteOrgUnitsById, useGetOrgUnits, usePostOrgUnits, usePutOrgUnitsById, type FbsWebApiEndpointsOrgUnitsUnitResponse } from '~/api'
+import { useDeleteOrgTeamsById, useGetOrgTeams, usePostOrgTeams, usePutOrgTeamsById, type OrgTeamsTeamResponse } from '~/api'
 
 definePageMeta({
   layout: 'tenant',
 })
 
-useHead({ title: 'Units' })
+useHead({ title: 'Teams' })
 
-type Unit = FbsWebApiEndpointsOrgUnitsUnitResponse
+type Team = OrgTeamsTeamResponse
 
 const queryClient = useQueryClient()
 const toast = useToast()
 const { slug, isAdmin } = useTenant()
 const path = computed(() => ({ slug: slug.value }))
 
-const { data: units, isPending, error } = useGetOrgUnits({ path }, { query: { enabled: isAdmin } })
-const sorted = computed(() => [...(units.value ?? [])].sort((a, b) => a.name.localeCompare(b.name)))
+const { data: teams, isPending, error } = useGetOrgTeams({ path }, { query: { enabled: isAdmin } })
+const sorted = computed(() => [...(teams.value ?? [])].sort((a, b) => a.name.localeCompare(b.name)))
 
-const refresh = () => invalidateUnder(queryClient, slug.value, 'Units', 'Facilities', 'Members')
+const refresh = () => invalidateUnder(queryClient, slug.value, 'Teams', 'Facilities', 'Members')
 const nameProblem = (name: string) => (name.trim().length < 1 || name.trim().length > 100 ? 'The name has to be between 1 and 100 characters.' : undefined)
 
 // Adding
-const { mutateAsync: create, isPending: creating } = usePostOrgUnits()
+const { mutateAsync: create, isPending: creating } = usePostOrgTeams()
 const newName = ref('')
 const newProblem = ref<string>()
 async function add() {
@@ -42,13 +42,13 @@ async function add() {
 }
 
 // Renaming, one at a time
-const { mutateAsync: update, isPending: renaming } = usePutOrgUnitsById()
+const { mutateAsync: update, isPending: renaming } = usePutOrgTeamsById()
 const renamingId = ref<string>()
 const renameTo = ref('')
 const renameProblem = ref<string>()
-function startRename(unit: Unit) {
-  renamingId.value = unit.id
-  renameTo.value = unit.name
+function startRename(team: Team) {
+  renamingId.value = team.id
+  renameTo.value = team.name
   renameProblem.value = undefined
 }
 async function rename() {
@@ -71,9 +71,9 @@ async function rename() {
   }
 }
 
-// Deleting, which is only for a unit that nothing refers to
-const { mutateAsync: remove, isPending: removing } = useDeleteOrgUnitsById()
-const deleting = ref<Unit>()
+// Deleting, which is only for a team that nothing refers to
+const { mutateAsync: remove, isPending: removing } = useDeleteOrgTeamsById()
+const deleting = ref<Team>()
 const deletingOpen = computed({
   get: () => !!deleting.value,
   set: (open: boolean) => {
@@ -83,8 +83,8 @@ const deletingOpen = computed({
   },
 })
 const deleteProblem = ref<string>()
-function askDelete(unit: Unit) {
-  deleting.value = unit
+function askDelete(team: Team) {
+  deleting.value = team
   deleteProblem.value = undefined
 }
 async function confirmDelete() {
@@ -106,13 +106,13 @@ async function confirmDelete() {
 
 <template>
   <TenantAdminGate>
-    <UDashboardPanel id="units">
+    <UDashboardPanel id="teams">
       <template #header>
-        <AppNavbar title="Units">
+        <AppNavbar title="Teams">
           <template #trailing>
             <UBadge
-              v-if="units"
-              :label="units.length"
+              v-if="teams"
+              :label="teams.length"
               variant="subtle"
             />
           </template>
@@ -122,12 +122,12 @@ async function confirmDelete() {
       <template #body>
         <div class="max-w-2xl space-y-6">
           <p class="text-sm text-muted">
-            Group members into teams or departments. Units let you restrict facility access, and members in the same unit can cancel each other's bookings.
+            Group members into teams or departments. Teams let you restrict facility access, and members in the same team can cancel each other's bookings.
           </p>
 
           <UAlert
             v-if="error"
-            title="Couldn't load units"
+            title="Couldn't load teams"
             :description="getErrorReasons(error)[0] ?? 'Please try again in a moment.'"
             color="error"
             variant="subtle"
@@ -135,7 +135,7 @@ async function confirmDelete() {
           />
 
           <UPageCard
-            title="Add a unit"
+            title="Add a team"
             variant="subtle"
           >
             <form
@@ -149,8 +149,8 @@ async function confirmDelete() {
                 <UInput
                   v-model="newName"
                   class="w-full"
-                  placeholder="Alpha Platoon"
-                  aria-label="Name of the new unit"
+                  placeholder="Design team"
+                  aria-label="Name of the new team"
                   @update:model-value="newProblem = undefined"
                 />
               </UFormField>
@@ -177,7 +177,7 @@ async function confirmDelete() {
             v-else-if="!sorted.length && !error"
             class="text-center text-muted"
           >
-            No units yet. You don't need them unless you want to restrict facilities to specific groups.
+            No teams yet. You don't need them unless you want to restrict facilities to specific groups.
           </p>
 
           <ul
@@ -185,12 +185,12 @@ async function confirmDelete() {
             class="divide-y divide-default rounded-lg border border-default"
           >
             <li
-              v-for="unit in sorted"
-              :key="unit.id"
+              v-for="team in sorted"
+              :key="team.id"
               class="flex items-start gap-2 p-3"
             >
               <form
-                v-if="renamingId === unit.id"
+                v-if="renamingId === team.id"
                 class="flex flex-1 items-start gap-2"
                 @submit.prevent="rename"
               >
@@ -221,22 +221,22 @@ async function confirmDelete() {
               </form>
 
               <template v-else>
-                <span class="flex-1 self-center font-medium text-highlighted">{{ unit.name }}</span>
+                <span class="flex-1 self-center font-medium text-highlighted">{{ team.name }}</span>
                 <UButton
                   type="button"
                   icon="i-lucide-pencil"
                   color="neutral"
                   variant="ghost"
-                  :aria-label="`Rename ${unit.name}`"
-                  @click="startRename(unit)"
+                  :aria-label="`Rename ${team.name}`"
+                  @click="startRename(team)"
                 />
                 <UButton
                   type="button"
                   icon="i-lucide-trash-2"
                   color="error"
                   variant="ghost"
-                  :aria-label="`Delete ${unit.name}`"
-                  @click="askDelete(unit)"
+                  :aria-label="`Delete ${team.name}`"
+                  @click="askDelete(team)"
                 />
               </template>
             </li>
@@ -245,8 +245,8 @@ async function confirmDelete() {
 
         <UModal
           v-model:open="deletingOpen"
-          :title="`Delete ${deleting?.name ?? 'unit'}?`"
-          description="You can only delete an empty unit. Move its members and bookings elsewhere first."
+          :title="`Delete ${deleting?.name ?? 'team'}?`"
+          description="You can only delete an empty team. Move its members and bookings elsewhere first."
         >
           <template #body>
             <UAlert

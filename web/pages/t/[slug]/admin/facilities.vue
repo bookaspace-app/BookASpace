@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
 import { useQueryClient } from '@tanstack/vue-query'
-import { useDeleteOrgFacilitiesById, useGetOrgFacilities, useGetOrgUnits, usePostOrgFacilities, usePutOrgFacilitiesById, type FbsWebApiEndpointsOrgFacilitiesFacilityResponse } from '~/api'
+import { useDeleteOrgFacilitiesById, useGetOrgFacilities, useGetOrgTeams, usePostOrgFacilities, usePutOrgFacilitiesById, type OrgFacilitiesFacilityResponse } from '~/api'
 
 definePageMeta({
   layout: 'tenant',
@@ -9,7 +9,7 @@ definePageMeta({
 
 useHead({ title: 'Facilities' })
 
-type Facility = FbsWebApiEndpointsOrgFacilitiesFacilityResponse
+type Facility = OrgFacilitiesFacilityResponse
 
 const queryClient = useQueryClient()
 const toast = useToast()
@@ -17,10 +17,10 @@ const { slug, isAdmin } = useTenant()
 const path = computed(() => ({ slug: slug.value }))
 
 const { data: facilities, isPending, error } = useGetOrgFacilities({ path }, { query: { enabled: isAdmin } })
-const { data: units } = useGetOrgUnits({ path }, { query: { enabled: isAdmin } })
+const { data: teams } = useGetOrgTeams({ path }, { query: { enabled: isAdmin } })
 
-const unitItems = computed(() => [...(units.value ?? [])].sort((a, b) => a.name.localeCompare(b.name)).map(u => ({ label: u.name, value: u.id })))
-const unitName = (id: string) => units.value?.find(u => u.id === id)?.name
+const teamItems = computed(() => [...(teams.value ?? [])].sort((a, b) => a.name.localeCompare(b.name)).map(u => ({ label: u.name, value: u.id })))
+const teamName = (id: string) => teams.value?.find(u => u.id === id)?.name
 
 const sections = computed(() => {
   const groups = new Map<string, Facility[]>()
@@ -38,7 +38,7 @@ function whoCanBook(facility: Facility) {
     return 'Everyone'
   }
 
-  const names = facility.unitIds.flatMap(id => unitName(id) ?? [])
+  const names = facility.teamIds.flatMap(id => teamName(id) ?? [])
   return names.length ? names.join(', ') : 'Admins only'
 }
 
@@ -53,23 +53,23 @@ const form = useTemplateRef('form')
 const formProblem = ref<string>()
 const editing = ref(false)
 const editingId = ref<string>()
-const state = reactive({ name: '', group: '', availableToAll: true, unitIds: [] as string[] })
+const state = reactive({ name: '', group: '', availableToAll: true, teamIds: [] as string[] })
 
 function startAdd() {
   editingId.value = undefined
   formProblem.value = undefined
-  Object.assign(state, { name: '', group: '', availableToAll: true, unitIds: [] })
+  Object.assign(state, { name: '', group: '', availableToAll: true, teamIds: [] })
   editing.value = true
 }
 
 function startEdit(facility: Facility) {
   editingId.value = facility.id
   formProblem.value = undefined
-  Object.assign(state, { name: facility.name, group: facility.group ?? '', availableToAll: facility.availableToAll, unitIds: [...facility.unitIds] })
+  Object.assign(state, { name: facility.name, group: facility.group ?? '', availableToAll: facility.availableToAll, teamIds: [...facility.teamIds] })
   editing.value = true
 }
 
-const fields = new Set(['name', 'group', 'availableToAll', 'unitIds'])
+const fields = new Set(['name', 'group', 'availableToAll', 'teamIds'])
 
 function closeForm() {
   editing.value = false
@@ -95,7 +95,7 @@ async function submit() {
     group: state.group.trim() || null,
     availableToAll: state.availableToAll,
     // Kept apart from a facility that is for everyone, which the API doesn't take
-    unitIds: state.availableToAll ? [] : state.unitIds,
+    teamIds: state.availableToAll ? [] : state.teamIds,
   }
   try {
     if (editingId.value) {
@@ -181,7 +181,7 @@ async function confirmDelete() {
       <template #body>
         <div class="max-w-3xl space-y-6">
           <p class="text-sm text-muted">
-            Make facilities available to everyone or limit them to specific units. Admins can always book any facility.
+            Make facilities available to everyone or limit them to specific teams. Admins can always book any facility.
           </p>
 
           <UAlert
@@ -317,7 +317,7 @@ async function confirmDelete() {
               <UFormField
                 name="availableToAll"
                 label="Everyone can book it"
-                description="When turned off, only selected units can book. Admins can always book."
+                description="When turned off, only selected teams can book. Admins can always book."
               >
                 <USwitch
                   v-model="state.availableToAll"
@@ -327,18 +327,18 @@ async function confirmDelete() {
 
               <UFormField
                 v-if="!state.availableToAll"
-                label="Units that can book it"
-                name="unitIds"
-                :description="unitItems.length ? undefined : 'There are no units yet, so only admins can book it. Add units first if you want other members to book.'"
+                label="Teams that can book it"
+                name="teamIds"
+                :description="teamItems.length ? undefined : 'There are no teams yet, so only admins can book it. Add teams first if you want other members to book.'"
               >
                 <USelectMenu
-                  v-model="state.unitIds"
-                  :items="unitItems"
+                  v-model="state.teamIds"
+                  :items="teamItems"
                   value-key="value"
                   multiple
                   class="w-full"
-                  placeholder="No unit"
-                  aria-label="Units that can book it"
+                  placeholder="No team"
+                  aria-label="Teams that can book it"
                 />
               </UFormField>
 

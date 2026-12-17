@@ -13,7 +13,7 @@ import {
 import { ResponseError } from '~/api'
 
 // The API answers a missing, expired or unreadable session cookie with a bare 401 (or 403).
-// Endpoints that refuse a specific action, like cancelling another unit's booking, send a 403
+// Endpoints that refuse a specific action, like cancelling another team's booking, send a 403
 // with problem details instead, which the page reports itself.
 function isAuthError(error: unknown) {
   if (!(error instanceof ResponseError)) {

@@ -18,7 +18,7 @@
 - Book a facility for the whole day with **All day**.
 - Book several facilities and dates at once with **Book multiple**, or build up a list of slots on the timeline.
 - Change the date and time of an existing booking whenever the new slot is free.
-- Anyone in the same unit can cancel each other's bookings.
+- Anyone in the same team can cancel each other's bookings.
 - New bookings default to you as the point of contact.
 
 #### What's fixed

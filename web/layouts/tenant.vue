@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const { org, error, isPending, slug } = useTenant()
-const lastOrganization = useLocalStorage<string | null>('fbs:last-organization', null)
+const lastOrganization = useLocalStorage<string | null>('bookaspace:last-organization', null)
 
 // Where they were last is where they go next time
 watch(org, (value) => {

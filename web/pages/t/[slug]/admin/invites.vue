@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
 import { useQueryClient } from '@tanstack/vue-query'
-import { useDeleteOrgInvitesById, useGetOrgInvites, useGetOrgSettings, useGetOrgUnits, usePostOrgInvites, type FbsWebApiEndpointsOrgInvitesInviteResponse } from '~/api'
+import { useDeleteOrgInvitesById, useGetOrgInvites, useGetOrgSettings, useGetOrgTeams, usePostOrgInvites, type OrgInvitesInviteResponse } from '~/api'
 
 definePageMeta({
   layout: 'tenant',
@@ -9,7 +9,7 @@ definePageMeta({
 
 useHead({ title: 'Invite links' })
 
-type Invite = FbsWebApiEndpointsOrgInvitesInviteResponse
+type Invite = OrgInvitesInviteResponse
 type Role = Invite['role']
 
 const queryClient = useQueryClient()
@@ -20,12 +20,12 @@ const { df } = useTenantFormatter()
 const path = computed(() => ({ slug: slug.value }))
 
 const { data: invites, isPending, error } = useGetOrgInvites({ path }, { query: { enabled: isAdmin } })
-const { data: units } = useGetOrgUnits({ path }, { query: { enabled: isAdmin } })
+const { data: teams } = useGetOrgTeams({ path }, { query: { enabled: isAdmin } })
 const { data: settings } = useGetOrgSettings({ path }, { query: { enabled: isAdmin } })
 
-const unitName = (id?: string | null) => (id ? units.value?.find(u => u.id === id)?.name : undefined)
-const NO_UNIT = 'none'
-const unitItems = computed(() => [{ label: 'No unit', value: NO_UNIT }, ...[...(units.value ?? [])].sort((a, b) => a.name.localeCompare(b.name)).map(u => ({ label: u.name, value: u.id }))])
+const teamName = (id?: string | null) => (id ? teams.value?.find(u => u.id === id)?.name : undefined)
+const NO_TEAM = 'none'
+const teamItems = computed(() => [{ label: 'No team', value: NO_TEAM }, ...[...(teams.value ?? [])].sort((a, b) => a.name.localeCompare(b.name)).map(u => ({ label: u.name, value: u.id }))])
 const roleItems: Array<{ label: string, value: Role }> = [{ label: 'Member', value: 'Member' }, { label: 'Admin', value: 'Admin' }]
 
 const refresh = () => invalidateUnder(queryClient, slug.value, 'Invites')
@@ -35,9 +35,9 @@ const statusColor = { Active: 'success', Expired: 'neutral', Revoked: 'neutral',
 
 // Making one
 const form = useTemplateRef('form')
-const state = reactive({ role: 'Member' as Role, unit: NO_UNIT, expiresInDays: 7, maxUses: 10 })
+const state = reactive({ role: 'Member' as Role, team: NO_TEAM, expiresInDays: 7, maxUses: 10 })
 const problem = ref<string>()
-const made = ref<{ link: string, role: Role, unit?: string, expiresAt: Date, maxUses: number }>()
+const made = ref<{ link: string, role: Role, team?: string, expiresAt: Date, maxUses: number }>()
 const { mutateAsync: create, isPending: creating } = usePostOrgInvites()
 const { copy, copied, isSupported } = useClipboard({ copiedDuring: 2000 })
 
@@ -59,13 +59,13 @@ async function submit() {
   try {
     const invite = await create({
       path: path.value,
-      body: { role: state.role, unitId: state.unit === NO_UNIT ? null : state.unit, expiresInDays: state.expiresInDays, maxUses: state.maxUses },
+      body: { role: state.role, teamId: state.team === NO_TEAM ? null : state.team, expiresInDays: state.expiresInDays, maxUses: state.maxUses },
     })
-    made.value = { link: `${origin}/join/${invite.token}`, role: invite.role, unit: unitName(invite.unitId), expiresAt: invite.expiresAt, maxUses: invite.maxUses }
+    made.value = { link: `${origin}/join/${invite.token}`, role: invite.role, team: teamName(invite.teamId), expiresAt: invite.expiresAt, maxUses: invite.maxUses }
     await refresh()
   }
   catch (e) {
-    const fields = getFieldErrors(e).filter(f => ['role', 'unitId', 'expiresInDays', 'maxUses'].includes(String(f.name)))
+    const fields = getFieldErrors(e).filter(f => ['role', 'teamId', 'expiresInDays', 'maxUses'].includes(String(f.name)))
     if (fields.length) {
       form.value?.setErrors(fields)
     }
@@ -165,14 +165,14 @@ async function confirmStop() {
                 </UFormField>
 
                 <UFormField
-                  label="In the unit"
-                  name="unitId"
+                  label="In the team"
+                  name="teamId"
                 >
                   <USelect
-                    v-model="state.unit"
-                    :items="unitItems"
+                    v-model="state.team"
+                    :items="teamItems"
                     class="w-full"
-                    aria-label="In the unit"
+                    aria-label="In the team"
                   />
                 </UFormField>
 
@@ -243,7 +243,7 @@ async function confirmStop() {
                   />
                 </div>
                 <p class="text-xs">
-                  Joins as {{ made.role.toLowerCase() }}{{ made.unit ? `, in ${made.unit}` : '' }}. Works until {{ df.format(made.expiresAt) }}, for up to {{ made.maxUses }} {{ made.maxUses === 1 ? 'person' : 'people' }}.
+                  Joins as {{ made.role.toLowerCase() }}{{ made.team ? `, in ${made.team}` : '' }}. Works until {{ df.format(made.expiresAt) }}, for up to {{ made.maxUses }} {{ made.maxUses === 1 ? 'person' : 'people' }}.
                 </p>
               </div>
             </template>
@@ -292,7 +292,7 @@ async function confirmStop() {
               >
                 <div class="min-w-0 flex-1">
                   <p class="flex flex-wrap items-center gap-2 font-medium text-highlighted">
-                    <span>{{ invite.role === 'Admin' ? 'Admin' : 'Member' }}{{ unitName(invite.unitId) ? `, ${unitName(invite.unitId)}` : '' }}</span>
+                    <span>{{ invite.role === 'Admin' ? 'Admin' : 'Member' }}{{ teamName(invite.teamId) ? `, ${teamName(invite.teamId)}` : '' }}</span>
                     <UBadge
                       :label="statusLabel[invite.status]"
                       :color="statusColor[invite.status]"

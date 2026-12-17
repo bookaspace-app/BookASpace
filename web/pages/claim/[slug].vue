@@ -10,7 +10,7 @@ useHead({ title: 'Take over your place' })
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
-const lastOrganization = useLocalStorage<string | null>('fbs:last-organization', null)
+const lastOrganization = useLocalStorage<string | null>('bookaspace:last-organization', null)
 
 const slug = computed(() => String(route.params.slug))
 const { data: claim, isPending, error } = useGetClaimsBySlug({ path: computed(() => ({ slug: slug.value })) }, { query: { retry: false } })

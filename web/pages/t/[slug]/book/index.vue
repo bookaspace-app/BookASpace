@@ -70,7 +70,7 @@ const { data: basketBookings } = useGetOrgBookings({
 const known = computed<KnownBooking[]>(() => {
   const byId = new Map<string, KnownBooking>()
   for (const b of [...(bookings.value ?? []), ...(basketBookings.value ?? [])]) {
-    byId.set(b.id, { id: b.id, facilityId: b.facilityId, startDateTime: b.startDateTime, endDateTime: b.endDateTime, conduct: b.conduct, bookedBy: b.bookedBy })
+    byId.set(b.id, { id: b.id, facilityId: b.facilityId, startDateTime: b.startDateTime, endDateTime: b.endDateTime, title: b.title, bookedBy: b.bookedBy })
   }
   return [...byId.values()]
 })
@@ -86,8 +86,8 @@ const calOptions = computed(() => {
       start: toWall(booking.startDateTime, timeZone.value),
       end: toWall(booking.endDateTime, timeZone.value),
       schedule,
-      title: `${booking.bookedBy.displayName} / ${booking.conduct}`,
-      content: [booking.description, booking.pocName, booking.pocPhone].filter(Boolean).map(t => `<br>${t}`).join(''),
+      title: `${booking.bookedBy.displayName} / ${booking.title}`,
+      content: [booking.description, booking.contactName, booking.contactPhone].filter(Boolean).map(t => `<br>${t}`).join(''),
       draggable: false,
       resizable: false,
       deletable: false,
@@ -359,7 +359,7 @@ function onViewChange({ start, end, id }: { start: Date, end: Date, id: string }
       <UAlert
         v-if="!facilitiesIsPending && !facilities?.length"
         title="No bookable facilities available"
-        description="An administrator needs to add facilities or grant booking access to your unit."
+        description="An administrator needs to add facilities or grant booking access to your team."
         color="warning"
         variant="subtle"
         icon="i-lucide-info"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date'
 import type { DropdownMenuItem } from '@nuxt/ui'
-import { useGetAuthMe, useGetBooking, useGetBookingById, type FbsWebApiDtosBookingWithUser } from '~/api'
+import { useGetAuthMe, useGetBooking, useGetBookingById, type BookingWithUser } from '~/api'
 
 definePageMeta({
   layout: 'app',
@@ -14,21 +14,21 @@ const toast = useToast()
 const { df, tf } = useFormatter()
 const { data: booking, isPending: bookingIsPending } = useGetBookingById({ path: { id } })
 const { data: bookings } = useGetBooking()
-const { remember: rememberCustomPoc } = useCustomPocs()
+const { remember: rememberCustomContact } = useCustomContacts()
 
 const { mutate: deleteMutate, isPending: deleteIsPending } = useDeleteBookingMutation()
 const { mutate: updateMutate, isPending: updateIsPending } = useUpdateBookingMutation()
 
-const updateValues = ref<FbsWebApiDtosBookingWithUser>({})
+const updateValues = ref<BookingWithUser>({})
 const deleteConfirmationDialog = ref(false)
 
 const isOwnBooking = computed(() => !!booking.value && !!me.value && booking.value.user?.phone === me.value.phone)
 
-// Anyone in the booker's unit can cancel the booking, and admins can cancel any booking
+// Anyone in the booker's team can cancel the booking, and admins can cancel any booking
 const canCancel = computed(() => {
   if (!booking.value || !me.value) return false
   if (isOwnBooking.value || me.value.isAdmin) return true
-  return !!me.value.unit && me.value.unit === booking.value.user?.unit
+  return !!me.value.teamName && me.value.teamName === booking.value.user?.teamName
 })
 
 const menuItems = computed<DropdownMenuItem[]>(() => [
@@ -123,8 +123,8 @@ const rescheduleError = computed(() => {
     case 'interval': return 'Times must be on the hour or half hour.'
     case 'existing': {
       const other = problem.booking
-      const by = other.user?.unit ? ` (${other.user.unit})` : ''
-      return `Conflicts with "${other.conduct}"${by}, ${describeRange(other.startDateTime, other.endDateTime)}.`
+      const by = other.user?.teamName ? ` (${other.user.teamName})` : ''
+      return `Conflicts with "${other.title}"${by}, ${describeRange(other.startDateTime, other.endDateTime)}.`
     }
     default: return undefined
   }
@@ -152,23 +152,23 @@ const userLink = computed(() => {
   return `https://api.whatsapp.com/send?phone=${booking.value?.user?.phone}`
 })
 
-const pocLink = computed(() => {
-  if (!booking.value?.pocPhone) return ''
-  return `https://api.whatsapp.com/send?phone=${booking.value?.pocPhone}`
+const contactLink = computed(() => {
+  if (!booking.value?.contactPhone) return ''
+  return `https://api.whatsapp.com/send?phone=${booking.value?.contactPhone}`
 })
 
-// POC phones are stored with the 65 country code; the input only takes the local number.
+// Contact phones are stored with the 65 country code; the input only takes the local number.
 function toLocalPhone(phone?: string | null) {
   return phone && /^65\d{8}$/.test(phone) ? phone.slice(2) : phone
 }
 
 whenever(booking, (newBooking) => {
-  updateValues.value = { ...newBooking, pocPhone: toLocalPhone(newBooking.pocPhone) }
+  updateValues.value = { ...newBooking, contactPhone: toLocalPhone(newBooking.contactPhone) }
   resetTimeSlot()
 }, { immediate: true })
 
 function optionSelect({ phone }: { phone: string }) {
-  updateValues.value.pocPhone = phone.slice(2)
+  updateValues.value.contactPhone = phone.slice(2)
 }
 
 function showError(summary: string, error: unknown) {
@@ -204,17 +204,17 @@ function updateBooking() {
   updateMutate({
     path: { id },
     body: {
-      conduct: updateValues.value.conduct ?? '',
+      title: updateValues.value.title ?? '',
       description: updateValues.value.description,
-      pocName: updateValues.value.pocName,
-      pocPhone: '65' + updateValues.value.pocPhone,
+      contactName: updateValues.value.contactName,
+      contactPhone: '65' + updateValues.value.contactPhone,
       // Leaving the times out keeps the current time slot
       startDateTime: timeChanged.value ? newStart.value : undefined,
       endDateTime: timeChanged.value ? newEnd.value : undefined,
     },
   }, {
     async onSuccess() {
-      rememberCustomPoc({ name: updateValues.value.pocName, phone: '65' + updateValues.value.pocPhone })
+      rememberCustomContact({ name: updateValues.value.contactName, phone: '65' + updateValues.value.contactPhone })
       toast.add({
         title: 'Booking updated.',
         color: 'success',
@@ -336,7 +336,7 @@ function updateBooking() {
             </div>
 
             <h2 class="text-2xl font-semibold text-highlighted break-words">
-              {{ updateValues.conduct || 'Untitled conduct' }}
+              {{ updateValues.title || 'Untitled booking' }}
             </h2>
 
             <p
@@ -358,28 +358,28 @@ function updateBooking() {
             <UPageCard variant="subtle">
               <div class="grid gap-5 sm:grid-cols-2">
                 <UFormField
-                  label="Conduct"
+                  label="Title"
                   class="sm:col-span-2"
                 >
                   <UInput
-                    id="conduct"
-                    v-model="updateValues.conduct"
+                    id="title"
+                    v-model="updateValues.title"
                     class="w-full"
                   />
                 </UFormField>
 
-                <UFormField label="POC Rank and Name">
-                  <PocNameInput
-                    id="pocName"
-                    v-model="updateValues.pocName"
+                <UFormField label="Contact name">
+                  <ContactNameInput
+                    id="contactName"
+                    v-model="updateValues.contactName"
                     @select="optionSelect"
                   />
                 </UFormField>
 
-                <UFormField label="POC Phone">
+                <UFormField label="Contact phone">
                   <UInput
-                    id="pocPhone"
-                    v-model="updateValues.pocPhone"
+                    id="contactPhone"
+                    v-model="updateValues.contactPhone"
                     type="tel"
                     inputmode="numeric"
                     class="w-full"
@@ -497,9 +497,9 @@ function updateBooking() {
 
             <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
               <UButton
-                :to="pocLink"
+                :to="contactLink"
                 target="_blank"
-                label="Contact POC"
+                label="Contact"
                 icon="i-simple-icons-whatsapp"
                 color="neutral"
                 variant="outline"

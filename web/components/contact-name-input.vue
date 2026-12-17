@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Free-text input for a POC's rank and name, with suggestions from the nominal roll
-// and from custom POCs the user has used before.
+// Free-text input for a contact's name, with suggestions from the roster
+// and from saved contacts the user has used before.
 // Picking a suggestion emits `select` with the person's phone number so callers can fill it in.
 const model = defineModel<string | null | undefined>()
 
@@ -14,9 +14,9 @@ const emit = defineEmits<{
   select: [option: { name: string, phone: string }]
 }>()
 
-const { data: nominalRoll, isPending: nominalRollIsPending } = useNominalRollMapping()
-const nominalRollMiniSearch = useNominalRollMiniSearch()
-const { customPocs } = useCustomPocs()
+const { data: roster, isPending: rosterIsPending } = useRosterMapping()
+const rosterMiniSearch = useRosterMiniSearch()
+const { customContacts } = useCustomContacts()
 
 const open = ref(false)
 const highlighted = ref(-1)
@@ -29,14 +29,14 @@ const suggestions = computed(() => {
   const rollPhones = new Set<string>()
 
   const rollOptions = (() => {
-    if (!nominalRoll.value) return []
+    if (!roster.value) return []
 
     const phones = query
-      ? nominalRollMiniSearch.value?.search(query, { prefix: true }).map(e => e.id as string) ?? []
-      : Object.keys(nominalRoll.value)
+      ? rosterMiniSearch.value?.search(query, { prefix: true }).map(e => e.id as string) ?? []
+      : Object.keys(roster.value)
 
     return phones
-      .map(phone => ({ phone, name: nominalRoll.value?.[phone] ?? '', saved: false }))
+      .map(phone => ({ phone, name: roster.value?.[phone] ?? '', saved: false }))
       .filter((option) => {
         if (!option.name) return false
         rollPhones.add(option.phone)
@@ -44,13 +44,13 @@ const suggestions = computed(() => {
       })
   })()
 
-  const savedOptions = customPocs.value
-    .filter((poc) => {
-      if (rollPhones.has(poc.phone)) return false
+  const savedOptions = customContacts.value
+    .filter((contact) => {
+      if (rollPhones.has(contact.phone)) return false
       if (!q) return true
-      return poc.name.toLowerCase().includes(q) || poc.phone.includes(query!)
+      return contact.name.toLowerCase().includes(q) || contact.phone.includes(query!)
     })
-    .map(poc => ({ phone: poc.phone, name: poc.name, saved: true }))
+    .map(contact => ({ phone: contact.phone, name: contact.name, saved: true }))
 
   return [...savedOptions, ...rollOptions]
 })
@@ -126,7 +126,7 @@ function onInteractOutside(e: Event) {
           v-model="model"
           :placeholder="placeholder"
           :disabled="disabled"
-          :loading="nominalRollIsPending"
+          :loading="rosterIsPending"
           autocomplete="off"
           role="combobox"
           aria-autocomplete="list"

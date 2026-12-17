@@ -8,7 +8,7 @@ definePageMeta({
 useHead({ title: 'Your organizations' })
 
 const { data: me, isPending } = useGetMe()
-const lastOrganization = useLocalStorage<string | null>('fbs:last-organization', null)
+const lastOrganization = useLocalStorage<string | null>('bookaspace:last-organization', null)
 
 const places = computed(() => me.value?.memberships ?? [])
 

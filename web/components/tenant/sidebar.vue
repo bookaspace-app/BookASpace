@@ -37,7 +37,7 @@ const links = computed<NavigationMenuItem[][]>(() => [
         { label: 'Manage', type: 'label' as const },
         { label: 'People', icon: 'i-lucide-users-round', to: path('admin', 'members'), onSelect: close },
         { label: 'Facilities', icon: 'i-lucide-building-2', to: path('admin', 'facilities'), onSelect: close },
-        { label: 'Units', icon: 'i-lucide-layers', to: path('admin', 'units'), onSelect: close },
+        { label: 'Teams', icon: 'i-lucide-layers', to: path('admin', 'teams'), onSelect: close },
         { label: 'Invite links', icon: 'i-lucide-link', to: path('admin', 'invites'), onSelect: close },
         { label: 'Settings', icon: 'i-lucide-settings', to: path('admin', 'settings'), onSelect: close },
         { label: 'History', icon: 'i-lucide-history', to: path('admin', 'audit'), onSelect: close },

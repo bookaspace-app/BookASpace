@@ -3,7 +3,7 @@
 // booking page, or have picked a time there, or say they don't want it. Admins have the setup checklist in its place.
 const { path } = useTenant()
 const { toured, picked } = useBookingHelpMemory()
-const hidden = useLocalStorage('fbs:welcome-hidden', false)
+const hidden = useLocalStorage('bookaspace:welcome-hidden', false)
 const shown = computed(() => !hidden.value && !toured.value && !picked.value)
 
 function hide() {

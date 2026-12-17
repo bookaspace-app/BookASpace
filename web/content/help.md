@@ -46,12 +46,6 @@ None of the slots go through. Selected slots are booked together as a single bat
 
 ---
 
-## What is the difference between Eiger and Temasek Square?
-
-Eiger is the outer running track around the parade square. Temasek Square is the inner parade square area itself.
-
----
-
 ## How can I see all upcoming bookings?
 
 Open **Timeline** from the sidebar. Each facility has its own row, with a red line marking the current time. Filter by facility or click a facility name to focus on what you need.

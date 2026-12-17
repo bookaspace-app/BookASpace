@@ -51,7 +51,7 @@ test.describe('the home page, for crawlers', () => {
   })
 
   test('the pages behind a sign in are sent with noindex, and the home page isn\'t', async ({ request }) => {
-    for (const path of ['/t/alpha', '/sign-in', '/join/sometoken', '/account']) {
+    for (const path of ['/t/acme', '/sign-in', '/join/sometoken', '/account']) {
       expect((await request.get(path)).headers()['x-robots-tag'], path).toBe('noindex, nofollow')
     }
 

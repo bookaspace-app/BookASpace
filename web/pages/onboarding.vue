@@ -12,7 +12,7 @@ useHead({ title: 'Get started' })
 const queryClient = useQueryClient()
 const router = useRouter()
 const toast = useToast()
-const lastOrganization = useLocalStorage<string | null>('fbs:last-organization', null)
+const lastOrganization = useLocalStorage<string | null>('bookaspace:last-organization', null)
 
 const timeZones = knownTimeZones()
 const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -122,7 +122,7 @@ async function join() {
           <UInput
             v-model="state.name"
             class="w-full"
-            placeholder="Alpha Company"
+            placeholder="Acme Studio"
             autocomplete="organization"
             @update:model-value="serverErrors = []"
           />
@@ -131,13 +131,13 @@ async function join() {
         <UFormField
           label="Address"
           name="slug"
-          :description="`Your address will be /t/${state.slug || 'alpha-company'}`"
+          :description="`Your address will be /t/${state.slug || 'acme-company'}`"
           required
         >
           <UInput
             v-model="state.slug"
             class="w-full"
-            placeholder="alpha-company"
+            placeholder="acme-company"
             @update:model-value="slugEdited = true; serverErrors = []"
           />
         </UFormField>

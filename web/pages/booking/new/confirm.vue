@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FormError, FormErrorEvent, FormSubmitEvent } from '@nuxt/ui'
-import { useGetAuthMe, useGetBooking, type FbsWebApiEntitiesBooking } from '~/api'
+import { useGetAuthMe, useGetBooking, type Booking } from '~/api'
 import type { BookingSlot } from '~/composables/booking-slots'
 
 definePageMeta({
@@ -16,7 +16,7 @@ const basket = useBookingBasket()
 const { data: me } = useGetAuthMe()
 const { data: bookings } = useGetBooking()
 const { mutate: createMutate, isPending: createIsPending } = useCreateBookingBatchMutation()
-const { remember: rememberCustomPoc } = useCustomPocs()
+const { remember: rememberCustomContact } = useCustomContacts()
 
 const route = useRoute()
 const toast = useToast()
@@ -26,7 +26,7 @@ onMounted(() => {
     $driver.setConfig({
       showProgress: true,
       steps: [
-        { element: '#poc-rank-and-name', popover: { title: 'Autocomplete', description: 'Select a contact from the list, or enter one manually.' } },
+        { element: '#contact-name', popover: { title: 'Autocomplete', description: 'Select a contact from the list, or enter one manually.' } },
         {
           element: '#crumbs', popover: {
             title: 'Navigation', description: 'Return to the previous page.', onNextClick() {
@@ -63,7 +63,7 @@ const originalQuery = computed(() => (route.query['original-query'] as string | 
 const clashes = computed(() => findClashes(slots.value, bookings.value))
 const serverErrors = ref<Record<number, string>>({})
 const problemCount = computed(() => slots.value.filter((_, i) => clashes.value[i] || serverErrors.value[i]).length)
-const created = ref<FbsWebApiEntitiesBooking[]>([])
+const created = ref<Booking[]>([])
 let errorToastId: string | number | undefined
 
 watch(slots, () => {
@@ -71,25 +71,25 @@ watch(slots, () => {
 })
 
 const state = reactive({
-  conduct: '',
-  pocName: '',
-  pocPhone: '',
+  title: '',
+  contactName: '',
+  contactPhone: '',
   description: '',
 })
 
-// Default the POC to the signed-in user, without overwriting anything already entered.
+// Default the contact to the signed-in user, without overwriting anything already entered.
 // User phones are stored with the 65 country code; the input only takes the local number.
 whenever(me, (user) => {
-  if (!state.pocName && user.name) {
-    state.pocName = user.name
+  if (!state.contactName && user.name) {
+    state.contactName = user.name
   }
-  if (!state.pocPhone && user.phone && /^65\d{8}$/.test(user.phone)) {
-    state.pocPhone = user.phone.slice(2)
+  if (!state.contactPhone && user.phone && /^65\d{8}$/.test(user.phone)) {
+    state.contactPhone = user.phone.slice(2)
   }
 }, { immediate: true, once: true })
 
 function optionSelect({ phone }: { phone: string }) {
-  state.pocPhone = phone.slice(2)
+  state.contactPhone = phone.slice(2)
 }
 
 function removeSlot(index: number) {
@@ -104,19 +104,19 @@ function removeProblemSlots() {
 function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
 
-  if (!values.conduct) {
-    errors.push({ name: 'conduct', message: 'Conduct name is required.' })
+  if (!values.title) {
+    errors.push({ name: 'title', message: 'Title is required.' })
   }
 
-  if (!values.pocName) {
-    errors.push({ name: 'pocName', message: 'Point of contact is required.' })
+  if (!values.contactName) {
+    errors.push({ name: 'contactName', message: 'Point of contact is required.' })
   }
 
-  if (!values.pocPhone) {
-    errors.push({ name: 'pocPhone', message: 'Phone number is required.' })
+  if (!values.contactPhone) {
+    errors.push({ name: 'contactPhone', message: 'Phone number is required.' })
   }
-  else if (values.pocPhone.length !== 8) {
-    errors.push({ name: 'pocPhone', message: 'Enter an 8-digit phone number.' })
+  else if (values.contactPhone.length !== 8) {
+    errors.push({ name: 'contactPhone', message: 'Enter an 8-digit phone number.' })
   }
 
   return errors
@@ -141,9 +141,9 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
 
   createMutate({
     body: {
-      conduct: data.conduct,
-      pocName: data.pocName,
-      pocPhone: '65' + data.pocPhone,
+      title: data.title,
+      contactName: data.contactName,
+      contactPhone: '65' + data.contactPhone,
       description: data.description,
       slots: submitted.map(slot => ({
         facilityName: slot.facilityName,
@@ -179,7 +179,7 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
       }).id
     },
     async onSuccess(result) {
-      rememberCustomPoc({ name: data.pocName, phone: '65' + data.pocPhone })
+      rememberCustomContact({ name: data.contactName, phone: '65' + data.contactPhone })
 
       if (fromList.value) {
         basket.remove(submitted.map(s => s.id))
@@ -353,13 +353,13 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
           <UPageCard variant="subtle">
             <div class="grid gap-5 sm:grid-cols-2">
               <UFormField
-                label="Conduct"
-                name="conduct"
+                label="Title"
+                name="title"
                 class="sm:col-span-2"
               >
                 <UInput
-                  v-model="state.conduct"
-                  placeholder="Conduct name"
+                  v-model="state.title"
+                  placeholder="Title"
                   size="xl"
                   autofocus
                   class="w-full"
@@ -367,23 +367,23 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
               </UFormField>
 
               <UFormField
-                id="poc-rank-and-name"
-                label="POC Rank and Name"
-                name="pocName"
+                id="contact-name"
+                label="Contact name"
+                name="contactName"
               >
-                <PocNameInput
-                  v-model="state.pocName"
+                <ContactNameInput
+                  v-model="state.contactName"
                   placeholder="Search contacts"
                   @select="optionSelect"
                 />
               </UFormField>
 
               <UFormField
-                label="POC Phone"
-                name="pocPhone"
+                label="Contact phone"
+                name="contactPhone"
               >
                 <UInput
-                  v-model="state.pocPhone"
+                  v-model="state.contactPhone"
                   type="tel"
                   inputmode="numeric"
                   placeholder="8888 9999"

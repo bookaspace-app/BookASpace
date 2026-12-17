@@ -8,7 +8,7 @@ definePageMeta({
 const { data: me } = useGetAuthMe()
 
 const fields = computed(() => [
-  { label: 'Rank / Name', description: 'Your display name in the system', value: me.value?.name },
+  { label: 'Name', description: 'Your display name in the system', value: me.value?.name },
   { label: 'Phone', description: 'Phone number including country code', value: me.value?.phone },
   { label: 'Telegram ID', description: 'Your unique Telegram user or chat ID', value: me.value?.telegramChatId },
   { label: 'Notification group', description: 'Channel or group where booking notifications are sent', value: me.value?.notificationGroup },

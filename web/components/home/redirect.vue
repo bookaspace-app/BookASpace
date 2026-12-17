@@ -5,7 +5,7 @@ import { useGetMe } from '~/api'
 // Only drawn in the browser (pages/index.vue), and over the page while it looks.
 const { isLoaded, isSignedIn } = useAccountSession()
 const router = useRouter()
-const lastOrganization = useLocalStorage<string | null>('fbs:last-organization', null)
+const lastOrganization = useLocalStorage<string | null>('bookaspace:last-organization', null)
 
 const signedIn = computed(() => isLoaded.value && isSignedIn.value === true)
 const { data: me, isError } = useGetMe({ query: { enabled: signedIn } })

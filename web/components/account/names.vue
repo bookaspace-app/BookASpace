@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
-import { usePutOrgMe, type FbsWebApiEndpointsMeGetMembership, type FbsWebApiEndpointsMeGetResponse } from '~/api'
+import { usePutOrgMe, type MeGetMembership, type MeGetResponse } from '~/api'
 
-type Place = FbsWebApiEndpointsMeGetMembership
+type Place = MeGetMembership
 
-const props = defineProps<{ me?: FbsWebApiEndpointsMeGetResponse }>()
+const props = defineProps<{ me?: MeGetResponse }>()
 
 const toast = useToast()
 const queryClient = useQueryClient()

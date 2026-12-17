@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useGetOrgAudit, type FbsWebApiEndpointsOrgAuditGetResponse } from '~/api'
+import { useGetOrgAudit, type OrgAuditGetResponse } from '~/api'
 
 definePageMeta({
   layout: 'tenant',
@@ -7,7 +7,7 @@ definePageMeta({
 
 useHead({ title: 'History' })
 
-type Entry = FbsWebApiEndpointsOrgAuditGetResponse
+type Entry = OrgAuditGetResponse
 
 const PAGE = 50
 const { slug, isAdmin } = useTenant()
@@ -46,7 +46,7 @@ function showOlder() {
 
 const icons: Record<string, string> = {
   settings: 'i-lucide-settings',
-  unit: 'i-lucide-layers',
+  team: 'i-lucide-layers',
   facility: 'i-lucide-building-2',
   invite: 'i-lucide-link',
   member: 'i-lucide-users-round',
@@ -65,7 +65,7 @@ const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'i-l
       <template #body>
         <div class="max-w-3xl space-y-4">
           <p class="text-sm text-muted">
-            Audit trail for settings, units, facilities, invite links, and members, ordered newest first. Booking activity can be viewed on the bookings page.
+            Audit trail for settings, teams, facilities, invite links, and members, ordered newest first. Booking activity can be viewed on the bookings page.
           </p>
 
           <UAlert

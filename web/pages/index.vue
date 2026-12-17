@@ -32,7 +32,7 @@ const spaces = [
   { label: 'Labs', icon: 'i-lucide-flask-conical' },
   { label: 'Gyms', icon: 'i-lucide-dumbbell' },
   { label: 'Studios', icon: 'i-lucide-music' },
-  { label: 'Training areas', icon: 'i-lucide-flag' },
+  { label: 'Workshops', icon: 'i-lucide-wrench' },
   { label: 'Function rooms', icon: 'i-lucide-party-popper' },
 ]
 
@@ -59,7 +59,7 @@ const features = [
   },
   {
     title: 'Telegram notifications',
-    description: 'Hear about new, changed and cancelled bookings on Telegram, for your own unit or the whole organization.',
+    description: 'Hear about new, changed and cancelled bookings on Telegram, for your own team or the whole organization.',
     icon: 'i-simple-icons-telegram',
   },
   {
@@ -101,7 +101,7 @@ const steps = [
   },
   {
     title: 'Add facilities and people',
-    description: 'List what can be booked, group people into units, and share an invite link to bring them in.',
+    description: 'List what can be booked, group people into teams, and share an invite link to bring them in.',
   },
   {
     title: 'Start booking',
@@ -111,8 +111,8 @@ const steps = [
 
 const adminTools = [
   {
-    title: 'Units and roles',
-    description: 'Group people into units, and choose who can manage facilities, people and settings.',
+    title: 'Teams and roles',
+    description: 'Group people into teams, and choose who can manage facilities, people and settings.',
     icon: 'i-lucide-users-round',
   },
   {
@@ -138,9 +138,9 @@ const adminTools = [
 ]
 
 const people = [
-  { name: 'Alex Tan', unit: 'Operations', role: 'Admin' },
-  { name: 'Priya Nair', unit: 'Science', role: 'Member' },
-  { name: 'Marcus Lee', unit: 'Sports', role: 'Member' },
+  { name: 'Alex Tan', team: 'Operations', role: 'Admin' },
+  { name: 'Priya Nair', team: 'Science', role: 'Member' },
+  { name: 'Marcus Lee', team: 'Sports', role: 'Member' },
 ]
 
 const useCases = [
@@ -160,9 +160,9 @@ const useCases = [
     icon: 'i-lucide-building-2',
   },
   {
-    title: 'Military and uniformed units',
-    description: 'Training areas, briefing rooms and parade squares, shared between units and planned for every conduct.',
-    icon: 'i-lucide-shield',
+    title: 'Teams and associations',
+    description: 'Workshops, training rooms and meeting spaces shared between teams, with every booking planned and on the record.',
+    icon: 'i-lucide-users-round',
   },
   {
     title: 'Communities and residences',
@@ -199,7 +199,7 @@ const faqs = [
   },
   {
     label: 'What kinds of facilities can I manage?',
-    content: 'Anything that is booked by the hour: meeting rooms, classrooms, sports courts, halls, labs, studios, training areas and more. Facilities are grouped by type, and you can customize time slot durations and intervals.',
+    content: 'Anything that is booked by the hour: meeting rooms, classrooms, sports courts, halls, labs, studios, workshops and more. Facilities are grouped by type, and you can customize time slot durations and intervals.',
   },
   {
     label: 'How does Book A Space prevent double bookings?',
@@ -569,7 +569,7 @@ useHead({
             Decide who can book what
           </h2>
           <p class="mt-4 text-lg text-muted text-pretty">
-            Set up units and facilities, choose who can book each one, and let Book A Space keep the record.
+            Set up teams and facilities, choose who can book each one, and let Book A Space keep the record.
           </p>
 
           <ul class="mt-10 space-y-6">
@@ -600,7 +600,7 @@ useHead({
         <div
           class="relative"
           role="img"
-          aria-label="An organization's people in Book A Space: members in their units with their roles, an invite link, and a request to join waiting for approval"
+          aria-label="An organization's people in Book A Space: members in their teams with their roles, an invite link, and a request to join waiting for approval"
         >
           <div
             class="pointer-events-none absolute -inset-12 -z-10 bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--ui-primary)_18%,transparent),transparent)] dark:opacity-60"
@@ -656,7 +656,7 @@ useHead({
                     {{ person.name }}
                   </p>
                   <p class="truncate text-xs text-muted">
-                    {{ person.unit }}
+                    {{ person.team }}
                   </p>
                 </div>
                 <span

@@ -1,64 +1,64 @@
-// The units and facilities of an organization, for its admins: adding, changing and deleting them, and what the API says when it
+// The teams and facilities of an organization, for its admins: adding, changing and deleting them, and what the API says when it
 // can't. The API is kept by the test, so what is shown again after a change is what the change made.
 import type { Page } from '@playwright/test'
 import { expect, json, noContent, problem, test } from './support'
 import type { Call, Routes } from './support'
 
 const org = {
-  slug: 'alpha',
-  name: 'Alpha Company',
+  slug: 'acme',
+  name: 'Acme Studio',
   timeZone: 'Asia/Singapore',
   defaultCountryCode: '65',
   slotMinutes: 30,
-  me: { memberId: 'm1', displayName: 'CPT Sam', role: 'Admin', notificationScope: 'None', phone: null },
+  me: { memberId: 'm1', displayName: 'Sam Lee', role: 'Admin', notificationScope: 'None', phone: null },
 }
 
-interface Unit { id: string, name: string }
-interface Facility { id: string, name: string, group: string | null, availableToAll: boolean, unitIds: string[] }
+interface Team { id: string, name: string }
+interface Facility { id: string, name: string, group: string | null, availableToAll: boolean, teamIds: string[] }
 
 /** An organization with what is in it kept, and answered from. */
-function organization({ units = [], facilities = [], unitLimit = 50, facilityLimit = 100 }: { units?: Unit[], facilities?: Facility[], unitLimit?: number, facilityLimit?: number } = {}) {
-  const state = { units: [...units], facilities: [...facilities], deleted: [] as string[] }
+function organization({ teams = [], facilities = [], teamLimit = 50, facilityLimit = 100 }: { teams?: Team[], facilities?: Facility[], teamLimit?: number, facilityLimit?: number } = {}) {
+  const state = { teams: [...teams], facilities: [...facilities], deleted: [] as string[] }
   let made = 0
   const routes: Routes = [
-    [/^GET \/Me$/, () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'alpha', tenantName: 'Alpha Company', role: 'Admin', status: 'Active', displayName: 'CPT Sam' }] })],
-    [/^GET \/t\/alpha$/, () => json(org)],
-    [/^GET \/t\/alpha\/Units$/, () => json(state.units)],
-    [/^POST \/t\/alpha\/Units$/, (request) => {
+    [/^GET \/Me$/, () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role: 'Admin', status: 'Active', displayName: 'Sam Lee' }] })],
+    [/^GET \/t\/acme$/, () => json(org)],
+    [/^GET \/t\/acme\/Teams$/, () => json(state.teams)],
+    [/^POST \/t\/acme\/Teams$/, (request) => {
       const { name } = request.postDataJSON()
-      if (state.units.length >= unitLimit) {
-        return problem(403, [{ name: 'generalErrors', reason: `An organisation can have ${unitLimit} units. Delete one that isn't needed.`, code: 'unit-limit' }])
+      if (state.teams.length >= teamLimit) {
+        return problem(403, [{ name: 'generalErrors', reason: `An organisation can have ${teamLimit} teams. Delete one that isn't needed.`, code: 'team-limit' }])
       }
 
-      if (state.units.some(u => u.name === name)) {
-        return problem(409, [{ name: 'name', reason: 'There is a unit with that name already.', code: 'unit-exists' }])
+      if (state.teams.some(u => u.name === name)) {
+        return problem(409, [{ name: 'name', reason: 'There is a team with that name already.', code: 'team-exists' }])
       }
 
-      const unit = { id: `new-${++made}`, name }
-      state.units.push(unit)
-      return json(unit, 201)
+      const team = { id: `new-${++made}`, name }
+      state.teams.push(team)
+      return json(team, 201)
     }],
-    [/^PUT \/t\/alpha\/Units\/(.+)$/, (request, _url, id) => {
+    [/^PUT \/t\/acme\/Teams\/(.+)$/, (request, _url, id) => {
       const { name } = request.postDataJSON()
-      if (state.units.some(u => u.name === name && u.id !== id)) {
-        return problem(409, [{ name: 'name', reason: 'There is a unit with that name already.', code: 'unit-exists' }])
+      if (state.teams.some(u => u.name === name && u.id !== id)) {
+        return problem(409, [{ name: 'name', reason: 'There is a team with that name already.', code: 'team-exists' }])
       }
 
-      const unit = state.units.find(u => u.id === id)!
-      unit.name = name
-      return json(unit)
+      const team = state.teams.find(u => u.id === id)!
+      team.name = name
+      return json(team)
     }],
-    [/^DELETE \/t\/alpha\/Units\/(.+)$/, (_request, _url, id) => {
+    [/^DELETE \/t\/acme\/Teams\/(.+)$/, (_request, _url, id) => {
       if (id === 'u-busy') {
-        return problem(409, [{ name: 'generalErrors', reason: 'Move the people in it to another unit first, and a unit that bookings were made for can\'t be deleted.', code: 'unit-in-use' }])
+        return problem(409, [{ name: 'generalErrors', reason: 'Move the people in it to another team first, and a team that bookings were made for can\'t be deleted.', code: 'team-in-use' }])
       }
 
-      state.units = state.units.filter(u => u.id !== id)
+      state.teams = state.teams.filter(u => u.id !== id)
       state.deleted.push(id!)
       return noContent()
     }],
-    [/^GET \/t\/alpha\/Facilities$/, () => json(state.facilities)],
-    [/^POST \/t\/alpha\/Facilities$/, (request) => {
+    [/^GET \/t\/acme\/Facilities$/, () => json(state.facilities)],
+    [/^POST \/t\/acme\/Facilities$/, (request) => {
       const body = request.postDataJSON()
       if (state.facilities.length >= facilityLimit) {
         return problem(403, [{ name: 'generalErrors', reason: `An organisation can have ${facilityLimit} facilities. Delete one that isn't needed.`, code: 'facility-limit' }])
@@ -72,7 +72,7 @@ function organization({ units = [], facilities = [], unitLimit = 50, facilityLim
       state.facilities.push(facility)
       return json(facility, 201)
     }],
-    [/^PUT \/t\/alpha\/Facilities\/(.+)$/, (request, _url, id) => {
+    [/^PUT \/t\/acme\/Facilities\/(.+)$/, (request, _url, id) => {
       const body = request.postDataJSON()
       if (state.facilities.some(f => f.name === body.name && f.id !== id)) {
         return problem(409, [{ name: 'name', reason: 'There is a facility with that name already.', code: 'facility-exists' }])
@@ -82,7 +82,7 @@ function organization({ units = [], facilities = [], unitLimit = 50, facilityLim
       Object.assign(facility, body)
       return json(facility)
     }],
-    [/^DELETE \/t\/alpha\/Facilities\/(.+)$/, (_request, _url, id) => {
+    [/^DELETE \/t\/acme\/Facilities\/(.+)$/, (_request, _url, id) => {
       if (id === 'f-busy') {
         return problem(409, [{ name: 'generalErrors', reason: 'Something has been booked on it, so it can\'t be deleted.', code: 'facility-in-use' }])
       }
@@ -98,87 +98,87 @@ function organization({ units = [], facilities = [], unitLimit = 50, facilityLim
 /** What was sent in the calls `key` */
 const sent = (calls: Call[], key: string) => calls.filter(c => c.key === key).map(c => c.body)
 
-test.describe('units', () => {
-  const someUnits = () => organization({ units: [{ id: 'u2', name: 'Bravo' }, { id: 'u1', name: 'Alpha' }, { id: 'u-busy', name: 'Busy' }] })
+test.describe('teams', () => {
+  const someTeams = () => organization({ teams: [{ id: 'u2', name: 'Support team' }, { id: 'u1', name: 'Design team' }, { id: 'u-busy', name: 'Busy' }] })
   const names = (page: Page) => page.locator('li span.font-medium')
 
   test('are listed by name', async ({ page, goto, api }) => {
-    await api(someUnits().routes)
+    await api(someTeams().routes)
 
-    await goto('/t/alpha/admin/units', { waitUntil: 'hydration' })
+    await goto('/t/acme/admin/teams', { waitUntil: 'hydration' })
 
-    await expect(names(page)).toHaveText(['Alpha', 'Bravo', 'Busy'])
+    await expect(names(page)).toHaveText(['Design team', 'Support team', 'Busy'])
   })
 
   test('one is added and listed, and the box is emptied for the next', async ({ page, goto, api }) => {
-    const calls = await api(someUnits().routes)
-    await goto('/t/alpha/admin/units', { waitUntil: 'hydration' })
+    const calls = await api(someTeams().routes)
+    await goto('/t/acme/admin/teams', { waitUntil: 'hydration' })
 
-    await page.getByLabel('Name of the new unit').fill('Charlie')
+    await page.getByLabel('Name of the new team').fill('Ops team')
     await page.getByRole('button', { name: 'Add', exact: true }).click()
 
-    await expect(names(page)).toContainText(['Charlie'])
-    expect(sent(calls, 'POST /t/alpha/Units')).toEqual([{ name: 'Charlie' }])
-    await expect(page.getByLabel('Name of the new unit')).toHaveValue('')
+    await expect(names(page)).toContainText(['Ops team'])
+    expect(sent(calls, 'POST /t/acme/Teams')).toEqual([{ name: 'Ops team' }])
+    await expect(page.getByLabel('Name of the new team')).toHaveValue('')
   })
 
   test('a name that is blank is said, and not sent, and one that is taken is said', async ({ page, goto, api }) => {
-    const calls = await api(someUnits().routes)
-    await goto('/t/alpha/admin/units', { waitUntil: 'hydration' })
+    const calls = await api(someTeams().routes)
+    await goto('/t/acme/admin/teams', { waitUntil: 'hydration' })
 
-    await page.getByLabel('Name of the new unit').fill('  ')
+    await page.getByLabel('Name of the new team').fill('  ')
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     await expect(page.getByText('The name has to be between 1 and 100 characters.')).toBeVisible()
-    expect(sent(calls, 'POST /t/alpha/Units')).toHaveLength(0)
+    expect(sent(calls, 'POST /t/acme/Teams')).toHaveLength(0)
 
-    await page.getByLabel('Name of the new unit').fill('Alpha')
+    await page.getByLabel('Name of the new team').fill('Design team')
     await page.getByRole('button', { name: 'Add', exact: true }).click()
-    await expect(page.getByText('There is a unit with that name already.')).toBeVisible()
+    await expect(page.getByText('There is a team with that name already.')).toBeVisible()
   })
 
   test('one is renamed, and a new name that is taken is said in its row', async ({ page, goto, api }) => {
-    const { state, routes } = someUnits()
+    const { state, routes } = someTeams()
     const calls = await api(routes)
-    await goto('/t/alpha/admin/units', { waitUntil: 'hydration' })
+    await goto('/t/acme/admin/teams', { waitUntil: 'hydration' })
 
-    await page.getByRole('button', { name: 'Rename Bravo' }).click()
-    await page.getByLabel('New name').fill('Bravo Platoon')
+    await page.getByRole('button', { name: 'Rename Support team' }).click()
+    await page.getByLabel('New name').fill('Support team')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByText('Bravo Platoon', { exact: true })).toBeVisible()
-    expect(sent(calls, 'PUT /t/alpha/Units/u2')).toEqual([{ name: 'Bravo Platoon' }])
-    expect(state.units.find(u => u.id === 'u2')!.name).toBe('Bravo Platoon')
+    await expect(page.getByText('Support team', { exact: true })).toBeVisible()
+    expect(sent(calls, 'PUT /t/acme/Teams/u2')).toEqual([{ name: 'Support team' }])
+    expect(state.teams.find(u => u.id === 'u2')!.name).toBe('Support team')
 
     await page.getByRole('button', { name: 'Rename Busy' }).click()
-    await page.getByLabel('New name').fill('Alpha')
+    await page.getByLabel('New name').fill('Design team')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.locator('li', { has: page.getByLabel('New name') }).getByText('There is a unit with that name already.')).toBeVisible()
+    await expect(page.locator('li', { has: page.getByLabel('New name') }).getByText('There is a team with that name already.')).toBeVisible()
   })
 
   test('one that is in use says why it stays, and one that isn\'t is deleted', async ({ page, goto, api }) => {
-    const { state, routes } = someUnits()
+    const { state, routes } = someTeams()
     await api(routes)
-    await goto('/t/alpha/admin/units', { waitUntil: 'hydration' })
+    await goto('/t/acme/admin/teams', { waitUntil: 'hydration' })
 
     await page.getByRole('button', { name: 'Delete Busy' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
-    await expect(page.getByText('Move the people in it to another unit first')).toBeVisible()
+    await expect(page.getByText('Move the people in it to another team first')).toBeVisible()
     await page.getByRole('dialog').getByRole('button', { name: 'Keep it' }).click()
     await expect(names(page)).toContainText(['Busy'])
 
-    await page.getByRole('button', { name: 'Delete Alpha' }).click()
+    await page.getByRole('button', { name: 'Delete Design team' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
-    await expect(names(page)).toHaveText(['Bravo', 'Busy'])
+    await expect(names(page)).toHaveText(['Support team', 'Busy'])
     expect(state.deleted).toEqual(['u1'])
   })
 })
 
 test.describe('facilities', () => {
   const someFacilities = () => organization({
-    units: [{ id: 'u1', name: 'Alpha' }, { id: 'u2', name: 'Bravo' }],
+    teams: [{ id: 'u1', name: 'Design team' }, { id: 'u2', name: 'Support team' }],
     facilities: [
-      { id: 'f-hall', name: 'Hall', group: 'Indoor', availableToAll: true, unitIds: [] },
-      { id: 'f-gym', name: 'Gym', group: 'Indoor', availableToAll: false, unitIds: ['u1'] },
-      { id: 'f-busy', name: 'Range', group: null, availableToAll: false, unitIds: [] },
+      { id: 'f-hall', name: 'Hall', group: 'Indoor', availableToAll: true, teamIds: [] },
+      { id: 'f-gym', name: 'Gym', group: 'Indoor', availableToAll: false, teamIds: ['u1'] },
+      { id: 'f-busy', name: 'Range', group: null, availableToAll: false, teamIds: [] },
     ],
   })
   const row = (page: Page, name: string) => page.locator('li', { has: page.getByText(name, { exact: true }) })
@@ -186,42 +186,42 @@ test.describe('facilities', () => {
   test('each says who can book it, under the kind it is, and those with none under other', async ({ page, goto, api }) => {
     await api(someFacilities().routes)
 
-    await goto('/t/alpha/admin/facilities', { waitUntil: 'hydration' })
+    await goto('/t/acme/admin/facilities', { waitUntil: 'hydration' })
 
     await expect(row(page, 'Hall')).toContainText('Everyone')
-    await expect(row(page, 'Gym')).toContainText('Alpha')
+    await expect(row(page, 'Gym')).toContainText('Design team')
     await expect(row(page, 'Range')).toContainText('Admins only')
     await expect(page.getByRole('heading', { name: 'Indoor' })).toHaveCount(1)
     await expect(page.getByRole('heading', { name: 'Other' })).toHaveCount(1)
   })
 
-  test('one is added for the units it is given to, and listed under its kind', async ({ page, goto, api }) => {
+  test('one is added for the teams it is given to, and listed under its kind', async ({ page, goto, api }) => {
     const calls = await api(someFacilities().routes)
-    await goto('/t/alpha/admin/facilities', { waitUntil: 'hydration' })
+    await goto('/t/acme/admin/facilities', { waitUntil: 'hydration' })
 
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Name', { exact: true }).fill('Field')
     await dialog.getByLabel('Group').fill('Outdoor')
-    // Units are not asked for while it is for everyone
-    await expect(dialog.getByRole('combobox', { name: 'Units that can book it' })).toHaveCount(0)
+    // Teams are not asked for while it is for everyone
+    await expect(dialog.getByRole('combobox', { name: 'Teams that can book it' })).toHaveCount(0)
     await dialog.getByRole('switch', { name: 'Everyone can book it' }).click()
-    await dialog.getByText('No unit', { exact: true }).click()
-    await page.getByRole('option', { name: 'Alpha' }).click()
-    await page.getByRole('option', { name: 'Bravo' }).click()
+    await dialog.getByText('No team', { exact: true }).click()
+    await page.getByRole('option', { name: 'Design team' }).click()
+    await page.getByRole('option', { name: 'Support team' }).click()
     await page.keyboard.press('Escape')
     await dialog.getByRole('button', { name: 'Add', exact: true }).click()
 
     // While it closes, the page behind it is hidden from what is looked for by role
     await expect(dialog).toHaveCount(0)
-    expect(sent(calls, 'POST /t/alpha/Facilities')).toEqual([expect.objectContaining({ name: 'Field', group: 'Outdoor', availableToAll: false, unitIds: ['u1', 'u2'] })])
-    await expect(row(page, 'Field')).toContainText('Alpha, Bravo')
+    expect(sent(calls, 'POST /t/acme/Facilities')).toEqual([expect.objectContaining({ name: 'Field', group: 'Outdoor', availableToAll: false, teamIds: ['u1', 'u2'] })])
+    await expect(row(page, 'Field')).toContainText('Design team, Support team')
     await expect(page.getByRole('heading', { name: 'Outdoor' })).toHaveCount(1)
   })
 
-  test('one is changed from what it is, and made for everyone is sent without units, which the API doesn\'t take with it', async ({ page, goto, api }) => {
+  test('one is changed from what it is, and made for everyone is sent without teams, which the API doesn\'t take with it', async ({ page, goto, api }) => {
     const calls = await api(someFacilities().routes)
-    await goto('/t/alpha/admin/facilities', { waitUntil: 'hydration' })
+    await goto('/t/acme/admin/facilities', { waitUntil: 'hydration' })
 
     await page.getByRole('button', { name: 'Change Gym' }).click()
     const dialog = page.getByRole('dialog')
@@ -231,12 +231,12 @@ test.describe('facilities', () => {
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()
 
     await expect(row(page, 'Gym').getByText('Everyone')).toBeVisible()
-    expect(sent(calls, 'PUT /t/alpha/Facilities/f-gym')).toEqual([expect.objectContaining({ availableToAll: true, unitIds: [] })])
+    expect(sent(calls, 'PUT /t/acme/Facilities/f-gym')).toEqual([expect.objectContaining({ availableToAll: true, teamIds: [] })])
   })
 
   test('a name that is taken is said by the name, and a group emptied is sent as none', async ({ page, goto, api }) => {
     const calls = await api(someFacilities().routes)
-    await goto('/t/alpha/admin/facilities', { waitUntil: 'hydration' })
+    await goto('/t/acme/admin/facilities', { waitUntil: 'hydration' })
 
     await page.getByRole('button', { name: 'Change Hall' }).click()
     const dialog = page.getByRole('dialog')
@@ -251,25 +251,25 @@ test.describe('facilities', () => {
     await dialog.getByLabel('Name', { exact: true }).press('Enter')
 
     await expect(page.getByText('Hall B', { exact: true })).toBeVisible()
-    expect(sent(calls, 'PUT /t/alpha/Facilities/f-hall').at(-1)).toMatchObject({ name: 'Hall B', group: null })
+    expect(sent(calls, 'PUT /t/acme/Facilities/f-hall').at(-1)).toMatchObject({ name: 'Hall B', group: null })
   })
 
   test('no name is said, and not sent', async ({ page, goto, api }) => {
     const calls = await api(someFacilities().routes)
-    await goto('/t/alpha/admin/facilities', { waitUntil: 'hydration' })
+    await goto('/t/acme/admin/facilities', { waitUntil: 'hydration' })
 
     await page.getByRole('button', { name: 'Change Hall' }).click()
     await page.getByRole('dialog').getByLabel('Name', { exact: true }).fill('')
     await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
 
     await expect(page.getByText('The name has to be between 1 and 100 characters.')).toBeVisible()
-    expect(sent(calls, 'PUT /t/alpha/Facilities/f-hall')).toHaveLength(0)
+    expect(sent(calls, 'PUT /t/acme/Facilities/f-hall')).toHaveLength(0)
   })
 
   test('one that has been booked says why it stays, and one that hasn\'t is deleted', async ({ page, goto, api }) => {
     const { state, routes } = someFacilities()
     await api(routes)
-    await goto('/t/alpha/admin/facilities', { waitUntil: 'hydration' })
+    await goto('/t/acme/admin/facilities', { waitUntil: 'hydration' })
 
     await page.getByRole('button', { name: 'Delete Range' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
@@ -283,29 +283,29 @@ test.describe('facilities', () => {
     expect(state.deleted).toEqual(['f-gym'])
   })
 
-  test('with none, and no units to give one to, says so', async ({ page, goto, api }) => {
+  test('with none, and no teams to give one to, says so', async ({ page, goto, api }) => {
     await api(organization().routes)
-    await goto('/t/alpha/admin/facilities', { waitUntil: 'hydration' })
+    await goto('/t/acme/admin/facilities', { waitUntil: 'hydration' })
     await expect(page.getByText('Add a facility before anyone can book.')).toBeVisible()
 
     await page.getByRole('button', { name: 'Add the first' }).click()
     await page.getByRole('dialog').getByRole('switch', { name: 'Everyone can book it' }).click()
 
-    await expect(page.getByText('There are no units yet, so only admins can book it.')).toBeVisible()
+    await expect(page.getByText('There are no teams yet, so only admins can book it.')).toBeVisible()
   })
 })
 
 test.describe('as many as there can be', () => {
   const full = () => organization({
-    units: [{ id: 'u1', name: 'Alpha' }],
-    facilities: [{ id: 'f1', name: 'Hall', group: null, availableToAll: true, unitIds: [] }],
-    unitLimit: 1,
+    teams: [{ id: 'u1', name: 'Design team' }],
+    facilities: [{ id: 'f1', name: 'Hall', group: null, availableToAll: true, teamIds: [] }],
+    teamLimit: 1,
     facilityLimit: 1,
   })
 
   test('a limit on facilities is said in the form, which stays for what was typed, and not the next time', async ({ page, goto, api }) => {
     await api(full().routes)
-    await goto('/t/alpha/admin/facilities', { waitUntil: 'hydration' })
+    await goto('/t/acme/admin/facilities', { waitUntil: 'hydration' })
 
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     const dialog = page.getByRole('dialog')
@@ -322,13 +322,13 @@ test.describe('as many as there can be', () => {
     await expect(dialog.getByText('An organisation can have 1 facilities.')).toHaveCount(0)
   })
 
-  test('a limit on units is said by the box', async ({ page, goto, api }) => {
+  test('a limit on teams is said by the box', async ({ page, goto, api }) => {
     await api(full().routes)
-    await goto('/t/alpha/admin/units', { waitUntil: 'hydration' })
+    await goto('/t/acme/admin/teams', { waitUntil: 'hydration' })
 
-    await page.getByLabel('Name of the new unit').fill('Bravo')
+    await page.getByLabel('Name of the new team').fill('Support team')
     await page.getByRole('button', { name: 'Add', exact: true }).click()
 
-    await expect(page.getByText('An organisation can have 1 units.')).toBeVisible()
+    await expect(page.getByText('An organisation can have 1 teams.')).toBeVisible()
   })
 })

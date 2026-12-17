@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { useGetBooking, useGetFacility, type FbsWebApiDtosBookingWithUser } from '~/api'
+import { useGetBooking, useGetFacility, type BookingWithUser } from '~/api'
 import { addDays, overlaps, startOfDay } from '~/composables/booking-slots'
 
 definePageMeta({
   layout: 'app',
 })
 
-type Booking = FbsWebApiDtosBookingWithUser
+type Booking = BookingWithUser
 
 interface Block {
   booking: Booking
@@ -384,21 +384,21 @@ function open(booking: Booking) {
                       ? 'bg-primary text-inverted ring-primary hover:bg-primary/90'
                       : 'bg-primary/15 text-highlighted ring-primary/40 hover:bg-primary/25'"
                     :style="{ left: `${block.left}px`, width: `${Math.max(block.width, 4)}px` }"
-                    :aria-label="`${row.facility}: ${block.booking.conduct}, ${describe(block.booking)}`"
+                    :aria-label="`${row.facility}: ${block.booking.title}, ${describe(block.booking)}`"
                     @click="open(block.booking)"
                   >
-                    <span class="block truncate">{{ block.booking.conduct }}</span>
+                    <span class="block truncate">{{ block.booking.title }}</span>
                   </button>
 
                   <template #content>
                     <div class="space-y-0.5 p-1 text-xs">
                       <p class="font-semibold">
-                        {{ block.booking.conduct }}
+                        {{ block.booking.title }}
                       </p>
                       <p>{{ row.facility }}</p>
                       <p>{{ describe(block.booking) }}</p>
-                      <p v-if="block.booking.pocName">
-                        {{ block.booking.pocName }} ({{ block.booking.pocPhone }})
+                      <p v-if="block.booking.contactName">
+                        {{ block.booking.contactName }} ({{ block.booking.contactPhone }})
                       </p>
                     </div>
                   </template>

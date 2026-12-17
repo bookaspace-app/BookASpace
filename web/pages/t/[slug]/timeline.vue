@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useGetOrgBookings, useGetOrgFacilitiesBookable, type FbsWebApiEndpointsOrgBookingsBookingResponse } from '~/api'
+import { useGetOrgBookings, useGetOrgFacilitiesBookable, type OrgBookingsBookingResponse } from '~/api'
 import { addDaysIn, startOfDayIn } from '~/lib/slots'
 import { DAY_WIDTH, HOUR_WIDTH, dayStarts, layoutTimeline, positionOf } from '~/lib/timeline'
 
@@ -9,7 +9,7 @@ definePageMeta({
 
 useHead({ title: 'Timeline' })
 
-type Booking = FbsWebApiEndpointsOrgBookingsBookingResponse
+type Booking = OrgBookingsBookingResponse
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i)
 
@@ -115,7 +115,7 @@ function describe(booking: Booking) {
 
 const isUnderway = (booking: Booking) => booking.startDateTime <= now.value
 
-const contact = (booking: Booking) => [booking.pocName, booking.pocPhone && `(${booking.pocPhone})`].filter(Boolean).join(' ')
+const contact = (booking: Booking) => [booking.contactName, booking.contactPhone && `(${booking.contactPhone})`].filter(Boolean).join(' ')
 
 function open(booking: Booking) {
   router.push(path('bookings', booking.id))
@@ -348,20 +348,20 @@ function open(booking: Booking) {
                       ? 'bg-primary text-inverted ring-primary hover:bg-primary/90'
                       : 'bg-primary/15 text-highlighted ring-primary/40 hover:bg-primary/25'"
                     :style="{ left: `${block.left}px`, width: `${Math.max(block.width, 4)}px` }"
-                    :aria-label="`${row.name}: ${block.booking.conduct}, ${describe(block.booking)}`"
+                    :aria-label="`${row.name}: ${block.booking.title}, ${describe(block.booking)}`"
                     @click="open(block.booking)"
                   >
-                    <span class="block truncate">{{ block.booking.conduct }}</span>
+                    <span class="block truncate">{{ block.booking.title }}</span>
                   </button>
 
                   <template #content>
                     <div class="space-y-0.5 p-1 text-xs">
                       <p class="font-semibold">
-                        {{ block.booking.conduct }}
+                        {{ block.booking.title }}
                       </p>
                       <p>{{ row.name }}</p>
                       <p>{{ describe(block.booking) }}</p>
-                      <p v-if="block.booking.pocName">
+                      <p v-if="block.booking.contactName">
                         {{ contact(block.booking) }}
                       </p>
                       <p class="text-muted">

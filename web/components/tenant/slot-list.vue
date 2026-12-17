@@ -40,7 +40,7 @@ function problem(index: number) {
   }
 
   if (clash.kind === 'existing') {
-    const who = [clash.booking.bookedBy?.displayName, clash.booking.conduct].filter(Boolean).join(' / ')
+    const who = [clash.booking.bookedBy?.displayName, clash.booking.title].filter(Boolean).join(' / ')
     return `Conflicts with ${who || 'an existing booking'}`
   }
 

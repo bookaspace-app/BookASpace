@@ -1,5 +1,5 @@
 import type { DateFormatter } from '@internationalized/date'
-import type { FbsWebApiDtosBookingWithUser } from '~/api'
+import type { BookingWithUser } from '~/api'
 
 // Keep in sync with the API's batch limit (Endpoints/Booking/Batch/Post/Validator.cs)
 export const MAX_BATCH_SLOTS = 50
@@ -28,7 +28,7 @@ export interface SlotPlan {
 
 export type SlotClash
   = | { kind: 'past' }
-    | { kind: 'existing', booking: FbsWebApiDtosBookingWithUser }
+    | { kind: 'existing', booking: BookingWithUser }
     | { kind: 'selection', index: number }
 
 interface StoredSlot {
@@ -143,7 +143,7 @@ export function planSlots(plan: SlotPlan, now = new Date()) {
  */
 export function findClashes(
   slots: Array<{ facilityName: string, start: Date, end: Date }>,
-  bookings: FbsWebApiDtosBookingWithUser[] | undefined,
+  bookings: BookingWithUser[] | undefined,
   now = new Date(),
 ): Array<SlotClash | undefined> {
   return slots.map((slot, i) => {
@@ -235,7 +235,7 @@ export type RescheduleProblem
     | { kind: 'past' }
     | { kind: 'order' }
     | { kind: 'interval' }
-    | { kind: 'existing', booking: FbsWebApiDtosBookingWithUser }
+    | { kind: 'existing', booking: BookingWithUser }
 
 /**
  * Why a booking can't be moved to a new time slot, mirroring the API's checks: bookings that are
@@ -244,7 +244,7 @@ export type RescheduleProblem
 export function findRescheduleProblem(
   booking: { id?: string | null, facilityName?: string | null, start: Date, end: Date },
   slot: { start: Date, end: Date },
-  bookings: FbsWebApiDtosBookingWithUser[] | undefined,
+  bookings: BookingWithUser[] | undefined,
   now = new Date(),
 ): RescheduleProblem | undefined {
   if (booking.end <= now) {

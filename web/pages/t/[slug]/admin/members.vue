@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
 import { useQueryClient } from '@tanstack/vue-query'
-import { useGetOrgMembers, useGetOrgUnits, usePostOrgMembers, usePutOrgMembersById, type FbsWebApiEndpointsOrgMembersMemberResponse } from '~/api'
+import { useGetOrgMembers, useGetOrgTeams, usePostOrgMembers, usePutOrgMembersById, type OrgMembersMemberResponse } from '~/api'
 
 definePageMeta({
   layout: 'tenant',
@@ -9,7 +9,7 @@ definePageMeta({
 
 useHead({ title: 'People' })
 
-type Member = FbsWebApiEndpointsOrgMembersMemberResponse
+type Member = OrgMembersMemberResponse
 type Role = Member['role']
 type Scope = Member['notificationScope']
 
@@ -24,21 +24,21 @@ const { data: members, isPending, error } = useGetOrgMembers(
   { path, query: computed(() => ({ includeRemoved: showRemoved.value })) },
   { query: { enabled: isAdmin } },
 )
-const { data: units } = useGetOrgUnits({ path }, { query: { enabled: isAdmin } })
+const { data: teams } = useGetOrgTeams({ path }, { query: { enabled: isAdmin } })
 
-const unitName = (id?: string | null) => (id ? units.value?.find(u => u.id === id)?.name : undefined)
-const NO_UNIT = 'none'
-const unitItems = computed(() => [{ label: 'No unit', value: NO_UNIT }, ...[...(units.value ?? [])].sort((a, b) => a.name.localeCompare(b.name)).map(u => ({ label: u.name, value: u.id }))])
+const teamName = (id?: string | null) => (id ? teams.value?.find(u => u.id === id)?.name : undefined)
+const NO_TEAM = 'none'
+const teamItems = computed(() => [{ label: 'No team', value: NO_TEAM }, ...[...(teams.value ?? [])].sort((a, b) => a.name.localeCompare(b.name)).map(u => ({ label: u.name, value: u.id }))])
 const roleItems: Array<{ label: string, value: Role }> = [{ label: 'Member', value: 'Member' }, { label: 'Admin', value: 'Admin' }]
 const scopeItems: Array<{ label: string, value: Scope }> = [
   { label: 'Nothing', value: 'None' },
-  { label: 'Bookings of their unit', value: 'Unit' },
+  { label: 'Bookings of their team', value: 'Team' },
   { label: 'Every booking', value: 'All' },
 ]
 
 const matching = computed(() => {
   const words = search.value.trim().toLowerCase()
-  return (members.value ?? []).filter(m => !words || [m.displayName, m.phone, unitName(m.unitId)].some(v => (v ?? '').toLowerCase().includes(words)))
+  return (members.value ?? []).filter(m => !words || [m.displayName, m.phone, teamName(m.teamId)].some(v => (v ?? '').toLowerCase().includes(words)))
 })
 const waiting = computed(() => matching.value.filter(m => m.status === 'Pending'))
 const others = computed(() => matching.value.filter(m => m.status !== 'Pending'))
@@ -52,13 +52,13 @@ const statusHint: Record<Member['status'], string> = {
   Removed: 'Removed',
 }
 
-const refresh = () => invalidateUnder(queryClient, slug.value, 'Members', 'Units')
+const refresh = () => invalidateUnder(queryClient, slug.value, 'Members', 'Teams')
 
 // What is sent to change somebody is all of it, and this is what it is now with some of it changed
 const bodyOf = (m: Member, changes: { membership?: 'In' | 'Removed' } = {}) => ({
   displayName: m.displayName,
   phone: m.phone ?? '',
-  unitId: m.unitId ?? null,
+  teamId: m.teamId ?? null,
   role: m.role,
   notificationScope: m.notificationScope,
   membership: 'In' as 'In' | 'Removed',
@@ -118,19 +118,19 @@ const form = useTemplateRef('form')
 const editing = ref(false)
 const editingMember = ref<Member>()
 const formProblem = ref<string>()
-const state = reactive({ displayName: '', phone: '', unit: NO_UNIT, role: 'Member' as Role, notificationScope: 'None' as Scope })
+const state = reactive({ displayName: '', phone: '', team: NO_TEAM, role: 'Member' as Role, notificationScope: 'None' as Scope })
 
 function startAdd() {
   editingMember.value = undefined
   formProblem.value = undefined
-  Object.assign(state, { displayName: '', phone: '', unit: NO_UNIT, role: 'Member', notificationScope: 'None' })
+  Object.assign(state, { displayName: '', phone: '', team: NO_TEAM, role: 'Member', notificationScope: 'None' })
   editing.value = true
 }
 
 function startEdit(member: Member) {
   editingMember.value = member
   formProblem.value = undefined
-  Object.assign(state, { displayName: member.displayName, phone: member.phone ?? '', unit: member.unitId ?? NO_UNIT, role: member.role, notificationScope: member.notificationScope })
+  Object.assign(state, { displayName: member.displayName, phone: member.phone ?? '', team: member.teamId ?? NO_TEAM, role: member.role, notificationScope: member.notificationScope })
   editing.value = true
 }
 
@@ -154,13 +154,13 @@ function validate(values: typeof state): FormError[] {
   return errors
 }
 
-const fields = new Set(['displayName', 'phone', 'unitId', 'role', 'notificationScope'])
+const fields = new Set(['displayName', 'phone', 'teamId', 'role', 'notificationScope'])
 async function submit() {
   formProblem.value = undefined
   const body = {
     displayName: state.displayName.trim(),
     phone: state.phone.trim(),
-    unitId: state.unit === NO_UNIT ? null : state.unit,
+    teamId: state.team === NO_TEAM ? null : state.team,
     role: state.role,
     notificationScope: state.notificationScope,
   }
@@ -240,7 +240,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
             <UInput
               v-model="search"
               icon="i-lucide-search"
-              placeholder="Name, phone or unit"
+              placeholder="Name, phone or team"
               aria-label="Search people"
               class="w-full sm:w-64"
             />
@@ -305,7 +305,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
                   />
                 </p>
                 <p class="truncate text-sm text-muted">
-                  {{ [member.phone, unitName(member.unitId)].filter(Boolean).join(' · ') || 'No phone or unit' }}
+                  {{ [member.phone, teamName(member.teamId)].filter(Boolean).join(' · ') || 'No phone or team' }}
                 </p>
               </div>
 
@@ -390,7 +390,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
                 <UInput
                   v-model="state.displayName"
                   class="w-full"
-                  placeholder="CPT Sam Tan"
+                  placeholder="Sam Lee Tan"
                 />
               </UFormField>
 
@@ -410,14 +410,14 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 
               <div class="grid gap-4 sm:grid-cols-2">
                 <UFormField
-                  label="Unit"
-                  name="unitId"
+                  label="Team"
+                  name="teamId"
                 >
                   <USelect
-                    v-model="state.unit"
-                    :items="unitItems"
+                    v-model="state.team"
+                    :items="teamItems"
                     class="w-full"
-                    aria-label="Unit"
+                    aria-label="Team"
                   />
                 </UFormField>
 

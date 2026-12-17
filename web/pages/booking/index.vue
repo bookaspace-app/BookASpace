@@ -3,14 +3,14 @@ import { h } from 'vue'
 import { getLocalTimeZone, today, type CalendarDate } from '@internationalized/date'
 import type { TableColumn } from '@nuxt/ui'
 import type { Column, ColumnFiltersState, FilterFn, HeaderContext } from '@tanstack/vue-table'
-import { useGetBooking, useGetFacility, type FbsWebApiDtosBookingWithUser } from '~/api'
+import { useGetBooking, useGetFacility, type BookingWithUser } from '~/api'
 import TableHeader from '~/components/table-header.vue'
 
 definePageMeta({
   layout: 'app',
 })
 
-type Booking = FbsWebApiDtosBookingWithUser
+type Booking = BookingWithUser
 
 const router = useRouter()
 const { df, tf } = useFormatter()
@@ -55,7 +55,7 @@ watch(bookings, () => {
   columnFilters.value = [...columnFilters.value]
 }, { flush: 'post' })
 
-const globalFilterFields = ['id', 'conduct', 'facilityName', 'pocName', 'pocPhone'] as const
+const globalFilterFields = ['id', 'title', 'facilityName', 'contactName', 'contactPhone'] as const
 
 const facilityOptions = computed(() => facilities.value?.map(f => f.name).filter((n): n is string => !!n) ?? [])
 
@@ -120,10 +120,10 @@ function sizedColumn(column: TableColumn<Booking>, label: string): TableColumn<B
 const columns: TableColumn<Booking>[] = [
   sizedColumn({ accessorKey: 'id', enableSorting: false }, 'ID'),
   sizedColumn({ accessorKey: 'facilityName', filterFn: facilityFilterFn }, 'Facility'),
-  sizedColumn({ accessorKey: 'conduct' }, 'Conduct'),
+  sizedColumn({ accessorKey: 'title' }, 'Title'),
   sizedColumn({ id: 'duration', accessorFn: durationInHours, enableSorting: false }, 'Duration'),
   sizedColumn({ accessorKey: 'startDateTime', sortingFn: 'datetime', filterFn: startDateFilterFn }, 'Start'),
-  sizedColumn({ id: 'poc', accessorFn: b => `${b.pocName} (${b.pocPhone})`, enableSorting: false }, 'POC'),
+  sizedColumn({ id: 'contact', accessorFn: b => `${b.contactName} (${b.contactPhone})`, enableSorting: false }, 'Contact'),
 ]
 
 function onSelect(_: Event, row: { original: Booking }) {
@@ -292,8 +292,8 @@ function onSelect(_: Event, row: { original: Booking }) {
           </template>
         </template>
 
-        <template #poc-cell="{ row }">
-          {{ row.original.pocName }} <span class="text-dimmed">({{ row.original.pocPhone }})</span>
+        <template #contact-cell="{ row }">
+          {{ row.original.contactName }} <span class="text-dimmed">({{ row.original.contactPhone }})</span>
         </template>
       </UTable>
     </template>

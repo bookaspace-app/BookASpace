@@ -196,7 +196,7 @@ async function stop() {
         @submit="submitCode"
       >
         <p class="text-sm">
-          Look for an event starting with "Fbs" in <span class="font-medium">{{ calendar.calendarId }}</span>, and enter the code from its title here.
+          Look for an event starting with "BookASpace" in <span class="font-medium">{{ calendar.calendarId }}</span>, and enter the code from its title here.
           <template v-if="until(calendar.verificationExpiresAt)">
             Code expires {{ until(calendar.verificationExpiresAt) }}.
           </template>

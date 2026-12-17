@@ -24,7 +24,7 @@ export interface KnownBooking {
   facilityId: string
   startDateTime: Date
   endDateTime: Date
-  conduct: string
+  title: string
   bookedBy?: { displayName: string }
 }
 

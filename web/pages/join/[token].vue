@@ -12,7 +12,7 @@ const route = useRoute()
 const router = useRouter()
 const queryClient = useQueryClient()
 const toast = useToast()
-const lastOrganization = useLocalStorage<string | null>('fbs:last-organization', null)
+const lastOrganization = useLocalStorage<string | null>('bookaspace:last-organization', null)
 
 const token = computed(() => String(route.params.token))
 const { data: invite, isPending, error } = useGetInvitesByToken({ path: computed(() => ({ token: token.value })) }, { query: { retry: false } })

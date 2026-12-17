@@ -25,7 +25,7 @@ const isOver = computed(() => !!booking.value && booking.value.endDateTime <= no
 const hasStarted = computed(() => !!booking.value && booking.value.startDateTime <= now.value)
 
 const editing = ref(false)
-const form = reactive({ conduct: '', description: '', pocName: '', pocPhone: '', start: '', end: '' })
+const form = reactive({ title: '', description: '', contactName: '', contactPhone: '', start: '', end: '' })
 const problems = ref<string[]>([])
 
 function startEditing() {
@@ -35,10 +35,10 @@ function startEditing() {
   }
 
   Object.assign(form, {
-    conduct: b.conduct,
+    title: b.title,
     description: b.description ?? '',
-    pocName: b.pocName ?? '',
-    pocPhone: b.pocPhone ?? '',
+    contactName: b.contactName ?? '',
+    contactPhone: b.contactPhone ?? '',
     start: toLocalInput(b.startDateTime, timeZone.value),
     end: toLocalInput(b.endDateTime, timeZone.value),
   })
@@ -63,10 +63,10 @@ async function submit() {
     await save({
       path: { slug: slug.value, id: b.id },
       body: {
-        conduct: form.conduct,
+        title: form.title,
         description: form.description || null,
-        pocName: form.pocName || null,
-        pocPhone: form.pocPhone || null,
+        contactName: form.contactName || null,
+        contactPhone: form.contactPhone || null,
         startDateTime: moved ? start : null,
         endDateTime: moved ? end : null,
       },
@@ -77,7 +77,7 @@ async function submit() {
   }
   catch (e) {
     const reasons = getErrorReasons(e)
-    problems.value = reasons.length ? reasons : [getErrorStatus(e) === 403 ? 'You can only edit bookings made by you or your unit.' : 'Couldn\'t save changes. Please try again.']
+    problems.value = reasons.length ? reasons : [getErrorStatus(e) === 403 ? 'You can only edit bookings made by you or your team.' : 'Couldn\'t save changes. Please try again.']
   }
 }
 
@@ -125,9 +125,9 @@ const details = computed(() => {
     { label: 'Facility', value: b.facilityName },
     { label: 'Date', value: b.startDateTime.toDateString() === b.endDateTime.toDateString() ? df.value.format(b.startDateTime) : `${df.value.format(b.startDateTime)} – ${df.value.format(b.endDateTime)}` },
     { label: 'Time', value: `${tf.value.format(b.startDateTime)} – ${tf.value.format(b.endDateTime)}` },
-    { label: 'Conduct', value: b.conduct },
+    { label: 'Title', value: b.title },
     { label: 'Description', value: b.description },
-    { label: 'Point of contact', value: [b.pocName, b.pocPhone].filter(Boolean).join(', ') },
+    { label: 'Point of contact', value: [b.contactName, b.contactPhone].filter(Boolean).join(', ') },
     { label: 'Booked by', value: b.bookedBy.displayName },
     { label: 'Last changed by', value: b.updatedBy?.displayName },
   ].filter(d => d.value)
@@ -169,7 +169,7 @@ const details = computed(() => {
 
         <template v-else>
           <UPageCard
-            :title="booking.conduct"
+            :title="booking.title"
             :description="`${booking.facilityName} · ${df.format(booking.startDateTime)}, ${tf.format(booking.startDateTime)} – ${tf.format(booking.endDateTime)}`"
             variant="subtle"
           >
@@ -225,7 +225,7 @@ const details = computed(() => {
               v-else
               class="text-sm text-muted"
             >
-              Only {{ booking.bookedBy.displayName }}, their unit and admins can change this.
+              Only {{ booking.bookedBy.displayName }}, their team and admins can change this.
             </p>
           </UPageCard>
 
@@ -239,11 +239,11 @@ const details = computed(() => {
               @submit.prevent="submit"
             >
               <UFormField
-                label="Conduct"
+                label="Title"
                 required
               >
                 <UInput
-                  v-model="form.conduct"
+                  v-model="form.title"
                   class="w-full"
                   maxlength="100"
                   required
@@ -261,14 +261,14 @@ const details = computed(() => {
               <div class="grid gap-4 sm:grid-cols-2">
                 <UFormField label="Point of contact">
                   <UInput
-                    v-model="form.pocName"
+                    v-model="form.contactName"
                     class="w-full"
                     maxlength="200"
                   />
                 </UFormField>
                 <UFormField label="Phone number">
                   <UInput
-                    v-model="form.pocPhone"
+                    v-model="form.contactPhone"
                     class="w-full"
                     maxlength="32"
                     inputmode="tel"

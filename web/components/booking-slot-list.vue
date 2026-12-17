@@ -30,7 +30,7 @@ function problem(index: number) {
     return 'This time slot has already passed'
   }
   if (clash.kind === 'existing') {
-    const who = [clash.booking.user?.unit, clash.booking.conduct].filter(Boolean).join(' / ')
+    const who = [clash.booking.user?.teamName, clash.booking.title].filter(Boolean).join(' / ')
     return `Conflicts with ${who || 'an existing booking'}`
   }
   return clash.index < props.offset

@@ -128,7 +128,7 @@ describe('planning slots', () => {
 
 describe('clashes', () => {
   const now = utc('2026-10-05T00:00:00Z')
-  const known: KnownBooking[] = [{ id: 'b1', facilityId: 'hall', startDateTime: utc('2026-10-07T01:00:00Z'), endDateTime: utc('2026-10-07T03:00:00Z'), conduct: 'Lesson', bookedBy: { displayName: 'SGT Lee' } }]
+  const known: KnownBooking[] = [{ id: 'b1', facilityId: 'hall', startDateTime: utc('2026-10-07T01:00:00Z'), endDateTime: utc('2026-10-07T03:00:00Z'), title: 'Lesson', bookedBy: { displayName: 'Jordan Kim' } }]
   const slot = (facilityId: string, from: string, to: string) => ({ facilityId, start: utc(from), end: utc(to) })
 
   it('are with the past, a booking, or an earlier slot, and only of the same facility', () => {
@@ -165,7 +165,7 @@ describe('describing a slot', () => {
 describe('moving a booking', () => {
   const now = utc('2026-10-05T03:00:00Z')
   const booking = (from: string, to: string) => ({ id: 'b1', facilityId: 'hall', start: utc(from), end: utc(to) })
-  const other: KnownBooking = { id: 'b2', facilityId: 'hall', startDateTime: utc('2026-10-08T01:00:00Z'), endDateTime: utc('2026-10-08T03:00:00Z'), conduct: 'Other' }
+  const other: KnownBooking = { id: 'b2', facilityId: 'hall', startDateTime: utc('2026-10-08T01:00:00Z'), endDateTime: utc('2026-10-08T03:00:00Z'), title: 'Other' }
 
   it('is not possible once it is over, and only its end can change once it has started', () => {
     expect(findRescheduleProblem(booking('2026-10-05T00:00:00Z', '2026-10-05T02:00:00Z'), { start: utc('2026-10-06T01:00:00Z'), end: utc('2026-10-06T02:00:00Z') }, [], now)).toEqual({ kind: 'over' })

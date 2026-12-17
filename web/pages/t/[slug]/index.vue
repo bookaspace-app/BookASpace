@@ -2,7 +2,7 @@
 import { h } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import type { Column, HeaderContext } from '@tanstack/vue-table'
-import { useGetOrgBookings, useGetOrgFacilitiesBookable, type FbsWebApiEndpointsOrgBookingsBookingResponse } from '~/api'
+import { useGetOrgBookings, useGetOrgFacilitiesBookable, type OrgBookingsBookingResponse } from '~/api'
 import TableHeader from '~/components/table-header.vue'
 
 definePageMeta({
@@ -11,7 +11,7 @@ definePageMeta({
 
 useHead({ title: 'Bookings' })
 
-type Booking = FbsWebApiEndpointsOrgBookingsBookingResponse
+type Booking = OrgBookingsBookingResponse
 
 const router = useRouter()
 const { slug, org, isAdmin, path } = useTenant()
@@ -38,7 +38,7 @@ const rows = computed(() => {
       return false
     }
 
-    return !words || [b.conduct, b.facilityName, b.description, b.pocName, b.pocPhone, b.bookedBy.displayName].some(v => (v ?? '').toLowerCase().includes(words))
+    return !words || [b.title, b.facilityName, b.description, b.contactName, b.contactPhone, b.bookedBy.displayName].some(v => (v ?? '').toLowerCase().includes(words))
   }).sort((a, b) => b.startDateTime.getTime() - a.startDateTime.getTime())
 })
 
@@ -56,7 +56,7 @@ function sized(column: TableColumn<Booking>, label: string): TableColumn<Booking
 const columns: TableColumn<Booking>[] = [
   sized({ accessorKey: 'startDateTime', sortingFn: 'datetime', enableResizing: false }, 'When'),
   sized({ accessorKey: 'facilityName', enableResizing: false }, 'Facility'),
-  sized({ accessorKey: 'conduct', enableResizing: false }, 'Conduct'),
+  sized({ accessorKey: 'title', enableResizing: false }, 'Title'),
   sized({ id: 'bookedBy', accessorFn: b => b.bookedBy.displayName, enableResizing: false }, 'Booked by'),
 ]
 
@@ -105,7 +105,7 @@ const noFacilities = computed(() => bookable.value !== undefined && bookable.val
       <UAlert
         v-if="noFacilities && !isAdmin"
         title="You can't book anything yet"
-        description="An admin has to add facilities, or open some up for your unit."
+        description="An admin has to add facilities, or open some up for your team."
         color="warning"
         variant="subtle"
         icon="i-lucide-info"
@@ -173,9 +173,9 @@ const noFacilities = computed(() => bookable.value !== undefined && bookable.val
           <span class="font-medium text-highlighted">{{ row.original.facilityName }}</span>
         </template>
 
-        <template #conduct-cell="{ row }">
+        <template #title-cell="{ row }">
           <div class="flex items-center gap-2">
-            <span>{{ row.original.conduct }}</span>
+            <span>{{ row.original.title }}</span>
             <UBadge
               v-if="status(row.original)"
               :label="status(row.original)"

@@ -21,10 +21,6 @@ const { df, tf } = useFormatter()
 const basket = useBookingBasket()
 
 const selection = ref<NewBookingSlot>()
-const confirmation = ref({
-  message: '',
-  visible: false,
-})
 const helpVisible = ref(false)
 const helpMaximized = ref(false)
 const builderOpen = ref(false)
@@ -79,8 +75,8 @@ const calOptions = computed(() => {
       start: booking.startDateTime,
       end: booking.endDateTime,
       schedule: facilitiesUnderFacilityType.value?.findIndex(n => n.name === booking.facilityName) + 1,
-      title: booking?.user?.unit + ' / ' + booking?.conduct,
-      content: '<br>' + booking?.description + '<br>' + booking?.pocName + '<br>' + booking?.pocPhone,
+      title: booking?.user?.teamName + ' / ' + booking?.title,
+      content: '<br>' + booking?.description + '<br>' + booking?.contactName + '<br>' + booking?.contactPhone,
       draggable: false,
       resizable: false,
       deletable: false,
@@ -250,26 +246,10 @@ function removeClashing() {
   basket.remove(basket.slots.value.filter((_, i) => basketClashes.value[i]).map(s => s.id))
 }
 
-function confirmSelection(fromDialog: boolean) {
+function confirmSelection() {
   const slots = [...basket.slots.value, ...(selection.value ? [selection.value] : [])]
   if (!slots.length) {
     return
-  }
-
-  const showEigerConfirmation = slots.some(s => s.facilityName === 'Eiger' || s.facilityName === 'Temasek Square')
-  if (showEigerConfirmation && !fromDialog) {
-    confirmation.value = {
-      visible: true,
-      message: 'Eiger is the running route. Temasek Square is the center parade square area. Did you select the correct facility?',
-    }
-    return
-  }
-
-  if (fromDialog) {
-    confirmation.value = {
-      visible: false,
-      message: '',
-    }
   }
 
   // A single slot goes straight to the confirm page, as before
@@ -383,28 +363,6 @@ function onViewChange({ start, id }) {
     </template>
 
     <template #body>
-      <UModal
-        v-model:open="confirmation.visible"
-        title="Are you sure?"
-        :description="confirmation.message"
-      >
-        <template #footer>
-          <div class="flex w-full justify-end gap-2">
-            <UButton
-              label="No"
-              color="neutral"
-              variant="outline"
-              autofocus
-              @click="confirmation.visible = false"
-            />
-            <UButton
-              label="Yes"
-              @click="confirmSelection(true)"
-            />
-          </div>
-        </template>
-      </UModal>
-
       <UModal
         v-model:open="helpVisible"
         title="Help"
@@ -613,7 +571,7 @@ function onViewChange({ start, id }) {
             size="lg"
             class="w-full justify-center sm:w-auto sm:min-w-56"
             :disabled="!slotCount"
-            @click="confirmSelection(false)"
+            @click="confirmSelection()"
           />
         </div>
       </div>

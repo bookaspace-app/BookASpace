@@ -57,7 +57,7 @@ Everything under `/t/:slug`, in the organization's time zone (not the browser's:
 | `/t/:slug/timeline` | everyone in it | a row for each facility, along the days of a window |
 | `/t/:slug/guide` | everyone in it | how to book, with the walkthrough of the booking page a press away |
 | `/t/:slug/admin/settings` | admins | name, time zone, calling code, shortest booking, whether people wait to be let in, and turning off claiming from before accounts |
-| `/t/:slug/admin/units`, `.../facilities` | admins | what people belong to, and what they can book |
+| `/t/:slug/admin/teams`, `.../facilities` | admins | what people belong to, and what they can book |
 | `/t/:slug/admin/members` | admins | letting in, turning away, changing, removing and adding by phone number |
 | `/t/:slug/admin/invites` | admins | links to join with, shown once when they are made |
 | `/t/:slug/admin/audit` | admins | the history: what has been done to the organization, the latest first, a page at a time |
@@ -75,7 +75,7 @@ Learning to book (`composables/booking-help.ts`, `components/booking-help/`, and
 - It watches presses on the calendar (`lib/struggle.ts`), and offers help to whoever looks stuck: clicks or taps that pick nothing, a finger let go after holding
   without dragging (vue-cal waits half a second before a finger can drag), or somebody who has never picked a time not picking one for a while.
 - A member new to booking is pointed to the guide from the bookings page (`components/tenant/welcome.vue`). What has been seen is kept in the browser
-  (`fbs:booking-tour-done`, `fbs:picked-a-time`, `fbs:welcome-hidden`). The old build's booking page has the walkthrough and the help too.
+  (`bookaspace:booking-tour-done`, `bookaspace:picked-a-time`, `bookaspace:welcome-hidden`). The old build's booking page has the walkthrough and the help too. `plugins/storage-keys.client.ts` copies keys saved under earlier names (`fbs:*`, `custom-pocs`) to the current ones.
 
 Where the code is:
 
@@ -104,7 +104,7 @@ The browser tests use [Nuxt's test utils with the Playwright test runner](https:
 test('somebody in one organization goes straight in', async ({ page, goto, api }) => {
   const calls = await api({ 'GET /Me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [/* ... */] }) })
   await goto('/', { waitUntil: 'hydration' })
-  await expect(page).toHaveURL(/\/t\/alpha$/)
+  await expect(page).toHaveURL(/\/t\/acme$/)
 })
 ```
 
