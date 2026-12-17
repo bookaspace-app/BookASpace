@@ -146,7 +146,7 @@ fun Route.membersRoutes(core: CoreServices) {
 
     orgInviteRoutes(core)
     inviteLinkRoutes(core)
-    claimRoutes(core, core.slices.members.claims)
+    claimRoutes(core, core.claims)
 }
 
 private fun phoneTaken() = Refusal(409, "phone-taken", "Someone in this organisation has that number already.", field = "phone")

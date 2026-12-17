@@ -31,7 +31,7 @@ import java.util.UUID
  * The bookings of an organisation, `/t/{slug}/Bookings`, made, changed and cancelled by its members.
  */
 fun Route.orgBookingsRoutes(core: CoreServices) {
-    val bookings = core.slices.orgBookings.tenantBookings
+    val bookings = core.tenantBookings
 
     tenantRoutes(core) {
         // Every booking that is not cancelled, earliest first: with no `from` and no `to`, all of them, which is what the list shows. With a window, those that share any

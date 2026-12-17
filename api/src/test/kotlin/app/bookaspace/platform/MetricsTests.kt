@@ -329,7 +329,7 @@ class MetricsTests {
     fun `What is waiting and how many there are is read from the database for the gauges`() = runBlocking {
         metrics.mark()
         val db = factory.db
-        val gauges = factory.app.core.slices.platform.databaseGauges
+        val gauges = factory.app.core.databaseGauges
         val type = "test.gauges.${UUID.randomUUID().toString().replace("-", "")}"
 
         class Look(val tenants: Map<String, Double>, val members: Map<String, Double>, val calendars: Map<String, Double>, val held: Double)
@@ -377,7 +377,7 @@ class MetricsTests {
     @Test
     fun `The gauges keep the last look when the database cannot be reached`() = runBlocking {
         metrics.mark()
-        val gauges = factory.app.core.slices.platform.databaseGauges
+        val gauges = factory.app.core.databaseGauges
         gauges.refresh(factory.db)
         val before = metrics.observe("bookaspace.tenants", "status")
 

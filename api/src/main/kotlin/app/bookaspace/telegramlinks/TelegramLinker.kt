@@ -2,7 +2,6 @@ package app.bookaspace.telegramlinks
 
 import app.bookaspace.data.Repositories
 import app.bookaspace.data.isDuplicate
-import app.bookaspace.telegram.TelegramAccountLinks
 import app.bookaspace.telegram.TelegramBotIdentity
 import app.bookaspace.telegram.TelegramLink
 import app.bookaspace.telegram.TelegramLinkToken
@@ -19,7 +18,7 @@ class TelegramLinker(
     private val identity: TelegramBotIdentity,
     private val metrics: BookASpaceMetrics,
     private val clock: Clock = Clock.systemUTC(),
-) : TelegramAccountLinks {
+) {
     private val links = repos.telegram
 
     class Started(val url: String, val expiresAt: Instant)
@@ -88,7 +87,7 @@ class TelegramLinker(
      * Connects the chat to the account for notifications, unless the account already has a chat connected or another
      * account has this chat. Used after a claim, where the chat has just proved who the user is.
      */
-    override suspend fun linkIfNone(accountId: UUID, chatId: String) {
+    suspend fun linkIfNone(accountId: UUID, chatId: String) {
         if (links.findByChat(chatId) != null || links.findByAccount(accountId) != null) return
 
         try {

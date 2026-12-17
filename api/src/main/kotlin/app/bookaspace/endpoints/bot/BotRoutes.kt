@@ -95,7 +95,7 @@ fun Route.botRoutes(core: CoreServices) {
             }
             // "/start claim_<token>": somebody opened the link from POST /Claims/{slug}/Start, to claim their imported member
             message != null && text != null && text.startsWith("/start ${MemberClaims.START_PREFIX}") && message.chat.isPrivate && core.clerkOptions.enabled -> {
-                val claims = core.slices.members.claims
+                val claims = core.claims
                 val token = text.substring("/start ".length).trim().substring(claims.startPrefix.length)
                 val result = claims.complete(token, message.chat.id.toString())
                 reply(
@@ -112,7 +112,7 @@ fun Route.botRoutes(core: CoreServices) {
             }
             // Opened from the link the app makes for connecting an account: the bot is told which account by the token
             message != null && text != null && text.startsWith("/start ") && message.chat.isPrivate && core.clerkOptions.enabled -> {
-                val name = core.slices.outbox.linker.complete(text.substring("/start ".length).trim(), message.chat.id.toString())
+                val name = core.linker.complete(text.substring("/start ".length).trim(), message.chat.id.toString())
                 reply(
                     message.chat,
                     if (name == null) "That link has expired or has been used already. Make a new one in the app." else "Connected to $name. You will be told about bookings here.",

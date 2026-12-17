@@ -6,8 +6,8 @@ import app.bookaspace.members.MemberClaimToken
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.members.MemberRepository
-import app.bookaspace.telegram.TelegramAccountLinks
 import app.bookaspace.telegram.TelegramBotIdentity
+import app.bookaspace.telegramlinks.TelegramLinker
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.tenancy.AuditLog
 import app.bookaspace.tenancy.InviteTokens
@@ -53,8 +53,6 @@ class ClaimResult(val outcome: ClaimOutcome, val memberName: String? = null, val
  * if they were an admin. The old bot let anyone link their chat to another person's phone number, so a
  * `legacyTelegramChatId` is not trusted with admin rights. Admins are made with [MemberPromotions].
  * See docs/runbooks/cutover-2-accounts.md.
- *
- * [links] is asked for when it is first needed, as it is another slice's (the Outbox slice's `TelegramLinker`).
  */
 class MemberClaims(
     private val db: Database,
@@ -62,11 +60,10 @@ class MemberClaims(
     private val metrics: BookASpaceMetrics,
     private val clock: Clock,
     private val audit: AuditLog,
-    links: () -> TelegramAccountLinks,
+    private val links: TelegramLinker,
 ) {
     private val tenants = TenantRepository(db)
     private val members = MemberRepository(db)
-    private val links: TelegramAccountLinks by lazy(links)
 
     val startPrefix: String get() = START_PREFIX
 

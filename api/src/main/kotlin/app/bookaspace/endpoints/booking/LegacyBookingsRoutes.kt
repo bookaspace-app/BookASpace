@@ -46,7 +46,7 @@ private const val CONTACT_PHONE_LENGTH = 32
  * `/Booking`, `/Booking/Batch`, `/Booking/{id}` and `/Admin/Bookings`. The cookie says who is making the request, by phone number.
  */
 fun Route.legacyBookingsRoutes(core: CoreServices) {
-    val bookings = core.slices.orgBookings.tenantBookings
+    val bookings = core.tenantBookings
 
     suspend fun directory(): PhoneDirectory {
         val tenant = core.phoneUsers.tenant()

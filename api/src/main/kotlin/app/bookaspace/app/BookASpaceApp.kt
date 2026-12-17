@@ -35,7 +35,7 @@ import org.slf4j.LoggerFactory
  *    fails here, before it takes any traffic. The migrator applies it.
  * 3. The Telegram options are checked, and the webhook is registered (`setWebhook`, with the secret).
  * 4. Clerk's options and Google's are checked.
- * 5. The slices' startup checks run, the background jobs start, and the server listens: on `Urls` (`ASPNETCORE_URLS`), else `ASPNETCORE_HTTP_PORTS`
+ * 5. The background jobs start, and the server listens: on `Urls` (`ASPNETCORE_URLS`), else `ASPNETCORE_HTTP_PORTS`
  *    on all addresses (the container uses 8080), else `http://localhost:5204`. `http://127.0.0.1:0` is a port the system picks, which is [port].
  *
  * [close] is the graceful stop: the server stops taking requests, then the background jobs are cancelled, and what the application holds is closed.
@@ -135,8 +135,6 @@ class BookASpaceApp private constructor(
         private suspend fun launch(core: CoreServices, telemetry: AutoCloseable, config: Configuration): BookASpaceApp {
             core.telegram.setWebhook(core.telegramOptions.webhookUrl, core.telegramOptions.webhookSecret)
 
-            for (slice in core.slices.all) slice.startupChecks().forEach { it.check() }
-
             val addresses = addressesOf(config)
             val server =
                 embeddedServer(
@@ -144,7 +142,7 @@ class BookASpaceApp private constructor(
                     configure = { addresses.forEach { (host, port) -> connector { this.host = host; this.port = port } } },
                 ) { module(core) }
 
-            val jobs = core.slices.all.flatMap { it.backgroundJobs() }.map { job ->
+            val jobs = core.backgroundJobs.map { job ->
                 core.scope.launch(CoroutineName(job.name)) {
                     try {
                         job.run(this)
