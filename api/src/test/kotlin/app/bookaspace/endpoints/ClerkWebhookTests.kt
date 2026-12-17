@@ -123,7 +123,7 @@ class ClerkWebhookTests {
         assertEquals(MemberStatus.Removed, place.status)
         assertEquals(MemberStatus.Removed, factory.repos.members.find(otherPlace)!!.status)
         assertNull(factory.repos.telegram.findByAccount(accountId))
-        assertNull(factory.repos.telegram.findToken("b".repeat(64)))
+        assertNull(factory.repos.telegram.tokenOf(accountId))
         assertEquals(emptyList(), factory.repos.members.claimTokens(accountId, org.tenantId))
         // The booking is still theirs, as a former member
         val from = URLEncoder.encode(Instant.now().toString(), Charsets.UTF_8)
