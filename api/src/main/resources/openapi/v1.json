@@ -1640,12 +1640,12 @@
         }
       }
     },
-    "/NominalRoll": {
+    "/Roster": {
       "get": {
         "tags": [
-          "Nominalroll"
+          "Roster"
         ],
-        "operationId": "NominalRollGetEndpoint",
+        "operationId": "RosterGetEndpoint",
         "responses": {
           "200": {
             "description": "Success",
@@ -1654,7 +1654,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/NominalRoll"
+                    "$ref": "#/components/schemas/Roster"
                   }
                 }
               }
@@ -2613,7 +2613,7 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "conduct": {
+          "title": {
             "type": "string",
             "nullable": true
           },
@@ -2621,11 +2621,11 @@
             "type": "string",
             "nullable": true
           },
-          "pocName": {
+          "contactName": {
             "type": "string",
             "nullable": true
           },
-          "pocPhone": {
+          "contactPhone": {
             "type": "string",
             "nullable": true
           }
@@ -2675,7 +2675,7 @@
                 "format": "date-time",
                 "nullable": true
               },
-              "conduct": {
+              "title": {
                 "type": "string",
                 "nullable": true
               },
@@ -2683,11 +2683,11 @@
                 "type": "string",
                 "nullable": true
               },
-              "pocName": {
+              "contactName": {
                 "type": "string",
                 "nullable": true
               },
-              "pocPhone": {
+              "contactPhone": {
                 "type": "string",
                 "nullable": true
               },
@@ -2707,11 +2707,11 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "conduct",
+          "title",
           "slots"
         ],
         "properties": {
-          "conduct": {
+          "title": {
             "type": "string",
             "maxLength": 100,
             "minLength": 0,
@@ -2721,11 +2721,11 @@
             "type": "string",
             "nullable": true
           },
-          "pocName": {
+          "contactName": {
             "type": "string",
             "nullable": true
           },
-          "pocPhone": {
+          "contactPhone": {
             "type": "string",
             "nullable": true
           },
@@ -2751,10 +2751,10 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "conduct"
+          "title"
         ],
         "properties": {
-          "conduct": {
+          "title": {
             "type": "string",
             "maxLength": 100,
             "minLength": 0,
@@ -2764,11 +2764,11 @@
             "type": "string",
             "nullable": true
           },
-          "pocName": {
+          "contactName": {
             "type": "string",
             "nullable": true
           },
-          "pocPhone": {
+          "contactPhone": {
             "type": "string",
             "nullable": true
           },
@@ -2788,10 +2788,10 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "conduct"
+          "title"
         ],
         "properties": {
-          "conduct": {
+          "title": {
             "type": "string",
             "maxLength": 100,
             "minLength": 0,
@@ -2805,11 +2805,11 @@
             "type": "string",
             "nullable": true
           },
-          "pocName": {
+          "contactName": {
             "type": "string",
             "nullable": true
           },
-          "pocPhone": {
+          "contactPhone": {
             "type": "string",
             "nullable": true
           },
@@ -2853,7 +2853,7 @@
             "type": "string",
             "nullable": true
           },
-          "conduct": {
+          "title": {
             "type": "string",
             "nullable": true
           },
@@ -2861,11 +2861,11 @@
             "type": "string",
             "nullable": true
           },
-          "pocName": {
+          "contactName": {
             "type": "string",
             "nullable": true
           },
-          "pocPhone": {
+          "contactPhone": {
             "type": "string",
             "nullable": true
           },
@@ -3096,7 +3096,7 @@
           "id",
           "start",
           "end",
-          "conduct",
+          "title",
           "madeAt"
         ],
         "properties": {
@@ -3119,18 +3119,18 @@
             "type": "string",
             "format": "date-time"
           },
-          "conduct": {
+          "title": {
             "type": "string"
           },
           "description": {
             "type": "string",
             "nullable": true
           },
-          "pocName": {
+          "contactName": {
             "type": "string",
             "nullable": true
           },
-          "pocPhone": {
+          "contactPhone": {
             "type": "string",
             "nullable": true
           },
@@ -3211,7 +3211,7 @@
             "type": "string",
             "nullable": true
           },
-          "unit": {
+          "teamName": {
             "type": "string",
             "nullable": true
           },
@@ -3420,7 +3420,7 @@
           "Removed"
         ]
       },
-      "NominalRoll": {
+      "Roster": {
         "allOf": [
           {
             "$ref": "#/components/schemas/RepositoryEntity"
@@ -3433,7 +3433,7 @@
                 "type": "string",
                 "nullable": true
               },
-              "unit": {
+              "teamName": {
                 "type": "string",
                 "nullable": true
               },
@@ -3536,7 +3536,7 @@
           "facilityId",
           "startDateTime",
           "endDateTime",
-          "conduct",
+          "title",
           "bookedBy",
           "canManage"
         ],
@@ -3561,18 +3561,18 @@
             "type": "string",
             "format": "date-time"
           },
-          "conduct": {
+          "title": {
             "type": "string"
           },
           "description": {
             "type": "string",
             "nullable": true
           },
-          "pocName": {
+          "contactName": {
             "type": "string",
             "nullable": true
           },
-          "pocPhone": {
+          "contactPhone": {
             "type": "string",
             "nullable": true
           },
@@ -3604,10 +3604,10 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "conduct"
+          "title"
         ],
         "properties": {
-          "conduct": {
+          "title": {
             "type": "string",
             "maxLength": 100,
             "minLength": 0,
@@ -3619,13 +3619,13 @@
             "minLength": 0,
             "nullable": true
           },
-          "pocName": {
+          "contactName": {
             "type": "string",
             "maxLength": 200,
             "minLength": 0,
             "nullable": true
           },
-          "pocPhone": {
+          "contactPhone": {
             "type": "string",
             "maxLength": 32,
             "minLength": 0,
@@ -3662,7 +3662,7 @@
           "displayName": {
             "type": "string"
           },
-          "unitId": {
+          "teamId": {
             "type": "string",
             "format": "guid",
             "nullable": true
@@ -3673,11 +3673,11 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "conduct",
+          "title",
           "slots"
         ],
         "properties": {
-          "conduct": {
+          "title": {
             "type": "string",
             "maxLength": 100,
             "minLength": 0,
@@ -3689,13 +3689,13 @@
             "minLength": 0,
             "nullable": true
           },
-          "pocName": {
+          "contactName": {
             "type": "string",
             "maxLength": 200,
             "minLength": 0,
             "nullable": true
           },
-          "pocPhone": {
+          "contactPhone": {
             "type": "string",
             "maxLength": 32,
             "minLength": 0,
@@ -3834,7 +3834,7 @@
           "facilityId",
           "start",
           "end",
-          "conduct",
+          "title",
           "bookedByMemberId",
           "revision",
           "createdAt",
@@ -3857,18 +3857,18 @@
             "type": "string",
             "format": "date-time"
           },
-          "conduct": {
+          "title": {
             "type": "string"
           },
           "description": {
             "type": "string",
             "nullable": true
           },
-          "pocName": {
+          "contactName": {
             "type": "string",
             "nullable": true
           },
-          "pocPhone": {
+          "contactPhone": {
             "type": "string",
             "nullable": true
           },
@@ -3881,7 +3881,7 @@
             "format": "guid",
             "nullable": true
           },
-          "unitId": {
+          "teamId": {
             "type": "string",
             "format": "guid",
             "nullable": true
@@ -3922,7 +3922,7 @@
           "id",
           "name",
           "availableToAll",
-          "unitIds"
+          "teamIds"
         ],
         "properties": {
           "id": {
@@ -3939,7 +3939,7 @@
           "availableToAll": {
             "type": "boolean"
           },
-          "unitIds": {
+          "teamIds": {
             "type": "array",
             "items": {
               "type": "string",
@@ -3967,7 +3967,7 @@
           "role": {
             "$ref": "#/components/schemas/MemberRole"
           },
-          "unitId": {
+          "teamId": {
             "type": "string",
             "format": "guid",
             "nullable": true
@@ -4019,7 +4019,7 @@
             "type": "string",
             "nullable": true
           },
-          "unitId": {
+          "teamId": {
             "type": "string",
             "format": "guid",
             "nullable": true
@@ -4086,7 +4086,7 @@
         "required": [
           "generatedAt",
           "organization",
-          "units",
+          "teams",
           "facilities",
           "members",
           "bookings",
@@ -4101,7 +4101,7 @@
           "organization": {
             "$ref": "#/components/schemas/OrgExportGetOrganizationData"
           },
-          "units": {
+          "teams": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OrgExportGetTeamData"
@@ -4206,7 +4206,7 @@
           "availableToAll": {
             "type": "boolean"
           },
-          "unitIds": {
+          "teamIds": {
             "type": "array",
             "items": {
               "type": "string",
@@ -4222,7 +4222,7 @@
           "id",
           "name",
           "availableToAll",
-          "unitIds"
+          "teamIds"
         ],
         "properties": {
           "id": {
@@ -4239,7 +4239,7 @@
           "availableToAll": {
             "type": "boolean"
           },
-          "unitIds": {
+          "teamIds": {
             "type": "array",
             "items": {
               "type": "string",
@@ -4345,7 +4345,7 @@
           "role": {
             "$ref": "#/components/schemas/MemberRole"
           },
-          "unitId": {
+          "teamId": {
             "type": "string",
             "format": "guid",
             "nullable": true
@@ -4394,7 +4394,7 @@
           "role": {
             "$ref": "#/components/schemas/MemberRole"
           },
-          "unitId": {
+          "teamId": {
             "type": "string",
             "format": "guid",
             "nullable": true
@@ -4488,7 +4488,7 @@
             "minLength": 1,
             "nullable": false
           },
-          "unitId": {
+          "teamId": {
             "type": "string",
             "format": "guid",
             "nullable": true
@@ -4524,7 +4524,7 @@
             "type": "string",
             "nullable": true
           },
-          "unitId": {
+          "teamId": {
             "type": "string",
             "format": "guid",
             "nullable": true
@@ -4791,7 +4791,7 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "unit": {
+              "teamName": {
                 "type": "string",
                 "nullable": true
               },
