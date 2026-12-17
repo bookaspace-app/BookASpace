@@ -2,12 +2,12 @@ package app.bookaspace.fbs.http
 
 import app.bookaspace.fbs.app.CoreServices
 import app.bookaspace.fbs.auth.Principal
-import app.bookaspace.fbs.auth.clerk.CurrentAccount
+import app.bookaspace.fbs.auth.clerk.LegacyCurrentAccount
 import app.bookaspace.fbs.data.entities.Tenant
 import app.bookaspace.fbs.data.entities.TenantMember
 import app.bookaspace.fbs.data.entities.UserAccount
 import app.bookaspace.fbs.json.ApiJson
-import app.bookaspace.fbs.tenancy.TenantContext
+import app.bookaspace.fbs.tenancy.LegacyTenantContext
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -32,14 +32,14 @@ class RequestScope internal constructor(val call: ApplicationCall, val core: Cor
     val traceId: String = TraceIds.next()
 
     /** Who the request is, as an account, which is made the first time they are seen. Null if they are not signed in with Clerk. */
-    val currentAccount: CurrentAccount by lazy { CurrentAccount(core.db, core.metrics, core.clock, principal) }
+    val currentAccount: LegacyCurrentAccount by lazy { LegacyCurrentAccount(core.db, core.metrics, core.clock, principal) }
 
     /** The values of the route's `{placeholders}`, decoded: `slug`, `id`. */
     var routeValues: Map<String, String> = emptyMap()
         internal set
 
     /** Set by `ResolveTenant`, before an endpoint of an organisation is reached. */
-    var tenantContext: TenantContext? = null
+    var tenantContext: LegacyTenantContext? = null
 
     /** Whether an answer has been sent, which stops what comes after (the endpoint, the next pre-processor) from sending a second. */
     var responded: Boolean = false
@@ -115,7 +115,7 @@ class EndpointContext<R : Any> internal constructor(val scope: RequestScope, val
     val principal: Principal? get() = scope.principal
 
     /** The organisation, and who in it is making the request, for an endpoint in the organisation's group. */
-    val tenantContext: TenantContext
+    val tenantContext: LegacyTenantContext
         get() = scope.tenantContext
             ?: throw IllegalStateException("The organisation is not known yet: this endpoint has to be in the tenant group, which finds it before it runs.")
 

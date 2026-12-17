@@ -4,13 +4,6 @@ import app.bookaspace.fbs.data.IntEnum
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.Serializable
-import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
-import org.jetbrains.exposed.v1.jdbc.insert
-import app.bookaspace.fbs.data.instant
-import app.bookaspace.fbs.data.uuidText
-import app.bookaspace.fbs.data.intEnum
 
 /**
  * A Google Calendar that a tenant's bookings are copied to, one way: bookings go to the calendar, and
@@ -50,46 +43,3 @@ enum class CalendarConnectionStatus(override val value: Int) : IntEnum {
     /** A code was written into the calendar, and the admin has not read it back yet. Nothing is copied. */
     Pending(4),
 }
-
-object CalendarConnections : Table("CalendarConnection") {
-    val id = uuidText("Id")
-    val tenantId = uuidText("TenantId")
-    val calendarId = varchar("CalendarId", 256)
-    val status = intEnum<CalendarConnectionStatus>("Status")
-    val lastError = varchar("LastError", 1000).nullable()
-    val verificationCodeHash = varchar("VerificationCodeHash", 64).nullable()
-    val verificationExpiresAt = instant("VerificationExpiresAt").nullable()
-    val createdAt = instant("CreatedAt")
-
-    override val primaryKey = PrimaryKey(id)
-
-    init {
-        uniqueIndex("UX_CalendarConnection_TenantId", tenantId)
-    }
-
-    /** Writes every column of [e]: for `insert { it.from(e) }` and `update({ ... }) { it.from(e) }`. */
-    fun UpdateBuilder<*>.from(e: CalendarConnection) {
-        this[CalendarConnections.id] = e.id
-        this[CalendarConnections.tenantId] = e.tenantId
-        this[CalendarConnections.calendarId] = e.calendarId
-        this[CalendarConnections.status] = e.status
-        this[CalendarConnections.lastError] = e.lastError
-        this[CalendarConnections.verificationCodeHash] = e.verificationCodeHash
-        this[CalendarConnections.verificationExpiresAt] = e.verificationExpiresAt
-        this[CalendarConnections.createdAt] = e.createdAt
-    }
-
-    fun insert(e: CalendarConnection) = insert { it.from(e) }
-}
-
-fun ResultRow.toCalendarConnection() =
-    CalendarConnection(
-        id = this[CalendarConnections.id],
-        tenantId = this[CalendarConnections.tenantId],
-        calendarId = this[CalendarConnections.calendarId],
-        status = this[CalendarConnections.status],
-        lastError = this[CalendarConnections.lastError],
-        verificationCodeHash = this[CalendarConnections.verificationCodeHash],
-        verificationExpiresAt = this[CalendarConnections.verificationExpiresAt],
-        createdAt = this[CalendarConnections.createdAt],
-    )

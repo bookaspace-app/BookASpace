@@ -2,8 +2,6 @@ package app.bookaspace.fbs.outbox
 
 import app.bookaspace.fbs.config.Configuration
 import app.bookaspace.fbs.data.Database
-import app.bookaspace.fbs.data.entities.OutboxMessage
-import app.bookaspace.fbs.data.entities.OutboxMessages
 import app.bookaspace.fbs.json.Payloads
 import java.time.Clock
 import java.time.Duration
@@ -12,9 +10,13 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 
-/** Does the work for one type of outbox message. A slice offers its handlers from `Slice.outboxHandlers()`. */
+/**
+ * Does the work for one type of outbox message. A slice offers its handlers from `Slice.outboxHandlers()`. [handle] still takes the old message class until the Outbox
+ * slice moves it to [OutboxMessage].
+ */
 interface OutboxHandler {
     /** The [OutboxMessage.type] it handles. */
     val type: String
@@ -24,7 +26,7 @@ interface OutboxHandler {
      * dispatcher died, so it has to be safe to repeat, or to pick up where it left off. Throwing means
      * try again later.
      */
-    suspend fun handle(message: OutboxMessage)
+    suspend fun handle(message: app.bookaspace.fbs.data.entities.OutboxMessage)
 
     /**
      * What is done with a message of an organisation that isn't active, which is one that has been suspended, or is to be deleted:
@@ -99,7 +101,9 @@ class OutboxSignal {
 }
 
 /** Puts messages in the outbox. */
-class OutboxWriter(private val db: Database, private val clock: Clock = Clock.systemUTC()) {
+class OutboxWriter(db: Database, private val clock: Clock = Clock.systemUTC()) {
+    private val repository = OutboxRepository(db)
+
     /**
      * Adds a message to be handled once the transaction it is called in commits. Call [OutboxSignal.notifyNew] after that so it is
      * handled straight away, or the dispatcher finds it on its next poll. The payload is written as the outbox's JSON is
@@ -115,7 +119,7 @@ class OutboxWriter(private val db: Database, private val clock: Clock = Clock.sy
     suspend fun enqueueJson(tenantId: UUID, type: String, payload: String): UUID {
         val now = clock.instant()
         val id = UUID.randomUUID()
-        db.transaction { OutboxMessages.insert(OutboxMessage(id = id, tenantId = tenantId, type = type, payload = payload, nextAttemptAt = now, createdAt = now)) }
+        repository.add(OutboxMessage(id = id, tenantId = tenantId, type = type, payload = Json.parseToJsonElement(payload), nextAttemptAt = now, createdAt = now))
         return id
     }
 }

@@ -3,7 +3,7 @@ package app.bookaspace.fbs.endpoints.tenants
 import app.bookaspace.fbs.data.legacy.AuditEntries
 import app.bookaspace.fbs.data.entities.AuditEntry
 import app.bookaspace.fbs.auth.clerk.AccountErasure
-import app.bookaspace.fbs.data.entities.MemberRole
+import app.bookaspace.fbs.members.MemberRole
 import app.bookaspace.fbs.telemetry.FbsMetrics
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
 import app.bookaspace.fbs.testing.assertStatus
@@ -106,7 +106,7 @@ class AuditTests {
         val unit = idOf(org.admin.postJson("/t/$slug/Units", jsonOf("name" to "Alpha")))
         val invite = idOf(org.admin.postJson("/t/$slug/Invites", "{}"))
         org.addFacility("Hall")
-        org.addMember(unitId = unit)
+        org.addMember(teamId = unit)
         val before = auditOf(org.admin, slug).size
 
         // The same settings, the same name, a name that is taken, a unit that is in use, the same link stopped twice

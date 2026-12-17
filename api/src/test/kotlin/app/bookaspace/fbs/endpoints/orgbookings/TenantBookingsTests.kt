@@ -2,8 +2,8 @@ package app.bookaspace.fbs.endpoints.orgbookings
 
 import app.bookaspace.fbs.data.entities.Booking
 import app.bookaspace.fbs.data.legacy.Bookings
-import app.bookaspace.fbs.data.entities.MemberRole
-import app.bookaspace.fbs.data.entities.MemberStatus
+import app.bookaspace.fbs.members.MemberRole
+import app.bookaspace.fbs.members.MemberStatus
 import app.bookaspace.fbs.data.legacy.OutboxMessages
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
 import app.bookaspace.fbs.testing.TestOrg
@@ -139,9 +139,9 @@ class TenantBookingsTests {
     @Test
     fun `A member books a facility and it is kept with who made it and who to contact`() = runBlocking {
         val org = factory.createOrg()
-        val unit = org.addUnit("Alpha")
+        val unit = org.addTeam("Alpha")
         val facility = org.addFacility("Hall")
-        val (client, memberId) = org.addMember("CPT Booker", unitId = unit)
+        val (client, memberId) = org.addMember("CPT Booker", teamId = unit)
 
         val response = client.postJson("/t/${org.slug}/Bookings", book(facility, at(3, 9), at(3, 11), " Lesson ", "Room 2", "LTA Contact", "+65 9123 4567"))
 
@@ -294,12 +294,12 @@ class TenantBookingsTests {
     @Test
     fun `What a member can book depends on their unit and admins can book anything`() = runBlocking {
         val org = factory.createOrg()
-        val alpha = org.addUnit("Alpha")
-        val bravo = org.addUnit("Bravo")
+        val alpha = org.addTeam("Alpha")
+        val bravo = org.addTeam("Bravo")
         val open = org.addFacility("Open", availableToAll = true)
         val alphaOnly = org.addFacility("Alpha only", false, alpha)
-        val (inAlpha, _) = org.addMember("Alpha", unitId = alpha)
-        val (inBravo, _) = org.addMember("Bravo", unitId = bravo)
+        val (inAlpha, _) = org.addMember("Alpha", teamId = alpha)
+        val (inBravo, _) = org.addMember("Bravo", teamId = bravo)
         val (noUnit, _) = org.addMember("No unit")
 
         suspend fun tryBooking(client: HttpClient, facility: UUID, day: Int) = client.postJson("/t/${org.slug}/Bookings", book(facility, at(day, 9), at(day, 10)))
@@ -428,10 +428,10 @@ class TenantBookingsTests {
     @Test
     fun `A booker changes what a booking says and when it is and who made it does not change`() = runBlocking {
         val org = factory.createOrg()
-        val unit = org.addUnit("Alpha")
+        val unit = org.addTeam("Alpha")
         val hall = org.addFacility("Hall")
-        val (booker, bookerId) = org.addMember("Booker", unitId = unit)
-        val (colleague, colleagueId) = org.addMember("Colleague", unitId = unit)
+        val (booker, bookerId) = org.addMember("Booker", teamId = unit)
+        val (colleague, colleagueId) = org.addMember("Colleague", teamId = unit)
         val id = bookAsync(booker, org.slug, hall, at(3, 9), at(3, 10))
 
         val byBooker = booker.putJson("/t/${org.slug}/Bookings/$id", change("Changed", "Room 3", "New PoC", "81234567", at(3, 10), at(3, 12)))
@@ -462,11 +462,11 @@ class TenantBookingsTests {
     @Test
     fun `Only the booker their unit and admins can change or cancel a booking`() = runBlocking {
         val org = factory.createOrg()
-        val alpha = org.addUnit("Alpha")
-        val bravo = org.addUnit("Bravo")
+        val alpha = org.addTeam("Alpha")
+        val bravo = org.addTeam("Bravo")
         val hall = org.addFacility("Hall")
-        val (booker, _) = org.addMember("Booker", unitId = alpha)
-        val (outsider, _) = org.addMember("Outsider", unitId = bravo)
+        val (booker, _) = org.addMember("Booker", teamId = alpha)
+        val (outsider, _) = org.addMember("Outsider", teamId = bravo)
         val (noUnit, _) = org.addMember("No unit")
         val id = bookAsync(booker, org.slug, hall, at(3, 9), at(3, 10))
 

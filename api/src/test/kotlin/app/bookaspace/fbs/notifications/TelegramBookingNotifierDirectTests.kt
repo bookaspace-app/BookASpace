@@ -2,8 +2,8 @@ package app.bookaspace.fbs.notifications
 
 import app.bookaspace.fbs.config.Configuration
 import app.bookaspace.fbs.data.legacy.Bookings
-import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.NotificationScope
+import app.bookaspace.fbs.members.MemberStatus
+import app.bookaspace.fbs.members.NotificationScope
 import app.bookaspace.fbs.data.entities.OutboxMessage
 import app.bookaspace.fbs.data.legacy.OutboxMessages
 import app.bookaspace.fbs.data.entities.TelegramLink
@@ -40,13 +40,13 @@ class TelegramBookingNotifierDirectTests {
 
     private suspend fun setUp(): Fixture {
         val tenant = TestTenant.create()
-        val alpha = tenant.addUnit("Alpha")
-        val bravo = tenant.addUnit("Bravo")
+        val alpha = tenant.addTeam("Alpha")
+        val bravo = tenant.addTeam("Bravo")
         val booker = tenant.addMember("CPT Booker", "+6591000001", alpha, telegramChatId = "1001")
-        tenant.addMember("LTA Colleague", "+6591000002", alpha, telegramChatId = "1002", scope = NotificationScope.Unit)
+        tenant.addMember("LTA Colleague", "+6591000002", alpha, telegramChatId = "1002", scope = NotificationScope.Team)
         tenant.addMember("3SG Everyone", "+6591000003", bravo, telegramChatId = "1003", scope = NotificationScope.All)
-        tenant.addMember("PTE Other Unit", "+6591000004", bravo, telegramChatId = "1004", scope = NotificationScope.Unit)
-        tenant.addMember("PTE No Telegram", "+6591000006", alpha, scope = NotificationScope.Unit)
+        tenant.addMember("PTE Other Unit", "+6591000004", bravo, telegramChatId = "1004", scope = NotificationScope.Team)
+        tenant.addMember("PTE No Telegram", "+6591000006", alpha, scope = NotificationScope.Team)
         tenant.addMember("PTE Left", "+6591000007", alpha, status = MemberStatus.Removed, telegramChatId = "1006", scope = NotificationScope.All)
         val facility = tenant.addFacility("Field", all = true)
         return Fixture(tenant, FakeTelegram(), booker, facility)

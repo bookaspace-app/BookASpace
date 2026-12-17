@@ -3,8 +3,8 @@ package app.bookaspace.fbs.notifications
 import app.bookaspace.fbs.bookings.BookingService
 import app.bookaspace.fbs.config.Configuration
 import app.bookaspace.fbs.data.Database
-import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.NotificationScope
+import app.bookaspace.fbs.members.MemberStatus
+import app.bookaspace.fbs.members.NotificationScope
 import app.bookaspace.fbs.data.entities.OutboxMessage
 import app.bookaspace.fbs.data.legacy.OutboxMessages
 import app.bookaspace.fbs.data.entities.OutboxStatus
@@ -96,16 +96,16 @@ class TelegramBookingNotifierTests {
 
     private suspend fun setUp(): Setup {
         val tenant = TestTenant.create()
-        val alpha = tenant.addUnit("Alpha")
-        val bravo = tenant.addUnit("Bravo")
-        val charlie = tenant.addUnit("Charlie")
+        val alpha = tenant.addTeam("Alpha")
+        val bravo = tenant.addTeam("Bravo")
+        val charlie = tenant.addTeam("Charlie")
         val setup = Setup(tenant, FakeTelegram())
         setup.booker = tenant.addMember("CPT Booker", "+$bookerPhone", alpha, telegramChatId = "1001", scope = NotificationScope.None)
-        setup.colleague = tenant.addMember("LTA Colleague", "+$colleaguePhone", alpha, telegramChatId = "1002", scope = NotificationScope.Unit)
+        setup.colleague = tenant.addMember("LTA Colleague", "+$colleaguePhone", alpha, telegramChatId = "1002", scope = NotificationScope.Team)
         tenant.addMember("3SG Everyone", "+6591000003", bravo, telegramChatId = "1003", scope = NotificationScope.All)
-        tenant.addMember("PTE Other Unit", "+6591000004", bravo, telegramChatId = "1004", scope = NotificationScope.Unit)
+        tenant.addMember("PTE Other Unit", "+6591000004", bravo, telegramChatId = "1004", scope = NotificationScope.Team)
         tenant.addMember("MAJ Not Interested", "+6591000005", charlie, telegramChatId = "1005", scope = NotificationScope.None)
-        tenant.addMember("PTE No Telegram", "+6591000006", alpha, scope = NotificationScope.Unit)
+        tenant.addMember("PTE No Telegram", "+6591000006", alpha, scope = NotificationScope.Team)
         tenant.addMember("PTE Left", "+6591000007", alpha, status = MemberStatus.Removed, telegramChatId = "1006", scope = NotificationScope.All)
         tenant.addFacility("Eiger", all = true)
         tenant.addFacility("Field", all = true)

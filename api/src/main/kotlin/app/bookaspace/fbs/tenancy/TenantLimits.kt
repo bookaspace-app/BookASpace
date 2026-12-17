@@ -7,7 +7,7 @@ import app.bookaspace.fbs.config.Configuration
  *
  * @property maxTenantsPerUser How many organisations one person can make, so signing up isn't a way to fill the database.
  * @property maxActiveInvites How many invite links an organisation can have going at once, so a link that is shared further than it should be can be seen and stopped.
- * @property maxUnits How many units an organisation can have.
+ * @property maxTeams How many teams an organisation can have.
  * @property maxFacilities How many facilities an organisation can have.
  * @property maxMembers How many people an organisation can have, counting those waiting to be let in and those added by phone number, and not
  * those who have been removed. Organisations are meant to have 20 to 50.
@@ -18,7 +18,7 @@ import app.bookaspace.fbs.config.Configuration
 class TenantLimits(
     val maxTenantsPerUser: Int = 3,
     val maxActiveInvites: Int = 20,
-    val maxUnits: Int = 50,
+    val maxTeams: Int = 50,
     val maxFacilities: Int = 100,
     val maxMembers: Int = 500,
     val maxBookingsPerDay: Int = 1000,
@@ -31,7 +31,7 @@ class TenantLimits(
             return TenantLimits(
                 s.getInt("MaxTenantsPerUser", d.maxTenantsPerUser),
                 s.getInt("MaxActiveInvites", d.maxActiveInvites),
-                s.getInt("MaxUnits", d.maxUnits),
+                s.getInt("MaxUnits", d.maxTeams),
                 s.getInt("MaxFacilities", d.maxFacilities),
                 s.getInt("MaxMembers", d.maxMembers),
                 s.getInt("MaxBookingsPerDay", d.maxBookingsPerDay),

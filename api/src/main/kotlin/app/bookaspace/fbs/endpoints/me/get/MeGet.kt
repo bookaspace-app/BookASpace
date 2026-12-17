@@ -3,25 +3,16 @@
 package app.bookaspace.fbs.endpoints.me.get
 
 import app.bookaspace.fbs.data.CultureOrder
-import app.bookaspace.fbs.data.entities.MemberRole
-import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.TenantMembers
-import app.bookaspace.fbs.data.entities.toTenantMember
-import app.bookaspace.fbs.data.entities.toTenant
-import app.bookaspace.fbs.data.entities.TenantStatus
-import app.bookaspace.fbs.data.entities.Tenants
 import app.bookaspace.fbs.app.CoreServices
+import app.bookaspace.fbs.members.MemberRole
+import app.bookaspace.fbs.members.MemberStatus
+import app.bookaspace.fbs.tenants.TenantStatus
 import app.bookaspace.fbs.tenancy.clerkRoutes
 import app.bookaspace.fbs.tenancy.currentAccount
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.neq
-import org.jetbrains.exposed.v1.jdbc.selectAll
 import app.bookaspace.fbs.json.InstantSerializer
 import app.bookaspace.fbs.json.UuidSerializer
 import java.time.Instant
@@ -57,13 +48,8 @@ fun Route.meRoutes(core: CoreServices) {
         get("/Me") {
             val account = call.currentAccount(core).get() ?: return@get call.respond(HttpStatusCode.Unauthorized)
 
-            val (members, tenants) =
-                core.db.transaction {
-                    val members = TenantMembers.selectAll().where { (TenantMembers.userId eq account.id) and (TenantMembers.status neq MemberStatus.Removed) }.map { it.toTenantMember() }
-                    val ids = members.map { it.tenantId }.distinct()
-                    val tenants = if (ids.isEmpty()) emptyMap() else Tenants.selectAll().where { Tenants.id inList ids }.map { it.toTenant() }.associateBy { it.id }
-                    members to tenants
-                }
+            val members = core.repos.members.ofAccount(account.id).filter { it.status != MemberStatus.Removed }
+            val tenants = core.repos.tenants.findAll(members.map { it.tenantId }).associateBy { it.id }
 
             call.respond(
                 Response(

@@ -74,7 +74,7 @@ class InvitesTests {
     @Test
     fun `An admin makes a link which is shown once and only a hash of it is kept`() = runBlocking {
         val org = factory.createOrg()
-        val unit = org.addUnit("Alpha")
+        val unit = org.addTeam("Alpha")
 
         val response = org.admin.postJson("/t/${org.slug}/Invites", """{"unitId":"$unit","expiresInDays":3,"maxUses":5}""")
 
@@ -105,7 +105,7 @@ class InvitesTests {
     fun `What will not do for a link is refused`() = runBlocking {
         val org = factory.createOrg()
         val other = factory.createOrg()
-        val theirUnit = other.addUnit("Theirs")
+        val theirUnit = other.addTeam("Theirs")
 
         val responses =
             listOf(
@@ -222,7 +222,7 @@ class InvitesTests {
     @Test
     fun `Joining waits for an admin by default and then they are let in`() = runBlocking {
         val org = factory.createOrg()
-        val unit = org.addUnit("Alpha")
+        val unit = org.addTeam("Alpha")
         val (id, token) = invite(org.admin, org.slug, """{"unitId":"$unit"}""")
         val person = newPerson("Joiner")
 
@@ -258,7 +258,7 @@ class InvitesTests {
     fun `Without approval they are in at once with what the link says and the name they give`() = runBlocking {
         val org = factory.createOrg()
         setRequireApproval(org, false)
-        val unit = org.addUnit("Alpha")
+        val unit = org.addTeam("Alpha")
         val (_, token) = invite(org.admin, org.slug, """{"unitId":"$unit","role":"Admin"}""")
         val plain = newPerson("Plain Name")
         val named = newPerson("Plain Name")
@@ -301,7 +301,7 @@ class InvitesTests {
     fun `Somebody an admin removed cannot come back with a link`() = runBlocking {
         val org = factory.createOrg()
         val (id, token) = invite(org.admin, org.slug)
-        val (gone, _) = org.addMember("Gone", status = MemberStatus.Removed)
+        val (gone, _) = org.addMember("Gone", status = app.bookaspace.fbs.members.MemberStatus.Removed)
 
         val response = gone.postJson("/Invites/$token/Accept", "{}")
 

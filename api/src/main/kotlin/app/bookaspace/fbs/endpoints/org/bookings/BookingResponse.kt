@@ -10,7 +10,7 @@ import app.bookaspace.fbs.data.legacy.Facilities
 import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.json.OffsetDateTimeSerializer
 import app.bookaspace.fbs.json.UuidSerializer
-import app.bookaspace.fbs.tenancy.TenantContext
+import app.bookaspace.fbs.tenancy.LegacyTenantContext
 import java.time.OffsetDateTime
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -42,7 +42,7 @@ class Person(val memberId: UUID, val displayName: String, val unitId: UUID? = nu
 
 object BookingViews {
     /** Bookings as the caller sees them: with the facility and people named, and times in the organisation's zone. */
-    suspend fun toResponses(db: Database, context: TenantContext, rows: List<Booking>): List<BookingResponse> {
+    suspend fun toResponses(db: Database, context: LegacyTenantContext, rows: List<Booking>): List<BookingResponse> {
         val tenant = context.tenant
         val tenantId = tenant.id
         val zone = TenantTimeZone.of(tenant)

@@ -1,12 +1,5 @@
 package app.bookaspace.fbs.endpoints.tenants.post
 
-import app.bookaspace.fbs.data.entities.MemberRole
-import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.Tenant
-import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.entities.TenantMembers
-import app.bookaspace.fbs.data.entities.Tenants
-import app.bookaspace.fbs.data.entities.UserAccounts
 import app.bookaspace.fbs.data.isDuplicate
 import app.bookaspace.fbs.app.CoreServices
 import app.bookaspace.fbs.http.Refusal
@@ -17,12 +10,11 @@ import app.bookaspace.fbs.tenancy.currentAccount
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.select
-import org.jetbrains.exposed.v1.jdbc.selectAll
 import app.bookaspace.fbs.http.RateLimitPolicies
 import app.bookaspace.fbs.http.validator
-import app.bookaspace.fbs.tenancy.MemberNames
+import app.bookaspace.fbs.members.Member
+import app.bookaspace.fbs.members.MemberRole
+import app.bookaspace.fbs.tenants.Tenant
 import app.bookaspace.fbs.tenancy.Slugs
 import app.bookaspace.fbs.tenancy.TimeZones
 import java.util.UUID
@@ -65,37 +57,34 @@ fun Route.tenantsPostRoutes(core: CoreServices) {
                 val slug = request.slug
                 if (Slugs.isReserved(slug)) throw Refusal(400, "slug-reserved", "That address can't be used.", field = "slug")
 
-                val accountId = account.id
+                val now = core.clock.instant()
                 val tenant = Tenant(
                     id = UUID.randomUUID(),
                     slug = slug,
                     name = request.name.trim(),
                     timeZone = if (request.timeZone.isNullOrBlank()) "UTC" else request.timeZone!!.trim(),
                     defaultCountryCode = if (request.defaultCountryCode.isNullOrBlank()) "65" else request.defaultCountryCode!!.trim(),
-                    createdByUserId = accountId,
-                    createdAt = core.clock.instant(),
+                    createdByAccountId = account.id,
+                    createdAt = now,
                 )
-                val admin = TenantMember(
+                val admin = Member(
                     id = UUID.randomUUID(),
                     tenantId = tenant.id,
-                    userId = accountId,
-                    displayName = MemberNames.of(account) ?: "Admin",
+                    accountId = account.id,
+                    displayName = account.memberName ?: "Admin",
                     role = MemberRole.Admin,
-                    status = MemberStatus.Active,
-                    createdAt = core.clock.instant(),
+                    createdAt = now,
                 )
 
                 val tooMany =
                     try {
                         core.db.transaction {
-                            // Counting the tenants they have made is only right if nobody else is making one for them at the same moment, so the account is locked
-                            // first, and what they have is read with a locking read, as a plain one would see how things were when the transaction began
-                            check(UserAccounts.select(UserAccounts.id).where { UserAccounts.id eq accountId }.forUpdate().toList().isNotEmpty()) { "The account is gone." }
-                            val count = Tenants.select(Tenants.id).where { Tenants.createdByUserId eq accountId }.forUpdate().toList().size
-                            if (count >= core.limits.maxTenantsPerUser) return@transaction true
+                            // Counting the organisations they have made is only right if nobody else is making one for them at the same moment, so the account is locked first
+                            checkNotNull(core.repos.accounts.lock(account.id)) { "The account is gone." }
+                            if (core.repos.tenants.countCreatedBy(account.id) >= core.limits.maxTenantsPerUser) return@transaction true
 
-                            Tenants.insert(tenant)
-                            TenantMembers.insert(admin)
+                            core.repos.tenants.insert(tenant)
+                            core.repos.members.insert(admin)
                             core.audit.write(tenant.id, admin.id, "tenant.created", "Made the organisation.", "tenant", tenant.id)
                             false
                         }

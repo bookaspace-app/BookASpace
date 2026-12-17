@@ -60,7 +60,7 @@ class ConnectionString(
                 listOf(
                     "sslMode" to sslMode.jdbc,
                     "connectionTimeZone" to "UTC",
-                    "forceConnectionTimeZoneToSession" to "false",
+                    "forceConnectionTimeZoneToSession" to "true",
                     "rewriteBatchedStatements" to "true",
                     "characterEncoding" to "UTF-8",
                     "tcpKeepAlive" to "true",

@@ -7,6 +7,7 @@ import app.bookaspace.fbs.auth.clerk.ClerkAuthentication
 import app.bookaspace.fbs.auth.clerk.ClerkOptions
 import app.bookaspace.fbs.config.Configuration
 import app.bookaspace.fbs.data.Database
+import app.bookaspace.fbs.data.Repositories
 import app.bookaspace.fbs.http.RateLimiter
 import app.bookaspace.fbs.options.EventOptions
 import app.bookaspace.fbs.options.GoogleOptions
@@ -72,6 +73,9 @@ class CoreServices internal constructor(
     val telegramIdentity: TelegramBotIdentity = TelegramBotIdentity(telegram, telegramOptions.botUsername)
 
     val outboxSignal: OutboxSignal = OutboxSignal()
+
+    /** One repository for each aggregate. */
+    val repos: Repositories = Repositories(db)
 
     val outbox: OutboxWriter = OutboxWriter(db, clock)
 

@@ -2,20 +2,15 @@ package app.bookaspace.fbs.testing
 
 import app.bookaspace.fbs.config.Configuration
 import app.bookaspace.fbs.data.Database
-import app.bookaspace.fbs.data.legacy.Facilities
-import app.bookaspace.fbs.data.entities.Facility
-import app.bookaspace.fbs.data.entities.FacilityUnitAccess
-import app.bookaspace.fbs.data.legacy.FacilityUnitAccesses
-import app.bookaspace.fbs.data.entities.MemberRole
-import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.NotificationScope
-import app.bookaspace.fbs.data.entities.OrgUnit
-import app.bookaspace.fbs.data.entities.Tenant
-import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.legacy.TenantMembers
-import app.bookaspace.fbs.data.legacy.Tenants
-import app.bookaspace.fbs.data.legacy.Units
+import app.bookaspace.fbs.data.Repositories
+import app.bookaspace.fbs.facilities.Facility
+import app.bookaspace.fbs.members.Member
+import app.bookaspace.fbs.members.MemberRole
+import app.bookaspace.fbs.members.MemberStatus
+import app.bookaspace.fbs.members.NotificationScope
 import app.bookaspace.fbs.repository.DefaultTenant
+import app.bookaspace.fbs.tenants.Team
+import app.bookaspace.fbs.tenants.Tenant
 import java.util.UUID
 
 /**
@@ -38,46 +33,39 @@ class TestTenant private constructor(
 
     val default: DefaultTenant get() = defaultTenantFor(db)
 
-    suspend fun addUnit(name: String): UUID {
-        val id = UUID.randomUUID()
-        db.insert(Units, OrgUnit(id = id, tenantId = tenantId, name = name))
-        return id
-    }
+    val repos = Repositories(db)
+
+    suspend fun addTeam(name: String): UUID = UUID.randomUUID().also { repos.tenants.insertTeam(Team(id = it, tenantId = tenantId, name = name)) }
 
     suspend fun addMember(
         name: String,
         phone: String?,
-        unitId: UUID? = null,
+        teamId: UUID? = null,
         role: MemberRole = MemberRole.Member,
         status: MemberStatus = MemberStatus.Active,
         telegramChatId: String? = null,
         scope: NotificationScope = NotificationScope.None,
     ): UUID {
         val id = UUID.randomUUID()
-        db.insert(
-            TenantMembers,
-            TenantMember(
+        repos.members.insert(
+            Member(
                 id = id,
                 tenantId = tenantId,
                 displayName = name,
                 phone = phone,
-                unitId = unitId,
+                teamId = teamId,
                 role = role,
                 status = status,
-                legacyChatId = telegramChatId,
+                legacyTelegramChatId = telegramChatId,
                 notificationScope = scope,
             ),
         )
         return id
     }
 
-    suspend fun addFacility(name: String, all: Boolean = false, vararg units: UUID): UUID {
+    suspend fun addFacility(name: String, all: Boolean = false, vararg teams: UUID): UUID {
         val id = UUID.randomUUID()
-        db.insert(Facilities, Facility(id = id, tenantId = tenantId, name = name, group = "Group", availableToAll = all))
-        for (unit in units) {
-            db.insert(FacilityUnitAccesses, FacilityUnitAccess(id = UUID.randomUUID(), tenantId = tenantId, facilityId = id, unitId = unit))
-        }
-
+        repos.facilities.insert(Facility(id = id, tenantId = tenantId, name = name, category = "Group", isAvailableToAll = all, teamIds = teams.toSet()))
         return id
     }
 
@@ -86,7 +74,7 @@ class TestTenant private constructor(
             val db = TestDatabase.shared().connect()
             val id = UUID.randomUUID()
             val slug = "t${id.toString().replace("-", "")}".substring(0, 12)
-            db.insert(Tenants, Tenant(id = id, slug = slug, name = "Test", timeZone = timeZone))
+            Repositories(db).tenants.insert(Tenant(id = id, slug = slug, name = "Test", timeZone = timeZone))
             return TestTenant(db, id, slug)
         }
     }

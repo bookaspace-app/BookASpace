@@ -120,7 +120,7 @@ class MemberNamesTests {
     fun `No name too long a one or somebody who is not in yet is refused`() = runBlocking {
         val org = factory.createOrg()
         val (member, memberId) = org.addMember("A Member")
-        val (waiting, _) = org.addMember("Waiting", status = MemberStatus.Pending)
+        val (waiting, _) = org.addMember("Waiting", status = app.bookaspace.fbs.members.MemberStatus.Pending)
         val outsider = factory.clientFor(ClerkFbsApiFactory.newUserId())
 
         member.putJson("/t/${org.slug}/Me", """{"displayName":"  "}""").assertStatus(HttpStatusCode.BadRequest)

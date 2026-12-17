@@ -8,7 +8,7 @@ import app.bookaspace.fbs.endpoints.me.get.meRoutes
 import app.bookaspace.fbs.endpoints.org.bookings.orgBookingsRoutes
 import app.bookaspace.fbs.endpoints.org.calendar.calendarRoutes
 import app.bookaspace.fbs.endpoints.org.members.membersRoutes
-import app.bookaspace.fbs.endpoints.org.units.unitsRoutes
+import app.bookaspace.fbs.endpoints.org.teams.teamsRoutes
 import app.bookaspace.fbs.endpoints.tenants.post.tenantsPostRoutes
 import app.bookaspace.fbs.endpoints.tenants.tenantsRoutes
 import app.bookaspace.fbs.endpoints.webhooks.clerkAccountsRoutes
@@ -39,7 +39,7 @@ fun Application.module(core: CoreServices, legacy: Router) {
         apiReferenceRoutes()
 
         // One for each feature: a function in the feature's file, which is where an endpoint of it is written
-        unitsRoutes(core)
+        teamsRoutes(core)
         tenantsPostRoutes(core)
         meRoutes(core)
         legacyAuthRoutes(core)

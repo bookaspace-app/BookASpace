@@ -3,8 +3,8 @@
 package app.bookaspace.fbs.outbox
 
 import app.bookaspace.fbs.data.Database
-import app.bookaspace.fbs.data.entities.CalendarConnectionStatus
-import app.bookaspace.fbs.data.entities.CalendarConnections
+import app.bookaspace.fbs.tenants.CalendarConnectionStatus
+import app.bookaspace.fbs.tenants.TenantRepository
 import app.bookaspace.fbs.json.InstantSerializer
 import app.bookaspace.fbs.json.UuidSerializer
 import java.time.Instant
@@ -58,7 +58,9 @@ class CalendarBookingPayload(
     var force: Boolean = false,
 )
 
-class CalendarOutbox(private val db: Database, private val writer: OutboxWriter) {
+class CalendarOutbox(db: Database, private val writer: OutboxWriter) {
+    private val tenants = TenantRepository(db)
+
     /**
      * Says that the bookings' events in the tenant's calendar are out of date, if it has one that is
      * working. Call it in the same transaction as the change. It doesn't say what changed: what is sent is
@@ -67,9 +69,7 @@ class CalendarOutbox(private val db: Database, private val writer: OutboxWriter)
      * @return Whether there was a calendar to send them to.
      */
     suspend fun enqueue(tenantId: UUID, bookingIds: Iterable<UUID>): Boolean {
-        val working = db.transaction {
-            !CalendarConnections.selectAll().where { (CalendarConnections.tenantId eq tenantId) and (CalendarConnections.status eq CalendarConnectionStatus.Active) }.limit(1).empty()
-        }
+        val working = tenants.calendarConnection(tenantId)?.status == CalendarConnectionStatus.Active
         if (!working) return false
 
         for (bookingId in bookingIds) {

@@ -65,10 +65,10 @@ class MeExportTests {
     fun `A person can download what is kept about them across organisations and nothing about anybody else`() = runBlocking {
         val first = factory.createOrg(orgName = "First Org")
         val second = factory.createOrg(orgName = "Second Org")
-        val unit = first.addUnit("Alpha")
+        val unit = first.addTeam("Alpha")
         val hall = first.addFacility("Hall")
         @Suppress("UNUSED_VARIABLE") val field = second.addFacility("Field")
-        val (person, memberId) = first.addMember("Sam Tan", unitId = unit, phone = "+6590000001")
+        val (person, memberId) = first.addMember("Sam Tan", teamId = unit, phone = "+6590000001")
         val accountId = factory.accountIdOf(person)
         val (stranger, _) = first.addMember("Somebody Else", phone = "+6590000002")
         val strangerBooking = book(stranger, first.slug, hall, 8, "Not Sam's")

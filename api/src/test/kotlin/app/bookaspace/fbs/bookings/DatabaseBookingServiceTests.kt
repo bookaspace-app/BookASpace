@@ -2,7 +2,7 @@ package app.bookaspace.fbs.bookings
 
 import app.bookaspace.fbs.data.entities.Booking as DataBooking
 import app.bookaspace.fbs.data.legacy.Bookings
-import app.bookaspace.fbs.data.entities.MemberStatus
+import app.bookaspace.fbs.members.MemberStatus
 import app.bookaspace.fbs.data.entities.OutboxMessage
 import app.bookaspace.fbs.data.legacy.OutboxMessages
 import app.bookaspace.fbs.data.entities.OutboxStatus
@@ -67,8 +67,8 @@ class DatabaseBookingServiceTests {
 
     private suspend fun setUp(timeZone: String = "Asia/Singapore"): Setup {
         val tenant = TestTenant.create(timeZone)
-        val alpha = tenant.addUnit("Alpha")
-        val bravo = tenant.addUnit("Bravo")
+        val alpha = tenant.addTeam("Alpha")
+        val bravo = tenant.addTeam("Bravo")
         val booker = tenant.addMember("CPT Booker", "+$BOOKER_PHONE", alpha)
         val colleague = tenant.addMember("LTA Colleague", "+$COLLEAGUE_PHONE", bravo)
         val leaver = tenant.addMember("PTE Leaver", "+$LEAVER_PHONE", alpha, status = MemberStatus.Removed)

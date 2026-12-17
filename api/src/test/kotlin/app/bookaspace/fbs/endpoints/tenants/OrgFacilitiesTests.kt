@@ -51,8 +51,8 @@ class OrgFacilitiesTests {
     @Test
     fun `An admin makes a facility that is open to everyone or to some units`() = runBlocking {
         val org = factory.createOrg()
-        val alpha = org.addUnit("Alpha")
-        val bravo = org.addUnit("Bravo")
+        val alpha = org.addTeam("Alpha")
+        val bravo = org.addTeam("Bravo")
 
         val open = make(org.admin, org.slug, body("Parade Square", true, group = "Outdoor", withGroup = true))
         val limited = make(org.admin, org.slug, body(" Gym ", false, listOf(alpha, bravo, alpha)))
@@ -71,8 +71,8 @@ class OrgFacilitiesTests {
     @Test
     fun `Changing a facility replaces who can book it`() = runBlocking {
         val org = factory.createOrg()
-        val alpha = org.addUnit("Alpha")
-        val bravo = org.addUnit("Bravo")
+        val alpha = org.addTeam("Alpha")
+        val bravo = org.addTeam("Bravo")
         val id = make(org.admin, org.slug, body("Gym", false, listOf(alpha)))
 
         val toBravo = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym 2", false, listOf(bravo), group = "Indoor", withGroup = true))
@@ -90,7 +90,7 @@ class OrgFacilitiesTests {
     @Test
     fun `What will not do is refused and changes nothing`() = runBlocking {
         val org = factory.createOrg()
-        val alpha = org.addUnit("Alpha")
+        val alpha = org.addTeam("Alpha")
         val id = make(org.admin, org.slug, body("Gym", false, listOf(alpha)))
 
         val noName = org.admin.postJson("/t/${org.slug}/Facilities", body(" ", true))
@@ -110,8 +110,8 @@ class OrgFacilitiesTests {
     fun `A unit of another organisation cannot be given access`() = runBlocking {
         val org = factory.createOrg()
         val other = factory.createOrg()
-        val theirs = other.addUnit("Theirs")
-        val mine = org.addUnit("Mine")
+        val theirs = other.addTeam("Theirs")
+        val mine = org.addTeam("Mine")
         val id = make(org.admin, org.slug, body("Gym", false, listOf(mine)))
 
         val create = org.admin.postJson("/t/${org.slug}/Facilities", body("Hall", false, listOf(theirs)))
@@ -128,7 +128,7 @@ class OrgFacilitiesTests {
     @Test
     fun `A facility nothing was booked on is deleted with who could book it and one that was is kept`() = runBlocking {
         val org = factory.createOrg()
-        val alpha = org.addUnit("Alpha")
+        val alpha = org.addTeam("Alpha")
         val unused = make(org.admin, org.slug, body("Unused", false, listOf(alpha)))
         val used = make(org.admin, org.slug, body("Used", true))
         val (_, memberId) = org.addMember()

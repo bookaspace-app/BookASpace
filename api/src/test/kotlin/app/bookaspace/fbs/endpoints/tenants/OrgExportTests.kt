@@ -1,6 +1,6 @@
 package app.bookaspace.fbs.endpoints.tenants
 
-import app.bookaspace.fbs.data.entities.MemberStatus
+import app.bookaspace.fbs.members.MemberStatus
 import app.bookaspace.fbs.data.entities.TenantStatus
 import app.bookaspace.fbs.tenancy.InviteTokens
 import app.bookaspace.fbs.testing.ClerkFbsApiFactory
@@ -53,9 +53,9 @@ class OrgExportTests {
     fun `An admin can download everything of their organisation and only theirs`() = runBlocking {
         val org = factory.createOrg(orgName = "Exported Org")
         val other = factory.createOrg(orgName = "Other Org")
-        val unit = org.addUnit("Alpha")
+        val unit = org.addTeam("Alpha")
         val hall = org.addFacility("Hall", false, unit)
-        val (member, memberId) = org.addMember("A Member", unitId = unit, phone = "+6590000003")
+        val (member, memberId) = org.addMember("A Member", teamId = unit, phone = "+6590000003")
         org.addMember("Removed One", status = MemberStatus.Removed, phone = "+6590000004")
         val kept = book(member, org.slug, hall, 3, "Kept")
         val cancelled = book(org.admin, org.slug, hall, 4, "Cancelled")

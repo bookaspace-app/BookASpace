@@ -58,7 +58,7 @@ class ResolveTenant(private val core: CoreServices) : PreProcessor {
             return false
         }
 
-        scope.tenantContext = TenantContext(tenant, member, account)
+        scope.tenantContext = LegacyTenantContext(tenant, member, account)
         return true
     }
 }

@@ -24,7 +24,7 @@ import kotlinx.coroutines.runBlocking
 /** What the commands work with, made when one is run: the connection string, and the database on it. */
 class Services(connectionString: ConnectionString) : AutoCloseable {
     val target = DatabaseTarget(connectionString)
-    private val connection = connectionString
+    val connection = connectionString
 
     /** Made when it is first used, so a command that creates the database first connects to it afterwards. */
     private val opened = lazy { Database(connection, FbsMetrics.noop(), poolName = "fbs-migrator") }
@@ -37,7 +37,7 @@ class Services(connectionString: ConnectionString) : AutoCloseable {
 
 /**
  * A command that works on the database in `ConnectionStrings__db` (configuration comes from the environment alone). What [execute] returns is the exit code
- * (`diff` gives 2 when there is something to change), and one that throws is 1, with its message on standard error.
+ * (`diff` gives 2 when the database differs from the table objects), and one that throws is 1, with its message on standard error.
  */
 abstract class DatabaseCommand(name: String, private val description: String) : CliktCommand(name) {
     override fun help(context: Context): String = description
@@ -73,11 +73,10 @@ private class Diff : DatabaseCommand("diff", DiffCommand.DESCRIPTION) {
 }
 
 private class Apply : DatabaseCommand("apply", ApplyCommand.DESCRIPTION) {
-    val allowDestructive by option("--allow-destructive", help = "Allow dropping columns.").flag()
     val createDatabase by option("--create-database", help = "Create the database first if it isn't there, for a fresh server.").flag()
 
     override suspend fun execute(services: Services): Int {
-        ApplyCommand(services.db, services.target).apply(allowDestructive, createDatabase)
+        ApplyCommand(services.connection, services.target).apply(createDatabase)
         return 0
     }
 }

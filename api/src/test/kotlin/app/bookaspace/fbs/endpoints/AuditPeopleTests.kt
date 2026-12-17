@@ -89,7 +89,7 @@ class AuditPeopleTests {
     @Test
     fun `Somebody joining being let in changed removed and let back in are each written down`() = runBlocking {
         val org = factory.createOrg(founderName = "Founder Name")
-        val unit = org.addUnit("Alpha")
+        val unit = org.addTeam("Alpha")
         val (_, joiner) = join(org, "Joiner Name")
 
         change(org, joiner).assertStatus(HttpStatusCode.OK)

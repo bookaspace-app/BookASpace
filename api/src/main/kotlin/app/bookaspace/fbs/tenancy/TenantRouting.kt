@@ -1,17 +1,13 @@
 package app.bookaspace.fbs.tenancy
 
+import app.bookaspace.fbs.accounts.Account
 import app.bookaspace.fbs.app.CoreServices
 import app.bookaspace.fbs.auth.AuthProviders
 import app.bookaspace.fbs.auth.Principal
 import app.bookaspace.fbs.auth.clerk.CurrentAccount
-import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.TenantMembers
-import app.bookaspace.fbs.data.entities.TenantStatus
-import app.bookaspace.fbs.data.entities.Tenants
-import app.bookaspace.fbs.data.entities.UserAccount
-import app.bookaspace.fbs.data.entities.toTenant
-import app.bookaspace.fbs.data.entities.toTenantMember
 import app.bookaspace.fbs.http.respondProblem
+import app.bookaspace.fbs.members.MemberStatus
+import app.bookaspace.fbs.tenants.TenantStatus
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.createRouteScopedPlugin
@@ -25,9 +21,6 @@ import io.ktor.server.routing.RouteSelectorEvaluation
 import io.ktor.server.routing.RoutingResolveContext
 import io.ktor.server.routing.route
 import io.ktor.util.AttributeKey
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.selectAll
 
 private val CurrentAccountKey = AttributeKey<CurrentAccount>("fbs.current.account")
 private val TenantContextKey = AttributeKey<TenantContext>("fbs.tenant.context")
@@ -41,7 +34,7 @@ val ApplicationCall.tenantContext: TenantContext
     get() = attributes.getOrNull(TenantContextKey) ?: error("The organisation is not known: the route has to be in tenantRoutes { }, which finds it before anything runs.")
 
 /** Whoever is making the request, as an account: for a route in [clerkRoutes], where there always is one. */
-suspend fun ApplicationCall.account(core: CoreServices): UserAccount =
+suspend fun ApplicationCall.account(core: CoreServices): Account =
     currentAccount(core).get() ?: error("There is no account: the route has to be in clerkRoutes { } and the account must not have been deleted.")
 
 /**
@@ -62,12 +55,8 @@ val TenantAccess =
             }
 
             // The slug is looked up as it is written: the column is case-sensitive (utf8mb4_bin)
-            val slug = call.parameters["slug"]
-            val tenant = slug?.let { core.db.transaction { Tenants.selectAll().where { Tenants.slug eq slug }.firstOrNull()?.toTenant() } }
-            val member =
-                tenant?.let { t ->
-                    core.db.transaction { TenantMembers.selectAll().where { (TenantMembers.tenantId eq t.id) and (TenantMembers.userId eq account.id) }.firstOrNull()?.toTenantMember() }
-                }
+            val tenant = call.parameters["slug"]?.let { core.repos.tenants.findBySlug(it) }
+            val member = tenant?.let { core.repos.members.findByAccount(it.id, account.id) }
 
             when {
                 tenant == null || member == null || member.status == MemberStatus.Removed -> call.respond(HttpStatusCode.NotFound)

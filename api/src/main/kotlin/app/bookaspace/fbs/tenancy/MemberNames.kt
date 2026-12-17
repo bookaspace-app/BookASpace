@@ -3,14 +3,8 @@ package app.bookaspace.fbs.tenancy
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.entities.TenantMembers
-import app.bookaspace.fbs.data.entities.toTenantMember
+import app.bookaspace.fbs.data.legacy.TenantMembers
 import app.bookaspace.fbs.data.entities.UserAccount
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.neq
-import org.jetbrains.exposed.v1.jdbc.selectAll
-import org.jetbrains.exposed.v1.jdbc.update
 
 /**
  * What somebody is called in an organisation. It starts as the name on their account, and can be made something else there, by
@@ -35,18 +29,10 @@ object MemberNames {
         val after = of(account)
         if (before == null || after == null || before == after) return
 
-        val places =
-            db.transaction {
-                TenantMembers.selectAll()
-                    .where { (TenantMembers.userId eq account.id) and (TenantMembers.displayName eq before) and (TenantMembers.status neq MemberStatus.Removed) }
-                    .map { it.toTenantMember() }
-            }
+        val places = db.select(TenantMembers, "WHERE UserId = ? AND DisplayName = ? AND Status <> ?", account.id, before, MemberStatus.Removed)
         for (place: TenantMember in places) {
             // Only while it is still what it was, so a request at the same moment doesn't write it down twice
-            val renamed =
-                db.transaction {
-                    TenantMembers.update({ (TenantMembers.id eq place.id) and (TenantMembers.displayName eq before) }) { it[displayName] = after }
-                }
+            val renamed = db.execute("UPDATE TenantMember SET DisplayName = ? WHERE Id = ? AND DisplayName = ?", after, place.id, before)
             if (renamed > 0) {
                 audit.write(place.tenantId, place.id, "member.renamed", "Changed their name, with the name on their account.", "member", place.id)
             }

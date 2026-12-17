@@ -2,22 +2,16 @@ package app.bookaspace.fbs.repository
 
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.PhoneNumbers
-import app.bookaspace.fbs.data.entities.FacilityUnitAccesses
-import app.bookaspace.fbs.data.entities.Facilities
-import app.bookaspace.fbs.data.entities.toFacility as toDataFacility
-import app.bookaspace.fbs.data.entities.toFacilityUnitAccess
+import app.bookaspace.fbs.data.legacy.FacilityUnitAccesses
+import app.bookaspace.fbs.data.legacy.Facilities
 import app.bookaspace.fbs.data.entities.LoginOtp
-import app.bookaspace.fbs.data.entities.LoginOtps
-import app.bookaspace.fbs.data.entities.toLoginOtp
+import app.bookaspace.fbs.data.legacy.LoginOtps
 import app.bookaspace.fbs.data.entities.MemberRole
 import app.bookaspace.fbs.data.entities.MemberStatus
 import app.bookaspace.fbs.data.entities.NotificationScope
-import app.bookaspace.fbs.data.entities.RosterEntries
-import app.bookaspace.fbs.data.entities.TenantMembers
-import app.bookaspace.fbs.data.entities.Units
-import app.bookaspace.fbs.data.entities.toOrgUnit
-import app.bookaspace.fbs.data.entities.toRosterEntry
-import app.bookaspace.fbs.data.entities.toTenantMember
+import app.bookaspace.fbs.data.legacy.RosterEntries
+import app.bookaspace.fbs.data.legacy.TenantMembers
+import app.bookaspace.fbs.data.legacy.Units
 import app.bookaspace.fbs.entities.Facility
 import app.bookaspace.fbs.entities.NominalRoll
 import app.bookaspace.fbs.entities.Otp
@@ -25,28 +19,14 @@ import app.bookaspace.fbs.entities.User
 import java.time.Clock
 import java.time.ZoneOffset
 import java.util.UUID
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.isNull
-import org.jetbrains.exposed.v1.core.neq
-import org.jetbrains.exposed.v1.jdbc.deleteWhere
-import org.jetbrains.exposed.v1.jdbc.selectAll
-import org.jetbrains.exposed.v1.jdbc.update
 
 /** Facilities from the tenant's, with the units that can book them as their scope. */
 class DatabaseFacilityRepository(private val db: Database, private val tenant: DefaultTenant) : FacilityRepository {
     override suspend fun getList(): List<Facility> {
         val tenantId = tenant.getId()
-        val (facilities, units, access) =
-            db.transaction {
-                val units = Units.selectAll().where { Units.tenantId eq tenantId }.map { it.toOrgUnit() }.associate { it.id to it.name }
-                Triple(
-                    Facilities.selectAll().where { Facilities.tenantId eq tenantId }.orderBy(Facilities.name).map { it.toDataFacility() },
-                    units,
-                    FacilityUnitAccesses.selectAll().where { FacilityUnitAccesses.tenantId eq tenantId }.map { it.toFacilityUnitAccess() }.groupBy({ it.facilityId }, { units[it.unitId] }),
-                )
-            }
+        val facilities = db.select(Facilities, "WHERE TenantId = ? ORDER BY Name", tenantId)
+        val units = db.select(Units, "WHERE TenantId = ?", tenantId).associate { it.id to it.name }
+        val access = db.select(FacilityUnitAccesses, "WHERE TenantId = ?", tenantId).groupBy({ it.facilityId }, { units[it.unitId] })
 
         return facilities.map { f -> toFacility(f, (access[f.id] ?: emptyList()).filterNotNull().sortedWith(ORDINAL)) }
     }
@@ -81,7 +61,7 @@ class DatabaseFacilityRepository(private val db: Database, private val tenant: D
 class DatabaseNominalRollRepository(private val db: Database, private val tenant: DefaultTenant) : NominalRollRepository {
     override suspend fun getList(): List<NominalRoll> {
         val tenantId = tenant.getId()
-        return db.transaction { RosterEntries.selectAll().where { RosterEntries.tenantId eq tenantId }.orderBy(RosterEntries.name).map { it.toRosterEntry() } }
+        return db.select(RosterEntries, "WHERE TenantId = ? ORDER BY Name", tenantId)
             .map { NominalRoll(name = it.name, unit = it.unit, phone = PhoneNumbers.toApi(it.phone)) }
     }
 
@@ -97,23 +77,22 @@ class DatabaseNominalRollRepository(private val db: Database, private val tenant
 }
 
 class DatabaseOtpRepository(private val db: Database, private val clock: Clock = Clock.systemUTC()) : OtpRepository {
-    override suspend fun getList(): List<Otp> = db.transaction { LoginOtps.selectAll().map { it.toLoginOtp() } }.map(::toOtp)
+    override suspend fun getList(): List<Otp> = db.select(LoginOtps).map(::toOtp)
 
     override suspend fun find(predicate: (Otp) -> Boolean): Otp? = getList().singleMatchOrNull(predicate)
 
     override suspend fun get(predicate: (Otp) -> Boolean): Otp = getList().singleMatch(predicate)
 
     override suspend fun insert(entity: Otp): Otp {
-        db.transaction {
-            LoginOtps.insert(
-                LoginOtp(
-                    id = UUID.randomUUID(),
-                    phone = PhoneNumbers.toStored(entity.phone)!!,
-                    codeHash = entity.code!!,
-                    createdAt = entity.createdAt?.toInstant() ?: clock.instant(),
-                ),
-            )
-        }
+        db.insert(
+            LoginOtps,
+            LoginOtp(
+                id = UUID.randomUUID(),
+                phone = PhoneNumbers.toStored(entity.phone)!!,
+                codeHash = entity.code!!,
+                createdAt = entity.createdAt?.toInstant() ?: clock.instant(),
+            ),
+        )
         return entity
     }
 
@@ -121,14 +100,13 @@ class DatabaseOtpRepository(private val db: Database, private val clock: Clock =
         val phone = PhoneNumbers.toStored(entity.phone)!!
         val code = entity.code!!
         val createdAt = entity.createdAt?.toInstant() ?: clock.instant()
-        db.transaction { LoginOtps.update({ LoginOtps.phone eq phone }) { it[codeHash] = code; it[LoginOtps.createdAt] = createdAt } }
+        db.execute("UPDATE LoginOtp SET CodeHash = ?, CreatedAt = ? WHERE Phone = ?", code, createdAt, phone)
         return entity
     }
 
     override suspend fun delete(predicate: (Otp) -> Boolean) {
         for (otp in getList().filter(predicate)) {
-            val phone = PhoneNumbers.toStored(otp.phone)!!
-            db.transaction { LoginOtps.deleteWhere { LoginOtps.phone eq phone } }
+            db.execute("DELETE FROM LoginOtp WHERE Phone = ?", PhoneNumbers.toStored(otp.phone)!!)
         }
     }
 
@@ -139,16 +117,8 @@ class DatabaseOtpRepository(private val db: Database, private val clock: Clock =
 class DatabaseUserRepository(private val db: Database, private val tenant: DefaultTenant) : UserRepository {
     override suspend fun getList(): List<User> {
         val tenantId = tenant.getId()
-        val (members, units) =
-            db.transaction {
-                Pair(
-                    TenantMembers.selectAll()
-                        .where { (TenantMembers.tenantId eq tenantId) and (TenantMembers.status neq MemberStatus.Removed) }
-                        .orderBy(TenantMembers.createdAt)
-                        .map { it.toTenantMember() },
-                    Units.selectAll().where { Units.tenantId eq tenantId }.map { it.toOrgUnit() }.associate { it.id to it.name },
-                )
-            }
+        val members = db.select(TenantMembers, "WHERE TenantId = ? AND Status <> ? ORDER BY CreatedAt", tenantId, MemberStatus.Removed)
+        val units = db.select(Units, "WHERE TenantId = ?", tenantId).associate { it.id to it.name }
         return members.map { member ->
             User(
                 unit = member.unitId?.let { units[it] },
@@ -180,21 +150,16 @@ class DatabaseUserRepository(private val db: Database, private val tenant: Defau
     override suspend fun update(entity: User): User {
         val tenantId = tenant.getId()
         val phone = PhoneNumbers.toStored(entity.phone)
-        db.transaction {
-            val member =
-                TenantMembers.selectAll()
-                    .where {
-                        (TenantMembers.tenantId eq tenantId) and (if (phone == null) TenantMembers.phone.isNull() else TenantMembers.phone eq phone) and
-                            (TenantMembers.status neq MemberStatus.Removed)
-                    }
-                    .firstOrNull()?.toTenantMember() ?: throw IllegalStateException("The user is not a member.")
+        val member = db.selectOne(TenantMembers, "WHERE TenantId = ? AND Phone <=> ? AND Status <> ?", tenantId, phone, MemberStatus.Removed)
+            ?: throw IllegalStateException("The user is not a member.")
 
-            TenantMembers.update({ TenantMembers.id eq member.id }) {
-                it[legacyChatId] = if (entity.telegramChatId.isNullOrBlank()) null else entity.telegramChatId
-                it[role] = if (entity.isAdmin) MemberRole.Admin else MemberRole.Member
-                it[notificationScope] = toScope(entity.notificationGroup)
-            }
-        }
+        db.execute(
+            "UPDATE TenantMember SET LegacyChatId = ?, Role = ?, NotificationScope = ? WHERE Id = ?",
+            if (entity.telegramChatId.isNullOrBlank()) null else entity.telegramChatId,
+            if (entity.isAdmin) MemberRole.Admin else MemberRole.Member,
+            toScope(entity.notificationGroup),
+            member.id,
+        )
         return entity
     }
 

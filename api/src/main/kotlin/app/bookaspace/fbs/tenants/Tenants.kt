@@ -1,0 +1,247 @@
+package app.bookaspace.fbs.tenants
+
+import app.bookaspace.fbs.accounts.AccountRepository
+import app.bookaspace.fbs.accounts.Accounts
+import app.bookaspace.fbs.data.Database
+import app.bookaspace.fbs.data.saveWhere
+import java.time.Instant
+import java.util.UUID
+import kotlinx.serialization.Serializable
+import org.jetbrains.exposed.v1.core.ReferenceOption
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.count
+import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.javatime.timestamp
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
+
+/** An organisation, which owns everything else. The `tenants` table. */
+object Tenants : UUIDTable("tenants") {
+    /** In the address, so it is compared exactly as written (`utf8mb4_bin`). */
+    val slug = varchar("slug", 63, collate = "utf8mb4_bin").uniqueIndex("ux_tenants_slug")
+    val name = varchar("name", 200)
+    val timeZone = varchar("time_zone", 64).default("Asia/Singapore")
+    val defaultCountryCode = varchar("default_country_code", 4).default("65")
+    val slotMinutes = integer("slot_minutes").default(30)
+    val status = enumerationByName<TenantStatus>("status", 16).default(TenantStatus.Active)
+    val deleteAfter = timestamp("delete_after").nullable()
+    val requiresApproval = bool("requires_approval").default(true)
+    val isClaimingEnabled = bool("is_claiming_enabled").default(false)
+    val createdByAccountId = optReference("created_by_account_id", Accounts, onDelete = ReferenceOption.SET_NULL)
+    val createdAt = timestamp("created_at")
+    val updatedAt = timestamp("updated_at")
+}
+
+/** Groups of people in an organisation, that members and bookings belong to. The `teams` table. */
+object Teams : UUIDTable("teams") {
+    val tenantId = reference("tenant_id", Tenants, onDelete = ReferenceOption.CASCADE)
+    val name = varchar("name", 100)
+    val createdAt = timestamp("created_at")
+
+    init {
+        uniqueIndex("ux_teams_tenant_name", tenantId, name)
+    }
+}
+
+/** The Google calendar an organisation's bookings are copied to; at most one. The `calendar_connections` table. */
+object CalendarConnections : Table("calendar_connections") {
+    val tenantId = reference("tenant_id", Tenants, onDelete = ReferenceOption.CASCADE)
+    val calendarId = varchar("calendar_id", 256)
+    val status = enumerationByName<CalendarConnectionStatus>("status", 16).default(CalendarConnectionStatus.Active)
+    val lastError = varchar("last_error", 1000).nullable()
+    val verificationCodeHash = varchar("verification_code_hash", 64).nullable()
+    val verificationExpiresAt = timestamp("verification_expires_at").nullable()
+    val createdAt = timestamp("created_at")
+
+    override val primaryKey = PrimaryKey(tenantId)
+}
+
+@Serializable
+enum class TenantStatus {
+    Active,
+    Suspended,
+    PendingDeletion,
+}
+
+@Serializable
+enum class CalendarConnectionStatus {
+    Active,
+    Failed,
+    Disabled,
+    Pending,
+}
+
+data class Tenant(
+    val id: UUID,
+    val slug: String,
+    val name: String,
+    val timeZone: String = "Asia/Singapore",
+    val defaultCountryCode: String = "65",
+    val slotMinutes: Int = 30,
+    val status: TenantStatus = TenantStatus.Active,
+    /** When an organisation that is to be deleted is deleted for good. */
+    val deleteAfter: Instant? = null,
+    /** Whether people who join with an invite wait to be approved. */
+    val requiresApproval: Boolean = true,
+    /** Whether people on the roster can claim their place by phone number. */
+    val isClaimingEnabled: Boolean = false,
+    val createdByAccountId: UUID? = null,
+    val createdAt: Instant = Instant.now(),
+    val updatedAt: Instant = createdAt,
+) {
+    val isActive: Boolean get() = status == TenantStatus.Active
+}
+
+data class Team(val id: UUID, val tenantId: UUID, val name: String, val createdAt: Instant = Instant.now())
+
+data class CalendarConnection(
+    val tenantId: UUID,
+    val calendarId: String,
+    val status: CalendarConnectionStatus = CalendarConnectionStatus.Active,
+    val lastError: String? = null,
+    val verificationCodeHash: String? = null,
+    val verificationExpiresAt: Instant? = null,
+    val createdAt: Instant = Instant.now(),
+)
+
+/** The tenants package: organisations, their teams and calendar connection. Aggregate root: [Tenant]. */
+class TenantRepository(private val db: Database) {
+    suspend fun find(id: UUID): Tenant? = db.transaction { Tenants.selectAll().where { Tenants.id eq id }.firstOrNull()?.toTenant() }
+
+    suspend fun findBySlug(slug: String): Tenant? = db.transaction { Tenants.selectAll().where { Tenants.slug eq slug }.firstOrNull()?.toTenant() }
+
+    suspend fun findAll(ids: Collection<UUID>): List<Tenant> =
+        db.transaction { if (ids.isEmpty()) emptyList() else Tenants.selectAll().where { Tenants.id inList ids.toSet() }.map { it.toTenant() } }
+
+    suspend fun all(): List<Tenant> = db.transaction { Tenants.selectAll().orderBy(Tenants.createdAt).map { it.toTenant() } }
+
+    /** Adds one. A slug that is taken is refused with a duplicate-key error (see `isDuplicate`). */
+    suspend fun insert(tenant: Tenant) {
+        db.transaction { Tenants.insert { it.write(tenant) } }
+    }
+
+    /** Adds the organisation, or changes the one with its ID. */
+    suspend fun save(tenant: Tenant) {
+        db.transaction { Tenants.saveWhere({ Tenants.id eq tenant.id }) { it.write(tenant) } }
+    }
+
+    /** Deletes it, and everything that is its own: teams, members, facilities, bookings, and the rest. */
+    suspend fun delete(id: UUID) {
+        db.transaction { Tenants.deleteWhere { Tenants.id eq id } }
+    }
+
+    /**
+     * How many organisations the account has made, by a locking read: a plain one in a transaction would see how things were when it began, and not what another
+     * request has made since it took the account's lock (see [AccountRepository.lock]).
+     */
+    suspend fun countCreatedBy(accountId: UUID): Int =
+        db.transaction { Tenants.select(Tenants.id).where { Tenants.createdByAccountId eq accountId }.forUpdate().toList().size }
+
+    /** Holds the organisation's row until the transaction ends, so what must not happen twice at once (a limit) is decided one at a time. */
+    suspend fun lock(id: UUID): Tenant? = db.transaction { Tenants.selectAll().where { Tenants.id eq id }.forUpdate().firstOrNull()?.toTenant() }
+
+    suspend fun countByStatus(): Map<TenantStatus, Long> = db.transaction {
+        val count = Tenants.id.count()
+        Tenants.select(Tenants.status, count).groupBy(Tenants.status).associate { it[Tenants.status] to it[count] }
+    }
+
+    suspend fun calendarConnectionCountByStatus(): Map<CalendarConnectionStatus, Long> = db.transaction {
+        val count = CalendarConnections.tenantId.count()
+        CalendarConnections.select(CalendarConnections.status, count).groupBy(CalendarConnections.status).associate { it[CalendarConnections.status] to it[count] }
+    }
+
+    suspend fun teamCount(tenantId: UUID): Long = db.transaction { Teams.select(Teams.id.count()).where { Teams.tenantId eq tenantId }.single()[Teams.id.count()] }
+
+    suspend fun teams(tenantId: UUID): List<Team> =
+        db.transaction { Teams.selectAll().where { Teams.tenantId eq tenantId }.orderBy(Teams.name to SortOrder.ASC).map { it.toTeam() } }
+
+    suspend fun findTeam(tenantId: UUID, id: UUID): Team? =
+        db.transaction { Teams.selectAll().where { (Teams.tenantId eq tenantId) and (Teams.id eq id) }.firstOrNull()?.toTeam() }
+
+    /** The team, held until the transaction ends, so nobody can start to use it between looking and deleting. */
+    suspend fun lockTeam(tenantId: UUID, id: UUID): Team? =
+        db.transaction { Teams.selectAll().where { (Teams.tenantId eq tenantId) and (Teams.id eq id) }.forUpdate().firstOrNull()?.toTeam() }
+
+    suspend fun insertTeam(team: Team) {
+        db.transaction { Teams.insert { it.write(team) } }
+    }
+
+    suspend fun saveTeam(team: Team) {
+        db.transaction { Teams.saveWhere({ Teams.id eq team.id }) { it.write(team) } }
+    }
+
+    /** Renames a team. False if there is no such team in the organisation. */
+    suspend fun renameTeam(tenantId: UUID, id: UUID, name: String): Boolean =
+        db.transaction { Teams.update({ (Teams.tenantId eq tenantId) and (Teams.id eq id) }) { it[Teams.name] = name } > 0 }
+
+    /** Deletes it. What belonged to it is left without a team. False if there is no such team in the organisation. */
+    suspend fun deleteTeam(tenantId: UUID, id: UUID): Boolean = db.transaction { Teams.deleteWhere { (Teams.tenantId eq tenantId) and (Teams.id eq id) } > 0 }
+
+    suspend fun calendarConnection(tenantId: UUID): CalendarConnection? =
+        db.transaction { CalendarConnections.selectAll().where { CalendarConnections.tenantId eq tenantId }.firstOrNull()?.toCalendarConnection() }
+
+    suspend fun saveCalendarConnection(connection: CalendarConnection) {
+        db.transaction { CalendarConnections.saveWhere({ CalendarConnections.tenantId eq connection.tenantId }) { it.write(connection) } }
+    }
+
+    suspend fun deleteCalendarConnection(tenantId: UUID) {
+        db.transaction { CalendarConnections.deleteWhere { CalendarConnections.tenantId eq tenantId } }
+    }
+
+    private fun UpdateBuilder<*>.write(t: Tenant) {
+        this[Tenants.id] = t.id
+        this[Tenants.slug] = t.slug
+        this[Tenants.name] = t.name
+        this[Tenants.timeZone] = t.timeZone
+        this[Tenants.defaultCountryCode] = t.defaultCountryCode
+        this[Tenants.slotMinutes] = t.slotMinutes
+        this[Tenants.status] = t.status
+        this[Tenants.deleteAfter] = t.deleteAfter
+        this[Tenants.requiresApproval] = t.requiresApproval
+        this[Tenants.isClaimingEnabled] = t.isClaimingEnabled
+        this[Tenants.createdByAccountId] = t.createdByAccountId
+        this[Tenants.createdAt] = t.createdAt
+        this[Tenants.updatedAt] = t.updatedAt
+    }
+
+    private fun UpdateBuilder<*>.write(t: Team) {
+        this[Teams.id] = t.id
+        this[Teams.tenantId] = t.tenantId
+        this[Teams.name] = t.name
+        this[Teams.createdAt] = t.createdAt
+    }
+
+    private fun UpdateBuilder<*>.write(c: CalendarConnection) {
+        this[CalendarConnections.tenantId] = c.tenantId
+        this[CalendarConnections.calendarId] = c.calendarId
+        this[CalendarConnections.status] = c.status
+        this[CalendarConnections.lastError] = c.lastError
+        this[CalendarConnections.verificationCodeHash] = c.verificationCodeHash
+        this[CalendarConnections.verificationExpiresAt] = c.verificationExpiresAt
+        this[CalendarConnections.createdAt] = c.createdAt
+    }
+
+    private fun ResultRow.toTenant() =
+        Tenant(
+            this[Tenants.id].value, this[Tenants.slug], this[Tenants.name], this[Tenants.timeZone], this[Tenants.defaultCountryCode], this[Tenants.slotMinutes],
+            this[Tenants.status], this[Tenants.deleteAfter], this[Tenants.requiresApproval], this[Tenants.isClaimingEnabled], this[Tenants.createdByAccountId]?.value,
+            this[Tenants.createdAt], this[Tenants.updatedAt],
+        )
+
+    private fun ResultRow.toTeam() = Team(this[Teams.id].value, this[Teams.tenantId].value, this[Teams.name], this[Teams.createdAt])
+
+    private fun ResultRow.toCalendarConnection() =
+        CalendarConnection(
+            this[CalendarConnections.tenantId].value, this[CalendarConnections.calendarId], this[CalendarConnections.status], this[CalendarConnections.lastError],
+            this[CalendarConnections.verificationCodeHash], this[CalendarConnections.verificationExpiresAt], this[CalendarConnections.createdAt],
+        )
+}

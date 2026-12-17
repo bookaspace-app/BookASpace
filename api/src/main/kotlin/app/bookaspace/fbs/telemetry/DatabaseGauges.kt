@@ -2,36 +2,20 @@ package app.bookaspace.fbs.telemetry
 
 import app.bookaspace.fbs.config.Configuration
 import app.bookaspace.fbs.data.Database
-import app.bookaspace.fbs.data.IntEnum
-import app.bookaspace.fbs.data.entities.CalendarConnections
-import app.bookaspace.fbs.data.entities.OutboxMessages
-import app.bookaspace.fbs.data.entities.TenantMembers
-import app.bookaspace.fbs.data.entities.Tenants
-import app.bookaspace.fbs.data.entities.CalendarConnectionStatus
-import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.OutboxStatus
-import app.bookaspace.fbs.data.entities.TenantStatus
+import app.bookaspace.fbs.members.MemberRepository
+import app.bookaspace.fbs.members.MemberStatus
+import app.bookaspace.fbs.outbox.OutboxRepository
+import app.bookaspace.fbs.tenants.CalendarConnectionStatus
+import app.bookaspace.fbs.tenants.TenantRepository
+import app.bookaspace.fbs.tenants.TenantStatus
 import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.common.Attributes
 import io.opentelemetry.api.metrics.Meter
 import io.opentelemetry.api.metrics.ObservableLongMeasurement
 import java.time.Clock
 import java.time.Duration
-import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import org.jetbrains.exposed.v1.core.Column
-import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.count
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.lessEq
-import org.jetbrains.exposed.v1.core.min
-import org.jetbrains.exposed.v1.core.neq
-import org.jetbrains.exposed.v1.core.exists
-import org.jetbrains.exposed.v1.core.notExists
-import org.jetbrains.exposed.v1.jdbc.select
-import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.slf4j.LoggerFactory
 
 /** What is in the database that is worth watching, as of the last time it was looked at. */
@@ -94,26 +78,12 @@ class DatabaseGauges(meter: Meter, private val clock: Clock = Clock.systemUTC())
     /** Looks in the database, and keeps what it found for the gauges. */
     suspend fun refresh(db: Database) {
         val now = clock.instant()
-
-        fun inactiveTenantOf(message: OutboxMessages) = Tenants.select(Tenants.id).where { (Tenants.id eq message.tenantId) and (Tenants.status neq TenantStatus.Active) }
-
-        val (due, held, dead, tenants, members, calendars) =
-            db.transaction {
-                // What is due and is not held by a suspended organisation, which is what is late if it is old
-                val count = OutboxMessages.id.count()
-                val oldest = OutboxMessages.nextAttemptAt.min()
-                val due =
-                    OutboxMessages.select(OutboxMessages.type, count, oldest)
-                        .where { (OutboxMessages.status eq OutboxStatus.Pending) and (OutboxMessages.nextAttemptAt lessEq now) and notExists(inactiveTenantOf(OutboxMessages)) }
-                        .groupBy(OutboxMessages.type)
-                        .map { TypeCount(it[OutboxMessages.type], it[count], it[oldest]) }
-                val held =
-                    OutboxMessages.selectAll().where { (OutboxMessages.status eq OutboxStatus.Pending) and exists(inactiveTenantOf(OutboxMessages)) }.count()
-                val dead =
-                    OutboxMessages.select(OutboxMessages.type, count).where { OutboxMessages.status eq OutboxStatus.Dead }.groupBy(OutboxMessages.type)
-                        .map { TypeCount(it[OutboxMessages.type], it[count], null) }
-                Snapshot(due, held, dead, statuses(Tenants, Tenants.id, Tenants.status), statuses(TenantMembers, TenantMembers.id, TenantMembers.status), statuses(CalendarConnections, CalendarConnections.id, CalendarConnections.status))
-            }
+        val outbox = OutboxRepository(db)
+        // What is due and is not held by a suspended organisation, which is what is late if it is old
+        val due = outbox.dueByType(now)
+        val held = outbox.heldCount()
+        val dead = outbox.deadByType()
+        val tenants = TenantRepository(db)
 
         // Every state is reported, including when there is none, so that a line doesn't disappear when it goes to 0
         current =
@@ -122,35 +92,17 @@ class DatabaseGauges(meter: Meter, private val clock: Clock = Clock.systemUTC())
                 due.associate { it.type to maxOf(0.0, Duration.between(it.oldest ?: now, now).toNanos() / 1e9) },
                 dead.associate { it.type to it.count },
                 held,
-                every<TenantStatus>(tenants),
-                every<MemberStatus>(members),
-                every<CalendarConnectionStatus>(calendars),
+                every<TenantStatus>(tenants.countByStatus()),
+                every<MemberStatus>(MemberRepository(db).countByStatus()),
+                every<CalendarConnectionStatus>(tenants.calendarConnectionCountByStatus()),
             )
     }
 
-    private data class Snapshot(
-        val due: List<TypeCount>,
-        val held: Long,
-        val dead: List<TypeCount>,
-        val tenants: Map<Int, Long>,
-        val members: Map<Int, Long>,
-        val calendars: Map<Int, Long>,
-    )
-
-    /** How many rows of [table] have each stored status. */
-    private fun <E> statuses(table: Table, id: Column<*>, status: Column<E>): Map<Int, Long> where E : Enum<E>, E : IntEnum {
-        val count = id.count()
-        return table.select(status, count).groupBy(status).associate { it[status].value to it[count] }
-    }
-
-    private inline fun <reified T> every(counts: Map<Int, Long>): Map<String, Long> where T : Enum<T>, T : IntEnum =
-        enumValues<T>().associate { it.name to (counts[it.value] ?: 0L) }
+    private inline fun <reified T : Enum<T>> every(counts: Map<T, Long>): Map<String, Long> = enumValues<T>().associate { it.name to (counts[it] ?: 0L) }
 
     override fun close() {
         registrations.forEach { it.close() }
     }
-
-    private class TypeCount(val type: String, val count: Long, val oldest: Instant?)
 
     companion object {
         private val log = LoggerFactory.getLogger(DatabaseGauges::class.java)

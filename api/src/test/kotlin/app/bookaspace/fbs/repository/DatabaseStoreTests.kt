@@ -1,8 +1,8 @@
 package app.bookaspace.fbs.repository
 
 import app.bookaspace.fbs.config.Configuration
-import app.bookaspace.fbs.data.entities.MemberRole
-import app.bookaspace.fbs.data.entities.MemberStatus
+import app.bookaspace.fbs.members.MemberRole
+import app.bookaspace.fbs.members.MemberStatus
 import app.bookaspace.fbs.data.entities.NotificationScope
 import app.bookaspace.fbs.data.legacy.RosterEntries
 import app.bookaspace.fbs.data.entities.RosterEntry
@@ -45,9 +45,9 @@ class DatabaseStoreTests {
     @Test
     fun `A facility is scoped to the names of the units that can book it`() = runBlocking {
         val tenancy = TestTenant.create()
-        val bravo = tenancy.addUnit("Bravo")
-        val alpha = tenancy.addUnit("Alpha")
-        tenancy.addUnit("Charlie")
+        val bravo = tenancy.addTeam("Bravo")
+        val alpha = tenancy.addTeam("Alpha")
+        tenancy.addTeam("Charlie")
         tenancy.addFacility("Some", false, bravo, alpha)
 
         val facilities = DatabaseFacilityRepository(tenancy.db, tenancy.default).getList()
@@ -70,7 +70,7 @@ class DatabaseStoreTests {
     @Test
     fun `A member is a user with their unit and a phone number the way the api shows it`() = runBlocking {
         val tenancy = TestTenant.create()
-        val unit = tenancy.addUnit("Alpha")
+        val unit = tenancy.addTeam("Alpha")
         tenancy.addMember("CPT Booker", "+6591234567", unit, MemberRole.Admin)
 
         val user = DatabaseUserRepository(tenancy.db, tenancy.default).getList().single()

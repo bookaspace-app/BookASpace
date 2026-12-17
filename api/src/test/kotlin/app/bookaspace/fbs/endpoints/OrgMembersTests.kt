@@ -66,7 +66,7 @@ class OrgMembersTests {
     @Test
     fun `An admin adds someone by phone number who belongs once they sign in`() = runBlocking {
         val org = factory.createOrg()
-        val unit = org.addUnit("Alpha")
+        val unit = org.addTeam("Alpha")
 
         val response = org.admin.postJson("/t/${org.slug}/Members", body(" CPT Booker ", "9123 4567", unit, "Member", "Unit"))
 
@@ -128,8 +128,8 @@ class OrgMembersTests {
     fun `Admins see everyone who belongs and those who have left only when asked`() = runBlocking {
         val org = factory.createOrg("Founder")
         org.addMember("Active")
-        org.addMember("Waiting", status = MemberStatus.Pending)
-        org.addMember("Gone", status = MemberStatus.Removed)
+        org.addMember("Waiting", status = app.bookaspace.fbs.members.MemberStatus.Pending)
+        org.addMember("Gone", status = app.bookaspace.fbs.members.MemberStatus.Removed)
         org.admin.postJson("/t/${org.slug}/Members", body("Unclaimed", "91234567"))
 
         val current = org.admin.get("/t/${org.slug}/Members").json()
@@ -143,8 +143,8 @@ class OrgMembersTests {
     @Test
     fun `Someone waiting is let in or turned away and someone removed can be let back`() = runBlocking {
         val org = factory.createOrg()
-        val (waiting, waitingId) = org.addMember("Waiting", status = MemberStatus.Pending)
-        val (turnedAway, turnedAwayId) = org.addMember("Turned away", status = MemberStatus.Pending)
+        val (waiting, waitingId) = org.addMember("Waiting", status = app.bookaspace.fbs.members.MemberStatus.Pending)
+        val (turnedAway, turnedAwayId) = org.addMember("Turned away", status = app.bookaspace.fbs.members.MemberStatus.Pending)
         waiting.get("/t/${org.slug}").assertStatus(HttpStatusCode.Forbidden)
 
         val approve = org.admin.putJson("/t/${org.slug}/Members/$waitingId", body("Waiting"))
@@ -180,7 +180,7 @@ class OrgMembersTests {
     @Test
     fun `An admin changes who a member is where they are and what they hear about`(): Unit = runBlocking {
         val org = factory.createOrg()
-        val unit = org.addUnit("Alpha")
+        val unit = org.addTeam("Alpha")
         val (_, id) = org.addMember("Before")
 
         val response = org.admin.putJson("/t/${org.slug}/Members/$id", body("After", "+65 8123 4567", unit, "Admin", "All"))
@@ -210,7 +210,7 @@ class OrgMembersTests {
         assertEquals(MemberRole.Admin, stored(founderId).role)
         assertEquals(MemberStatus.Active, stored(founderId).status)
 
-        val (second, secondId) = org.addMember("Second", MemberRole.Admin)
+        val (second, secondId) = org.addMember("Second", app.bookaspace.fbs.members.MemberRole.Admin)
         org.admin.putJson("/t/${org.slug}/Members/$founderId", body("Founder", role = "Member")).assertStatus(HttpStatusCode.OK)
 
         // Now they are not an admin any more, and the one who is can't follow them
@@ -224,7 +224,7 @@ class OrgMembersTests {
         // Each sees the other as an admin who is still there, unless whoever comes second waits for the first
         for (round in 0 until 10) {
             val org = factory.createOrg("First")
-            val (second, secondId) = org.addMember("Second", MemberRole.Admin)
+            val (second, secondId) = org.addMember("Second", app.bookaspace.fbs.members.MemberRole.Admin)
             val firstId = factory.db.queryOne("SELECT Id FROM TenantMember WHERE TenantId = ? AND DisplayName = ?", org.tenantId, "First") { it.uuid(1) }!!
 
             val responses: List<HttpResponse> =
@@ -254,7 +254,7 @@ class OrgMembersTests {
     fun `A unit of another organisation or a member of one is not reachable`() = runBlocking {
         val org = factory.createOrg()
         val other = factory.createOrg()
-        val theirUnit = other.addUnit("Theirs")
+        val theirUnit = other.addTeam("Theirs")
         val (_, mine) = org.addMember("Mine")
         val (_, theirs) = other.addMember("Theirs")
 

@@ -139,7 +139,7 @@ class CalendarBookingSyncTests {
         val http = HttpClient(google.engine).also { closeables += it }
         val calendar = GoogleCalendar(http, null)
         val signal = OutboxSignal()
-        val alpha = tenant.addUnit("Alpha")
+        val alpha = tenant.addTeam("Alpha")
         tenant.addFacility("Field", all = true)
         tenant.addFacility("Eiger", all = true)
         val setup = Setup(tenant, google, calendar, signal, metrics)

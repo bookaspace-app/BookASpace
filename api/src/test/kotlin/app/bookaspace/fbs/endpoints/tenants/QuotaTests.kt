@@ -100,7 +100,7 @@ class QuotaTests {
     fun `An organisation can only have so many people counting those waiting and those added but not those removed`() = runBlocking {
         val org = factory.createOrg()
         // The founder is one, somebody waiting to be let in is another, and two are added by their phone numbers
-        org.addMember("Waiting", status = MemberStatus.Pending)
+        org.addMember("Waiting", status = app.bookaspace.fbs.members.MemberStatus.Pending)
         org.admin.postJson("/t/${org.slug}/Members", jsonOf("displayName" to "One", "phone" to "+6590000001")).assertStatus(HttpStatusCode.Created)
         val last = org.admin.postJson("/t/${org.slug}/Members", jsonOf("displayName" to "Two", "phone" to "+6590000002"))
         last.assertStatus(HttpStatusCode.Created)

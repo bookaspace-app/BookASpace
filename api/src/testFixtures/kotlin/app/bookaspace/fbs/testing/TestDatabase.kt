@@ -55,9 +55,9 @@ class TestDatabase private constructor(
         return db
     }
 
-    /** Applies the schema, if it was not asked for when this was made. */
-    suspend fun applySchema() {
-        connect().use { Schema.createAll(it) }
+    /** Runs the migrations, if that was not asked for when this was made: the same ones the migrator runs. */
+    fun applySchema() {
+        Schema.migrate(connectionString)
     }
 
     /** Drops the database, and closes the pools that were opened on it. */

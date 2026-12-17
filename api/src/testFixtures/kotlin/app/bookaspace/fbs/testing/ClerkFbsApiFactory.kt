@@ -1,18 +1,11 @@
 package app.bookaspace.fbs.testing
 
-import app.bookaspace.fbs.data.entities.MemberRole
-import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.Tenant
-import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.legacy.TenantMembers
-import app.bookaspace.fbs.data.legacy.Tenants
-import app.bookaspace.fbs.data.entities.Facility
-import app.bookaspace.fbs.data.entities.FacilityUnitAccess
-import app.bookaspace.fbs.data.legacy.Facilities
-import app.bookaspace.fbs.data.legacy.FacilityUnitAccesses
-import app.bookaspace.fbs.data.entities.OrgUnit
-import app.bookaspace.fbs.data.legacy.Units
+import app.bookaspace.fbs.facilities.Facility
+import app.bookaspace.fbs.members.Member
+import app.bookaspace.fbs.members.MemberRole
+import app.bookaspace.fbs.members.MemberStatus
 import app.bookaspace.fbs.telemetry.FbsMetrics
+import app.bookaspace.fbs.tenants.Team
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
@@ -40,7 +33,7 @@ class ClerkFbsApiFactory(metrics: FbsMetrics? = null, clock: Clock? = null) : Da
         val slug = newSlug()
         val response = founder.postJson("/Tenants", """{"name":"$orgName","slug":"$slug","timeZone":"Asia/Singapore"}""")
         check(response.status.value in 200..299) { "Making the organisation failed: ${response.status} ${response.bodyAsText()}" }
-        val id = db.queryOne("SELECT Id FROM Tenant WHERE Slug = ?", slug) { it.uuid(1) }!!
+        val id = repos.tenants.findBySlug(slug)!!.id
         return TestOrg(this, slug, id, founder)
     }
 
@@ -94,32 +87,21 @@ class TestOrg(private val factory: ClerkFbsApiFactory, val slug: String, val ten
         name: String = "A Member",
         role: MemberRole = MemberRole.Member,
         status: MemberStatus = MemberStatus.Active,
-        unitId: UUID? = null,
+        teamId: UUID? = null,
         phone: String? = null,
     ): Pair<HttpClient, UUID> {
         val client = factory.clientFor(ClerkFbsApiFactory.newUserId(), name)
         val accountId = factory.accountIdOf(client)
         val id = UUID.randomUUID()
-        factory.db.insert(
-            TenantMembers,
-            TenantMember(id = id, tenantId = tenantId, userId = accountId, displayName = name, role = role, status = status, unitId = unitId, phone = phone),
-        )
+        factory.repos.members.insert(Member(id = id, tenantId = tenantId, accountId = accountId, displayName = name, role = role, status = status, teamId = teamId, phone = phone))
         return client to id
     }
 
-    suspend fun addFacility(name: String, availableToAll: Boolean = true, vararg unitIds: UUID): UUID {
+    suspend fun addFacility(name: String, availableToAll: Boolean = true, vararg teamIds: UUID): UUID {
         val id = UUID.randomUUID()
-        factory.db.insert(Facilities, Facility(id = id, tenantId = tenantId, name = name, availableToAll = availableToAll))
-        for (unitId in unitIds) {
-            factory.db.insert(FacilityUnitAccesses, FacilityUnitAccess(id = UUID.randomUUID(), tenantId = tenantId, facilityId = id, unitId = unitId))
-        }
-
+        factory.repos.facilities.insert(Facility(id = id, tenantId = tenantId, name = name, isAvailableToAll = availableToAll, teamIds = teamIds.toSet()))
         return id
     }
 
-    suspend fun addUnit(name: String): UUID {
-        val id = UUID.randomUUID()
-        factory.db.insert(Units, OrgUnit(id = id, tenantId = tenantId, name = name))
-        return id
-    }
+    suspend fun addTeam(name: String): UUID = UUID.randomUUID().also { factory.repos.tenants.insertTeam(Team(id = it, tenantId = tenantId, name = name)) }
 }

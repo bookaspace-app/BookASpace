@@ -1,28 +1,22 @@
 package app.bookaspace.fbs.testing
 
+import app.bookaspace.fbs.bookings.Booking as StoredBooking
 import app.bookaspace.fbs.data.Database
 import app.bookaspace.fbs.data.PhoneNumbers
-import app.bookaspace.fbs.data.legacy.Bookings
-import app.bookaspace.fbs.data.legacy.Facilities
-import app.bookaspace.fbs.data.entities.Facility
-import app.bookaspace.fbs.data.entities.FacilityUnitAccess
-import app.bookaspace.fbs.data.legacy.FacilityUnitAccesses
-import app.bookaspace.fbs.data.entities.MemberRole
-import app.bookaspace.fbs.data.entities.MemberStatus
-import app.bookaspace.fbs.data.entities.NotificationScope
-import app.bookaspace.fbs.data.entities.OrgUnit
-import app.bookaspace.fbs.data.entities.TenantMember
-import app.bookaspace.fbs.data.legacy.TenantMembers
-import app.bookaspace.fbs.data.entities.Tenant
-import app.bookaspace.fbs.data.legacy.Tenants
-import app.bookaspace.fbs.data.legacy.Units
+import app.bookaspace.fbs.data.Repositories
 import app.bookaspace.fbs.entities.Booking
+import app.bookaspace.fbs.facilities.Facility
+import app.bookaspace.fbs.members.Member
+import app.bookaspace.fbs.members.MemberRole
+import app.bookaspace.fbs.members.MemberStatus
+import app.bookaspace.fbs.members.NotificationScope
 import app.bookaspace.fbs.telemetry.FbsMetrics
+import app.bookaspace.fbs.tenants.Team
+import app.bookaspace.fbs.tenants.Tenant
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
-import app.bookaspace.fbs.data.entities.Booking as DataBooking
 
 /**
  * The API with its database, seeded with an organisation of its own and the people (see [Users]) and facilities the tests of the phone number sign-in
@@ -36,8 +30,11 @@ open class DatabaseFbsApiFactory(metrics: FbsMetrics? = null, clock: Clock? = nu
     /** For adding to and looking at what is stored. */
     val db: Database = database.connect()
 
+    /** The same, through the repositories. */
+    val repos = Repositories(db)
+
     val tenantId: UUID = UUID.randomUUID()
-    private val units = mutableMapOf<String, UUID>()
+    private val teams = mutableMapOf<String, UUID>()
 
     val slug: String = "t${tenantId.toString().replace("-", "")}".substring(0, 12)
 
@@ -46,17 +43,17 @@ open class DatabaseFbsApiFactory(metrics: FbsMetrics? = null, clock: Clock? = nu
     }
 
     private suspend fun seed() {
-        db.insert(Tenants, Tenant(id = tenantId, slug = slug, name = "Test"))
-        for (unit in listOf("Alpha", "Bravo", "Charlie")) {
+        repos.tenants.insert(Tenant(id = tenantId, slug = slug, name = "Test"))
+        for (team in listOf("Alpha", "Bravo", "Charlie")) {
             val id = UUID.randomUUID()
-            units[unit] = id
-            db.insert(Units, OrgUnit(id = id, tenantId = tenantId, name = unit))
+            teams[team] = id
+            repos.tenants.insertTeam(Team(id = id, tenantId = tenantId, name = team))
         }
 
-        addUser("Alpha", "CPT Booker", Users.BOOKER, "1001", "Unit")
-        addUser("Alpha", "LTA Same Unit", Users.SAME_UNIT, "1002", "Unit")
+        addUser("Alpha", "CPT Booker", Users.BOOKER, "1001", "Team")
+        addUser("Alpha", "LTA Same Unit", Users.SAME_UNIT, "1002", "Team")
         addUser("Bravo", "3SG Everyone", Users.ALL_GROUP, "1003", "All")
-        addUser("Bravo", "PTE Other Unit", Users.OTHER_UNIT, "1004", "Unit")
+        addUser("Bravo", "PTE Other Unit", Users.OTHER_UNIT, "1004", "Team")
         addUser("Charlie", "MAJ Admin", Users.ADMIN, "1005", "None", isAdmin = true)
 
         addFacility("Eiger", "Parade Square", all = true)
@@ -64,29 +61,26 @@ open class DatabaseFbsApiFactory(metrics: FbsMetrics? = null, clock: Clock? = nu
         addFacility("Gym", "Sports", all = false, "Bravo")
     }
 
-    private suspend fun addFacility(name: String, group: String, all: Boolean, vararg unitNames: String) {
-        val id = UUID.randomUUID()
-        db.insert(Facilities, Facility(id = id, tenantId = tenantId, name = name, group = group, availableToAll = all))
-        for (unit in unitNames) {
-            db.insert(FacilityUnitAccesses, FacilityUnitAccess(id = UUID.randomUUID(), tenantId = tenantId, facilityId = id, unitId = units.getValue(unit)))
-        }
+    private suspend fun addFacility(name: String, category: String, all: Boolean, vararg teamNames: String) {
+        repos.facilities.insert(
+            Facility(id = UUID.randomUUID(), tenantId = tenantId, name = name, category = category, isAvailableToAll = all, teamIds = teamNames.map { teams.getValue(it) }.toSet()),
+        )
     }
 
     /** Adds someone to the users, as if they were there before the test. */
-    suspend fun addUser(unit: String, name: String, phone: String, telegramChatId: String?, notificationGroup: String, isAdmin: Boolean = false) {
-        val unitId = units.getOrPut(unit) {
-            UUID.randomUUID().also { db.insert(Units, OrgUnit(id = it, tenantId = tenantId, name = unit)) }
+    suspend fun addUser(team: String, name: String, phone: String, telegramChatId: String?, notificationGroup: String, isAdmin: Boolean = false) {
+        val teamId = teams.getOrPut(team) {
+            UUID.randomUUID().also { repos.tenants.insertTeam(Team(id = it, tenantId = tenantId, name = team)) }
         }
 
-        db.insert(
-            TenantMembers,
-            TenantMember(
+        repos.members.insert(
+            Member(
                 id = UUID.randomUUID(),
                 tenantId = tenantId,
-                unitId = unitId,
+                teamId = teamId,
                 displayName = name,
                 phone = PhoneNumbers.toStored(phone),
-                legacyChatId = if (telegramChatId.isNullOrEmpty()) null else telegramChatId,
+                legacyTelegramChatId = if (telegramChatId.isNullOrEmpty()) null else telegramChatId,
                 notificationScope = NotificationScope.entries.first { it.name.equals(notificationGroup, ignoreCase = true) },
                 role = if (isAdmin) MemberRole.Admin else MemberRole.Member,
             ),
@@ -101,63 +95,63 @@ open class DatabaseFbsApiFactory(metrics: FbsMetrics? = null, clock: Clock? = nu
      * is kept as a member who has left.
      */
     suspend fun addBookings(bookings: List<Booking>) {
-        val facilities = db.select(Facilities, "WHERE TenantId = ?", tenantId).associateBy { it.name }
-        val members = db.select(TenantMembers, "WHERE TenantId = ?", tenantId).filter { it.phone != null }.associateBy { it.phone!! }.toMutableMap()
+        val facilities = repos.facilities.ofTenant(tenantId).associateBy { it.name }
+        val members = repos.members.ofTenant(tenantId).filter { it.phone != null }.associateBy { it.phone!! }.toMutableMap()
         val now = Instant.now()
 
-        val rows = mutableListOf<DataBooking>()
+        val rows = mutableListOf<StoredBooking>()
         for (booking in bookings) {
             val phone = PhoneNumbers.toStored(booking.userPhone)!!
             val member = members.getOrPut(phone) {
-                TenantMember(id = UUID.randomUUID(), tenantId = tenantId, displayName = "Former member", phone = phone, status = MemberStatus.Removed)
-                    .also { db.insert(TenantMembers, it) }
+                Member(id = UUID.randomUUID(), tenantId = tenantId, displayName = "Former member", phone = phone, status = MemberStatus.Removed)
+                    .also { repos.members.insert(it) }
             }
 
-            rows += DataBooking(
+            rows += StoredBooking(
                 id = if (booking.id == UUID(0, 0)) UUID.randomUUID() else booking.id,
                 tenantId = tenantId,
                 facilityId = facilities.getValue(booking.facilityName!!).id,
-                startUtc = booking.startDateTime!!.toInstant(),
-                endUtc = booking.endDateTime!!.toInstant(),
-                conduct = booking.conduct ?: "",
+                startsAt = booking.startDateTime!!.toInstant(),
+                endsAt = booking.endDateTime!!.toInstant(),
+                title = booking.conduct ?: "",
                 description = booking.description,
-                pocName = booking.pocName,
-                pocPhone = booking.pocPhone,
+                contactName = booking.pocName,
+                contactPhone = booking.pocPhone,
                 bookedByMemberId = member.id,
-                unitId = member.unitId,
+                teamId = member.teamId,
                 createdAt = now,
                 updatedAt = now,
             )
         }
 
-        rows.chunked(500).forEach { db.insertAll(Bookings, it) }
+        repos.bookings.insertAll(rows)
     }
 
     /** How many bookings are stored, leaving out those that were cancelled. */
-    suspend fun storedBookingCount(): Int = db.count("SELECT COUNT(*) FROM Booking WHERE TenantId = ? AND CancelledAt IS NULL", tenantId).toInt()
+    suspend fun storedBookingCount(): Int = repos.bookings.countActive(tenantId).toInt()
 
     /** The ID of the member with the phone number, as they were seeded. */
-    suspend fun memberIdOf(phone: String): UUID =
-        db.queryOne("SELECT Id FROM TenantMember WHERE TenantId = ? AND Phone = ?", tenantId, PhoneNumbers.toStored(phone)) { it.uuid(1) }!!
+    suspend fun memberIdOf(phone: String): UUID = repos.members.findByPhone(tenantId, PhoneNumbers.toStored(phone)!!)!!.id
 
-    /** The Telegram chat the user has linked, as stored. */
-    suspend fun telegramChatIdOf(phone: String): String? =
-        db.query("SELECT LegacyChatId FROM TenantMember WHERE TenantId = ? AND Phone = ?", tenantId, PhoneNumbers.toStored(phone)) { it.stringOrNull(1) }.first()
+        /** The Telegram chat the user has linked, as stored. */
+    suspend fun telegramChatIdOf(phone: String): String? = repos.members.findByPhone(tenantId, PhoneNumbers.toStored(phone)!!)!!.legacyTelegramChatId
 
     /**
      * Login codes are for a phone number, not a tenant, so ones left by an earlier test would still be
      * there, and stop the next from asking for another.
      */
     suspend fun clearLoginCodes() {
-        db.execute("DELETE FROM LoginOtp")
+        repos.phoneSignIn.deleteLoginCodesBefore(Instant.parse("9999-01-01T00:00:00Z"))
     }
 
     /** How many login codes are stored. */
-    suspend fun storedCodeCount(): Int = db.count("SELECT COUNT(*) FROM LoginOtp").toInt()
+    suspend fun storedCodeCount(): Int = repos.phoneSignIn.loginCodeCount().toInt()
 
     /** Makes the login code that was sent to the phone look like it was sent a while ago. */
     suspend fun ageCode(phone: String, age: java.time.Duration) {
-        db.execute("UPDATE LoginOtp SET CreatedAt = ? WHERE Phone = ?", Instant.now().minus(age), PhoneNumbers.toStored(phone))
+        val phoneNumber = PhoneNumbers.toStored(phone)!!
+        val code = repos.phoneSignIn.findLoginCode(phoneNumber) ?: return
+        repos.phoneSignIn.saveLoginCode(code.copy(createdAt = Instant.now().minus(age)))
     }
 
     override fun configure() {

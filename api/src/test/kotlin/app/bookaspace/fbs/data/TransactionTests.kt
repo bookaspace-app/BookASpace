@@ -1,8 +1,8 @@
 package app.bookaspace.fbs.data
 
-import app.bookaspace.fbs.data.legacy.*
-import app.bookaspace.fbs.data.legacy.Facilities
-import app.bookaspace.fbs.data.entities.Facility
+import app.bookaspace.fbs.accounts.Account
+import app.bookaspace.fbs.accounts.AccountRepository
+import app.bookaspace.fbs.accounts.Accounts
 import app.bookaspace.fbs.telemetry.FbsMetrics
 import app.bookaspace.fbs.testing.MetricsRecorder
 import app.bookaspace.fbs.testing.TestDatabase
@@ -24,12 +24,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /** What `transaction { }` does with its connection, from inside it and from other coroutines. */
 class TransactionTests {
-    private val tenantId = UUID.randomUUID()
+    private fun account(name: String? = null) = Account(UUID.randomUUID(), clerkUserId = UUID.randomUUID().toString(), name = name)
 
-    private fun facility(name: String = UUID.randomUUID().toString()) = Facility(UUID.randomUUID(), tenantId, name)
+    private suspend fun Database.addAccount(account: Account = account()) = AccountRepository(this).insert(account)
+
+    private suspend fun Database.accountCount(): Long = transaction { Accounts.selectAll().count() }
 
     private suspend fun withDatabase(maxPool: Int? = null, block: suspend (Database, TestDatabase) -> Unit) {
         TestDatabase.create(withSchema = true).use { database ->
@@ -39,15 +42,15 @@ class TransactionTests {
     }
 
     /** Looks at the database from a coroutine that is not in the transaction, as another request would. */
-    private suspend fun Database.countElsewhere(): Long = CoroutineScope(Dispatchers.IO).async { count("SELECT COUNT(*) FROM Facility") }.await()
+    private suspend fun Database.countElsewhere(): Long = CoroutineScope(Dispatchers.IO).async { accountCount() }.await()
 
     @Test
     fun `What a transaction writes is seen by its own statements and by nobody else until it commits`() = runBlocking {
         withDatabase { db, _ ->
-            db.legacyTransaction {
-                db.insert(Facilities, facility())
+            db.transaction {
+                db.addAccount()
 
-                assertEquals(1, db.count("SELECT COUNT(*) FROM Facility"))
+                assertEquals(1, db.accountCount())
                 assertEquals(0, db.countElsewhere())
                 assertTrue(db.inTransaction())
             }
@@ -60,12 +63,12 @@ class TransactionTests {
     @Test
     fun `A transaction gives what its block gives and its exception is the one that was thrown`() = runBlocking {
         withDatabase { db, _ ->
-            assertEquals(42, db.legacyTransaction { 42 })
+            assertEquals(42, db.transaction { 42 })
 
-            val failure = assertFailsWith<NoSuchElementException> { db.legacyTransaction { db.insert(Facilities, facility()); throw NoSuchElementException("not found") } }
+            val failure = assertFailsWith<NoSuchElementException> { db.transaction { db.addAccount(); throw NoSuchElementException("not found") } }
 
             assertEquals("not found", failure.message)
-            assertEquals(0, db.count("SELECT COUNT(*) FROM Facility"))
+            assertEquals(0, db.accountCount())
         }
     }
 
@@ -73,28 +76,28 @@ class TransactionTests {
     fun `A transaction inside another is part of it, so the outer one decides`() = runBlocking {
         withDatabase { db, _ ->
             assertFailsWith<IllegalStateException> {
-                db.legacyTransaction {
-                    db.legacyTransaction { db.insert(Facilities, facility()) }
-                    assertEquals(1, db.count("SELECT COUNT(*) FROM Facility"))
+                db.transaction {
+                    db.transaction { db.addAccount() }
+                    assertEquals(1, db.accountCount())
                     error("The outer one fails")
                 }
             }
-            assertEquals(0, db.count("SELECT COUNT(*) FROM Facility"))
+            assertEquals(0, db.accountCount())
 
-            db.legacyTransaction {
-                db.legacyTransaction { db.insert(Facilities, facility()) }
-                db.insert(Facilities, facility())
+            db.transaction {
+                db.transaction { db.addAccount() }
+                db.addAccount()
             }
-            assertEquals(2, db.count("SELECT COUNT(*) FROM Facility"))
+            assertEquals(2, db.accountCount())
         }
     }
 
     @Test
     fun `Coroutines of a transaction that run at once take turns on its connection`() = runBlocking {
         withDatabase { db, _ ->
-            db.legacyTransaction {
-                coroutineScope { (1..20).map { async { db.insert(Facilities, facility()) } }.awaitAll() }
-                assertEquals(20, db.count("SELECT COUNT(*) FROM Facility"))
+            db.transaction {
+                coroutineScope { (1..20).map { async { db.addAccount() } }.awaitAll() }
+                assertEquals(20, db.accountCount())
             }
 
             assertEquals(20, db.countElsewhere())
@@ -106,14 +109,14 @@ class TransactionTests {
         withDatabase { a, test ->
             test.connect().use { b ->
                 assertFailsWith<IllegalStateException> {
-                    a.legacyTransaction {
+                    a.transaction {
                         assertFalse(b.inTransaction())
-                        b.insert(Facilities, facility())
+                        b.addAccount()
                         error("Rolls back a, and not b")
                     }
                 }
 
-                assertEquals(1, b.count("SELECT COUNT(*) FROM Facility"))
+                assertEquals(1, b.accountCount())
             }
         }
     }
@@ -123,11 +126,11 @@ class TransactionTests {
         withDatabase { db, _ ->
             var kept: kotlin.coroutines.CoroutineContext? = null
             // Without its job, which has finished and would cancel what runs under it before the check that is being tested
-            db.legacyTransaction { kept = currentCoroutineContext().minusKey(Job) }
+            db.transaction { kept = currentCoroutineContext().minusKey(Job) }
 
-            val failure = assertFailsWith<IllegalStateException> { withContext(kept!!) { db.count("SELECT COUNT(*) FROM Facility") } }
+            val failure = assertFailsWith<IllegalStateException> { withContext(kept!!) { db.accountCount() } }
             assertTrue(failure.message!!.contains("ended"))
-            assertFailsWith<IllegalStateException> { withContext(kept!!) { db.legacyTransaction { 1 } } }
+            assertFailsWith<IllegalStateException> { withContext(kept!!) { db.transaction { 1 } } }
         }
     }
 
@@ -137,8 +140,8 @@ class TransactionTests {
             val started = kotlinx.coroutines.CompletableDeferred<Unit>()
             val job =
                 launch(Dispatchers.IO) {
-                    db.legacyTransaction {
-                        db.insert(Facilities, facility())
+                    db.transaction {
+                        db.addAccount()
                         started.complete(Unit)
                         delay(60_000)
                     }
@@ -147,7 +150,7 @@ class TransactionTests {
             job.cancelAndJoin()
 
             // With one connection in the pool, this could not run if it was still held
-            assertEquals(0, db.count("SELECT COUNT(*) FROM Facility"))
+            assertEquals(0, db.accountCount())
         }
     }
 
@@ -156,16 +159,15 @@ class TransactionTests {
         withDatabase(maxPool = 2) { db, _ ->
             repeat(15) { i ->
                 if (i % 3 == 0) {
-                    assertFailsWith<IllegalStateException> { db.legacyTransaction { db.insert(Facilities, facility()); error("fails") } }
+                    assertFailsWith<IllegalStateException> { db.transaction { db.addAccount(); error("fails") } }
                 } else {
-                    db.legacyTransaction { db.insert(Facilities, facility()) }
+                    db.transaction { db.addAccount() }
                 }
                 // A statement that fails, in a transaction and outside
-                assertFailsWith<java.sql.SQLException> { db.query("SELECT * FROM NoSuchTable") { it.int(1) } }
-                assertFailsWith<java.sql.SQLException> { db.legacyTransaction { db.query("SELECT * FROM NoSuchTable") { it.int(1) } } }
+                assertFailsWith<java.sql.SQLException> { db.transaction { exec("SELECT * FROM NoSuchTable") } }
             }
 
-            assertEquals(10, db.count("SELECT COUNT(*) FROM Facility"))
+            assertEquals(10, db.accountCount())
         }
     }
 
@@ -174,8 +176,8 @@ class TransactionTests {
         withDatabase { db, _ ->
             var calls = 0
             val result =
-                db.legacyTransaction(retry = true) {
-                    db.insert(Facilities, facility())
+                db.transaction(retry = true) {
+                    db.addAccount()
                     if (++calls < 3) throw java.sql.SQLException("Deadlock found when trying to get lock; try restarting transaction")
                     "done"
                 }
@@ -183,35 +185,36 @@ class TransactionTests {
             assertEquals("done", result)
             assertEquals(3, calls)
             // The tries that failed were rolled back
-            assertEquals(1, db.count("SELECT COUNT(*) FROM Facility"))
+            assertEquals(1, db.accountCount())
 
             calls = 0
-            assertFailsWith<NoSuchElementException> { db.legacyTransaction(retry = true) { calls++; throw NoSuchElementException() } }
+            assertFailsWith<NoSuchElementException> { db.transaction(retry = true) { calls++; throw NoSuchElementException() } }
             assertEquals(1, calls)
 
-            assertFailsWith<IllegalArgumentException> { db.legacyTransaction { db.legacyTransaction(retry = true) { 1 } } }
+            assertFailsWith<IllegalArgumentException> { db.transaction { db.transaction(retry = true) { 1 } } }
         }
     }
 
     @Test
     fun `Two transactions that want the same row take turns, and one that is turned away is run again`() = runBlocking {
         withDatabase { db, _ ->
-            val shared = facility("shared")
-            db.insert(Facilities, shared)
+            val shared = account("shared")
+            db.addAccount(shared)
+            val accounts = AccountRepository(db)
 
             coroutineScope {
                 (1..8).map {
                     async(Dispatchers.IO) {
-                        db.legacyTransaction(retry = true) {
-                            // Read with FOR UPDATE: a plain select in a TiDB transaction reads as of the start of it, and would see what was there before the one that had the lock
-                            val group = db.query("SELECT `Group` FROM Facility WHERE Id = ? FOR UPDATE", shared.id) { it.stringOrNull(1) }.single()
-                            db.execute("UPDATE Facility SET `Group` = ? WHERE Id = ?", (group ?: "") + "x", shared.id)
+                        db.transaction(retry = true) {
+                            // Read with a lock: a plain select in a TiDB transaction reads as of the start of it, and would see what was there before the one that had the lock
+                            val current = accounts.lock(shared.id)!!
+                            accounts.save(current.copy(name = (current.name ?: "") + "x"))
                         }
                     }
                 }.awaitAll()
             }
 
-            assertEquals("xxxxxxxx", db.find(Facilities, shared.id)!!.group)
+            assertEquals("sharedxxxxxxxx", accounts.find(shared.id)!!.name)
         }
     }
 
@@ -220,9 +223,9 @@ class TransactionTests {
         val recorder = MetricsRecorder()
         TestDatabase.create(withSchema = true).use { database ->
             database.connect(recorder.metrics).use { db ->
-                db.insert(Facilities, facility())
-                db.query("SELECT * FROM Facility") { it.string(1) }
-                db.legacyTransaction { db.execute("UPDATE Facility SET Name = Name") }
+                db.addAccount()
+                db.accountCount()
+                db.transaction { exec("UPDATE accounts SET created_at = created_at") }
 
                 assertTrue(recorder.recorded("fbs.db.query.duration", "operation" to "select") > 0)
                 assertTrue(recorder.recorded("fbs.db.query.duration", "operation" to "insert") > 0)
@@ -233,9 +236,9 @@ class TransactionTests {
                 assertEquals(0.0, recorder.sum("fbs.db.query.errors"))
 
                 // What the table is called is not in what is counted
-                assertFailsWith<java.sql.SQLException> { db.execute("SELECT * FROM ThereIsNoSuchTable") }
+                assertFailsWith<java.sql.SQLException> { db.transaction { exec("SELECT * FROM ThereIsNoSuchTable") } }
                 assertEquals(1.0, recorder.sum("fbs.db.query.errors", "operation" to "select"))
-                assertFailsWith<java.sql.SQLException> { db.execute("DROP TABLE ThereIsNoSuchTable") }
+                assertFailsWith<java.sql.SQLException> { db.transaction { exec("DROP TABLE ThereIsNoSuchTable") } }
                 assertEquals(1.0, recorder.sum("fbs.db.query.errors", "operation" to "other"))
                 assertFalse(recorder.tagValues("fbs.db.query.errors").any { it.contains("ThereIsNoSuchTable") })
             }
