@@ -1,6 +1,6 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.entities.Booking
+import app.bookaspace.endpoints.booking.PhoneBooking
 import app.bookaspace.testing.BookingTimes.json
 import app.bookaspace.testing.BookingTimes.midnight
 import app.bookaspace.testing.DatabaseApiFactory
@@ -42,12 +42,12 @@ class BookingTests {
     fun close() = factory.close()
 
     private fun existing(facility: String, start: OffsetDateTime, end: OffsetDateTime) =
-        Booking(id = UUID.randomUUID(), facilityName = facility, conduct = "Existing", startDateTime = start, endDateTime = end, userPhone = Users.SAME_UNIT)
+        PhoneBooking(id = UUID.randomUUID(), facilityName = facility, title = "Existing", startDateTime = start, endDateTime = end, userPhone = Users.SAME_UNIT)
 
     private suspend fun create(facility: String, start: OffsetDateTime, end: OffsetDateTime): HttpResponse =
         client.postJson(
             "/Booking",
-            """{"conduct":"Range","facilityName":"$facility","startDateTime":"${json(start)}","endDateTime":"${json(end)}"}""",
+            """{"title":"Workshop","facilityName":"$facility","startDateTime":"${json(start)}","endDateTime":"${json(end)}"}""",
         )
 
     private suspend fun list(who: HttpClient = client): JsonArray = who.get("/Booking").json().jsonArray
@@ -64,14 +64,14 @@ class BookingTests {
 
         val listed = list().single().jsonObject
         assertEquals(id.toString(), listed.getValue("id").jsonPrimitive.content)
-        assertEquals("Range", listed.getValue("conduct").jsonPrimitive.content)
+        assertEquals("Workshop", listed.getValue("title").jsonPrimitive.content)
         assertEquals("CPT Booker", listed.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
 
-        val updated = client.postJson("/Booking/$id", """{"conduct":"Range practice"}""")
+        val updated = client.postJson("/Booking/$id", """{"title":"Workshop plan"}""")
         updated.assertStatus(HttpStatusCode.Created)
         val relisted = list().single().jsonObject
-        assertEquals("Range practice", relisted.getValue("conduct").jsonPrimitive.content)
-        assertEquals("Range practice", client.get("/Booking/$id").json().jsonObject.getValue("conduct").jsonPrimitive.content)
+        assertEquals("Workshop plan", relisted.getValue("title").jsonPrimitive.content)
+        assertEquals("Workshop plan", client.get("/Booking/$id").json().jsonObject.getValue("title").jsonPrimitive.content)
 
         val deleted = client.deleteIt("/Booking/$id")
         deleted.assertStatus(HttpStatusCode.NoContent)
@@ -83,8 +83,7 @@ class BookingTests {
 
     @Test
     fun `Bookings by people who are no longer members are still listed`() = runBlocking {
-        val orphaned = existing("Eiger", midnight(5), midnight(6))
-        orphaned.userPhone = "6500000000"
+        val orphaned = existing("Eiger", midnight(5), midnight(6)).copy(userPhone = "6500000000")
         factory.addBookings(listOf(orphaned, existing("Field", midnight(5), midnight(6))))
 
         val bookings = list()
@@ -113,7 +112,7 @@ class BookingTests {
         created.assertStatus(HttpStatusCode.Created)
         val id = idOf(created.json())
 
-        val updated = withTimeout(timeout) { client.postJson("/Booking/$id", """{"conduct":"Range practice"}""") }
+        val updated = withTimeout(timeout) { client.postJson("/Booking/$id", """{"title":"Workshop plan"}""") }
         updated.assertStatus(HttpStatusCode.Created)
 
         val deleted = withTimeout(timeout) { client.deleteIt("/Booking/$id") }
@@ -122,7 +121,7 @@ class BookingTests {
         assertTrue(factory.telegram.messages.isEmpty())
         factory.telegram.resume()
 
-        // The booker, their unit and the "All" group hear about each change, in order
+        // The booker, their team and the "All" group hear about each change, in order
         val messages = factory.telegram.waitForMessages(9)
         assertEquals(9, messages.size)
         assertTrue(messages.take(3).all { it.text.contains("CREATED") })
@@ -139,17 +138,17 @@ class BookingTests {
         val listed = admin.get("/Admin/Bookings").json().jsonArray.single().jsonObject
         assertEquals("LTA Same Unit", listed.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
 
-        val edited = admin.putJson("/Admin/Bookings/${existing.id}", """{"conduct":"Edited"}""")
+        val edited = admin.putJson("/Admin/Bookings/${existing.id}", """{"title":"Edited"}""")
         edited.assertStatus(HttpStatusCode.OK)
         val relisted = list().single().jsonObject
-        assertEquals("Edited", relisted.getValue("conduct").jsonPrimitive.content)
+        assertEquals("Edited", relisted.getValue("title").jsonPrimitive.content)
 
         val deleted = admin.deleteIt("/Admin/Bookings/${existing.id}")
         deleted.assertStatus(HttpStatusCode.NoContent)
         assertTrue(list().isEmpty())
         factory.assertStoredBookings(0)
 
-        // The booker, their unit and the "All" group hear about both changes
+        // The booker, their team and the "All" group hear about both changes
         assertEquals(6, factory.telegram.waitForMessages(6).size)
     }
 }

@@ -1,6 +1,6 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.entities.Booking
+import app.bookaspace.endpoints.booking.PhoneBooking
 import app.bookaspace.json.DateTimeOffsets
 import app.bookaspace.testing.BookingTimes.json
 import app.bookaspace.testing.BookingTimes.midnight
@@ -34,11 +34,11 @@ class BookingUpdateTests {
     @AfterEach
     fun close() = factory.close()
 
-    private suspend fun addBooking(facility: String, start: OffsetDateTime, end: OffsetDateTime, userPhone: String = Users.BOOKER): Booking {
-        val booking = Booking(
+    private suspend fun addBooking(facility: String, start: OffsetDateTime, end: OffsetDateTime, userPhone: String = Users.BOOKER): PhoneBooking {
+        val booking = PhoneBooking(
             id = UUID.randomUUID(),
             facilityName = facility,
-            conduct = "Section training",
+            title = "Design review",
             startDateTime = start,
             endDateTime = end,
             userPhone = userPhone,
@@ -52,14 +52,14 @@ class BookingUpdateTests {
         id: UUID,
         start: OffsetDateTime?,
         end: OffsetDateTime?,
-        conduct: String = "Section training",
+        title: String = "Design review",
     ): HttpResponse {
         val times = buildString {
             // A time that is left out is null, as it is when the C# test serializes it
             append(""","startDateTime":${start?.let { "\"${json(it)}\"" } ?: "null"}""")
             append(""","endDateTime":${end?.let { "\"${json(it)}\"" } ?: "null"}""")
         }
-        return who.postJson("/Booking/$id", """{"conduct":"$conduct","pocName":"CPT Booker","pocPhone":"6591234567"$times}""")
+        return who.postJson("/Booking/$id", """{"title":"$title","contactName":"Sam Lee","contactPhone":"6591234567"$times}""")
     }
 
     private suspend fun timesOf(id: UUID): Pair<OffsetDateTime, OffsetDateTime> {
@@ -149,7 +149,7 @@ class BookingUpdateTests {
         move.assertStatus(HttpStatusCode.BadRequest)
         assertTrue("This booking is over, so its time can no longer be changed" in reasonsOf(move))
 
-        val details = update(client, booking.id, booking.startDateTime, booking.endDateTime, conduct = "Renamed")
+        val details = update(client, booking.id, booking.startDateTime, booking.endDateTime, title = "Renamed")
         details.assertStatus(HttpStatusCode.Created)
         assertTimes(booking.id, booking.startDateTime!!, booking.endDateTime!!)
     }
@@ -158,7 +158,7 @@ class BookingUpdateTests {
     fun `Leaving out the times keeps the time slot`() = runBlocking {
         val booking = addBooking("Field", midnight(10).plusHours(8), midnight(10).plusHours(10))
 
-        val response = update(client, booking.id, null, null, conduct = "Renamed")
+        val response = update(client, booking.id, null, null, title = "Renamed")
 
         response.assertStatus(HttpStatusCode.Created)
         assertTimes(booking.id, midnight(10).plusHours(8), midnight(10).plusHours(10))
@@ -168,21 +168,21 @@ class BookingUpdateTests {
     }
 
     @Test
-    fun `Someone in the same unit can move a booking`() = runBlocking {
+    fun `Someone in the same team can move a booking`() = runBlocking {
         val booking = addBooking("Field", midnight(10).plusHours(8), midnight(10).plusHours(10))
-        val sameUnit = factory.createClientFor(Users.SAME_UNIT)
+        val sameTeam = factory.createClientFor(Users.SAME_UNIT)
 
-        val response = update(sameUnit, booking.id, midnight(10).plusHours(12), midnight(10).plusHours(14))
+        val response = update(sameTeam, booking.id, midnight(10).plusHours(12), midnight(10).plusHours(14))
 
         response.assertStatus(HttpStatusCode.Created)
     }
 
     @Test
-    fun `Other units cannot update a booking`() = runBlocking {
+    fun `Other teams cannot update a booking`() = runBlocking {
         val booking = addBooking("Field", midnight(10).plusHours(8), midnight(10).plusHours(10))
-        val otherUnit = factory.createClientFor(Users.OTHER_UNIT)
+        val otherTeam = factory.createClientFor(Users.OTHER_UNIT)
 
-        val response = update(otherUnit, booking.id, midnight(10).plusHours(12), midnight(10).plusHours(14))
+        val response = update(otherTeam, booking.id, midnight(10).plusHours(12), midnight(10).plusHours(14))
 
         response.assertStatus(HttpStatusCode.Forbidden)
         assertTimes(booking.id, midnight(10).plusHours(8), midnight(10).plusHours(10))

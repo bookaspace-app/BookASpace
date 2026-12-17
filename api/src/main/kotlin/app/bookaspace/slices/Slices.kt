@@ -3,18 +3,15 @@ package app.bookaspace.slices
 import app.bookaspace.app.CoreServices
 
 /**
- * Every slice of the API, made lazily from [CoreServices]. This is the one place that lists them. A slice reaches another's service through this (`core.slices.legacyBookings.bookingService`), through an
+ * Every slice of the API, made lazily from [CoreServices]. This is the one place that lists them. A slice reaches another's service through this (`core.slices.orgBookings.tenantBookings`), through an
  * interface that lives outside both, so slices don't depend on each other's files.
  */
 class Slices(private val core: CoreServices) {
     /** Org/Units, Tenants/Post and Me/Get. */
     val foundation: FoundationSlice by lazy { FoundationSlice(core) }
 
-    /** Signing in with a phone number: `/Auth`, `/Facility`, `/NominalRoll`, `/Admin/Users` */
+    /** Signing in with a phone number: `/Auth`, `/NominalRoll`, `/Admin/Users` */
     val legacyAuth: LegacyAuthSlice by lazy { LegacyAuthSlice(core) }
-
-    /** Bookings of the tenant the phone number sign-in belongs to: `/Booking`, `/Admin/Bookings`, `DatabaseBookingService`, the booking events */
-    val legacyBookings: LegacyBookingsSlice by lazy { LegacyBookingsSlice(core) }
 
     /** The outbox dispatcher, Telegram notifications, `POST /Bot`, `/Me/Telegram` */
     val outbox: OutboxSlice by lazy { OutboxSlice(core) }
@@ -38,7 +35,7 @@ class Slices(private val core: CoreServices) {
     val platform: PlatformSlice by lazy { PlatformSlice(core) }
 
     /** All of them, in the order they are asked in (which is the order of registration). */
-    val all: List<Slice> by lazy { listOf(foundation, platform, legacyAuth, legacyBookings, outbox, calendar, clerkAccounts, tenants, members, orgBookings) }
+    val all: List<Slice> by lazy { listOf(foundation, platform, legacyAuth, outbox, calendar, clerkAccounts, tenants, members, orgBookings) }
 
     internal fun close() {
         // Only the slices that were made have anything to free

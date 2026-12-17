@@ -1,49 +1,35 @@
 package app.bookaspace.bookings
 
-import app.bookaspace.entities.Booking
+import java.util.UUID
 
-/** What counts as a clash, the same whichever store the bookings are in. */
+/**
+ * A booking that can't be made because the facility is already booked at that time.
+ *
+ * @property index Which of the bookings being made it is.
+ * @property withBookingId The booking it clashes with, if that was there already.
+ * @property withEarlierIndex The earlier booking in the same list it clashes with, if not.
+ */
+data class BookingConflict(val index: Int, val withBookingId: UUID?, val withEarlierIndex: Int?)
+
+/** What counts as a clash among bookings that are about to be made. */
 object BookingOverlaps {
-    /** Whether the bookings are of the same facility and share any time. Touching ends don't. */
-    fun overlap(a: Booking, b: Booking): Boolean {
-        val aStart = a.startDateTime
-        val aEnd = a.endDateTime
-        val bStart = b.startDateTime
-        val bEnd = b.endDateTime
-        // A comparison with nothing is false, as C#'s lifted operators on nullable values are
-        return a.facilityName == b.facilityName &&
-            aStart != null && bEnd != null && aStart.isBefore(bEnd) &&
-            aEnd != null && bStart != null && aEnd.isAfter(bStart)
-    }
-
     /**
-     * Every one of [bookings] that clashes with a booking that is there already, or
-     * failing that with an earlier one in the list.
+     * Every one of [bookings] that clashes with a booking that is there already, or failing that with an earlier one in the list. Bookings of the same
+     * facility that only touch, one ending as the next starts, don't clash.
      */
-    fun find(bookings: List<Booking>, existing: Iterable<Booking>): List<BookingConflict> {
-        val existingBookings = existing as? Collection<Booking> ?: existing.toList()
+    fun find(bookings: List<Booking>, existing: List<Booking>): List<BookingConflict> {
         val conflicts = mutableListOf<BookingConflict>()
-        for (i in bookings.indices) {
-            val booking = bookings[i]
-
-            val overlapping = existingBookings.firstOrNull { overlap(it, booking) }
-            if (overlapping != null) {
-                conflicts += BookingConflict(i, overlapping.id, null)
+        for ((i, booking) in bookings.withIndex()) {
+            val there = existing.firstOrNull { it.overlaps(booking.facilityId, booking.startsAt, booking.endsAt) }
+            if (there != null) {
+                conflicts += BookingConflict(i, there.id, null)
                 continue
             }
 
-            val earlier = findIndex(bookings, i, booking)
-            if (earlier >= 0) conflicts += BookingConflict(i, null, earlier)
+            val earlier = (0 until i).firstOrNull { bookings[it].overlaps(booking.facilityId, booking.startsAt, booking.endsAt) }
+            if (earlier != null) conflicts += BookingConflict(i, null, earlier)
         }
 
         return conflicts
-    }
-
-    private fun findIndex(bookings: List<Booking>, before: Int, booking: Booking): Int {
-        for (i in 0 until before) {
-            if (overlap(bookings[i], booking)) return i
-        }
-
-        return -1
     }
 }

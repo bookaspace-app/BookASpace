@@ -1,6 +1,5 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.entities.Booking
 import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
@@ -20,7 +19,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 
-/** The small endpoints of the phone number sign-in: `Auth/Me`, `Facility`, `NominalRoll` and `Admin/Users`, as someone who is signed in. */
+/** The small endpoints of the phone number sign-in: `Auth/Me`, `NominalRoll` and `Admin/Users`, as someone who is signed in. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class LegacyEndpointsTests {
     private val factory = DatabaseApiFactory()
@@ -47,29 +46,11 @@ class LegacyEndpointsTests {
         val client = factory.createClient()
 
         assertEquals(HttpStatusCode.Unauthorized, client.get("/Auth/Me").status)
-        assertEquals(HttpStatusCode.Unauthorized, client.get("/Facility").status)
         assertEquals(HttpStatusCode.Unauthorized, client.get("/NominalRoll").status)
-        assertEquals(HttpStatusCode.Unauthorized, client.get("/Facility/Field/TimeSlots").status)
-    }
-
-    private suspend fun facilitiesOf(phone: String): List<String> =
-        factory.createClientFor(phone).get("/Facility").json().jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }
-
-    @Test
-    fun `Facilities are those that are for everyone, or for the user's unit`() = runBlocking {
-        assertEquals(listOf("Eiger", "Field"), facilitiesOf(Users.BOOKER))
-        assertEquals(listOf("Eiger", "Field", "Gym"), facilitiesOf(Users.ALL_GROUP))
-        assertEquals(listOf("Eiger"), facilitiesOf(Users.ADMIN))
-
-        val field = factory.createClientFor(Users.BOOKER).get("/Facility").json().jsonArray[1].jsonObject
-        assertEquals(listOf("name", "group", "scope"), field.keys.toList())
-        assertEquals("Sports", field.getValue("group").jsonPrimitive.content)
-        assertEquals(listOf("Alpha", "Bravo"), field.getValue("scope").jsonArray.map { it.jsonPrimitive.content })
     }
 
     @Test
     fun `A user who is not in the list gets a server error`() = runBlocking {
-        assertEquals(HttpStatusCode.InternalServerError, factory.createClientFor("6500000000").get("/Facility").status)
         assertEquals(HttpStatusCode.InternalServerError, factory.createClientFor("6500000000").get("/Auth/Me").status)
     }
 
@@ -97,44 +78,5 @@ class LegacyEndpointsTests {
         assertEquals("true", made.json().jsonObject.getValue("isAdmin").jsonPrimitive.content)
         val undone = toggle()
         assertEquals("false", undone.json().jsonObject.getValue("isAdmin").jsonPrimitive.content)
-    }
-
-    /** Needs the booking service, which is the LegacyBookings slice's. */
-    @Test
-    fun `Time slots show who has each half hour`() = runBlocking {
-        val start = OffsetDateTime.now(ZoneOffset.UTC).plusDays(3).withHour(8).withMinute(0).withSecond(0).withNano(0)
-        factory.addBooking(
-            Booking(startDateTime = start, endDateTime = start.plusHours(1), conduct = "Range", facilityName = "Field", userPhone = Users.BOOKER),
-        )
-
-        val response = factory.createClientFor(Users.BOOKER).get("/Facility/Field/TimeSlots") {
-            url {
-                parameters.append("startTime", start.minusMinutes(30).toString())
-                parameters.append("endTime", start.plusHours(2).toString())
-            }
-        }
-
-        response.assertStatus(HttpStatusCode.OK)
-        val slots = response.json().jsonArray
-        assertEquals(5, slots.size)
-        assertNull(slots[0].jsonObject["booking"]?.takeIf { it.toString() != "null" })
-        assertEquals("CPT Booker", slots[1].jsonObject.getValue("booking").jsonObject.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
-        assertEquals(slots[1].jsonObject.getValue("booking").toString(), slots[2].jsonObject.getValue("booking").toString())
-        assertNull(slots[3].jsonObject["booking"]?.takeIf { it.toString() != "null" })
-    }
-
-    @Test
-    fun `Time slots need times on the half hour that run forwards`() = runBlocking {
-        val client = factory.createClientFor(Users.BOOKER)
-
-        for ((from, to) in listOf("2030-01-01T10:00:00Z" to "2030-01-01T10:00:00Z", "2030-01-01T10:15:00Z" to "2030-01-01T11:00:00Z", "2030-01-01T11:00:00Z" to "2030-01-01T10:00:00Z")) {
-            val response = client.get("/Facility/Field/TimeSlots") {
-                url {
-                    parameters.append("startTime", from)
-                    parameters.append("endTime", to)
-                }
-            }
-            assertEquals(HttpStatusCode.InternalServerError, response.status)
-        }
     }
 }

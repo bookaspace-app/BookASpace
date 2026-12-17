@@ -4,7 +4,7 @@ import app.bookaspace.bookings.Booking as StoredBooking
 import app.bookaspace.data.Database
 import app.bookaspace.data.PhoneNumbers
 import app.bookaspace.data.Repositories
-import app.bookaspace.entities.Booking
+import app.bookaspace.endpoints.booking.PhoneBooking
 import app.bookaspace.facilities.Facility
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberRole
@@ -88,13 +88,13 @@ open class DatabaseApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? 
     }
 
     /** Adds a booking, as if it was made before the test. */
-    suspend fun addBooking(booking: Booking) = addBookings(listOf(booking))
+    suspend fun addBooking(booking: PhoneBooking) = addBookings(listOf(booking))
 
     /**
      * Adds a lot of bookings before the test starts, quicker than one at a time. Someone who booked and isn't a member, as with people who have since left,
      * is kept as a member who has left.
      */
-    suspend fun addBookings(bookings: List<Booking>) {
+    suspend fun addBookings(bookings: List<PhoneBooking>) {
         val facilities = repos.facilities.ofTenant(tenantId).associateBy { it.name }
         val members = repos.members.ofTenant(tenantId).filter { it.phone != null }.associateBy { it.phone!! }.toMutableMap()
         val now = Instant.now()
@@ -113,10 +113,10 @@ open class DatabaseApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? 
                 facilityId = facilities.getValue(booking.facilityName!!).id,
                 startsAt = booking.startDateTime!!.toInstant(),
                 endsAt = booking.endDateTime!!.toInstant(),
-                title = booking.conduct ?: "",
+                title = booking.title ?: "",
                 description = booking.description,
-                contactName = booking.pocName,
-                contactPhone = booking.pocPhone,
+                contactName = booking.contactName,
+                contactPhone = booking.contactPhone,
                 bookedByMemberId = member.id,
                 teamId = member.teamId,
                 createdAt = now,

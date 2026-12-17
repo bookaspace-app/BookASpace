@@ -8,7 +8,6 @@ import app.bookaspace.data.Database
 import app.bookaspace.data.Schema
 import app.bookaspace.http.Router
 import app.bookaspace.http.Routes
-import app.bookaspace.options.EventOptions
 import app.bookaspace.options.GoogleOptions
 import app.bookaspace.options.TelegramOptions
 import app.bookaspace.outbox.OutboxOptions
@@ -118,9 +117,6 @@ class BookASpaceApp private constructor(
                     CoreServices(
                         config, overrides, metrics, clock, db, scope, telegramOptions, googleOptions, clerkOptions, TenantLimits.from(config),
                         OutboxOptions.from(config),
-                        // Work that runs after a change is saved, such as telling people about it, is written in the same transaction as the change,
-                        // so the events the endpoints publish are turned off
-                        EventOptions(enabled = false),
                         telegramHttp, googleHttp, clerkHttp, cookieKey,
                     )
                 try {

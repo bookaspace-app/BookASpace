@@ -1,6 +1,6 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.entities.Booking
+import app.bookaspace.endpoints.booking.PhoneBooking
 import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
@@ -31,10 +31,10 @@ class BookingDeleteTests {
 
     private val client by lazy { factory.createClientFor(Users.BOOKER) }
 
-    private val booking = Booking(
+    private val booking = PhoneBooking(
         id = UUID.randomUUID(),
         facilityName = "Eiger",
-        conduct = "Section training",
+        title = "Design review",
         startDateTime = OffsetDateTime.now(ZoneOffset.UTC).plusDays(10),
         endDateTime = OffsetDateTime.now(ZoneOffset.UTC).plusDays(10).plusHours(2),
         userPhone = Users.BOOKER,
@@ -62,7 +62,7 @@ class BookingDeleteTests {
         response.assertStatus(HttpStatusCode.NoContent)
         assertBookingIsGone()
 
-        // The booker, their unit and the "All" group; not other units
+        // The booker, their team and the "All" group; not other teams
         val messages = factory.telegram.waitForMessages(3)
         assertEquals(setOf(1001L, 1002L, 1003L), messages.map { it.chatId }.toSet())
         assertEquals(3, messages.size)

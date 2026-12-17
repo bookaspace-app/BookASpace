@@ -1,25 +1,22 @@
 package app.bookaspace.bookings
 
-import app.bookaspace.data.entities.Facility
-import app.bookaspace.data.entities.MemberRole
-import app.bookaspace.data.entities.TenantMember
+import app.bookaspace.facilities.Facility
+import app.bookaspace.members.Member
 import java.time.Duration
 import java.time.OffsetDateTime
 import java.time.ZoneId
-import java.util.UUID
 
 /** Who can do what with bookings of an organisation, and when they can start and end. */
 object BookingRules {
-    /** Admins can book anything. Others can book what is available to all, and what their unit has been given. */
-    fun canBook(member: TenantMember, facility: Facility, unitsWithAccess: Set<UUID>): Boolean =
-        member.role == MemberRole.Admin || facility.availableToAll || (member.unitId?.let { it in unitsWithAccess } ?: false)
+    /** Admins can book anything. Others can book what is available to all, and what their team has been given. */
+    fun canBook(member: Member, facility: Facility): Boolean = member.isAdmin || facility.isBookableBy(member.teamId)
 
     /**
-     * Whether the member can change or cancel a booking: their own, those of somebody in their unit, and any if they
+     * Whether the member can change or cancel a booking: their own, those of somebody in their team, and any if they
      * are an admin.
      */
-    fun canManage(member: TenantMember, bookedBy: TenantMember?): Boolean =
-        member.role == MemberRole.Admin || bookedBy?.id == member.id || (member.unitId?.let { bookedBy?.unitId == it } ?: false)
+    fun canManage(member: Member, bookedBy: Member?): Boolean =
+        member.isAdmin || bookedBy?.id == member.id || (member.teamId?.let { bookedBy?.teamId == it } ?: false)
 
     /**
      * Whether the time is on a slot, which is worked out in the organisation's time zone, not in whichever offset
@@ -27,7 +24,7 @@ object BookingRules {
      */
     fun isOnSlot(time: OffsetDateTime, zone: ZoneId, slotMinutes: Int): Boolean {
         val local = time.atZoneSameInstant(zone).toLocalTime()
-        // Ticks of 100 nanoseconds, as TimeOfDay.Ticks, so a time with a fraction is not on a slot
+        // Ticks of 100 nanoseconds, so a time with a finer fraction is not on a slot
         val ticks = local.toNanoOfDay() / 100
         return ticks % (Duration.ofMinutes(slotMinutes.toLong()).toNanos() / 100) == 0L && local.toNanoOfDay() % 100 == 0L
     }

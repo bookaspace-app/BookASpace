@@ -1,6 +1,6 @@
 package app.bookaspace.endpoints.orgbookings
 
-import app.bookaspace.entities.Booking
+import app.bookaspace.endpoints.booking.PhoneBooking
 import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
@@ -26,13 +26,13 @@ class BookingCancelTests {
     @AfterEach
     fun close() = factory.close()
 
-    private suspend fun addBooking(userPhone: String = Users.BOOKER): Booking {
+    private suspend fun addBooking(userPhone: String = Users.BOOKER): PhoneBooking {
         val start = LocalDate.now(ZoneOffset.UTC).plusDays(10).atStartOfDay().atOffset(ZoneOffset.UTC)
         val booking =
-            Booking(
+            PhoneBooking(
                 id = UUID.randomUUID(),
                 facilityName = "Field",
-                conduct = "Section training",
+                title = "Section training",
                 startDateTime = start,
                 endDateTime = start.plusHours(2),
                 userPhone = userPhone,
