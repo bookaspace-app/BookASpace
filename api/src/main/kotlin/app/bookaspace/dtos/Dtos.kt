@@ -32,19 +32,3 @@ class BookingWithUser(
     var endDateTime: OffsetDateTime? = null,
     var user: User? = null,
 )
-
-@Serializable
-@SerialName("Fbs.WebApi.Dtos.Facility")
-class Facility(
-    var name: String? = null,
-    var group: String? = null,
-    var scope: List<String>? = null,
-)
-
-@Serializable
-@SerialName("Fbs.WebApi.Dtos.TimeSlot")
-class TimeSlot(
-    var startDateTime: OffsetDateTime = OffsetDateTime.MIN,
-    var endDateTime: OffsetDateTime = OffsetDateTime.MIN,
-    var booking: BookingWithUser? = null,
-)

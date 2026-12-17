@@ -23,8 +23,7 @@ import org.junit.jupiter.api.TestInstance
 
 /**
  * The cookie end to end, with the real cookie scheme and not the header the other tests sign in with: sign in by code, use the cookie, sign out; and what a
- * request without one is told, which is what the reference API (`reference-responses.txt`) sends: `401`, nothing in the body, and a `Location` that
- * is ASP.NET's redirect to a login page that is never followed.
+ * request without one is told: `401` and nothing in the body.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CookieSignInTests {
@@ -57,12 +56,12 @@ class CookieSignInTests {
         val user = me.json().jsonObject
         assertEquals(Users.BOOKER, user.getValue("phone").jsonPrimitive.content)
         assertEquals("CPT Booker", user.getValue("name").jsonPrimitive.content)
-        assertEquals("Alpha", user.getValue("unit").jsonPrimitive.content)
+        assertEquals("Alpha", user.getValue("teamName").jsonPrimitive.content)
         client.get("/Facility") { header(HttpHeaders.Cookie, cookie) }.assertStatus(HttpStatusCode.OK)
     }
 
     @Test
-    fun `The cookie is encrypted, httponly, lax and lasts a day`() = runBlocking {
+    fun `The cookie is encrypted, httponly and lasts a day`() = runBlocking {
         val client = factory.createPlainClient()
         factory.clearLoginCodes()
         val sent = factory.telegram.messages.size
@@ -72,25 +71,22 @@ class CookieSignInTests {
         val response = client.postJson("/Auth/Verify", """{"phone":"${Users.BOOKER}","code":"$code"}""")
 
         val setCookie = response.headers.getAll(HttpHeaders.SetCookie)!!.single()
-        assertTrue(setCookie.startsWith(".AspNetCore.Cookies="), setCookie)
-        assertTrue(setCookie.contains("; path=/"), setCookie)
-        assertTrue(setCookie.contains("; samesite=lax"), setCookie)
-        assertTrue(setCookie.endsWith("; httponly"), setCookie)
-        assertTrue(setCookie.contains("max-age=86399"), setCookie)
+        assertTrue(setCookie.startsWith("bookaspace_session="), setCookie)
+        assertTrue(setCookie.contains("Path=/"), setCookie)
+        assertTrue(setCookie.contains("HttpOnly"), setCookie)
+        assertTrue(setCookie.contains("Max-Age=86400"), setCookie)
         assertTrue(!setCookie.contains(Users.BOOKER), "The phone number is in the cookie in the clear")
-        assertEquals("no-cache,no-store", response.headers[HttpHeaders.CacheControl])
     }
 
     @Test
-    fun `Without a cookie, or with one that is not ours, a cookie endpoint is a 401 with a Location and no body`() = runBlocking {
+    fun `Without a cookie, or with one that is not ours, a cookie endpoint is a 401 with no body`() = runBlocking {
         val client = factory.createPlainClient()
 
-        for (cookie in listOf(null, ".AspNetCore.Cookies=not-a-cookie")) {
+        for (cookie in listOf(null, "bookaspace_session=not-a-cookie")) {
             val response = client.get("/Auth/Me") { if (cookie != null) header(HttpHeaders.Cookie, cookie) }
 
             assertEquals(HttpStatusCode.Unauthorized, response.status)
             assertEquals("", response.bodyAsText())
-            assertEquals("${factory.app.baseUrl}/Account/Login?ReturnUrl=%2FAuth%2FMe", response.headers[HttpHeaders.Location])
         }
     }
 
@@ -112,9 +108,8 @@ class CookieSignInTests {
         val response = client.post("/Auth/Logout") { header(HttpHeaders.Cookie, cookie) }
 
         response.assertStatus(HttpStatusCode.NoContent)
-        assertEquals(
-            ".AspNetCore.Cookies=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; samesite=lax; httponly",
-            response.headers.getAll(HttpHeaders.SetCookie)!!.single(),
-        )
+        val setCookie = response.headers.getAll(HttpHeaders.SetCookie)!!.single()
+        assertTrue(setCookie.startsWith("bookaspace_session=; Max-Age=0"), setCookie)
+        assertTrue(setCookie.contains("Expires=Thu, 01 Jan 1970 00:00:00 GMT"), setCookie)
     }
 }

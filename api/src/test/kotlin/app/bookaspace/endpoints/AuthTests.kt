@@ -54,7 +54,7 @@ class AuthTests {
         val response = verify(Users.BOOKER, code)
 
         assertTrue(response.status.value in 200..299, "Expected success but found ${response.status}")
-        assertTrue(response.headers.getAll(HttpHeaders.SetCookie).orEmpty().any { it.startsWith(".AspNetCore.Cookies=") })
+        assertTrue(response.headers.getAll(HttpHeaders.SetCookie).orEmpty().any { it.startsWith("bookaspace_session=") })
         // The code can't be used again
         assertEquals(0, factory.storedCodeCount())
     }

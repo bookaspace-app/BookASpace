@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 /**
- * What the phone number sign-in's endpoints (`Auth`, `Booking`, `Facility`, `NominalRoll`, `Admin`) speak of: the shapes the API has always had, kept
+ * What the phone number sign-in's endpoints (`Auth`, `Booking`, `Facility`, `Admin`) speak of: the shapes the API has always had, kept
  * as they are, and made from the tenant's rows by `Repository.Database`. They are what is in the JSON, so the order of the properties is the C#'s:
  * a derived class's before those of `Entity` (`row`, and `id`).
  */
@@ -53,26 +53,6 @@ class Facility(
 
     /** Not in the JSON (a Kotlin property with no field is not written). */
     val availableForAll: Boolean get() = scope?.contains("All") ?: false
-}
-
-@Serializable
-class NominalRoll(
-    var name: String? = null,
-    var unit: String? = null,
-    var phone: String? = null,
-    override var row: Int = 0,
-) : Entity {
-    override val entityId: String? get() = phone
-}
-
-@Serializable
-class Otp(
-    var phone: String? = null,
-    var code: String? = null,
-    var createdAt: OffsetDateTime? = null,
-    override var row: Int = 0,
-) : Entity {
-    override val entityId: String? get() = phone
 }
 
 @Serializable

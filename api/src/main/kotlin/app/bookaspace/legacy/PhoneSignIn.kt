@@ -1,10 +1,14 @@
 package app.bookaspace.legacy
 
 import app.bookaspace.data.Database
+import app.bookaspace.data.PhoneNumbers
 import app.bookaspace.data.saveWhere
 import app.bookaspace.tenants.Tenants
+import java.security.MessageDigest
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import org.bouncycastle.crypto.generators.SCrypt
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -41,7 +45,28 @@ object RosterEntries : UUIDTable("roster_entries") {
     }
 }
 
-data class LoginCode(val phone: String, val codeHash: String, val createdAt: Instant = Instant.now())
+/** A code sent to [phone] (as stored, `+6591234567`), kept as a hash made the way Node's `scryptSync(code, phone, 64)` makes it. */
+data class LoginCode(val phone: String, val codeHash: String, val createdAt: Instant = Instant.now()) {
+    /** A code is good for [LIFETIME] after it was sent. */
+    fun isExpired(at: Instant): Boolean = createdAt.plus(LIFETIME) < at
+
+    /** A new code can only be asked for when the last was sent more than a minute ago. */
+    fun canBeReplaced(at: Instant): Boolean = createdAt.plus(REISSUE_AFTER) <= at
+
+    @OptIn(ExperimentalStdlibApi::class)
+    fun matches(code: String): Boolean = MessageDigest.isEqual(codeHash.hexToByteArray(), hash(code, phone).hexToByteArray())
+
+    companion object {
+        val LIFETIME: Duration = Duration.ofMinutes(5)
+        private val REISSUE_AFTER: Duration = Duration.ofSeconds(60)
+
+        @OptIn(ExperimentalStdlibApi::class)
+        private fun hash(code: String, phone: String): String =
+            SCrypt.generate(code.toByteArray(), PhoneNumbers.toApi(phone)!!.toByteArray(), 16384, 8, 1, 64).toHexString(HexFormat { upperCase = true })
+
+        fun issue(code: String, phone: String, at: Instant) = LoginCode(phone, hash(code, phone), at)
+    }
+}
 
 data class RosterEntry(val id: UUID, val tenantId: UUID, val name: String, val teamName: String? = null, val phone: String)
 

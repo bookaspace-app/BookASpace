@@ -2,8 +2,6 @@ package app.bookaspace.repository
 
 import app.bookaspace.entities.Entity
 import app.bookaspace.entities.Facility
-import app.bookaspace.entities.NominalRoll
-import app.bookaspace.entities.Otp
 import app.bookaspace.entities.User
 
 /**
@@ -27,10 +25,6 @@ interface Repository<T : Entity> {
 }
 
 interface FacilityRepository : Repository<Facility>
-
-interface NominalRollRepository : Repository<NominalRoll>
-
-interface OtpRepository : Repository<Otp>
 
 interface UserRepository : Repository<User> {
     /** Users by phone number, for looking up the users behind many bookings at once. */

@@ -10,9 +10,6 @@ class Slices(private val core: CoreServices) {
     /** Org/Units, Tenants/Post and Me/Get. */
     val foundation: FoundationSlice by lazy { FoundationSlice(core) }
 
-    /** Signing in with a phone number: `/Auth`, `/Facility`, `/NominalRoll`, `/Admin/Users` */
-    val legacyAuth: LegacyAuthSlice by lazy { LegacyAuthSlice(core) }
-
     /** Bookings of the tenant the phone number sign-in belongs to: `/Booking`, `/Admin/Bookings`, `DatabaseBookingService`, the booking events */
     val legacyBookings: LegacyBookingsSlice by lazy { LegacyBookingsSlice(core) }
 
@@ -38,7 +35,7 @@ class Slices(private val core: CoreServices) {
     val platform: PlatformSlice by lazy { PlatformSlice(core) }
 
     /** All of them, in the order they are asked in (which is the order of registration). */
-    val all: List<Slice> by lazy { listOf(foundation, platform, legacyAuth, legacyBookings, outbox, calendar, clerkAccounts, tenants, members, orgBookings) }
+    val all: List<Slice> by lazy { listOf(foundation, platform, legacyBookings, outbox, calendar, clerkAccounts, tenants, members, orgBookings) }
 
     internal fun close() {
         // Only the slices that were made have anything to free

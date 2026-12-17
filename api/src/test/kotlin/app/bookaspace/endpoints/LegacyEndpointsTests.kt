@@ -1,6 +1,6 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.entities.Booking
+import app.bookaspace.bookings.Booking
 import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
@@ -8,8 +8,9 @@ import app.bookaspace.testing.json
 import app.bookaspace.testing.postJson
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -20,7 +21,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 
-/** The small endpoints of the phone number sign-in: `Auth/Me`, `Facility`, `NominalRoll` and `Admin/Users`, as someone who is signed in. */
+/** The small endpoints of the phone number sign-in: `Auth/Me`, `Facility`, `Roster` and `Admin/Users`, as someone who is signed in. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class LegacyEndpointsTests {
     private val factory = DatabaseApiFactory()
@@ -35,11 +36,11 @@ class LegacyEndpointsTests {
         response.assertStatus(HttpStatusCode.OK)
         val user = response.json().jsonObject
         assertEquals(
-            listOf("unit", "name", "phone", "telegramChatId", "notificationGroup", "isAdmin", "row"),
+            listOf("teamName", "name", "phone", "telegramChatId", "notificationGroup", "isAdmin", "row"),
             user.keys.toList(),
         )
         assertEquals("CPT Booker", user.getValue("name").jsonPrimitive.content)
-        assertEquals("Unit", user.getValue("notificationGroup").jsonPrimitive.content)
+        assertEquals("Team", user.getValue("notificationGroup").jsonPrimitive.content)
     }
 
     @Test
@@ -48,7 +49,7 @@ class LegacyEndpointsTests {
 
         assertEquals(HttpStatusCode.Unauthorized, client.get("/Auth/Me").status)
         assertEquals(HttpStatusCode.Unauthorized, client.get("/Facility").status)
-        assertEquals(HttpStatusCode.Unauthorized, client.get("/NominalRoll").status)
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/Roster").status)
         assertEquals(HttpStatusCode.Unauthorized, client.get("/Facility/Field/TimeSlots").status)
     }
 
@@ -56,7 +57,7 @@ class LegacyEndpointsTests {
         factory.createClientFor(phone).get("/Facility").json().jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }
 
     @Test
-    fun `Facilities are those that are for everyone, or for the user's unit`() = runBlocking {
+    fun `Facilities are those that are for everyone, or for the user's team`() = runBlocking {
         assertEquals(listOf("Eiger", "Field"), facilitiesOf(Users.BOOKER))
         assertEquals(listOf("Eiger", "Field", "Gym"), facilitiesOf(Users.ALL_GROUP))
         assertEquals(listOf("Eiger"), facilitiesOf(Users.ADMIN))
@@ -74,8 +75,8 @@ class LegacyEndpointsTests {
     }
 
     @Test
-    fun `The nominal roll is listed`() = runBlocking {
-        factory.createClientFor(Users.BOOKER).get("/NominalRoll").assertStatus(HttpStatusCode.OK)
+    fun `The roster is listed`() = runBlocking {
+        factory.createClientFor(Users.BOOKER).get("/Roster").assertStatus(HttpStatusCode.OK)
     }
 
     @Test
@@ -99,18 +100,25 @@ class LegacyEndpointsTests {
         assertEquals("false", undone.json().jsonObject.getValue("isAdmin").jsonPrimitive.content)
     }
 
-    /** Needs the booking service, which is the LegacyBookings slice's. */
     @Test
     fun `Time slots show who has each half hour`() = runBlocking {
-        val start = OffsetDateTime.now(ZoneOffset.UTC).plusDays(3).withHour(8).withMinute(0).withSecond(0).withNano(0)
-        factory.addBooking(
-            Booking(startDateTime = start, endDateTime = start.plusHours(1), conduct = "Range", facilityName = "Field", userPhone = Users.BOOKER),
+        val start = Instant.now().plus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.DAYS).plus(8, ChronoUnit.HOURS)
+        factory.repos.bookings.insert(
+            Booking(
+                id = UUID.randomUUID(),
+                tenantId = factory.tenantId,
+                facilityId = factory.repos.facilities.findByName(factory.tenantId, "Field")!!.id,
+                startsAt = start,
+                endsAt = start.plus(1, ChronoUnit.HOURS),
+                title = "Range",
+                bookedByMemberId = factory.memberIdOf(Users.BOOKER),
+            ),
         )
 
         val response = factory.createClientFor(Users.BOOKER).get("/Facility/Field/TimeSlots") {
             url {
-                parameters.append("startTime", start.minusMinutes(30).toString())
-                parameters.append("endTime", start.plusHours(2).toString())
+                parameters.append("startTime", start.minus(30, ChronoUnit.MINUTES).toString())
+                parameters.append("endTime", start.plus(2, ChronoUnit.HOURS).toString())
             }
         }
 

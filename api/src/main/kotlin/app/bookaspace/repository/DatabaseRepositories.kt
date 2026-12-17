@@ -4,21 +4,13 @@ import app.bookaspace.data.Database
 import app.bookaspace.data.PhoneNumbers
 import app.bookaspace.data.legacy.FacilityUnitAccesses
 import app.bookaspace.data.legacy.Facilities
-import app.bookaspace.data.entities.LoginOtp
-import app.bookaspace.data.legacy.LoginOtps
 import app.bookaspace.data.entities.MemberRole
 import app.bookaspace.data.entities.MemberStatus
 import app.bookaspace.data.entities.NotificationScope
-import app.bookaspace.data.legacy.RosterEntries
 import app.bookaspace.data.legacy.TenantMembers
 import app.bookaspace.data.legacy.Units
 import app.bookaspace.entities.Facility
-import app.bookaspace.entities.NominalRoll
-import app.bookaspace.entities.Otp
 import app.bookaspace.entities.User
-import java.time.Clock
-import java.time.ZoneOffset
-import java.util.UUID
 
 /** Facilities from the tenant's, with the units that can book them as their scope. */
 class DatabaseFacilityRepository(private val db: Database, private val tenant: DefaultTenant) : FacilityRepository {
@@ -56,61 +48,6 @@ class DatabaseFacilityRepository(private val db: Database, private val tenant: D
         /** `Order()` on strings in C# is the culture's; names are compared as they are. */
         val ORDINAL = compareBy<String> { it }
     }
-}
-
-class DatabaseNominalRollRepository(private val db: Database, private val tenant: DefaultTenant) : NominalRollRepository {
-    override suspend fun getList(): List<NominalRoll> {
-        val tenantId = tenant.getId()
-        return db.select(RosterEntries, "WHERE TenantId = ? ORDER BY Name", tenantId)
-            .map { NominalRoll(name = it.name, unit = it.unit, phone = PhoneNumbers.toApi(it.phone)) }
-    }
-
-    override suspend fun find(predicate: (NominalRoll) -> Boolean): NominalRoll? = getList().singleMatchOrNull(predicate)
-
-    override suspend fun get(predicate: (NominalRoll) -> Boolean): NominalRoll = getList().singleMatch(predicate)
-
-    override suspend fun insert(entity: NominalRoll): NominalRoll = throw NotImplementedError()
-
-    override suspend fun update(entity: NominalRoll): NominalRoll = throw NotImplementedError()
-
-    override suspend fun delete(predicate: (NominalRoll) -> Boolean) = throw NotImplementedError()
-}
-
-class DatabaseOtpRepository(private val db: Database, private val clock: Clock = Clock.systemUTC()) : OtpRepository {
-    override suspend fun getList(): List<Otp> = db.select(LoginOtps).map(::toOtp)
-
-    override suspend fun find(predicate: (Otp) -> Boolean): Otp? = getList().singleMatchOrNull(predicate)
-
-    override suspend fun get(predicate: (Otp) -> Boolean): Otp = getList().singleMatch(predicate)
-
-    override suspend fun insert(entity: Otp): Otp {
-        db.insert(
-            LoginOtps,
-            LoginOtp(
-                id = UUID.randomUUID(),
-                phone = PhoneNumbers.toStored(entity.phone)!!,
-                codeHash = entity.code!!,
-                createdAt = entity.createdAt?.toInstant() ?: clock.instant(),
-            ),
-        )
-        return entity
-    }
-
-    override suspend fun update(entity: Otp): Otp {
-        val phone = PhoneNumbers.toStored(entity.phone)!!
-        val code = entity.code!!
-        val createdAt = entity.createdAt?.toInstant() ?: clock.instant()
-        db.execute("UPDATE LoginOtp SET CodeHash = ?, CreatedAt = ? WHERE Phone = ?", code, createdAt, phone)
-        return entity
-    }
-
-    override suspend fun delete(predicate: (Otp) -> Boolean) {
-        for (otp in getList().filter(predicate)) {
-            db.execute("DELETE FROM LoginOtp WHERE Phone = ?", PhoneNumbers.toStored(otp.phone)!!)
-        }
-    }
-
-    private fun toOtp(otp: LoginOtp) = Otp(phone = PhoneNumbers.toApi(otp.phone), code = otp.codeHash, createdAt = otp.createdAt.atOffset(ZoneOffset.UTC))
 }
 
 /** Users from the tenant's members, shaped the way the API has always shown them. */

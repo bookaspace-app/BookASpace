@@ -1,12 +1,8 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.data.entities.CalendarConnection
-import app.bookaspace.data.legacy.CalendarConnections
-import app.bookaspace.data.entities.OutboxMessage
-import app.bookaspace.data.legacy.OutboxMessages
-import app.bookaspace.data.entities.OutboxStatus
-import app.bookaspace.data.legacy.TenantMembers
-import app.bookaspace.data.legacy.Bookings
+import app.bookaspace.outbox.OutboxMessage
+import app.bookaspace.outbox.OutboxStatus
+import app.bookaspace.tenants.CalendarConnection
 import app.bookaspace.testing.BookingTimes.json
 import app.bookaspace.testing.BookingTimes.midnight
 import app.bookaspace.testing.DatabaseApiFactory
@@ -44,7 +40,7 @@ class DatabaseModeTests {
     fun close() = factory.close()
 
     private fun field(from: Int = 8, to: Int = 10, extra: String = "") =
-        """{"conduct":"Range","facilityName":"Field","startDateTime":"${json(midnight(3).plusHours(from.toLong()))}","endDateTime":"${json(midnight(3).plusHours(to.toLong()))}"$extra}"""
+        """{"title":"Range","facilityName":"Field","startDateTime":"${json(midnight(3).plusHours(from.toLong()))}","endDateTime":"${json(midnight(3).plusHours(to.toLong()))}"$extra}"""
 
     private fun idOf(body: kotlinx.serialization.json.JsonElement) = UUID.fromString(body.jsonObject.getValue("id").jsonPrimitive.content)
 
@@ -53,30 +49,30 @@ class DatabaseModeTests {
         val client = factory.createClientFor(Users.BOOKER)
 
         client.get("/Facility").assertStatus(HttpStatusCode.OK)
-        val created = client.postJson("/Booking", field(extra = ""","pocName":"CPT Booker","pocPhone":"6591234567""""))
+        val created = client.postJson("/Booking", field(extra = ""","contactName":"CPT Booker","contactPhone":"6591234567""""))
         created.assertStatus(HttpStatusCode.Created)
         val id = idOf(created.json())
         client.get("/Booking").assertStatus(HttpStatusCode.OK)
-        client.postJson("/Booking/$id", """{"conduct":"Range practice"}""").assertStatus(HttpStatusCode.Created)
+        client.postJson("/Booking/$id", """{"title":"Range practice"}""").assertStatus(HttpStatusCode.Created)
         client.deleteIt("/Booking/$id").assertStatus(HttpStatusCode.NoContent)
 
         assertTrue(factory.google.requests.isEmpty())
     }
 
     @Test
-    fun `The point of contact is kept with the booking and the booker stays theirs`() = runBlocking {
+    fun `The contact is kept with the booking and the booker stays theirs`() = runBlocking {
         val booker = factory.createClientFor(Users.BOOKER)
-        val created = booker.postJson("/Booking", field(extra = ""","pocName":"SGT Someone Else","pocPhone":"6598765432""""))
+        val created = booker.postJson("/Booking", field(extra = ""","contactName":"SGT Someone Else","contactPhone":"6598765432""""))
         val id = idOf(created.json())
 
-        // Someone in the same unit changes it
+        // Someone in the same team changes it
         val colleague = factory.createClientFor(Users.SAME_UNIT)
-        colleague.postJson("/Booking/$id", """{"conduct":"Range practice","pocName":"SGT Someone Else","pocPhone":"6598765432"}""").assertStatus(HttpStatusCode.Created)
+        colleague.postJson("/Booking/$id", """{"title":"Range practice","contactName":"SGT Someone Else","contactPhone":"6598765432"}""").assertStatus(HttpStatusCode.Created)
 
-        val row = factory.db.find(Bookings, id)!!
-        val members = factory.db.select(TenantMembers, "WHERE TenantId = ?", factory.tenantId)
-        assertEquals("SGT Someone Else", row.pocName)
-        assertEquals("6598765432", row.pocPhone)
+        val row = factory.repos.bookings.find(factory.tenantId, id)!!
+        val members = factory.repos.members.ofTenant(factory.tenantId)
+        assertEquals("SGT Someone Else", row.contactName)
+        assertEquals("6598765432", row.contactPhone)
         assertEquals("CPT Booker", members.single { it.id == row.bookedByMemberId }.displayName)
         assertEquals("LTA Same Unit", members.single { it.id == row.updatedByMemberId }.displayName)
         val listed = booker.get("/Booking").json().jsonArray.single().jsonObject
@@ -91,7 +87,7 @@ class DatabaseModeTests {
 
         client.deleteIt("/Booking/$id").assertStatus(HttpStatusCode.NoContent)
 
-        val row = factory.db.find(Bookings, id)!!
+        val row = factory.repos.bookings.find(factory.tenantId, id)!!
         assertNotNull(row.cancelledAt)
         client.get("/Booking/$id").assertStatus(HttpStatusCode.NotFound)
     }
@@ -111,7 +107,7 @@ class DatabaseModeTests {
         val deadline = Instant.now().plusSeconds(10)
         while (Instant.now().isBefore(deadline) && message?.lastError == null) {
             delay(100)
-            message = factory.db.select(OutboxMessages, "WHERE TenantId = ?", tenantId).single()
+            message = factory.repos.outbox.forTenant(tenantId).single()
         }
 
         assertEquals(OutboxStatus.Pending, message!!.status)
@@ -120,19 +116,19 @@ class DatabaseModeTests {
         assertEquals(2, factory.telegram.messages.size)
 
         factory.telegram.failingChatIds.clear()
-        factory.db.execute("UPDATE OutboxMessage SET NextAttemptAt = ? WHERE TenantId = ?", Instant.now().minus(1, ChronoUnit.MINUTES), tenantId)
+        factory.repos.outbox.save(factory.repos.outbox.forTenant(tenantId).single().copy(nextAttemptAt = Instant.now().minus(1, ChronoUnit.MINUTES)))
         factory.telegram.waitForMessages(3)
         delay(500)
 
         // Each told once, including those told before it failed
         assertEquals(setOf(1001L, 1002L, 1003L), factory.telegram.messages.map { it.chatId }.toSet())
         assertEquals(3, factory.telegram.messages.size)
-        assertEquals(OutboxStatus.Done, factory.db.select(OutboxMessages, "WHERE TenantId = ?", tenantId).single().status)
+        assertEquals(OutboxStatus.Done, factory.repos.outbox.forTenant(tenantId).single().status)
     }
 
     @Test
     fun `Bookings are copied to the tenant's calendar when it has one`() = runBlocking {
-        factory.db.insert(CalendarConnections, CalendarConnection(id = UUID.randomUUID(), tenantId = factory.tenantId, calendarId = FakeGoogle.MAIN_CALENDAR))
+        factory.repos.tenants.saveCalendarConnection(CalendarConnection(tenantId = factory.tenantId, calendarId = FakeGoogle.MAIN_CALENDAR))
         val client = factory.createClientFor(Users.BOOKER)
 
         val created = client.postJson("/Booking", field())

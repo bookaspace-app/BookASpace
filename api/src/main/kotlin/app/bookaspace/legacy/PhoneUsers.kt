@@ -1,0 +1,58 @@
+package app.bookaspace.legacy
+
+import app.bookaspace.config.Configuration
+import app.bookaspace.data.PhoneNumbers
+import app.bookaspace.data.Repositories
+import app.bookaspace.members.Member
+import app.bookaspace.members.MemberStatus
+import java.util.UUID
+import kotlinx.serialization.Serializable
+
+/** A person as the phone number sign-in's endpoints have always shown them. */
+@Serializable
+class PhoneUser(
+    val teamName: String?,
+    val name: String,
+    val phone: String?,
+    val telegramChatId: String?,
+    val notificationGroup: String,
+    val isAdmin: Boolean,
+    /** Always 0: it was the row of the spreadsheet these were once kept in. */
+    val row: Int = 0,
+)
+
+/**
+ * The people the phone number sign-in knows: the members of the organisation named by `Storage:TenantSlug`, found by their phone number in the form the API
+ * uses (`6591234567`). Somebody who has left is not one of them.
+ */
+class PhoneUsers(private val repos: Repositories, private val config: Configuration) {
+    @Volatile
+    private var tenantId: UUID? = null
+
+    /** The organisation the phone number sign-in is for. */
+    suspend fun tenantId(): UUID {
+        tenantId?.let { return it }
+        val slug = config["Storage:TenantSlug"] ?: "3sib"
+        val tenant = repos.tenants.findBySlug(slug)
+            ?: throw IllegalStateException("There is no tenant with the slug '$slug'. Set Storage:TenantSlug to the organisation the phone number sign-in is for.")
+        return tenant.id.also { tenantId = it }
+    }
+
+    suspend fun find(phone: String?): Member? {
+        val stored = PhoneNumbers.toStored(phone) ?: return null
+        return repos.members.findByPhone(tenantId(), stored)?.takeIf { it.status != MemberStatus.Removed }
+    }
+
+    suspend fun get(phone: String?): Member = find(phone) ?: throw IllegalStateException("User does not exist.")
+
+    suspend fun all(): List<Member> = repos.members.ofTenant(tenantId()).filter { it.status != MemberStatus.Removed }.sortedBy { it.createdAt }
+
+    suspend fun toUser(member: Member): PhoneUser = toUsers(listOf(member)).single()
+
+    suspend fun toUsers(members: List<Member>): List<PhoneUser> {
+        val teams = repos.tenants.teams(tenantId()).associate { it.id to it.name }
+        return members.map {
+            PhoneUser(it.teamId?.let(teams::get), it.displayName, PhoneNumbers.toApi(it.phone), it.legacyTelegramChatId, it.notificationScope.name, it.isAdmin)
+        }
+    }
+}
