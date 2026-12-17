@@ -1,10 +1,5 @@
 package app.bookaspace.outbox
 
-import app.bookaspace.data.Database
-import app.bookaspace.data.entities.OutboxMessage
-import app.bookaspace.data.legacy.OutboxMessages
-import app.bookaspace.data.entities.OutboxStatus
-import app.bookaspace.data.entities.TenantStatus
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
 import java.time.Clock
@@ -31,15 +26,15 @@ import org.slf4j.LoggerFactory
  * list that is made late (the application's own, `CoreServices.outboxHandlers`) is read when it is first needed.
  */
 class OutboxDispatcher(
-    private val db: Database,
+    private val repository: OutboxRepository,
     private val handlers: () -> List<OutboxHandler>,
     private val signal: OutboxSignal,
     private val options: OutboxOptions,
     private val metrics: BookASpaceMetrics,
     private val clock: Clock = Clock.systemUTC(),
 ) {
-    constructor(db: Database, handlers: List<OutboxHandler>, signal: OutboxSignal, options: OutboxOptions, metrics: BookASpaceMetrics, clock: Clock = Clock.systemUTC()) :
-        this(db, { handlers }, signal, options, metrics, clock)
+    constructor(repository: OutboxRepository, handlers: List<OutboxHandler>, signal: OutboxSignal, options: OutboxOptions, metrics: BookASpaceMetrics, clock: Clock = Clock.systemUTC()) :
+        this(repository, { handlers }, signal, options, metrics, clock)
 
     private val log = LoggerFactory.getLogger(OutboxDispatcher::class.java)
 
@@ -96,49 +91,9 @@ class OutboxDispatcher(
         return handled
     }
 
-    /**
-     * Leases the messages that are due to whoever asks first. It is one statement, so two dispatchers
-     * asking together get different messages: whichever is second waits for the first and then looks again.
-     */
     private suspend fun claim(token: UUID): List<OutboxMessage> {
         val now = clock.instant()
-        val tenantId = options.tenantId
-        val parameters =
-            mutableMapOf<String, Any?>(
-                "token" to token,
-                "until" to now + options.leaseDuration,
-                "pending" to OutboxStatus.Pending,
-                "now" to now,
-                "maxAttempts" to options.maxAttempts,
-                "limit" to options.batchSize,
-                "active" to TenantStatus.Active,
-            )
-        if (tenantId != null) {
-            parameters["tenantId"] = tenantId
-        }
-
-        val claimed =
-            db.execute(
-                """
-                UPDATE OutboxMessage
-                SET LockedBy = :token, LockedUntil = :until, Attempts = Attempts + 1
-                WHERE Status = :pending
-                  AND NextAttemptAt <= :now
-                  AND (LockedUntil IS NULL OR LockedUntil < :now)
-                  AND Attempts < :maxAttempts
-                  AND NOT EXISTS (SELECT 1 FROM Tenant WHERE Tenant.Id = OutboxMessage.TenantId AND Tenant.Status <> :active)
-                  ${if (tenantId == null) "" else "AND TenantId = :tenantId"}
-                ORDER BY NextAttemptAt, CreatedAt
-                LIMIT :limit
-                """.trimIndent(),
-                parameters,
-            )
-
-        if (claimed == 0) {
-            return emptyList()
-        }
-
-        return db.select(OutboxMessages, "WHERE LockedBy = ? AND Status = ? ORDER BY NextAttemptAt, CreatedAt", token, OutboxStatus.Pending)
+        return repository.claim(token, now, now + options.leaseDuration, options.maxAttempts, options.batchSize, options.tenantId)
     }
 
     private suspend fun handle(message: OutboxMessage, token: UUID, handlers: Map<String, OutboxHandler>) {
@@ -163,16 +118,9 @@ class OutboxDispatcher(
     }
 
     private suspend fun complete(message: OutboxMessage, token: UUID) {
-        val updated =
-            db.execute(
-                "UPDATE OutboxMessage SET Status = ?, CompletedAt = ?, LockedBy = NULL, LockedUntil = NULL, LastError = NULL WHERE Id = ? AND LockedBy = ?",
-                OutboxStatus.Done,
-                clock.instant(),
-                message.id,
-                token,
-            )
+        val updated = repository.complete(message.id, token, clock.instant())
 
-        if (updated == 0) {
+        if (!updated) {
             log.warn("Outbox message {} ({}) was handled after its lease ran out, and has been taken by another dispatcher", message.id, message.type)
         } else {
             count(message.type, "done", 1)
@@ -188,26 +136,9 @@ class OutboxDispatcher(
         val giveUp = exception is OutboxPermanentFailureException || message.attempts >= options.maxAttempts
         val nextAttemptAt = now + backoff(message.attempts)
 
-        val updated =
-            if (giveUp) {
-                db.execute(
-                    "UPDATE OutboxMessage SET Status = ?, LockedBy = NULL, LockedUntil = NULL, LastError = ? WHERE Id = ? AND LockedBy = ?",
-                    OutboxStatus.Dead,
-                    error,
-                    message.id,
-                    token,
-                )
-            } else {
-                db.execute(
-                    "UPDATE OutboxMessage SET NextAttemptAt = ?, LockedBy = NULL, LockedUntil = NULL, LastError = ? WHERE Id = ? AND LockedBy = ?",
-                    nextAttemptAt,
-                    error,
-                    message.id,
-                    token,
-                )
-            }
+        val updated = if (giveUp) repository.markDead(message.id, token, error) else repository.retryLater(message.id, token, nextAttemptAt, error)
 
-        if (updated == 0) {
+        if (!updated) {
             log.warn("Outbox message {} ({}) failed after its lease ran out, and has been taken by another dispatcher", message.id, message.type, exception)
         } else if (giveUp) {
             count(message.type, "dead", 1)
@@ -224,24 +155,7 @@ class OutboxDispatcher(
      */
     private suspend fun giveUpOnExhausted() {
         val now = clock.instant()
-        val tenantId = options.tenantId
-        val gaveUp =
-            db.execute(
-                """
-                UPDATE OutboxMessage
-                SET Status = ?, LockedBy = NULL, LockedUntil = NULL, LastError = ?
-                WHERE Status = ? AND Attempts >= ? AND (LockedUntil IS NULL OR LockedUntil < ?)
-                ${if (tenantId == null) "" else "AND TenantId = ?"}
-                """.trimIndent(),
-                *listOfNotNull<Any>(
-                    OutboxStatus.Dead,
-                    "Gave up after its dispatcher kept stopping before it finished.",
-                    OutboxStatus.Pending,
-                    options.maxAttempts,
-                    now,
-                    tenantId,
-                ).toTypedArray(),
-            )
+        val gaveUp = repository.giveUpOnExhausted(now, options.maxAttempts, "Gave up after its dispatcher kept stopping before it finished.", options.tenantId)
         if (gaveUp > 0) {
             // Not known by type, as it is one statement
             count("unknown", "dead", gaveUp.toLong())
@@ -259,30 +173,8 @@ class OutboxDispatcher(
         }
 
         val now = clock.instant()
-        val tenantId = options.tenantId
         for (type in types) {
-            val skipped =
-                db.execute(
-                    """
-                    UPDATE OutboxMessage
-                    SET Status = ?, CompletedAt = ?, LockedBy = NULL, LockedUntil = NULL, LastError = ?
-                    WHERE Status = ?
-                      AND (LockedUntil IS NULL OR LockedUntil < ?)
-                      AND Type = ?
-                      AND EXISTS (SELECT 1 FROM Tenant WHERE Tenant.Id = OutboxMessage.TenantId AND Tenant.Status <> ?)
-                      ${if (tenantId == null) "" else "AND TenantId = ?"}
-                    """.trimIndent(),
-                    *listOfNotNull<Any>(
-                        OutboxStatus.Skipped,
-                        now,
-                        "Skipped: the organisation could not be used, so nobody was told.",
-                        OutboxStatus.Pending,
-                        now,
-                        type,
-                        TenantStatus.Active,
-                        tenantId,
-                    ).toTypedArray(),
-                )
+            val skipped = repository.skipForInactiveTenants(type, now, "Skipped: the organisation could not be used, so nobody was told.", options.tenantId)
             if (skipped > 0) {
                 count(type, "skipped", skipped.toLong())
             }
@@ -297,11 +189,7 @@ class OutboxDispatcher(
 
         lastPurge = now
         val before = now - options.retention
-        val tenantId = options.tenantId
-        db.execute(
-            "DELETE FROM OutboxMessage WHERE (Status = ? OR Status = ?) AND CompletedAt < ? ${if (tenantId == null) "" else "AND TenantId = ?"}",
-            *listOfNotNull<Any>(OutboxStatus.Done, OutboxStatus.Skipped, before, tenantId).toTypedArray(),
-        )
+        repository.purge(before, options.tenantId)
     }
 
     companion object {

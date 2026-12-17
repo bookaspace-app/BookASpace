@@ -11,7 +11,6 @@ import app.bookaspace.data.entities.CalendarConnection
 import app.bookaspace.data.entities.CalendarConnectionStatus
 import app.bookaspace.data.legacy.CalendarConnections
 import app.bookaspace.data.legacy.Facilities
-import app.bookaspace.data.entities.OutboxMessage
 import app.bookaspace.data.legacy.TenantMembers
 import app.bookaspace.data.legacy.Tenants
 import app.bookaspace.data.legacy.Units
@@ -20,6 +19,7 @@ import app.bookaspace.json.Payloads
 import app.bookaspace.outbox.CalendarBookingPayload
 import app.bookaspace.outbox.CalendarOutbox
 import app.bookaspace.outbox.OutboxHandler
+import app.bookaspace.outbox.OutboxMessage
 import app.bookaspace.outbox.OutboxPermanentFailureException
 import app.bookaspace.telemetry.BookASpaceMetrics
 import java.time.Clock
@@ -222,7 +222,7 @@ class CalendarBookingSync(
 
     private fun parse(message: OutboxMessage): CalendarBookingPayload =
         try {
-            Payloads.decode<CalendarBookingPayload?>(message.payload) ?: throw OutboxPermanentFailureException("The message is empty.")
+            Payloads.decode<CalendarBookingPayload?>(message.payloadText) ?: throw OutboxPermanentFailureException("The message is empty.")
         } catch (e: SerializationException) {
             throw OutboxPermanentFailureException("The message could not be read.", e)
         } catch (e: IllegalArgumentException) {

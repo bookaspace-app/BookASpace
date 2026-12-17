@@ -8,7 +8,10 @@ import java.util.UUID
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.javatime.timestamp
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -39,6 +42,14 @@ class TelegramLinkRepository(private val db: Database) {
     suspend fun findByAccount(accountId: UUID): TelegramLink? =
         db.transaction { TelegramLinks.selectAll().where { TelegramLinks.accountId eq accountId }.firstOrNull()?.toLink() }
 
+    /** The chat each of the accounts is linked to. Accounts with none are left out. */
+    suspend fun chatsOf(accountIds: Collection<UUID>): Map<UUID, String> =
+        if (accountIds.isEmpty()) {
+            emptyMap()
+        } else {
+            db.transaction { TelegramLinks.selectAll().where { TelegramLinks.accountId inList accountIds }.associate { it[TelegramLinks.accountId].value to it[TelegramLinks.chatId] } }
+        }
+
     suspend fun findByChat(chatId: String): TelegramLink? = db.transaction { TelegramLinks.selectAll().where { TelegramLinks.chatId eq chatId }.firstOrNull()?.toLink() }
 
     /** Links the chat to the account, replacing the one it had. A chat that is linked to another account is refused with a duplicate-key error. */
@@ -56,8 +67,14 @@ class TelegramLinkRepository(private val db: Database) {
         db.transaction { TelegramLinks.deleteWhere { TelegramLinks.accountId eq accountId } }
     }
 
-    suspend fun findToken(tokenHash: String): TelegramLinkToken? =
-        db.transaction { TelegramLinkTokens.selectAll().where { TelegramLinkTokens.tokenHash eq tokenHash }.firstOrNull()?.toToken() }
+    /** Takes the chat from whichever account other than [keeping] has it, as a chat is one account's. */
+    suspend fun unlinkChat(chatId: String, keeping: UUID) {
+        db.transaction { TelegramLinks.deleteWhere { (TelegramLinks.chatId eq chatId) and (TelegramLinks.accountId neq keeping) } }
+    }
+
+    /** The pending code, held until the transaction ends: the one who uses it first gets it, and a plain read would see how it was when the transaction began. */
+    suspend fun lockToken(tokenHash: String): TelegramLinkToken? =
+        db.transaction { TelegramLinkTokens.selectAll().where { TelegramLinkTokens.tokenHash eq tokenHash }.forUpdate().firstOrNull()?.toToken() }
 
     /** Makes this the account's pending code, replacing the last. */
     suspend fun saveToken(token: TelegramLinkToken) {

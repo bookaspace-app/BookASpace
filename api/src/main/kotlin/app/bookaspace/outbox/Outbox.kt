@@ -14,8 +14,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 
 /**
- * Does the work for one type of outbox message. A slice offers its handlers from `Slice.outboxHandlers()`. [handle] still takes the old message class until the Outbox
- * slice moves it to [OutboxMessage].
+ * Does the work for one type of outbox message. A slice offers its handlers from `Slice.outboxHandlers()`.
  */
 interface OutboxHandler {
     /** The [OutboxMessage.type] it handles. */
@@ -26,7 +25,7 @@ interface OutboxHandler {
      * dispatcher died, so it has to be safe to repeat, or to pick up where it left off. Throwing means
      * try again later.
      */
-    suspend fun handle(message: app.bookaspace.data.entities.OutboxMessage)
+    suspend fun handle(message: OutboxMessage)
 
     /**
      * What is done with a message of an organisation that isn't active, which is one that has been suspended, or is to be deleted:

@@ -1,22 +1,15 @@
 package app.bookaspace.notifications
 
-import app.bookaspace.data.Database
 import app.bookaspace.data.PhoneNumbers
+import app.bookaspace.data.Repositories
 import app.bookaspace.data.TenantTimeZone
-import app.bookaspace.data.legacy.Bookings
-import app.bookaspace.data.legacy.Facilities
-import app.bookaspace.data.entities.MemberStatus
-import app.bookaspace.data.entities.NotificationScope
-import app.bookaspace.data.entities.OutboxMessage
-import app.bookaspace.data.legacy.TelegramLinks
-import app.bookaspace.data.entities.TenantMember
-import app.bookaspace.data.legacy.TenantMembers
-import app.bookaspace.data.entities.TenantStatus
-import app.bookaspace.data.legacy.Tenants
-import app.bookaspace.data.legacy.Units
 import app.bookaspace.json.Payloads
+import app.bookaspace.members.Member
+import app.bookaspace.members.MemberStatus
+import app.bookaspace.members.NotificationScope
 import app.bookaspace.outbox.OutboxHandler
 import app.bookaspace.outbox.OutboxInactiveTenantPolicy
+import app.bookaspace.outbox.OutboxMessage
 import app.bookaspace.outbox.OutboxPermanentFailureException
 import app.bookaspace.outbox.TelegramBookingPayload
 import app.bookaspace.telegram.ApiRequestException
@@ -25,8 +18,7 @@ import app.bookaspace.telegram.ParseMode
 import app.bookaspace.telegram.TelegramBotClient
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
-import java.time.Instant
-import java.time.ZoneId
+import app.bookaspace.tenants.TenantStatus
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlinx.coroutines.CancellationException
@@ -37,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 
 /** More than one send failed: what each of them was (`AggregateException`). */
@@ -45,14 +38,14 @@ class AggregateException(val failures: List<Exception>) :
 
 /**
  * Tells people on Telegram that bookings were made, changed or cancelled: the booker, and whoever has
- * asked to hear about everyone's bookings, or their unit's.
+ * asked to hear about everyone's bookings, or their team's.
  *
  * Bookings made together are told about as one message. People with no Telegram are left out, and so are
  * those who have blocked the bot, which is nothing to try again for. Anything else that goes wrong is
  * tried again later, without telling twice the people who have been told already.
  */
 class TelegramBookingNotifier(
-    private val db: Database,
+    private val repos: Repositories,
     private val bot: TelegramBotClient,
     private val throttle: TelegramThrottle,
     private val metrics: BookASpaceMetrics,
@@ -67,27 +60,24 @@ class TelegramBookingNotifier(
     override suspend fun handle(message: OutboxMessage) {
         val payload = parse(message)
         val tenantId = message.tenantId
-        val tenant = db.selectOne(Tenants, "WHERE Id = ?", tenantId) ?: throw OutboxPermanentFailureException("Tenant $tenantId does not exist.")
+        val tenant = repos.tenants.find(tenantId) ?: throw OutboxPermanentFailureException("Tenant $tenantId does not exist.")
         if (tenant.status != TenantStatus.Active) {
             // Suspended after the dispatcher took it, and before it got here
             log.info("Not telling anybody about {}, which is {}", tenantId, tenant.status)
             return
         }
 
-        val bookingIds = payload.bookingIds
-        val rows = if (bookingIds.isEmpty()) emptyList() else db.select(Bookings, "WHERE TenantId = ? AND Id IN (?)", tenantId, bookingIds)
-        if (rows.isEmpty()) {
+        // In the order they were made in, which the message lists them in
+        val bookings = payload.bookingIds.mapNotNull { repos.bookings.find(tenantId, it) }
+        if (bookings.isEmpty()) {
             throw OutboxPermanentFailureException("None of the bookings exist.")
         }
 
-        val facilities = db.select(Facilities, "WHERE TenantId = ?", tenantId).associateBy { it.id }
-        val members = db.select(TenantMembers, "WHERE TenantId = ?", tenantId).associateBy { it.id }
-        val units = db.select(Units, "WHERE TenantId = ?", tenantId).associate { it.id to it.name }
+        val facilities = repos.facilities.ofTenant(tenantId).associateBy { it.id }
+        val members = repos.members.ofTenant(tenantId).associateBy { it.id }
+        val teams = repos.tenants.teams(tenantId).associate { it.id to it.name }
         val zone = TenantTimeZone.of(tenant)
 
-        // In the order they were made in, which the message lists them in
-        val byId = rows.associateBy { it.id }
-        val bookings = payload.bookingIds.filter { byId.containsKey(it) }.map { byId.getValue(it) }
         val first = bookings[0]
         val booker = members[first.bookedByMemberId] ?: throw OutboxPermanentFailureException("Member ${first.bookedByMemberId} does not exist.")
         val actor = members[payload.actorMemberId] ?: booker
@@ -99,24 +89,23 @@ class TelegramBookingNotifier(
                     BookingSummary(
                         b.id,
                         facilities[b.facilityId]?.name ?: "Unknown facility",
-                        b.startUtc.atZone(zone).toOffsetDateTime(),
-                        b.endUtc.atZone(zone).toOffsetDateTime(),
-                        facilities[b.facilityId]?.group,
+                        b.startsAt.atZone(zone).toOffsetDateTime(),
+                        b.endsAt.atZone(zone).toOffsetDateTime(),
+                        facilities[b.facilityId]?.category,
                     )
                 },
-                first.conduct,
+                first.title,
                 first.description,
-                first.pocName,
-                first.pocPhone,
-                Person(actor.unitId?.let { units[it] }, actor.displayName, PhoneNumbers.toApi(actor.phone)),
+                first.contactName,
+                first.contactPhone,
+                Person(actor.teamId?.let { teams[it] }, actor.displayName, PhoneNumbers.toApi(actor.phone)),
                 payload.previousStartUtc?.atZone(zone)?.toOffsetDateTime(),
                 payload.previousEndUtc?.atZone(zone)?.toOffsetDateTime(),
                 first.batchId,
             )
 
-        val unit = first.unitId ?: booker.unitId
-        val chats = chatsOf(members.values)
-        val inSeveral = inSeveralOrganizations(members.values)
+        val team = first.teamId ?: booker.teamId
+        val chats = repos.telegram.chatsOf(members.values.mapNotNull { it.accountId }.distinct())
         val heading = "<b>${HtmlEncoding.encode(tenant.name)}</b>\n"
 
         val recipients =
@@ -125,51 +114,26 @@ class TelegramBookingNotifier(
                 .filter { m ->
                     m.id == booker.id ||
                         m.notificationScope == NotificationScope.All ||
-                        (m.notificationScope == NotificationScope.Unit && unit != null && m.unitId == unit)
+                        (m.notificationScope == NotificationScope.Team && team != null && m.teamId == team)
                 }
                 .filter { !payload.delivered.contains(it.id) }
                 .sortedBy { it.createdAt }
-                .map { m -> Recipient(m, chats[m.id], if (m.userId != null && inSeveral.contains(m.userId)) heading + text else text) }
-                .filter { !it.chat.isNullOrBlank() }
+                .mapNotNull { m -> chatOf(m, chats)?.let { chat -> Recipient(m, chat, if (inSeveralOrganizations(m)) heading + text else text) } }
 
         send(message, payload, recipients)
     }
 
-    /** The chat each member is told in: the one their account has linked, or else the one their phone number was linked to. */
-    private suspend fun chatsOf(members: Collection<TenantMember>): Map<UUID, String> {
-        val userIds = members.mapNotNull { it.userId }.distinct()
-        val links =
-            if (userIds.isEmpty()) {
-                emptyMap()
-            } else {
-                db.select(TelegramLinks, "WHERE UserId IN (?) AND ChatId IS NOT NULL", userIds).associate { it.userId to it.chatId!! }
-            }
+    /** The chat the member is told in: the one their account has linked, or else the one their phone number was linked to. */
+    private fun chatOf(member: Member, linked: Map<UUID, String>): String? =
+        member.accountId?.let { linked[it] } ?: member.legacyTelegramChatId?.takeIf { it.isNotBlank() }
 
-        val chats = HashMap<UUID, String>()
-        for (member in members) {
-            val linked = member.userId?.let { links[it] }
-            if (linked != null) {
-                chats[member.id] = linked
-            } else if (!member.legacyChatId.isNullOrBlank()) {
-                chats[member.id] = member.legacyChatId
-            }
-        }
-
-        return chats
+    /** Whether the member's account belongs to more than one organisation, so they are told which one a booking is in. */
+    private suspend fun inSeveralOrganizations(member: Member): Boolean {
+        val accountId = member.accountId ?: return false
+        return repos.members.ofAccount(accountId).filter { it.status == MemberStatus.Active }.map { it.tenantId }.distinct().size > 1
     }
 
-    /** The accounts that belong to more than one organisation, who are told which one a booking is in. */
-    private suspend fun inSeveralOrganizations(members: Collection<TenantMember>): Set<UUID> {
-        val userIds = members.mapNotNull { it.userId }.distinct()
-        if (userIds.isEmpty()) {
-            return emptySet()
-        }
-
-        val memberships = db.query("SELECT UserId, TenantId FROM TenantMember WHERE UserId IN (?) AND Status = ?", userIds, MemberStatus.Active) { it.uuid("UserId") to it.uuid("TenantId") }
-        return memberships.groupBy({ it.first }, { it.second }).filter { (_, tenants) -> tenants.distinct().size > 1 }.keys
-    }
-
-    private class Recipient(val member: TenantMember, val chat: String?, val text: String)
+    private class Recipient(val member: Member, val chat: String, val text: String)
 
     private suspend fun send(message: OutboxMessage, payload: TelegramBookingPayload, recipients: List<Recipient>) {
         val told = ConcurrentLinkedQueue<UUID>()
@@ -186,7 +150,7 @@ class TelegramBookingNotifier(
                             // Only Telegram's time, and not the time spent waiting for the throttle
                             val started = System.nanoTime()
                             try {
-                                bot.sendMessage(ChatId.of(recipient.chat!!), recipient.text, ParseMode.Html)
+                                bot.sendMessage(ChatId.of(recipient.chat), recipient.text, ParseMode.Html)
                             } finally {
                                 metrics.telegramSendDuration.record((System.nanoTime() - started) / 1e9)
                             }
@@ -218,8 +182,7 @@ class TelegramBookingNotifier(
 
         // Keep who was told, so trying again doesn't tell them twice
         payload.delivered = payload.delivered + told
-        val json = Payloads.encode(payload)
-        db.execute("UPDATE OutboxMessage SET Payload = ? WHERE Id = ?", json, message.id)
+        repos.outbox.updatePayload(message.id, Json.parseToJsonElement(Payloads.encode(payload)))
 
         throw if (failures.size == 1) failures.first() else AggregateException(failures.toList())
     }
@@ -232,7 +195,7 @@ class TelegramBookingNotifier(
 
     private fun parse(message: OutboxMessage): TelegramBookingPayload =
         try {
-            Payloads.decode<TelegramBookingPayload?>(message.payload) ?: throw OutboxPermanentFailureException("The message is empty.")
+            Payloads.decode<TelegramBookingPayload?>(message.payloadText) ?: throw OutboxPermanentFailureException("The message is empty.")
         } catch (e: SerializationException) {
             throw OutboxPermanentFailureException("The message could not be read.", e)
         } catch (e: IllegalArgumentException) {
