@@ -86,7 +86,7 @@ class MetricsTests {
     }
 
     private fun book(facilityId: UUID, start: String, end: String) =
-        """{"conduct":"Lesson","slots":[{"facilityId":"$facilityId","startDateTime":"$start","endDateTime":"$end"}]}"""
+        """{"title":"Lesson","slots":[{"facilityId":"$facilityId","startDateTime":"$start","endDateTime":"$end"}]}"""
 
     private suspend fun getWithToken(token: String?, path: String = "/Me"): HttpResponse =
         factory.createClient().get(path) { if (token != null) header(HttpHeaders.Authorization, "Bearer $token") }
@@ -179,12 +179,12 @@ class MetricsTests {
         // Moved onto the same time as another
         val other = org.admin.postJson("/t/${org.slug}/Bookings", book(facility, at(4, 9), at(4, 11)))
         val otherId = other.json().jsonArray.single().jsonObject.getValue("id").jsonPrimitive.content
-        val moved = org.admin.putJson("/t/${org.slug}/Bookings/$otherId", """{"conduct":"Moved","startDateTime":"${at(3, 9)}","endDateTime":"${at(3, 11)}"}""")
+        val moved = org.admin.putJson("/t/${org.slug}/Bookings/$otherId", """{"title":"Moved","startDateTime":"${at(3, 9)}","endDateTime":"${at(3, 11)}"}""")
         moved.assertStatus(HttpStatusCode.Conflict)
         assertEquals(2.0, sum("bookaspace.bookings.clashes"))
         assertEquals(0.0, sum("bookaspace.bookings.changed"))
 
-        org.admin.putJson("/t/${org.slug}/Bookings/$id", """{"conduct":"Changed"}""").assertStatus(HttpStatusCode.OK)
+        org.admin.putJson("/t/${org.slug}/Bookings/$id", """{"title":"Changed"}""").assertStatus(HttpStatusCode.OK)
         assertEquals(1.0, sum("bookaspace.bookings.changed"))
 
         org.admin.deleteIt("/t/${org.slug}/Bookings/$id").assertStatus(HttpStatusCode.NoContent)
@@ -192,7 +192,7 @@ class MetricsTests {
 
         // Every slot of a booking is a booking, as that is what is stored and what a limit counts
         val slots = listOf(5, 6, 7).joinToString(",") { days -> """{"facilityId":"$facility","startDateTime":"${at(days, 9)}","endDateTime":"${at(days, 10)}"}""" }
-        val several = org.admin.postJson("/t/${org.slug}/Bookings", """{"conduct":"Series","slots":[$slots]}""")
+        val several = org.admin.postJson("/t/${org.slug}/Bookings", """{"title":"Series","slots":[$slots]}""")
         several.assertStatus(HttpStatusCode.Created)
         assertEquals(5.0, sum("bookaspace.bookings.made"))
     }
