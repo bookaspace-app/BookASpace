@@ -4,7 +4,6 @@ import app.bookaspace.app.CoreServices
 import app.bookaspace.app.OpenTelemetrySetup
 import app.bookaspace.config.Configuration
 import app.bookaspace.json.ApiJson
-import app.bookaspace.json.RequestBinder
 import app.bookaspace.ratelimiting.TrustedForwardedHeaders
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -205,7 +204,7 @@ fun Application.installProblems() {
 private fun badRequest(e: Throwable): ValidationFailure {
     // What the serializer says is about the request's class, which is ours; the reason of a BadRequest wraps it
     val cause = generateSequence(e) { it.cause }.last()
-    return ValidationFailure(RequestBinder.SERIALIZER_ERRORS, cause.message ?: "The request could not be read.")
+    return ValidationFailure("serializerErrors", cause.message ?: "The request could not be read.")
 }
 
 private const val RATE_LIMITED = """{"title":"Too many requests","status":429,"detail":"Wait a little and try again.","code":"rate-limited"}"""

@@ -6,8 +6,6 @@ import app.bookaspace.config.Configuration
 import app.bookaspace.config.ConnectionString
 import app.bookaspace.data.Database
 import app.bookaspace.data.Schema
-import app.bookaspace.http.Router
-import app.bookaspace.http.Routes
 import app.bookaspace.options.GoogleOptions
 import app.bookaspace.options.TelegramOptions
 import app.bookaspace.outbox.OutboxOptions
@@ -139,17 +137,12 @@ class BookASpaceApp private constructor(
 
             for (slice in core.slices.all) slice.startupChecks().forEach { it.check() }
 
-            val routes = Routes(core)
-            @Suppress("DEPRECATION")
-            core.slices.all.forEach { it.routes(routes) }
-            val router = Router(core, routes.all)
-
             val addresses = addressesOf(config)
             val server =
                 embeddedServer(
                     Netty,
                     configure = { addresses.forEach { (host, port) -> connector { this.host = host; this.port = port } } },
-                ) { module(core, router) }
+                ) { module(core) }
 
             val jobs = core.slices.all.flatMap { it.backgroundJobs() }.map { job ->
                 core.scope.launch(CoroutineName(job.name)) {

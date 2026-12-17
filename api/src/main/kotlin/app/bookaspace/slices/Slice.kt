@@ -1,6 +1,5 @@
 package app.bookaspace.slices
 
-import app.bookaspace.http.Routes
 import app.bookaspace.outbox.OutboxHandler
 import kotlinx.coroutines.CoroutineScope
 
@@ -14,17 +13,14 @@ fun interface StartupCheck {
 
 /**
  * One part of the API, in one file of its own (`slices/<Name>Slice.kt`). The application asks every slice for
- * what it provides, in the order of [Slices.all]: its outbox handlers, background jobs and startup checks, and, until it is converted, its routes for the old router. A converted
- * slice's routes are Ktor ones, in `fun Route.xRoutes(core)` of the feature's file (see `app/Module.kt`).
+ * what it provides, in the order of [Slices.all]: its outbox handlers, background jobs and startup checks. Routes are Ktor ones, in `fun Route.xRoutes(core)` of the
+ * feature's file (see `app/Module.kt`).
  *
  * A slice gets [app.bookaspace.app.CoreServices] when it is made, and makes its own services from it (a property, `by lazy` if it is needed
  * more than once and costs something). Its endpoints, handlers and jobs live in files of their own, under the packages named after the route
  * (`endpoints.org.units`), and only come together here.
  */
 abstract class Slice {
-    /** Registers the endpoints with the old router, which goes with the last of them (write them as Ktor routes, see [app.bookaspace.app.module]). See [Routes] for the groups (anonymous, cookie, clerk, tenant). */
-    open fun routes(r: Routes) {}
-
     /** The outbox handlers, one for each message type the slice handles. */
     open fun outboxHandlers(): List<OutboxHandler> = emptyList()
 

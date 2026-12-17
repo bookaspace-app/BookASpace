@@ -1,14 +1,10 @@
 package app.bookaspace.app
 
-import app.bookaspace.auth.AuthScheme
-import app.bookaspace.auth.CookieAuthentication
 import app.bookaspace.auth.CookieKey
-import app.bookaspace.auth.clerk.ClerkAuthentication
 import app.bookaspace.auth.clerk.ClerkOptions
 import app.bookaspace.config.Configuration
 import app.bookaspace.data.Database
 import app.bookaspace.data.Repositories
-import app.bookaspace.http.RateLimiter
 import app.bookaspace.legacy.PhoneUsers
 import app.bookaspace.options.GoogleOptions
 import app.bookaspace.options.TelegramOptions
@@ -22,8 +18,6 @@ import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telegram.TelegramBotClient
 import app.bookaspace.telegram.TelegramBotIdentity
 import app.bookaspace.tenancy.AuditLog
-import app.bookaspace.tenancy.RequireAdmin
-import app.bookaspace.tenancy.ResolveTenant
 import app.bookaspace.tenancy.TenantLimits
 import app.bookaspace.tenancy.TenantQuotas
 import io.ktor.client.HttpClient
@@ -83,33 +77,8 @@ class CoreServices internal constructor(
     /** The people the phone number sign-in knows. */
     val phoneUsers: PhoneUsers = PhoneUsers(repos, config)
 
-    /** The cookie scheme: [CookieAuthentication.signIn] and [CookieAuthentication.signOut] are how the phone number sign-in starts and ends a session. */
-    val cookies: CookieAuthentication =
-        CookieAuthentication(
-            cookieKey,
-            clock,
-            domain = if (config.isProduction) ".bookaspace.app" else null,
-            secure = config.isProduction,
-        )
-
-    /** The Clerk scheme, or null when Clerk is turned off (nothing for Clerk is registered then). */
-    val clerkScheme: ClerkAuthentication? = if (clerkOptions.enabled) ClerkAuthentication(clerkOptions, clerkHttp, metrics, clock) else null
-
-    /**
-     * The scheme that endpoints without one of their own use: the cookie, or the scheme a test puts in its place
-     * ([AppOverrides.extraAuthentication], which also becomes the default scheme in the C# tests).
-     */
-    val defaultScheme: AuthScheme = overrides.extraAuthentication ?: cookies
-
-    internal val resolveTenant = ResolveTenant(this)
-    internal val requireAdmin = RequireAdmin()
-
     /** The slices. */
     val slices: Slices = Slices(this)
-
-    /** Who limits how often things are done, for the endpoints of the old router. The Ktor routes use `limited { }`. */
-    @Suppress("DEPRECATION")
-    val rateLimiter: RateLimiter = app.bookaspace.ratelimiting.BookASpaceRateLimiter(config, metrics)
 
     /** The handlers of every slice, for the dispatcher. */
     val outboxHandlers: List<OutboxHandler> by lazy { slices.all.flatMap { it.outboxHandlers() } }

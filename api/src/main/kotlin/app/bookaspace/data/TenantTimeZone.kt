@@ -1,6 +1,6 @@
 package app.bookaspace.data
 
-import app.bookaspace.data.entities.Tenant
+import app.bookaspace.tenants.Tenant
 import java.time.DateTimeException
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -11,8 +11,6 @@ object TenantTimeZone {
      * data. A missing zone still shows the right moments, in UTC, and does not stop the request.
      */
     fun of(tenant: Tenant): ZoneId = of(tenant.timeZone)
-
-    fun of(tenant: app.bookaspace.tenants.Tenant): ZoneId = of(tenant.timeZone)
 
     private fun of(name: String): ZoneId =
         try {

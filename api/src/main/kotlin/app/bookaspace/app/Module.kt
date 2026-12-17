@@ -14,23 +14,16 @@ import app.bookaspace.endpoints.tenants.post.tenantsPostRoutes
 import app.bookaspace.endpoints.tenants.tenantsRoutes
 import app.bookaspace.endpoints.webhooks.clerkAccountsRoutes
 import app.bookaspace.health.healthRoutes
-import app.bookaspace.http.Router
 import app.bookaspace.http.installPlatformPlugins
 import app.bookaspace.openapi.apiReferenceRoutes
 import app.bookaspace.ratelimiting.installRateLimits
 import io.ktor.server.application.Application
-import io.ktor.server.routing.Route
-import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 
 /**
  * The application, as Ktor has it: the plugins that are around everything ([installPlatformPlugins]), authentication, the rate limits, and the routes. Every
- * feature is one `fun Route.xRoutes(core)` in a file of its own, and this is the one place that calls them.
- *
- * [legacy] is the old router (`http/Routing.kt`), mounted behind everything for the endpoints that have not been written as Ktor routes yet: a request that no route
- * here matches goes to it, and it answers 404 or 405 when it has nothing either. It goes when the last endpoint is converted.
- */
-fun Application.module(core: CoreServices, legacy: Router) {
+ * feature is one `fun Route.xRoutes(core)` in a file of its own, and this is the one place that calls them. */
+fun Application.module(core: CoreServices) {
     installPlatformPlugins(core)
     installAuthentication(core)
     installRateLimits(core)
@@ -52,12 +45,5 @@ fun Application.module(core: CoreServices, legacy: Router) {
         membersRoutes(core)
         facilitiesRoutes(core)
         orgBookingsRoutes(core)
-
-        legacyRoutes(legacy)
     }
-}
-
-@Deprecated("The old router goes when the last endpoint is a Ktor route")
-private fun Route.legacyRoutes(legacy: Router) {
-    route("{...}") { handle { legacy.handle(call) } }
 }

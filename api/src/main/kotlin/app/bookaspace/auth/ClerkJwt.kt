@@ -1,7 +1,6 @@
 package app.bookaspace.auth
 
 import app.bookaspace.app.CoreServices
-import app.bookaspace.auth.clerk.ClerkAuthentication
 import com.auth0.jwk.JwkException
 import com.auth0.jwk.JwkProvider
 import com.auth0.jwk.JwkProviderBuilder
@@ -51,7 +50,7 @@ object AuthProviders {
 /** What the cookie of the phone number sign-in holds: the claims of whoever signed in (`Phone`). */
 @Serializable
 data class BookASpaceSession(val claims: List<List<String>>, val issuedAt: Long) {
-    fun principal(): Principal = Principal("Cookies", claims.map { it[0] to it[1] })
+    fun principal(): Principal = Principal(Principal.COOKIES, claims.map { it[0] to it[1] })
 }
 
 /**
@@ -121,7 +120,7 @@ private fun AuthenticationConfig.clerk(core: CoreServices) {
             when {
                 payload.getClaim("azp").asString()?.let { it in options.authorizedParties } != true -> refuse("azp")
                 payload.subject.isNullOrEmpty() -> refuse("subject")
-                else -> Principal(ClerkAuthentication.SCHEME, claimsOf(payload))
+                else -> Principal(Principal.CLERK, claimsOf(payload))
             }
         }
         challenge { _, _ ->

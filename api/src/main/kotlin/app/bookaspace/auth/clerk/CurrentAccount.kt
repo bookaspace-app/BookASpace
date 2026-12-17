@@ -30,7 +30,7 @@ class CurrentAccount(db: Database, private val metrics: BookASpaceMetrics, priva
         if (resolved) return account
 
         val clerkUserId = principal?.claim("sub")
-        if (principal == null || principal.scheme != ClerkAuthentication.SCHEME || clerkUserId.isNullOrEmpty()) {
+        if (principal == null || principal.scheme != Principal.CLERK || clerkUserId.isNullOrEmpty()) {
             resolved = true
             return null
         }

@@ -2,16 +2,10 @@ package app.bookaspace.data
 
 import app.bookaspace.config.Configuration
 import app.bookaspace.config.ConnectionString
-import app.bookaspace.data.legacy.JdbcTypes
-import app.bookaspace.data.legacy.Row
-import app.bookaspace.data.legacy.SqlTemplate
-import app.bookaspace.data.legacy.Table
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
-import java.sql.Connection
-import java.sql.PreparedStatement
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -35,10 +29,10 @@ import org.jetbrains.exposed.v1.jdbc.Database as ExposedDatabase
 
 /**
  * The database: a pool of connections to MySQL or TiDB (Hikari), with [Exposed](https://www.jetbrains.com/help/exposed/) on it. The tables are the objects in
- * `data.entities` (`Bookings`, `Units`, ...); queries are Exposed's DSL, run in [transaction]:
+ * table objects (`Bookings`, `Teams`, ...); queries are Exposed's DSL, run in [transaction]:
  *
  * ```
- * val units = db.transaction { Units.selectAll().where { Units.tenantId eq tenantId }.orderBy(Units.name).map { it.toOrgUnit() } }
+ * val teams = db.transaction { Teams.selectAll().where { Teams.tenantId eq tenantId }.orderBy(Teams.name).map { it.toTeam() } }
  *
  * db.transaction(retry = true) {                                              // a deadlock or a lock wait that ran out is tried again
  *     val facility = Facilities.selectAll().where { Facilities.id eq id }.forUpdate().single()   // a locking read: reads the latest rows, and holds them
@@ -129,9 +123,6 @@ class Database(
         return if (retry) this.retry.run(run) else run()
     }
 
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun <T> legacyTransaction(retry: Boolean = false, block: suspend () -> T): T = transaction(retry) { block() }
-
     /** The transaction a coroutine is in, carried in its context so that what it starts (async, launch) joins it: Exposed's own is on the thread. */
     private class Scope(val owner: Database, val transaction: JdbcTransaction) : AbstractCoroutineContextElement(Scope) {
         @Volatile var ended = false
@@ -155,7 +146,6 @@ class Database(
 
     companion object {
         const val DEFAULT_MAX_POOL_SIZE = 20
-        private const val BATCH_SIZE = 500
         private val poolNumber = AtomicInteger()
 
         /** Connects as `ConnectionStrings:db` says, which the API and the migrator cannot do without. */
@@ -180,136 +170,6 @@ class Database(
         }
 
         private val operations = setOf("select", "insert", "update", "delete", "begin", "commit", "rollback")
-    }
-
-    // ------------------------------------------------------------------------------------------------------------------------------------------------------
-    // The hand-written SQL layer that this replaces, kept so that what is not converted to Exposed yet still compiles and runs. It uses the connection of the
-    // current Exposed transaction (or one of its own for a statement outside any), so old and new code in one transaction are in the same transaction. Convert a
-    // call to `transaction { ... }` with Exposed's DSL, and the last one to go takes this with it (see "New core: how to convert a slice" in REFACTOR.md).
-    // ------------------------------------------------------------------------------------------------------------------------------------------------------
-
-    /** Runs [work] on the connection of the transaction the caller is in, or of one made for it. */
-    private suspend fun <R> withConnection(work: (Connection) -> R): R = transaction { val raw = connection.connection as Connection; synchronized(raw) { work(raw) } }
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun <T> query(sql: String, vararg args: Any?, map: (Row) -> T): List<T> = runQuery(SqlTemplate.positional(sql, args.asList()), map)
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun <T> query(sql: String, named: Map<String, Any?>, map: (Row) -> T): List<T> = runQuery(SqlTemplate.named(sql, named), map)
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun <T : Any> queryOne(sql: String, vararg args: Any?, map: (Row) -> T): T? = runQuery(SqlTemplate.positional(sql, args.asList()), map).firstOrNull()
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun <T : Any> queryOne(sql: String, named: Map<String, Any?>, map: (Row) -> T): T? = runQuery(SqlTemplate.named(sql, named), map).firstOrNull()
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun count(sql: String, vararg args: Any?): Long = runQuery(SqlTemplate.positional(sql, args.asList())) { it.long(1) }.firstOrNull() ?: 0L
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun count(sql: String, named: Map<String, Any?>): Long = runQuery(SqlTemplate.named(sql, named)) { it.long(1) }.firstOrNull() ?: 0L
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun exists(sql: String, vararg args: Any?): Boolean = runQuery(SqlTemplate.positional(sql, args.asList())) { true }.isNotEmpty()
-
-    private suspend fun <T> runQuery(statement: SqlTemplate, map: (Row) -> T): List<T> =
-        withConnection { connection ->
-            connection.prepare(statement).use { ps ->
-                val results = timed(statement.sql) { ps.executeQuery() }
-                results.use {
-                    val row = Row(it)
-                    val rows = ArrayList<T>()
-                    while (it.next()) rows += map(row)
-                    rows
-                }
-            }
-        }
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun execute(sql: String, vararg args: Any?): Int = execute(SqlTemplate.positional(sql, args.asList()))
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun execute(sql: String, named: Map<String, Any?>): Int = execute(SqlTemplate.named(sql, named))
-
-    private suspend fun execute(statement: SqlTemplate): Int =
-        withConnection { connection -> connection.prepare(statement).use { ps -> timed(statement.sql) { ps.executeUpdate() } } }
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun executeBatch(sql: String, rows: List<List<Any?>>) {
-        if (rows.isEmpty()) return
-        val statements = rows.map { SqlTemplate.positional(sql, it) }
-        val text = statements.first().sql
-        require(statements.all { it.sql == text }) { "A batch can't have lists as parameters that are not the same length in every row." }
-        transaction {
-            withConnection { connection ->
-                connection.prepareStatement(text).use { ps ->
-                    for (statement in statements) {
-                        statement.values.forEachIndexed { i, value -> JdbcTypes.bind(ps, i + 1, value) }
-                        ps.addBatch()
-                    }
-                    timed(text) { ps.executeBatch() }
-                }
-            }
-        }
-    }
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun <E : Any> insert(table: Table<E>, entity: E) {
-        execute(table.insertSql(), *valuesOf(table.columns, entity))
-    }
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun <E : Any> insertAll(table: Table<E>, entities: List<E>) {
-        for (chunk in entities.chunked(BATCH_SIZE)) {
-            executeBatch(table.insertSql(), chunk.map { valuesOf(table.columns, it).asList() })
-        }
-    }
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun <E : Any> update(table: Table<E>, entity: E): Int {
-        val columns = table.columns.filter { !it.isPrimaryKey } + table.primaryKey
-        return execute(table.updateSql(), *valuesOf(columns, entity))
-    }
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun <E : Any> delete(table: Table<E>, id: Any): Int = execute("DELETE FROM ${table.sql} WHERE ${table.primaryKey.sql} = ?", id)
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun <E : Any> find(table: Table<E>, id: Any): E? =
-        queryOne("SELECT ${table.columnList()} FROM ${table.sql} WHERE ${table.primaryKey.sql} = ?", id) { table.read(it) }
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun <E : Any> select(table: Table<E>, tail: String = "", vararg args: Any?): List<E> =
-        query("SELECT ${table.columnList()} FROM ${table.sql} $tail", *args) { table.read(it) }
-
-    @Deprecated("The hand-written SQL layer is going: use Exposed in db.transaction { }")
-    suspend fun <E : Any> selectOne(table: Table<E>, tail: String = "", vararg args: Any?): E? = select(table, tail, *args).firstOrNull()
-
-    private fun <E : Any> valuesOf(columns: List<app.bookaspace.data.legacy.Column<E, *>>, entity: E): Array<Any?> = Array(columns.size) { columns[it].valueOf(entity) }
-
-    private fun Connection.prepare(statement: SqlTemplate): PreparedStatement {
-        val ps = prepareStatement(statement.sql)
-        try {
-            statement.values.forEachIndexed { i, value -> JdbcTypes.bind(ps, i + 1, value) }
-        } catch (e: Throwable) {
-            ps.close()
-            throw e
-        }
-        return ps
-    }
-
-    private inline fun <T> timed(sql: String, work: () -> T): T {
-        val operation = operationOf(sql)
-        val start = System.nanoTime()
-        val result =
-            try {
-                work()
-            } catch (e: Throwable) {
-                metrics.queryErrors.add(1, tags("operation" to operation))
-                throw e
-            }
-        metrics.queryDuration.record((System.nanoTime() - start) / 1e9, tags("operation" to operation))
-        return result
     }
 }
 
