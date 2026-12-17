@@ -1,6 +1,6 @@
 package app.bookaspace.endpoints.tenants
 
-import app.bookaspace.data.entities.MemberStatus
+import app.bookaspace.members.MemberStatus
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
@@ -25,10 +25,10 @@ import org.junit.jupiter.api.TestInstance
 /** What one organisation can have, and make in a day, so that it can't use up what they all share. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class QuotaTests {
-    /** Two units and two facilities, four people, and three bookings in a day. */
+    /** Two teams and two facilities, four people, and three bookings in a day. */
     private val factory =
         ClerkApiFactory().also {
-            it.useSetting("Limits:MaxUnits", "2")
+            it.useSetting("Limits:MaxTeams", "2")
             it.useSetting("Limits:MaxFacilities", "2")
             it.useSetting("Limits:MaxMembers", "4")
             it.useSetting("Limits:MaxBookingsPerDay", "3")
@@ -49,32 +49,31 @@ class QuotaTests {
             slots.joinToString(",", "[", "]") { (days, hour) ->
                 """{"facilityId":"$facilityId","startDateTime":"${DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(at(days, hour))}","endDateTime":"${DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(at(days, hour + 1))}"}"""
             }
-        return """{"conduct":"Lesson","slots":$list}"""
+        return """{"title":"Lesson","slots":$list}"""
     }
 
-    private suspend fun count(table: String, tenantId: UUID): Long = factory.db.count("SELECT COUNT(*) FROM $table WHERE TenantId = ?", tenantId)
 
     @Test
-    fun `An organisation can only have so many units and can have another once one is deleted`() = runBlocking {
+    fun `An organisation can only have so many teams and can have another once one is deleted`() = runBlocking {
         val org = factory.createOrg()
         val other = factory.createOrg()
         val made = mutableListOf<UUID>()
-        for (name in listOf("Alpha", "Bravo")) {
+        for (name in listOf("Design", "Support")) {
             val response = org.admin.postJson("/t/${org.slug}/Teams", jsonOf("name" to name))
             response.assertStatus(HttpStatusCode.Created)
             made += response.id()
         }
 
-        val over = org.admin.postJson("/t/${org.slug}/Teams", jsonOf("name" to "Charlie"))
+        val over = org.admin.postJson("/t/${org.slug}/Teams", jsonOf("name" to "Ops"))
         over.assertStatus(HttpStatusCode.Forbidden)
-        assertTrue(over.text().contains("unit-limit"))
-        assertEquals(2, count("Unit", org.tenantId))
+        assertTrue(over.text().contains("team-limit"))
+        assertEquals(2, factory.repos.tenants.teams(org.tenantId).size)
 
         // Another organisation has its own
-        other.admin.postJson("/t/${other.slug}/Teams", jsonOf("name" to "Alpha")).assertStatus(HttpStatusCode.Created)
+        other.admin.postJson("/t/${other.slug}/Teams", jsonOf("name" to "Design")).assertStatus(HttpStatusCode.Created)
 
         org.admin.deleteIt("/t/${org.slug}/Teams/${made[0]}").ensureSuccess()
-        org.admin.postJson("/t/${org.slug}/Teams", jsonOf("name" to "Charlie")).assertStatus(HttpStatusCode.Created)
+        org.admin.postJson("/t/${org.slug}/Teams", jsonOf("name" to "Ops")).assertStatus(HttpStatusCode.Created)
     }
 
     @Test
@@ -90,7 +89,7 @@ class QuotaTests {
         val over = org.admin.postJson("/t/${org.slug}/Facilities", jsonOf("name" to "Field", "availableToAll" to true))
         over.assertStatus(HttpStatusCode.Forbidden)
         assertTrue(over.text().contains("facility-limit"))
-        assertEquals(2, count("Facility", org.tenantId))
+        assertEquals(2, factory.repos.facilities.ofTenant(org.tenantId).size)
 
         org.admin.deleteIt("/t/${org.slug}/Facilities/${made[0]}").ensureSuccess()
         org.admin.postJson("/t/${org.slug}/Facilities", jsonOf("name" to "Field", "availableToAll" to true)).assertStatus(HttpStatusCode.Created)
@@ -100,7 +99,7 @@ class QuotaTests {
     fun `An organisation can only have so many people counting those waiting and those added but not those removed`() = runBlocking {
         val org = factory.createOrg()
         // The founder is one, somebody waiting to be let in is another, and two are added by their phone numbers
-        org.addMember("Waiting", status = app.bookaspace.members.MemberStatus.Pending)
+        org.addMember("Waiting", status = MemberStatus.Pending)
         org.admin.postJson("/t/${org.slug}/Members", jsonOf("displayName" to "One", "phone" to "+6590000001")).assertStatus(HttpStatusCode.Created)
         val last = org.admin.postJson("/t/${org.slug}/Members", jsonOf("displayName" to "Two", "phone" to "+6590000002"))
         last.assertStatus(HttpStatusCode.Created)
@@ -108,7 +107,7 @@ class QuotaTests {
         val over = org.admin.postJson("/t/${org.slug}/Members", jsonOf("displayName" to "Three", "phone" to "+6590000003"))
         over.assertStatus(HttpStatusCode.Forbidden)
         assertTrue(over.text().contains("member-limit"))
-        assertEquals(4, count("TenantMember", org.tenantId))
+        assertEquals(4, factory.repos.members.ofTenant(org.tenantId).size)
 
         // Somebody removed no longer counts
         val lastId = last.id()
@@ -121,8 +120,7 @@ class QuotaTests {
         val back = org.admin.putJson("/t/${org.slug}/Members/$lastId", jsonOf("displayName" to "Two", "phone" to "+6590000002", "membership" to "In"))
         back.assertStatus(HttpStatusCode.Forbidden)
         assertTrue(back.text().contains("member-limit"))
-        val status = factory.db.queryOne("SELECT Status FROM TenantMember WHERE Id = ?", lastId) { it.intEnum<MemberStatus>("Status") }
-        assertEquals(MemberStatus.Removed, status)
+        assertEquals(MemberStatus.Removed, factory.repos.members.find(lastId)!!.status)
     }
 
     @Test
@@ -139,8 +137,8 @@ class QuotaTests {
 
         joined.assertStatus(HttpStatusCode.Forbidden)
         assertTrue(joined.text().contains("member-limit"))
-        assertEquals(4, count("TenantMember", org.tenantId))
-        assertEquals(0, factory.db.queryOne("SELECT Uses FROM TenantInvite WHERE Id = ?", body.guid("id")) { it.int(1) })
+        assertEquals(4, factory.repos.members.ofTenant(org.tenantId).size)
+        assertEquals(0, factory.repos.members.findInvite(body.guid("id"))!!.uses)
     }
 
     @Test
@@ -154,12 +152,12 @@ class QuotaTests {
         val batch = org.admin.postJson("/t/${org.slug}/Bookings", book(hall, 3 to 9, 3 to 11))
         batch.assertStatus(HttpStatusCode.Forbidden)
         assertTrue(batch.text().contains("booking-limit"))
-        assertEquals(2, count("Booking", org.tenantId))
+        assertEquals(2, factory.repos.bookings.countActive(org.tenantId))
 
         // One more is three, which is allowed, and the next is not
         org.admin.postJson("/t/${org.slug}/Bookings", book(hall, 4 to 9)).assertStatus(HttpStatusCode.Created)
         org.admin.postJson("/t/${org.slug}/Bookings", book(hall, 5 to 9)).assertStatus(HttpStatusCode.Forbidden)
-        assertEquals(3, count("Booking", org.tenantId))
+        assertEquals(3, factory.repos.bookings.countActive(org.tenantId))
     }
 
     @Test
@@ -177,7 +175,8 @@ class QuotaTests {
         org.admin.postJson("/t/${org.slug}/Bookings", book(hall, 5 to 9)).assertStatus(HttpStatusCode.Forbidden)
 
         // Made two days ago, so it doesn't count any more
-        factory.db.execute("UPDATE Booking SET CreatedAt = ? WHERE Id = ?", Instant.now().minus(2, ChronoUnit.DAYS), ids[0])
+        val earlier = factory.repos.bookings.find(org.tenantId, ids[0])!!
+        factory.repos.bookings.save(earlier.copy(createdAt = Instant.now().minus(2, ChronoUnit.DAYS)))
         org.admin.postJson("/t/${org.slug}/Bookings", book(hall, 5 to 9)).assertStatus(HttpStatusCode.Created)
     }
 

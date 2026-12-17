@@ -37,7 +37,7 @@ class LegacyEndpointsTests {
             listOf("unit", "name", "phone", "telegramChatId", "notificationGroup", "isAdmin", "row"),
             user.keys.toList(),
         )
-        assertEquals("CPT Booker", user.getValue("name").jsonPrimitive.content)
+        assertEquals("Sam Booker", user.getValue("name").jsonPrimitive.content)
         assertEquals("Unit", user.getValue("notificationGroup").jsonPrimitive.content)
     }
 

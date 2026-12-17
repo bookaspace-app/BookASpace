@@ -69,6 +69,10 @@ class AuditRepository(private val db: Database) {
             query.orderBy(AuditEntries.occurredAt, SortOrder.DESC).limit(limit).map { it.toAuditEntry() }
         }
 
+    /** All of the organisation's, the oldest first. */
+    suspend fun ofTenant(tenantId: UUID): List<AuditEntry> =
+        db.transaction { AuditEntries.selectAll().where { AuditEntries.tenantId eq tenantId }.orderBy(AuditEntries.occurredAt).map { it.toAuditEntry() } }
+
     private fun UpdateBuilder<*>.write(e: AuditEntry) {
         this[AuditEntries.id] = e.id
         this[AuditEntries.tenantId] = e.tenantId

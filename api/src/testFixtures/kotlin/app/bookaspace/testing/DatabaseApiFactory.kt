@@ -50,13 +50,13 @@ open class DatabaseApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? 
             repos.tenants.insertTeam(Team(id = id, tenantId = tenantId, name = team))
         }
 
-        addUser("Alpha", "CPT Booker", Users.BOOKER, "1001", "Team")
-        addUser("Alpha", "LTA Same Unit", Users.SAME_UNIT, "1002", "Team")
-        addUser("Bravo", "3SG Everyone", Users.ALL_GROUP, "1003", "All")
-        addUser("Bravo", "PTE Other Unit", Users.OTHER_UNIT, "1004", "Team")
-        addUser("Charlie", "MAJ Admin", Users.ADMIN, "1005", "None", isAdmin = true)
+        addUser("Alpha", "Sam Booker", Users.BOOKER, "1001", "Team")
+        addUser("Alpha", "Alex Teammate", Users.SAME_UNIT, "1002", "Team")
+        addUser("Bravo", "Jo Everyone", Users.ALL_GROUP, "1003", "All")
+        addUser("Bravo", "Kim Other Team", Users.OTHER_UNIT, "1004", "Team")
+        addUser("Charlie", "Pat Admin", Users.ADMIN, "1005", "None", isAdmin = true)
 
-        addFacility("Eiger", "Parade Square", all = true)
+        addFacility("Eiger", "Main Hall", all = true)
         addFacility("Field", "Sports", all = false, "Alpha", "Bravo")
         addFacility("Gym", "Sports", all = false, "Bravo")
     }

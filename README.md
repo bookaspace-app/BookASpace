@@ -358,7 +358,7 @@ which organisation it is, look in the audit log, at the `OutboxMessage` table, o
 | `bookaspace.db.transaction.given_up` | `reason` | The same, still turned away after the last go, which is somebody who got an error |
 | `bookaspace.bookings.made`, `.changed`, `.cancelled` | | Bookings, one for each slot |
 | `bookaspace.bookings.clashes` | | Requests to book or move refused because somebody else has the time |
-| `bookaspace.quota.refusals` | `limit` | An organisation at a limit: `unit-limit`, `facility-limit`, `member-limit` or `booking-limit` |
+| `bookaspace.quota.refusals` | `limit` | An organisation at a limit: `team-limit`, `facility-limit`, `member-limit` or `booking-limit` |
 | `bookaspace.auth.failures` | `reason` | Session tokens that were sent and refused: `expired`, `not_yet_valid`, `signature`, `unknown_key`, `issuer`, `azp`, `subject` or `invalid`. Having none isn't a failure |
 | `bookaspace.webhooks.received` | `type`, `result` | Clerk's webhooks: `accepted`, `invalid_signature` or `not_configured`. A type that isn't one of Clerk's is `other`, and one that wasn't signed is `unknown` |
 | `bookaspace.rate_limit.rejections` | `policy` | Requests refused for being too many, by which limit |
@@ -429,13 +429,13 @@ Some things are limited, so that being reachable by anyone doesn't make them a w
 organisation (10 an hour, for each person), looking at and using links to join or to claim a place (30 in 10 minutes, for each person), making links for
 connecting Telegram (20 in 10 minutes, for each person), downloading a copy of data (5 in 10 minutes, for each person) and Clerk's webhooks (120 a minute, for each address). More than that is a 429 with `Retry-After`.
 Change one with `RateLimits__Limits__join__PermitLimit` and `RateLimits__Limits__join__WindowSeconds` (the names are
-`create-organization`, `join`, `link-telegram`, `export` and `webhook`), or turn them all off with `RateLimits__Enabled=false`. People at one address, such as a whole unit
+`create-organization`, `join`, `link-telegram`, `export` and `webhook`), or turn them all off with `RateLimits__Enabled=false`. People at one address, such as a whole office
 on one network, are not one person: what is for a person is counted for their account.
 
-What an organisation can have, and make in a day, is limited too, so that one can't use up what all of them share: `Limits__MaxUnits` (50),
+What an organisation can have, and make in a day, is limited too, so that one can't use up what all of them share: `Limits__MaxTeams` (50),
 `Limits__MaxFacilities` (100), `Limits__MaxMembers` (500, counting those waiting to be let in and those added by phone number, and not those removed) and
 `Limits__MaxBookingsPerDay` (1000 made in the last 24 hours, counting those cancelled, and counting each slot of a batch). Going over is a 403 whose error code says
-which (`unit-limit`, `facility-limit`, `member-limit` or `booking-limit`), and a batch is made whole or not at all. Somebody who is refused joining with a link,
+which (`team-limit`, `facility-limit`, `member-limit` or `booking-limit`), and a batch is made whole or not at all. Somebody who is refused joining with a link,
 or letting somebody back in, doesn't use up the link. They are looked at just before something is made, so a number made at the same moment can go a little over.
 
 `Maintenance__ReadOnly=true` makes the API read only: everything can be read and anything that changes something answers 503,
@@ -470,7 +470,7 @@ What changes:
   `api/src/main/resources/db/migration`. `migrator apply --create-database` runs them, and `migrator diff` prints what the tables in the code need that the database lacks
   (exit code 2 when there is something). The API refuses to start on a database that is behind or differs. The data of the .NET version is moved by the importer, `bookaspace-import`.
 - **Words.** Military terms became generic ones: unit is team (`/Teams`, `teamId`, `teamIds`, `teams`, `team_id`), conduct is title, POC is contact (`contactName`, `contactPhone`), the
-  nominal roll is the roster (`/Roster`), and a person has a name instead of a rank and name.
+  nominal roll is the roster (`/Roster`), and a person has a name instead of a rank and name. The setting `Limits__MaxUnits` is `Limits__MaxTeams` (`Limits:MaxTeams`), and the quota error code `unit-limit` is `team-limit`.
 - **Names that came from Fbs.** Names a deployment or a client can see: the metrics are `bookaspace.*` and not `fbs.*`, and the meter is `BookASpace` and not `Fbs.WebApi`; the header is
   `X-BookASpace-Trace-Id` and not `X-Fbs-Trace-Id`; the session cookie is `bookaspace_session` and not `fbs_session`; the key file is `bookaspace-cookie-key.txt`; the default database is
   `bookaspace`; the image is `bookaspace`; the test variable is `BOOKASPACE_TEST_DB_SERVER` and not `FBS_TEST_DB_SERVER`; the OpenTelemetry service name is `BookASpace`; the Docker

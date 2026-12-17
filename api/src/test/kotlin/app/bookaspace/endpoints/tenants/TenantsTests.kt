@@ -346,4 +346,37 @@ class TenantsTests {
         assertEquals("Before", stored.name)
         assertTrue(stored.requiresApproval)
     }
+
+    @Test
+    fun `A member changes what they are called and it is written down`() = runBlocking {
+        val founder = clientFor(newUser(), "Founder")
+        val slug = newSlug()
+        create(founder, slug).assertStatus(HttpStatusCode.Created)
+
+        val response = founder.putJson("/t/$slug/Me", jsonOf("displayName" to " Sam Lee "))
+
+        response.assertStatus(HttpStatusCode.OK)
+        assertEquals("Sam Lee", response.json().str("displayName"))
+        assertEquals("Sam Lee", founder.get("/t/$slug").json()["me"].str("displayName"))
+        assertEquals("member.renamed", factory.repos.audit.recent(tenantOf(slug).id, 1).single().action)
+        founder.putJson("/t/$slug/Me", jsonOf("displayName" to " ")).assertStatus(HttpStatusCode.BadRequest)
+    }
+
+    @Test
+    fun `Claiming places can be turned off and not on again`() = runBlocking {
+        val founder = clientFor(newUser())
+        val slug = newSlug()
+        create(founder, slug).assertStatus(HttpStatusCode.Created)
+        fun settings(claiming: Boolean) =
+            jsonOf("name" to "Test Org", "timeZone" to "UTC", "defaultCountryCode" to "65", "slotMinutes" to 30, "requireApproval" to true, "claimingEnabled" to claiming)
+
+        val on = founder.putJson("/t/$slug/Settings", settings(true))
+        on.assertStatus(HttpStatusCode.BadRequest)
+        assertTrue(on.text().contains("claim-cannot-enable"))
+
+        factory.repos.tenants.save(tenantOf(slug).copy(isClaimingEnabled = true))
+        founder.putJson("/t/$slug/Settings", settings(false)).assertStatus(HttpStatusCode.OK)
+        assertFalse(founder.get("/t/$slug/Settings").json().bool("claimingEnabled"))
+        assertFalse(tenantOf(slug).isClaimingEnabled)
+    }
 }

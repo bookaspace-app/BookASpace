@@ -20,9 +20,6 @@ class Slices(private val core: CoreServices) {
     /** `AccountErasure`, `SvixSignature`, `/Webhooks/Clerk`, `/Me/Export` */
     val clerkAccounts: ClerkAccountsSlice by lazy { ClerkAccountsSlice(core) }
 
-    /** `/Tenants/{slug}/Deletion`, `/t/{slug}` and its Me, Settings, Facilities, Audit and Export, `TenantDeletions`, `TenantPurges`, `TenantSuspensions` */
-    val tenants: TenantsSlice by lazy { TenantsSlice(core) }
-
     /** `/t/{slug}/Members`, `/t/{slug}/Invites`, `/Invites`, `/Claims`, `MemberClaims` */
     val members: MembersSlice by lazy { MembersSlice(core) }
 
@@ -33,7 +30,7 @@ class Slices(private val core: CoreServices) {
     val platform: PlatformSlice by lazy { PlatformSlice(core) }
 
     /** All of them, in the order they are asked in (which is the order of registration). */
-    val all: List<Slice> by lazy { listOf(foundation, platform, outbox, calendar, clerkAccounts, tenants, members, orgBookings) }
+    val all: List<Slice> by lazy { listOf(foundation, platform, outbox, calendar, clerkAccounts, members, orgBookings) }
 
     internal fun close() {
         // Only the slices that were made have anything to free

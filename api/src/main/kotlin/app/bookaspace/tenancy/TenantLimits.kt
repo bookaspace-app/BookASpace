@@ -31,7 +31,7 @@ class TenantLimits(
             return TenantLimits(
                 s.getInt("MaxTenantsPerUser", d.maxTenantsPerUser),
                 s.getInt("MaxActiveInvites", d.maxActiveInvites),
-                s.getInt("MaxUnits", d.maxTeams),
+                s.getInt("MaxTeams", d.maxTeams),
                 s.getInt("MaxFacilities", d.maxFacilities),
                 s.getInt("MaxMembers", d.maxMembers),
                 s.getInt("MaxBookingsPerDay", d.maxBookingsPerDay),

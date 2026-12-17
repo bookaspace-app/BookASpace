@@ -136,7 +136,7 @@ class BookingTests {
         factory.addBooking(existing)
 
         val listed = admin.get("/Admin/Bookings").json().jsonArray.single().jsonObject
-        assertEquals("LTA Same Unit", listed.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
+        assertEquals("Alex Teammate", listed.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
 
         val edited = admin.putJson("/Admin/Bookings/${existing.id}", """{"title":"Edited"}""")
         edited.assertStatus(HttpStatusCode.OK)

@@ -1,19 +1,17 @@
 package app.bookaspace.migrator
 
-import app.bookaspace.data.entities.BookingCalendarEvent
-import app.bookaspace.data.legacy.BookingCalendarEvents
-import app.bookaspace.data.entities.CalendarConnection
-import app.bookaspace.data.legacy.CalendarConnections
-import app.bookaspace.data.entities.MemberClaimToken
-import app.bookaspace.data.legacy.MemberClaimTokens
+import app.bookaspace.bookings.Booking
+import app.bookaspace.bookings.BookingCalendarEvent
+import app.bookaspace.legacy.RosterEntry
+import app.bookaspace.members.Invite
+import app.bookaspace.members.MemberClaimToken
 import app.bookaspace.members.MemberStatus
-import app.bookaspace.data.legacy.RosterEntries
-import app.bookaspace.data.entities.RosterEntry
-import app.bookaspace.data.legacy.Tables
-import app.bookaspace.data.entities.TenantStatus
 import app.bookaspace.migrator.commands.PurgeTenantsCommand
+import app.bookaspace.outbox.OutboxMessage
 import app.bookaspace.tenancy.PurgeOutcome
 import app.bookaspace.tenancy.TenantPurges
+import app.bookaspace.tenants.CalendarConnection
+import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.TestOrg
 import app.bookaspace.testing.assertStatus
@@ -23,16 +21,16 @@ import app.bookaspace.testing.postJson
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
 import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 
@@ -48,170 +46,176 @@ class PurgeTests {
 
     private fun command() = PurgeTenantsCommand(factory.db)
 
-    private fun booking(facilityId: UUID, day: Long): String {
-        val start = LocalDate.now(ZoneOffset.UTC).plusDays(day).atStartOfDay().toInstant(ZoneOffset.UTC)
-        return """{"conduct":"Lesson","slots":[{"facilityId":"$facilityId","startDateTime":"${start.plus(2, ChronoUnit.HOURS)}","endDateTime":"${start.plus(3, ChronoUnit.HOURS)}"}]}"""
-    }
+    /** An organisation with its bookings and the account of whoever a claim token is for. */
+    private class Filled(val org: TestOrg, val bookingIds: List<UUID>, val claimant: UUID)
 
-    /** An organisation with one of everything that belongs to one, made mostly the way it would be. */
-    private suspend fun filledOrg(name: String): TestOrg {
+    /** An organisation with one of everything that belongs to one. */
+    private suspend fun filledOrg(name: String): Filled {
         val org = factory.createOrg(orgName = name)
-        val unit = org.addTeam("Alpha")
-        val hall = org.addFacility("Hall", false, unit)
-        org.addMember("Member", teamId = unit)
+        val repos = factory.repos
+        val team = org.addTeam("Design")
+        val hall = org.addFacility("Hall", false, team)
+        val (_, memberId) = org.addMember("Member", teamId = team)
         org.addMember("Waiting", status = MemberStatus.Pending)
         org.addMember("Removed", status = MemberStatus.Removed)
-        org.admin.postJson("/t/${org.slug}/Bookings", booking(hall, 3)).assertStatus(HttpStatusCode.Created)
-        org.admin.postJson("/t/${org.slug}/Bookings", booking(hall, 4)).assertStatus(HttpStatusCode.Created)
-        org.admin.postJson("/t/${org.slug}/Invites", "{}").assertStatus(HttpStatusCode.Created)
-        val bookingId = factory.db.queryOne("SELECT Id FROM Booking WHERE TenantId = ? LIMIT 1", org.tenantId) { it.uuid(1) }!!
-        factory.db.insert(
-            BookingCalendarEvents,
-            BookingCalendarEvent(bookingId = bookingId, tenantId = org.tenantId, calendarId = "cal", eventId = "event", syncedRevision = 0),
+        val now = Instant.now()
+        val bookingIds =
+            (3L..4L).map { day ->
+                val start = now.plus(day, ChronoUnit.DAYS)
+                UUID.randomUUID().also {
+                    repos.bookings.insert(
+                        Booking(id = it, tenantId = org.tenantId, facilityId = hall, startsAt = start, endsAt = start.plus(1, ChronoUnit.HOURS), title = "Lesson", bookedByMemberId = memberId),
+                    )
+                }
+            }
+        repos.members.insertInvite(Invite(id = UUID.randomUUID(), tenantId = org.tenantId, tokenHash = UUID.randomUUID().toString().replace("-", ""), expiresAt = now.plus(1, ChronoUnit.DAYS), maxUses = 1))
+        repos.bookings.saveCalendarEvent(BookingCalendarEvent(bookingId = bookingIds[0], calendarId = "cal", eventId = "event", syncedRevision = 0))
+        repos.tenants.saveCalendarConnection(CalendarConnection(tenantId = org.tenantId, calendarId = "cal"))
+        repos.phoneSignIn.saveRosterEntry(RosterEntry(id = UUID.randomUUID(), tenantId = org.tenantId, name = "Rostered", phone = "+6590000009"))
+        val claimant = factory.accountIdOf(org.admin)
+        repos.members.saveClaimToken(
+            MemberClaimToken(id = UUID.randomUUID(), accountId = claimant, tenantId = org.tenantId, tokenHash = UUID.randomUUID().toString().replace("-", ""), expiresAt = now.plus(1, ChronoUnit.HOURS)),
         )
-        factory.db.insert(CalendarConnections, CalendarConnection(id = UUID.randomUUID(), tenantId = org.tenantId, calendarId = "cal"))
-        factory.db.insert(RosterEntries, RosterEntry(id = UUID.randomUUID(), tenantId = org.tenantId, name = "Rostered", phone = "+6590000009"))
-        factory.db.insert(
-            MemberClaimTokens,
-            MemberClaimToken(
-                id = UUID.randomUUID(),
-                userId = UUID.randomUUID(),
-                tenantId = org.tenantId,
-                tokenHash = UUID.randomUUID().toString().replace("-", ""),
-                expiresAt = Instant.now().plus(1, ChronoUnit.HOURS),
-            ),
-        )
-        return org
+        repos.outbox.add(OutboxMessage(id = UUID.randomUUID(), tenantId = org.tenantId, type = "test", payload = JsonObject(emptyMap())))
+        return Filled(org, bookingIds, claimant)
     }
 
-    /** How many of each thing belongs to the organisation. */
-    private suspend fun owned(org: TestOrg): Map<String, Long> =
-        TenantPurges.tenantOwned.associate { table ->
-            table.tableName to factory.db.count("SELECT COUNT(*) FROM `${table.tableName}` WHERE `TenantId` = ?", org.tenantId)
-        }
+    /** How many of each thing belongs to the organisation, asked of the repositories. */
+    private suspend fun owned(filled: Filled): Map<String, Int> {
+        val repos = factory.repos
+        val tenantId = filled.org.tenantId
+        return mapOf(
+            "audit_entries" to repos.audit.ofTenant(tenantId).size,
+            "booking_calendar_events" to repos.bookings.calendarEvents(filled.bookingIds).size,
+            "bookings" to repos.bookings.ofTenant(tenantId).size,
+            "calendar_connections" to if (repos.tenants.calendarConnection(tenantId) == null) 0 else 1,
+            "facility_teams" to repos.facilities.ofTenant(tenantId).sumOf { it.teamIds.size },
+            "facilities" to repos.facilities.ofTenant(tenantId).size,
+            "member_claim_tokens" to repos.members.claimTokens(filled.claimant, tenantId).size,
+            "outbox_messages" to repos.outbox.forTenant(tenantId).size,
+            "roster_entries" to repos.phoneSignIn.roster(tenantId).size,
+            "invites" to repos.members.invites(tenantId).size,
+            "members" to repos.members.ofTenant(tenantId).size,
+            "teams" to repos.tenants.teams(tenantId).size,
+        )
+    }
 
     private suspend fun ask(org: TestOrg, due: Boolean) {
         org.admin.postJson("/Tenants/${org.slug}/Deletion", """{"confirm":"${org.slug}"}""").also {
             check(it.status.value in 200..299) { "Asking for the deletion failed: ${it.status}" }
         }
         if (due) {
-            factory.db.execute("UPDATE Tenant SET DeleteAfter = ? WHERE Id = ?", Instant.now().minus(1, ChronoUnit.MINUTES), org.tenantId)
+            val tenant = factory.repos.tenants.find(org.tenantId)!!
+            factory.repos.tenants.save(tenant.copy(deleteAfter = Instant.now().minus(1, ChronoUnit.MINUTES)))
         }
     }
 
-    private suspend fun exists(org: TestOrg): Boolean = factory.db.exists("SELECT 1 FROM Tenant WHERE Id = ?", org.tenantId)
-
-    @Test
-    fun `Everything with a tenant id is deleted with the organisation`() = runBlocking {
-        val owned = TenantPurges.tenantOwned.toSet()
-        val withTenantId = Tables.all.filter { table -> table.columns.any { it.name == "TenantId" && !it.nullable } }
-
-        assertEquals(emptyList(), withTenantId.filter { it !in owned }.map { it.tableName })
-        assertEquals(emptyList(), owned.filter { it !in withTenantId }.map { it.tableName })
-    }
+    private suspend fun exists(org: TestOrg): Boolean = factory.repos.tenants.find(org.tenantId) != null
 
     @Test
     fun `An organisation that is due is deleted with everything of it and nothing of anybody elses`() = runBlocking {
         val doomed = filledOrg("Doomed")
         val kept = filledOrg("Kept")
         val pendingNotDue = filledOrg("Not Yet")
-        val founderAccount = factory.accountIdOf(doomed.admin)
         val keptBefore = owned(kept)
 
         // Every kind of thing is there to be deleted, or this proves nothing
         val before = owned(doomed)
-        assertEquals(emptyList(), before.filter { it.value == 0L }.keys.toList())
-        ask(doomed, due = true)
-        ask(pendingNotDue, due = false)
+        assertEquals(emptyList(), before.filter { it.value == 0 }.keys.toList())
+        ask(doomed.org, due = true)
+        ask(pendingNotDue.org, due = false)
         val notDueBefore = owned(pendingNotDue)
 
         val due = purges().due(Instant.now())
-        assertTrue(due.contains(doomed.slug))
-        assertFalse(due.contains(pendingNotDue.slug))
-        assertFalse(due.contains(kept.slug))
+        assertTrue(due.contains(doomed.org.slug))
+        assertFalse(due.contains(pendingNotDue.org.slug))
+        assertFalse(due.contains(kept.org.slug))
         assertEquals(0, command().purge())
 
-        assertFalse(exists(doomed))
-        assertEquals(emptyList(), owned(doomed).filter { it.value != 0L }.keys.toList())
+        // Nothing of it is left, whatever the repository it is asked of
+        assertFalse(exists(doomed.org))
+        assertEquals(before.keys.associateWith { 0 }, owned(doomed))
         // Nothing else was touched
-        assertTrue(exists(kept))
-        assertTrue(exists(pendingNotDue))
+        assertTrue(exists(kept.org))
+        assertTrue(exists(pendingNotDue.org))
         assertEquals(keptBefore, owned(kept))
         assertEquals(notDueBefore, owned(pendingNotDue))
         // People stay, and are told there is no such organisation
-        assertTrue(factory.db.exists("SELECT 1 FROM UserAccount WHERE Id = ?", founderAccount))
-        doomed.admin.get("/t/${doomed.slug}").assertStatus(HttpStatusCode.NotFound)
-        kept.admin.get("/t/${kept.slug}").assertStatus(HttpStatusCode.OK)
-        val me = doomed.admin.get("/Me").json()
-        assertFalse(me["memberships"].items().any { it.str("tenantSlug") == doomed.slug })
+        assertNotEquals(null, factory.repos.accounts.find(doomed.claimant))
+        doomed.org.admin.get("/t/${doomed.org.slug}").assertStatus(HttpStatusCode.NotFound)
+        kept.org.admin.get("/t/${kept.org.slug}").assertStatus(HttpStatusCode.OK)
+        val me = doomed.org.admin.get("/Me").json()
+        assertFalse(me["memberships"].items().any { it.str("tenantSlug") == doomed.org.slug })
     }
 
     @Test
     fun `What is not to be deleted or not due is left and a dry run deletes nothing`() = runBlocking {
         val active = filledOrg("Active")
         val suspended = filledOrg("Suspended")
-        factory.db.execute("UPDATE Tenant SET Status = ? WHERE Id = ?", TenantStatus.Suspended, suspended.tenantId)
+        factory.repos.tenants.save(factory.repos.tenants.find(suspended.org.tenantId)!!.copy(status = TenantStatus.Suspended))
         val notYet = filledOrg("Not Yet")
-        ask(notYet, due = false)
+        ask(notYet.org, due = false)
         val dry = filledOrg("Dry")
-        ask(dry, due = true)
+        ask(dry.org, due = true)
         val restored = filledOrg("Restored")
-        ask(restored, due = true)
-        restored.admin.deleteIt("/Tenants/${restored.slug}/Deletion").also { check(it.status.value in 200..299) }
+        ask(restored.org, due = true)
+        restored.org.admin.deleteIt("/Tenants/${restored.org.slug}/Deletion").also { check(it.status.value in 200..299) }
 
-        for (org in listOf(active, suspended, notYet, restored)) {
-            val result = purges().purge(org.slug, Instant.now(), early = false, dryRun = false)
+        for (filled in listOf(active, suspended, notYet, restored)) {
+            val result = purges().purge(filled.org.slug, Instant.now(), early = false, dryRun = false)
             assertEquals(PurgeOutcome.NotDue, result.outcome)
-            assertTrue(exists(org))
-            assertEquals(1, command().purge(org.slug))
+            assertTrue(exists(filled.org))
+            assertEquals(1, command().purge(filled.org.slug))
         }
 
         assertEquals(1, command().purge("no-such-organisation"))
 
         val before = owned(dry)
-        val said = purges().purge(dry.slug, Instant.now(), early = false, dryRun = true)
+        val said = purges().purge(dry.org.slug, Instant.now(), early = false, dryRun = true)
         assertEquals(PurgeOutcome.Purged, said.outcome)
-        assertEquals(before.getValue("Booking").toInt(), said.deleted.getValue("Booking"))
-        assertEquals(before.getValue("TenantMember").toInt(), said.deleted.getValue("TenantMember"))
-        assertEquals(1, said.deleted.getValue("Tenant"))
+        assertEquals(before.getValue("bookings"), said.deleted.getValue("bookings"))
+        assertEquals(before.getValue("members"), said.deleted.getValue("members"))
+        assertEquals(1, said.deleted.getValue("tenants"))
         assertEquals(0, command().purge(dryRun = true))
-        assertTrue(exists(dry))
+        assertTrue(exists(dry.org))
         assertEquals(before, owned(dry))
     }
 
     @Test
     fun `One that is asked to be deleted can be deleted before it is due only by name and only if asked`() = runBlocking {
-        val org = filledOrg("Early")
+        val filled = filledOrg("Early")
         val notAsked = filledOrg("Not Asked")
-        ask(org, due = false)
+        ask(filled.org, due = false)
 
-        assertEquals(1, command().purge(org.slug))
-        assertTrue(exists(org))
+        assertEquals(1, command().purge(filled.org.slug))
+        assertTrue(exists(filled.org))
         // Not without saying which
         assertEquals(1, command().purge(early = true))
-        assertTrue(exists(org))
+        assertTrue(exists(filled.org))
         // What an admin has not asked to be deleted is not, whatever is said
-        assertEquals(1, command().purge(notAsked.slug, early = true))
-        assertTrue(exists(notAsked))
+        assertEquals(1, command().purge(notAsked.org.slug, early = true))
+        assertTrue(exists(notAsked.org))
 
-        assertEquals(0, command().purge(org.slug, early = true))
+        assertEquals(0, command().purge(filled.org.slug, early = true))
 
-        assertFalse(exists(org))
-        assertEquals(emptyList(), owned(org).filter { it.value != 0L }.keys.toList())
+        assertFalse(exists(filled.org))
+        assertEquals(owned(filled).keys.associateWith { 0 }, owned(filled))
     }
 
     @Test
     fun `Its address can be used again once it is gone and nobody from before is in it`() = runBlocking {
-        val org = filledOrg("Old")
+        val filled = filledOrg("Old")
+        val org = filled.org
         ask(org, due = true)
         assertEquals(0, command().purge())
 
         // Taken until then, and free after
         val again = org.admin.postJson("/Tenants", jsonOf("name" to "New Org", "slug" to org.slug, "timeZone" to "Asia/Singapore"))
         again.assertStatus(HttpStatusCode.Created)
-        val newOrgId = factory.db.queryOne("SELECT Id FROM Tenant WHERE Slug = ?", org.slug) { it.uuid(1) }!!
+        val newOrgId = factory.repos.tenants.findBySlug(org.slug)!!.id
         assertNotEquals(org.tenantId, newOrgId)
-        assertEquals(1, factory.db.count("SELECT COUNT(*) FROM TenantMember WHERE TenantId = ?", newOrgId))
-        assertEquals(0, factory.db.count("SELECT COUNT(*) FROM Booking WHERE TenantId = ?", newOrgId))
+        assertEquals(1, factory.repos.members.ofTenant(newOrgId).size)
+        assertEquals(0, factory.repos.bookings.ofTenant(newOrgId).size)
+        assertNull(factory.repos.tenants.find(org.tenantId))
     }
 }

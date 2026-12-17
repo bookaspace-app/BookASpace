@@ -15,6 +15,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.javatime.timestamp
@@ -206,6 +207,20 @@ class MemberRepository(private val db: Database) {
     suspend fun countInTeam(tenantId: UUID, teamId: UUID): Long =
         db.transaction {
             Members.select(Members.id.count()).where { (Members.tenantId eq tenantId) and (Members.teamId eq teamId) and (Members.status neq MemberStatus.Removed) }.single()[Members.id.count()]
+        }
+
+    /** How many are in each organisation, not counting those who were removed; an organisation with nobody is not in it. */
+    suspend fun countNotRemovedByTenant(): Map<UUID, Int> =
+        db.transaction {
+            val count = Members.id.count()
+            Members.select(Members.tenantId, count).where { Members.status neq MemberStatus.Removed }.groupBy(Members.tenantId).associate { it[Members.tenantId].value to it[count].toInt() }
+        }
+
+    /** What each of the members of the organisation with these IDs is called now. */
+    suspend fun displayNames(tenantId: UUID, ids: Collection<UUID>): Map<UUID, String> =
+        db.transaction {
+            if (ids.isEmpty()) emptyMap()
+            else Members.select(Members.id, Members.displayName).where { (Members.tenantId eq tenantId) and (Members.id inList ids.toSet()) }.associate { it[Members.id].value to it[Members.displayName] }
         }
 
     suspend fun countByStatus(): Map<MemberStatus, Long> = db.transaction {

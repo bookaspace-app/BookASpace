@@ -194,6 +194,21 @@ class BookingRepository(private val db: Database) {
     suspend fun countCreatedSince(tenantId: UUID, since: Instant): Long =
         db.transaction { Bookings.select(Bookings.id.count()).where { (Bookings.tenantId eq tenantId) and (Bookings.createdAt greater since) }.single()[Bookings.id.count()] }
 
+    /** Every booking of the organisation, cancelled ones included, by when they start. */
+    suspend fun ofTenant(tenantId: UUID): List<Booking> =
+        db.transaction { Bookings.selectAll().where { Bookings.tenantId eq tenantId }.orderBy(Bookings.startsAt to SortOrder.ASC, Bookings.id to SortOrder.ASC).map { it.toBooking() } }
+
+    /** How many each organisation made since [since], cancelled or not; those that made none are not in it. */
+    suspend fun countCreatedSinceByTenant(since: Instant): Map<UUID, Int> =
+        db.transaction {
+            val count = Bookings.id.count()
+            Bookings.select(Bookings.tenantId, count).where { Bookings.createdAt greater since }.groupBy(Bookings.tenantId).associate { it[Bookings.tenantId].value to it[count].toInt() }
+        }
+
+    /** Whether anything was ever booked on the facility, cancelled or not. */
+    suspend fun existsForFacility(tenantId: UUID, facilityId: UUID): Boolean =
+        db.transaction { !Bookings.select(Bookings.id).where { (Bookings.tenantId eq tenantId) and (Bookings.facilityId eq facilityId) }.limit(1).empty() }
+
     suspend fun countForTeam(tenantId: UUID, teamId: UUID): Long =
         db.transaction { Bookings.select(Bookings.id.count()).where { (Bookings.tenantId eq tenantId) and (Bookings.teamId eq teamId) }.single()[Bookings.id.count()] }
 

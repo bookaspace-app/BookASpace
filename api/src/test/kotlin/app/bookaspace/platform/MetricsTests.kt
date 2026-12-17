@@ -63,7 +63,7 @@ class MetricsTests {
     /** One unit an organisation, and one organisation an hour each. */
     private val factory =
         ClerkApiFactory(metrics.metrics).also {
-            it.useSetting("Limits:MaxUnits", "1")
+            it.useSetting("Limits:MaxTeams", "1")
             it.useSetting("RateLimits:Limits:create-organization:PermitLimit", "1")
             it.useSetting("RateLimits:Limits:create-organization:WindowSeconds", "3600")
         }

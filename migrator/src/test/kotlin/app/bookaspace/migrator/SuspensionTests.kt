@@ -1,9 +1,8 @@
 package app.bookaspace.migrator
 
-import app.bookaspace.data.entities.Booking
-import app.bookaspace.data.legacy.Bookings
+import app.bookaspace.bookings.Booking
 import app.bookaspace.members.MemberStatus
-import app.bookaspace.data.entities.TenantStatus
+import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.migrator.commands.ListTenantsCommand
 import app.bookaspace.migrator.commands.SuspendCommand
 import app.bookaspace.tenancy.SuspensionOutcome
@@ -40,10 +39,12 @@ class SuspensionTests {
 
     private fun booking(facilityId: UUID): String {
         val day = LocalDate.now(ZoneOffset.UTC).plusDays(3).atStartOfDay().toInstant(ZoneOffset.UTC)
-        return """{"conduct":"Lesson","slots":[{"facilityId":"$facilityId","startDateTime":"${day.plus(2, ChronoUnit.HOURS)}","endDateTime":"${day.plus(3, ChronoUnit.HOURS)}"}]}"""
+        return """{"title":"Lesson","slots":[{"facilityId":"$facilityId","startDateTime":"${day.plus(2, ChronoUnit.HOURS)}","endDateTime":"${day.plus(3, ChronoUnit.HOURS)}"}]}"""
     }
 
-    private suspend fun count(table: String, tenantId: UUID): Long = factory.db.count("SELECT COUNT(*) FROM $table WHERE TenantId = ?", tenantId)
+    private suspend fun bookingCount(tenantId: UUID): Int = factory.repos.bookings.ofTenant(tenantId).size
+
+    private suspend fun memberCount(tenantId: UUID): Int = factory.repos.members.ofTenant(tenantId).size
 
     @Test
     fun `A suspended organisation cannot be used by anybody in it and nothing in it is lost`() = runBlocking {
@@ -55,8 +56,8 @@ class SuspensionTests {
         val token = invite.str("token")!!
         org.admin.postJson("/t/${org.slug}/Bookings", booking(hall))
         // A booking on a slot may not be on this one: what matters is that the count doesn't change
-        val bookingsBefore = count("Booking", org.tenantId)
-        val membersBefore = count("TenantMember", org.tenantId)
+        val bookingsBefore = bookingCount(org.tenantId)
+        val membersBefore = memberCount(org.tenantId)
 
         assertEquals(0, command().suspend(org.slug))
 
@@ -83,8 +84,8 @@ class SuspensionTests {
         me.assertStatus(HttpStatusCode.OK)
         assertTrue(me.text().contains(org.slug))
 
-        assertEquals(bookingsBefore, count("Booking", org.tenantId))
-        assertEquals(membersBefore, count("TenantMember", org.tenantId))
+        assertEquals(bookingsBefore, bookingCount(org.tenantId))
+        assertEquals(membersBefore, memberCount(org.tenantId))
     }
 
     @Test
@@ -105,7 +106,7 @@ class SuspensionTests {
         factory.clientFor(ClerkApiFactory.newUserId()).get("/Invites/$token").assertStatus(HttpStatusCode.OK)
     }
 
-    private suspend fun statusOf(id: UUID): TenantStatus = factory.db.queryOne("SELECT Status FROM Tenant WHERE Id = ?", id) { it.intEnum<TenantStatus>("Status") }!!
+    private suspend fun statusOf(id: UUID): TenantStatus = factory.repos.tenants.find(id)!!.status
 
     @Test
     fun `The commands say what happened in their exit codes and doing it twice changes nothing`() = runBlocking {
@@ -139,32 +140,21 @@ class SuspensionTests {
         org.addMember(status = MemberStatus.Removed)
         val hall = org.addFacility("Hall")
         val now = Instant.now()
-        factory.db.insert(
-            Bookings,
-            Booking(
-                id = UUID.randomUUID(),
-                tenantId = org.tenantId,
-                facilityId = hall,
-                startUtc = now.plus(3, ChronoUnit.DAYS),
-                endUtc = now.plus(3, ChronoUnit.DAYS).plus(1, ChronoUnit.HOURS),
-                conduct = "New",
-                bookedByMemberId = UUID(0, 0),
-                createdAt = now,
-            ),
-        )
-        factory.db.insert(
-            Bookings,
-            Booking(
-                id = UUID.randomUUID(),
-                tenantId = org.tenantId,
-                facilityId = hall,
-                startUtc = now.plus(4, ChronoUnit.DAYS),
-                endUtc = now.plus(4, ChronoUnit.DAYS).plus(1, ChronoUnit.HOURS),
-                conduct = "Old",
-                bookedByMemberId = UUID(0, 0),
-                createdAt = now.minus(3, ChronoUnit.DAYS),
-            ),
-        )
+        val founderId = factory.repos.members.ofTenant(org.tenantId).first { it.displayName == "Founder" }.id
+        for ((days, title, createdAt) in listOf(Triple(3L, "New", now), Triple(4L, "Old", now.minus(3, ChronoUnit.DAYS)))) {
+            factory.repos.bookings.insert(
+                Booking(
+                    id = UUID.randomUUID(),
+                    tenantId = org.tenantId,
+                    facilityId = hall,
+                    startsAt = now.plus(days, ChronoUnit.DAYS),
+                    endsAt = now.plus(days, ChronoUnit.DAYS).plus(1, ChronoUnit.HOURS),
+                    title = title,
+                    bookedByMemberId = founderId,
+                    createdAt = createdAt,
+                ),
+            )
+        }
         command().suspend(quiet.slug)
 
         val list = suspensions().list()

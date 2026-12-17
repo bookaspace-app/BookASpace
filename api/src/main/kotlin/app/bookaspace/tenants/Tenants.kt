@@ -3,7 +3,17 @@ package app.bookaspace.tenants
 import app.bookaspace.accounts.AccountRepository
 import app.bookaspace.accounts.Accounts
 import app.bookaspace.data.Database
+import app.bookaspace.audit.AuditEntries
+import app.bookaspace.bookings.BookingCalendarEvents
+import app.bookaspace.bookings.Bookings
 import app.bookaspace.data.saveWhere
+import app.bookaspace.facilities.Facilities
+import app.bookaspace.facilities.FacilityTeams
+import app.bookaspace.legacy.RosterEntries
+import app.bookaspace.members.Invites
+import app.bookaspace.members.MemberClaimTokens
+import app.bookaspace.members.Members
+import app.bookaspace.outbox.OutboxMessages
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -12,6 +22,8 @@ import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.isNotNull
+import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.core.eq
@@ -136,9 +148,74 @@ class TenantRepository(private val db: Database) {
         db.transaction { Tenants.saveWhere({ Tenants.id eq tenant.id }) { it.write(tenant) } }
     }
 
-    /** Deletes it, and everything that is its own: teams, members, facilities, bookings, and the rest. */
+    /** Changes the name, time zone, calling code, slot length and the two ways people get in, and nothing else, so that what changed at the same moment (its status) is kept. */
+    suspend fun updateSettings(t: Tenant) {
+        db.transaction {
+            Tenants.update({ Tenants.id eq t.id }) {
+                it[name] = t.name
+                it[timeZone] = t.timeZone
+                it[defaultCountryCode] = t.defaultCountryCode
+                it[slotMinutes] = t.slotMinutes
+                it[requiresApproval] = t.requiresApproval
+                it[isClaimingEnabled] = t.isClaimingEnabled
+                it[updatedAt] = t.updatedAt
+            }
+        }
+    }
+
+    /** Makes the organisation active, suspended or to be deleted [deleteAfter]. */
+    suspend fun setStatus(id: UUID, status: TenantStatus, deleteAfter: Instant?, at: Instant) {
+        db.transaction {
+            Tenants.update({ Tenants.id eq id }) {
+                it[Tenants.status] = status
+                it[Tenants.deleteAfter] = deleteAfter
+                it[updatedAt] = at
+            }
+        }
+    }
+
+    /** The addresses of the organisations that were asked to be deleted and whose time is up, the earliest first. */
+    suspend fun dueForPurge(now: Instant): List<String> =
+        db.transaction {
+            Tenants.select(Tenants.slug)
+                .where { (Tenants.status eq TenantStatus.PendingDeletion) and Tenants.deleteAfter.isNotNull() and (Tenants.deleteAfter lessEq now) }
+                .orderBy(Tenants.deleteAfter)
+                .map { it[Tenants.slug] }
+        }
+
+    /**
+     * How many rows of each kind the organisation owns, by table name, the organisation itself included. The organisation is the root of everything it owns, which is why this
+     * and [delete] are the one place that reaches into other aggregates' tables.
+     */
+    suspend fun ownedRowCounts(id: UUID): Map<String, Int> =
+        db.transaction {
+            linkedMapOf(
+                "audit_entries" to AuditEntries.selectAll().where { AuditEntries.tenantId eq id }.count().toInt(),
+                "booking_calendar_events" to BookingCalendarEvents.innerJoin(Bookings).selectAll().where { Bookings.tenantId eq id }.count().toInt(),
+                "bookings" to Bookings.selectAll().where { Bookings.tenantId eq id }.count().toInt(),
+                "calendar_connections" to CalendarConnections.selectAll().where { CalendarConnections.tenantId eq id }.count().toInt(),
+                "facility_teams" to FacilityTeams.innerJoin(Facilities).selectAll().where { Facilities.tenantId eq id }.count().toInt(),
+                "facilities" to Facilities.selectAll().where { Facilities.tenantId eq id }.count().toInt(),
+                "member_claim_tokens" to MemberClaimTokens.selectAll().where { MemberClaimTokens.tenantId eq id }.count().toInt(),
+                "outbox_messages" to OutboxMessages.selectAll().where { OutboxMessages.tenantId eq id }.count().toInt(),
+                "roster_entries" to RosterEntries.selectAll().where { RosterEntries.tenantId eq id }.count().toInt(),
+                "invites" to Invites.selectAll().where { Invites.tenantId eq id }.count().toInt(),
+                "members" to Members.selectAll().where { Members.tenantId eq id }.count().toInt(),
+                "teams" to Teams.selectAll().where { Teams.tenantId eq id }.count().toInt(),
+                "tenants" to Tenants.selectAll().where { Tenants.id eq id }.count().toInt(),
+            )
+        }
+
+    /**
+     * Deletes the organisation and everything that is its own, in the transaction that is open. Every table that belongs to an organisation refers to it with
+     * `ON DELETE CASCADE`, so deleting it takes them all, except bookings: they refer to facilities and members with `RESTRICT`, which a cascade does not get round
+     * (the order it goes in is not defined), so they go first, taking their calendar events with them.
+     */
     suspend fun delete(id: UUID) {
-        db.transaction { Tenants.deleteWhere { Tenants.id eq id } }
+        db.transaction {
+            Bookings.deleteWhere { Bookings.tenantId eq id }
+            Tenants.deleteWhere { Tenants.id eq id }
+        }
     }
 
     /**
@@ -147,6 +224,9 @@ class TenantRepository(private val db: Database) {
      */
     suspend fun countCreatedBy(accountId: UUID): Int =
         db.transaction { Tenants.select(Tenants.id).where { Tenants.createdByAccountId eq accountId }.forUpdate().toList().size }
+
+    /** Holds the organisation's row until the transaction ends, found by the address as it is written. */
+    suspend fun lockBySlug(slug: String): Tenant? = db.transaction { Tenants.selectAll().where { Tenants.slug eq slug }.forUpdate().firstOrNull()?.toTenant() }
 
     /** Holds the organisation's row until the transaction ends, so what must not happen twice at once (a limit) is decided one at a time. */
     suspend fun lock(id: UUID): Tenant? = db.transaction { Tenants.selectAll().where { Tenants.id eq id }.forUpdate().firstOrNull()?.toTenant() }
