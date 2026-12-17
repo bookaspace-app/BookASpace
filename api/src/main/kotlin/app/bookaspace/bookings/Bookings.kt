@@ -23,6 +23,8 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.notInList
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.statements.BatchInsertStatement
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.javatime.timestamp
@@ -135,6 +137,22 @@ class BookingRepository(private val db: Database) {
                         (if (facilityId == null) Op.TRUE else Bookings.facilityId eq facilityId) and (if (includeCancelled) Op.TRUE else Bookings.cancelledAt.isNull())
                 }
                 .orderBy(Bookings.startsAt to SortOrder.ASC, Bookings.createdAt to SortOrder.ASC)
+                .map { it.toBooking() }
+        }
+
+    /** What the members made, cancelled or not, by when it starts. */
+    suspend fun bookedBy(memberIds: Collection<UUID>): List<Booking> =
+        db.transaction {
+            if (memberIds.isEmpty()) emptyList() else Bookings.selectAll().where { Bookings.bookedByMemberId inList memberIds }.orderBy(Bookings.startsAt).map { it.toBooking() }
+        }
+
+    /** What others made and the members changed or cancelled, by when it starts. */
+    suspend fun changedByOthers(memberIds: Collection<UUID>): List<Booking> =
+        db.transaction {
+            if (memberIds.isEmpty()) return@transaction emptyList()
+            Bookings.selectAll()
+                .where { (Bookings.bookedByMemberId notInList memberIds) and ((Bookings.cancelledByMemberId inList memberIds) or (Bookings.updatedByMemberId inList memberIds)) }
+                .orderBy(Bookings.startsAt)
                 .map { it.toBooking() }
         }
 

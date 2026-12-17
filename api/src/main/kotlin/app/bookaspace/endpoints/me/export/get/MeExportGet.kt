@@ -2,22 +2,14 @@
 
 package app.bookaspace.endpoints.me.export.get
 
+import app.bookaspace.accounts.Account
 import app.bookaspace.data.CultureOrder
-import app.bookaspace.data.legacy.Bookings
-import app.bookaspace.data.legacy.Facilities
-import app.bookaspace.data.entities.MemberRole
-import app.bookaspace.data.entities.MemberStatus
-import app.bookaspace.data.entities.NotificationScope
-import app.bookaspace.data.legacy.TelegramLinks
-import app.bookaspace.data.legacy.TenantMembers
-import app.bookaspace.data.legacy.Tenants
-import app.bookaspace.data.legacy.Units
-import app.bookaspace.http.EndpointContext
-import app.bookaspace.http.NoRequest
-import app.bookaspace.http.RateLimitPolicies
-import app.bookaspace.http.Routes
+import app.bookaspace.data.Repositories
 import app.bookaspace.json.InstantSerializer
 import app.bookaspace.json.UuidSerializer
+import app.bookaspace.members.MemberRole
+import app.bookaspace.members.MemberStatus
+import app.bookaspace.members.NotificationScope
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -49,7 +41,7 @@ class MembershipData(
     val memberId: UUID,
     val displayName: String,
     val phone: String?,
-    val unit: String?,
+    val teamName: String?,
     val role: MemberRole,
     val status: MemberStatus,
     val notificationScope: NotificationScope,
@@ -63,10 +55,10 @@ class BookingData(
     val facility: String?,
     val start: Instant,
     val end: Instant,
-    val conduct: String,
+    val title: String,
     val description: String?,
-    val pocName: String?,
-    val pocPhone: String?,
+    val contactName: String?,
+    val contactPhone: String?,
     val madeAt: Instant,
     val cancelledAt: Instant?,
 )
@@ -83,95 +75,42 @@ class ChangeData(
 )
 
 /**
- * `GET /Me/Export`: everything that is kept about the person signed in, to keep: who they are here, the organisations they are in, and what they
- * booked. A copy of it, as a file to download, is theirs to ask for. It is limited, as it takes some finding.
+ * Everything that is kept about the account, to keep: who they are here, the organisations they are in, and what they booked. A copy of it, as a file to
+ * download, is theirs to ask for (`GET /Me/Export`).
  */
-fun registerMeExportGet(r: Routes) {
-    r.clerk {
-        get("/Me/Export", policy = RateLimitPolicies.EXPORT) { exportMine() }
-    }
-}
+suspend fun exportOf(repos: Repositories, account: Account, generatedAt: Instant): Response =
+    repos.db.transaction {
+        val link = repos.telegram.findByAccount(account.id)
+        val members = repos.members.ofAccount(account.id)
+        val memberIds = members.map { it.id }
+        val tenants = repos.tenants.findAll(members.map { it.tenantId }).associateBy { it.id }
+        val teams = tenants.keys.flatMap { repos.tenants.teams(it) }.associate { it.id to it.name }
+        val facilities = tenants.keys.flatMap { repos.facilities.ofTenant(it) }.associate { it.id to it.name }
 
-private suspend fun EndpointContext<NoRequest>.exportMine() {
-    val account = currentAccount() ?: return sendUnauthorized()
-    val db = core.db
-
-    val accountId = account.id
-    val link = db.selectOne(TelegramLinks, "WHERE UserId = ?", accountId)
-    val members = db.select(TenantMembers, "WHERE UserId = ?", accountId)
-    val memberIds = members.map { it.id }
-    val tenantIds = members.map { it.tenantId }.distinct()
-
-    val tenants = if (tenantIds.isEmpty()) emptyMap() else db.select(Tenants, "WHERE Id IN (?)", tenantIds).associateBy { it.id }
-    val units = if (tenantIds.isEmpty()) emptyMap() else db.select(Units, "WHERE TenantId IN (?)", tenantIds).associate { it.id to it.name }
-    val facilities = if (tenantIds.isEmpty()) emptyMap() else db.select(Facilities, "WHERE TenantId IN (?)", tenantIds).associate { it.id to it.name }
-    val made = if (memberIds.isEmpty()) emptyList() else db.select(Bookings, "WHERE BookedByMemberId IN (?) ORDER BY StartUtc", memberIds)
-    val touched =
-        if (memberIds.isEmpty()) {
-            emptyList()
-        } else {
-            db.select(
-                Bookings,
-                "WHERE BookedByMemberId NOT IN (?) AND ((CancelledByMemberId IS NOT NULL AND CancelledByMemberId IN (?)) OR (UpdatedByMemberId IS NOT NULL AND UpdatedByMemberId IN (?))) ORDER BY StartUtc",
-                memberIds,
-                memberIds,
-                memberIds,
-            )
-        }
-
-    fun slugOf(tenantId: UUID): String = tenants[tenantId]?.slug ?: ""
-
-    setHeader("Content-Disposition", "attachment; filename=\"my-data.json\"")
-    sendOk(
         Response(
-            generatedAt = Instant.now(),
+            generatedAt = generatedAt,
             account = AccountData(account.id, account.name, account.email, account.createdAt),
-            telegram = TelegramData(link?.chatId != null, link?.chatId, link?.linkedAt),
+            telegram = TelegramData(link != null, link?.chatId, link?.linkedAt),
             memberships =
                 members
-                    .filter { tenants.containsKey(it.tenantId) }
                     .map { m ->
-                        MembershipData(
-                            organizationSlug = tenants.getValue(m.tenantId).slug,
-                            organizationName = tenants.getValue(m.tenantId).name,
-                            memberId = m.id,
-                            displayName = m.displayName,
-                            phone = m.phone,
-                            unit = m.unitId?.let { units[it] },
-                            role = m.role,
-                            status = m.status,
-                            notificationScope = m.notificationScope,
-                            joinedAt = m.createdAt,
-                        )
+                        val tenant = tenants.getValue(m.tenantId)
+                        MembershipData(tenant.slug, tenant.name, m.id, m.displayName, m.phone, m.teamId?.let { teams[it] }, m.role, m.status, m.notificationScope, m.createdAt)
                     }
                     .sortedWith(compareBy(CultureOrder.comparator) { it.organizationName }),
             bookings =
-                made.map { b ->
+                repos.bookings.bookedBy(memberIds).map { b ->
                     BookingData(
-                        organizationSlug = slugOf(b.tenantId),
-                        id = b.id,
-                        facility = facilities[b.facilityId],
-                        start = b.startUtc,
-                        end = b.endUtc,
-                        conduct = b.conduct,
-                        description = b.description,
-                        pocName = b.pocName,
-                        pocPhone = b.pocPhone,
-                        madeAt = b.createdAt,
-                        cancelledAt = b.cancelledAt,
+                        tenants.getValue(b.tenantId).slug, b.id, facilities[b.facilityId], b.startsAt, b.endsAt, b.title, b.description, b.contactName, b.contactPhone,
+                        b.createdAt, b.cancelledAt,
                     )
                 },
             othersBookingsTheyChanged =
-                touched.map { b ->
+                repos.bookings.changedByOthers(memberIds).map { b ->
                     ChangeData(
-                        organizationSlug = slugOf(b.tenantId),
-                        id = b.id,
-                        facility = facilities[b.facilityId],
-                        start = b.startUtc,
-                        end = b.endUtc,
-                        what = if (b.cancelledByMemberId != null && memberIds.contains(b.cancelledByMemberId)) "cancelled" else "changed",
+                        tenants.getValue(b.tenantId).slug, b.id, facilities[b.facilityId], b.startsAt, b.endsAt,
+                        if (b.cancelledByMemberId in memberIds) "cancelled" else "changed",
                     )
                 },
-        ),
-    )
-}
+        )
+    }

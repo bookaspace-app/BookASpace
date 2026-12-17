@@ -1,11 +1,9 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.data.entities.MemberRole
-import app.bookaspace.data.entities.MemberStatus
-import app.bookaspace.data.entities.TelegramLink
-import app.bookaspace.data.legacy.TelegramLinks
-import app.bookaspace.data.entities.TenantMember
-import app.bookaspace.data.legacy.TenantMembers
+import app.bookaspace.members.Member
+import app.bookaspace.members.MemberRole
+import app.bookaspace.members.MemberStatus
+import app.bookaspace.telegram.TelegramLink
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
@@ -16,7 +14,6 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -48,11 +45,11 @@ class MeExportTests {
     private fun at(day: Int, hour: Int): String =
         LocalDate.now(ZoneOffset.UTC).plusDays(day.toLong()).atStartOfDay(ZoneOffset.UTC).plusHours(hour.toLong()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
 
-    private fun booking(facilityId: UUID, day: Int, conduct: String = "Lesson"): String =
-        """{"conduct":"$conduct","description":"Room 2","pocName":"LTA Contact","pocPhone":"+6591234567","slots":[{"facilityId":"$facilityId","startDateTime":"${at(day, 2)}","endDateTime":"${at(day, 3)}"}]}"""
+    private fun booking(facilityId: UUID, day: Int, title: String = "Workshop"): String =
+        """{"title":"$title","description":"Room 2","contactName":"Sam Lee","contactPhone":"+6591234567","slots":[{"facilityId":"$facilityId","startDateTime":"${at(day, 2)}","endDateTime":"${at(day, 3)}"}]}"""
 
-    private suspend fun book(client: HttpClient, slug: String, facilityId: UUID, day: Int, conduct: String = "Lesson"): UUID {
-        val response = client.postJson("/t/$slug/Bookings", booking(facilityId, day, conduct))
+    private suspend fun book(client: HttpClient, slug: String, facilityId: UUID, day: Int, title: String = "Workshop"): UUID {
+        val response = client.postJson("/t/$slug/Bookings", booking(facilityId, day, title))
         response.assertStatus(HttpStatusCode.Created)
         return UUID.fromString(response.json().jsonArray.single().jsonObject.getValue("id").jsonPrimitive.content)
     }
@@ -65,22 +62,22 @@ class MeExportTests {
     fun `A person can download what is kept about them across organisations and nothing about anybody else`() = runBlocking {
         val first = factory.createOrg(orgName = "First Org")
         val second = factory.createOrg(orgName = "Second Org")
-        val unit = first.addTeam("Alpha")
+        val team = first.addTeam("Design team")
         val hall = first.addFacility("Hall")
         @Suppress("UNUSED_VARIABLE") val field = second.addFacility("Field")
-        val (person, memberId) = first.addMember("Sam Tan", teamId = unit, phone = "+6590000001")
+        val (person, memberId) = first.addMember("Sam Tan", teamId = team, phone = "+6590000001")
         val accountId = factory.accountIdOf(person)
         val (stranger, _) = first.addMember("Somebody Else", phone = "+6590000002")
         val strangerBooking = book(stranger, first.slug, hall, 8, "Not Sam's")
 
         // They are in a second organisation too, waiting to be let in, and have linked Telegram
-        factory.db.insert(TenantMembers, TenantMember(id = UUID.randomUUID(), tenantId = second.tenantId, userId = accountId, displayName = "Sam T", status = MemberStatus.Pending))
-        factory.db.insert(TelegramLinks, TelegramLink(id = UUID.randomUUID(), userId = accountId, chatId = "424242", linkedAt = Instant.now()))
+        factory.repos.members.insert(Member(id = UUID.randomUUID(), tenantId = second.tenantId, accountId = accountId, displayName = "Sam T", status = MemberStatus.Pending))
+        factory.repos.telegram.save(TelegramLink(accountId = accountId, chatId = "424242"))
         val kept = book(person, first.slug, hall, 3, "Circuit")
         val cancelled = book(person, first.slug, hall, 4, "Cancelled one")
         assertTrue(person.deleteIt("/t/${first.slug}/Bookings/$cancelled").status.value in 200..299)
         // Somebody else's booking that they changed: an admin, in their organisation, cancelling it
-        factory.db.execute("UPDATE TenantMember SET Role = ? WHERE Id = ?", MemberRole.Admin, memberId)
+        factory.repos.members.save(factory.repos.members.find(memberId)!!.copy(role = MemberRole.Admin))
         assertTrue(person.deleteIt("/t/${first.slug}/Bookings/$strangerBooking").status.value in 200..299)
 
         val response = person.get("/Me/Export")
@@ -97,7 +94,7 @@ class MeExportTests {
         val memberships = body.getValue("memberships").jsonArray.map { it.jsonObject }
         assertEquivalent(listOf("First Org", "Second Org"), memberships.map { it.getValue("organizationName").jsonPrimitive.content })
         val inFirst = memberships.single { it.getValue("organizationSlug").jsonPrimitive.content == first.slug }
-        assertEquals("Alpha", inFirst.getValue("unit").jsonPrimitive.content)
+        assertEquals("Design team", inFirst.getValue("teamName").jsonPrimitive.content)
         assertEquals("+6590000001", inFirst.getValue("phone").jsonPrimitive.content)
         assertEquals("Pending", memberships.single { it.getValue("organizationSlug").jsonPrimitive.content == second.slug }.getValue("status").jsonPrimitive.content)
 
@@ -106,7 +103,7 @@ class MeExportTests {
         assertEquivalent(listOf(kept, cancelled), ids(bookings))
         val keptEntry = bookings.jsonArray.map { it.jsonObject }.single { it.getValue("id").jsonPrimitive.content == kept.toString() }
         assertEquals("Hall", keptEntry.getValue("facility").jsonPrimitive.content)
-        assertEquals("LTA Contact", keptEntry.getValue("pocName").jsonPrimitive.content)
+        assertEquals("Sam Lee", keptEntry.getValue("contactName").jsonPrimitive.content)
         val cancelledEntry = bookings.jsonArray.map { it.jsonObject }.single { it.getValue("id").jsonPrimitive.content == cancelled.toString() }
         val cancelledAt = cancelledEntry.getValue("cancelledAt")
         assertTrue(cancelledAt is JsonPrimitive && cancelledAt.isString)

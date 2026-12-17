@@ -123,6 +123,25 @@ data class Member(
 ) {
     val isAdmin: Boolean get() = role == MemberRole.Admin
     val isActive: Boolean get() = status == MemberStatus.Active
+
+    /**
+     * What is left of the place when the person's account is deleted: not an admin, not told anything, not found by their number, and their name is not kept.
+     * The place stays, as bookings refer to it.
+     */
+    fun detached(at: Instant): Member =
+        copy(
+            displayName = FORMER_MEMBER_NAME,
+            phone = null,
+            legacyTelegramChatId = null,
+            role = MemberRole.Member,
+            notificationScope = NotificationScope.None,
+            status = MemberStatus.Removed,
+            updatedAt = at,
+        )
+
+    companion object {
+        const val FORMER_MEMBER_NAME = "Former member"
+    }
 }
 
 data class Invite(
@@ -169,9 +188,15 @@ class MemberRepository(private val db: Database) {
     suspend fun ofTenant(tenantId: UUID): List<Member> =
         db.transaction { Members.selectAll().where { Members.tenantId eq tenantId }.orderBy(Members.displayName to SortOrder.ASC, Members.createdAt to SortOrder.ASC).map { it.toMember() } }
 
-    /** Every place the account has, in any organisation. */
-    suspend fun ofAccount(accountId: UUID): List<Member> =
-        db.transaction { Members.selectAll().where { Members.accountId eq accountId }.orderBy(Members.createdAt).map { it.toMember() } }
+    /** Every place the account has, in any organisation. With [forUpdate] they are held until the transaction ends. */
+    suspend fun ofAccount(accountId: UUID, forUpdate: Boolean = false): List<Member> =
+        db.transaction {
+            val query = Members.selectAll().where { Members.accountId eq accountId }.orderBy(Members.createdAt)
+            (if (forUpdate) query.forUpdate() else query).map { it.toMember() }
+        }
+
+    suspend fun hasActiveAdmin(tenantId: UUID): Boolean =
+        db.transaction { !Members.selectAll().where { (Members.tenantId eq tenantId) and (Members.role eq MemberRole.Admin) and (Members.status eq MemberStatus.Active) }.empty() }
 
     /** How many are in the organisation, not counting those who were removed. */
     suspend fun countNotRemoved(tenantId: UUID): Long =
@@ -251,6 +276,11 @@ class MemberRepository(private val db: Database) {
 
     suspend fun saveClaimToken(token: MemberClaimToken) {
         db.transaction { MemberClaimTokens.saveWhere({ MemberClaimTokens.id eq token.id }) { it.write(token) } }
+    }
+
+    /** Every claim token the account has, in any organisation. */
+    suspend fun deleteClaimTokens(accountId: UUID) {
+        db.transaction { MemberClaimTokens.deleteWhere { MemberClaimTokens.accountId eq accountId } }
     }
 
     suspend fun deleteClaimTokens(accountId: UUID, tenantId: UUID) {
