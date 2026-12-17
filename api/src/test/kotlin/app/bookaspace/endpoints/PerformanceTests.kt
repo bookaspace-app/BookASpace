@@ -1,6 +1,6 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.entities.Booking
+import app.bookaspace.endpoints.booking.PhoneBooking
 import app.bookaspace.testing.BookingTimes.json
 import app.bookaspace.testing.BookingTimes.midnight
 import app.bookaspace.testing.DatabaseApiFactory
@@ -40,13 +40,13 @@ class PerformanceTests {
         factory.addBookings(
             (0 until EXISTING_BOOKINGS).map { i ->
                 val start = midnight(-1 - i / 3).plusHours((8 + i % 3 * 3).toLong())
-                Booking(
+                PhoneBooking(
                     id = UUID.randomUUID(),
                     facilityName = facilities[i % facilities.size],
-                    conduct = "Conduct $i",
+                    title = "Booking $i",
                     description = "Past training",
-                    pocName = "POC",
-                    pocPhone = "6590000000",
+                    contactName = "Contact",
+                    contactPhone = "6590000000",
                     startDateTime = start,
                     endDateTime = start.plusHours(2),
                     userPhone = users[i % users.size],
@@ -85,14 +85,14 @@ class PerformanceTests {
         val created = time("Create booking") {
             client.postJson(
                 "/Booking",
-                """{"conduct":"Range","facilityName":"Field","startDateTime":"${json(midnight(10).plusHours(8))}","endDateTime":"${json(midnight(10).plusHours(10))}"}""",
+                """{"title":"Workshop","facilityName":"Field","startDateTime":"${json(midnight(10).plusHours(8))}","endDateTime":"${json(midnight(10).plusHours(10))}"}""",
             )
         }
         val id = created.json().jsonObject.getValue("id").jsonPrimitive.content
 
         time("List bookings after creating") { client.get("/Booking") }
         time("Get booking") { client.get("/Booking/$id") }
-        time("Update booking") { client.postJson("/Booking/$id", """{"conduct":"Range practice"}""") }
+        time("Update booking") { client.postJson("/Booking/$id", """{"title":"Workshop plan"}""") }
         time("List bookings after updating") { client.get("/Booking") }
         time("Delete booking") { client.deleteIt("/Booking/$id") }
         time("List bookings after deleting") { client.get("/Booking") }
@@ -100,7 +100,7 @@ class PerformanceTests {
         time("Create batch of 8 bookings") {
             client.postJson(
                 "/Booking/Batch",
-                """{"conduct":"Field camp","slots":[${(20 until 28).joinToString(",") { day ->
+                """{"title":"Offsite","slots":[${(20 until 28).joinToString(",") { day ->
                     """{"facilityName":"Eiger","startDateTime":"${json(midnight(day))}","endDateTime":"${json(midnight(day + 1))}"}"""
                 }}]}""",
             )

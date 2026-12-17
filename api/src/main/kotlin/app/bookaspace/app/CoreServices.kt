@@ -9,7 +9,6 @@ import app.bookaspace.config.Configuration
 import app.bookaspace.data.Database
 import app.bookaspace.data.Repositories
 import app.bookaspace.http.RateLimiter
-import app.bookaspace.options.EventOptions
 import app.bookaspace.options.GoogleOptions
 import app.bookaspace.options.TelegramOptions
 import app.bookaspace.outbox.OutboxHandler
@@ -17,7 +16,6 @@ import app.bookaspace.outbox.OutboxOptions
 import app.bookaspace.outbox.OutboxSignal
 import app.bookaspace.outbox.OutboxWriter
 import app.bookaspace.outbox.CalendarOutbox
-import app.bookaspace.repository.DatabaseFacilityRepository
 import app.bookaspace.repository.DatabaseNominalRollRepository
 import app.bookaspace.repository.DatabaseOtpRepository
 import app.bookaspace.repository.DatabaseUserRepository
@@ -58,7 +56,6 @@ class CoreServices internal constructor(
     val clerkOptions: ClerkOptions,
     val limits: TenantLimits,
     val outboxOptions: OutboxOptions,
-    val eventOptions: EventOptions,
     /** The client that talks to Telegram, which is what [telegram] sends through. */
     val telegramHttp: HttpClient,
     /** For the Google Calendar API (the Calendar slice builds its client on this). */
@@ -91,7 +88,6 @@ class CoreServices internal constructor(
 
     // The legacy stores, which are those of the default tenant
     val userRepository: DatabaseUserRepository = DatabaseUserRepository(db, defaultTenant)
-    val facilityRepository: DatabaseFacilityRepository = DatabaseFacilityRepository(db, defaultTenant)
     val nominalRollRepository: DatabaseNominalRollRepository = DatabaseNominalRollRepository(db, defaultTenant)
     val otpRepository: DatabaseOtpRepository = DatabaseOtpRepository(db, clock)
 

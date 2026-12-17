@@ -1,6 +1,6 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.entities.Booking
+import app.bookaspace.endpoints.booking.PhoneBooking
 import app.bookaspace.json.ApiJson
 import app.bookaspace.testing.BookingTimes.json
 import app.bookaspace.testing.BookingTimes.midnight
@@ -39,11 +39,11 @@ class BookingBatchTests {
     @AfterEach
     fun close() = factory.close()
 
-    private suspend fun readBookings(response: HttpResponse): List<Booking> =
-        ApiJson.reader.decodeFromString(ListSerializer(Booking.serializer()), response.bodyAsText())
+    private suspend fun readBookings(response: HttpResponse): List<PhoneBooking> =
+        ApiJson.reader.decodeFromString(ListSerializer(PhoneBooking.serializer()), response.bodyAsText())
 
     /** Makes three bookings together, and what they came back as. */
-    private suspend fun createThree(): List<Booking> {
+    private suspend fun createThree(): List<PhoneBooking> {
         val response = postBatch(
             slot("Eiger", midnight(10), midnight(11)),
             slot("Field", midnight(11).plusHours(8), midnight(11).plusHours(12)),
@@ -59,7 +59,7 @@ class BookingBatchTests {
     private suspend fun postBatch(vararg slots: String, who: HttpClient = client): HttpResponse =
         who.postJson(
             "/Booking/Batch",
-            """{"conduct":"Section training","description":"Bring water","pocName":"CPT Booker","pocPhone":"6591234567","slots":[${slots.joinToString(",")}]}""",
+            """{"title":"Design review","description":"Bring water","contactName":"Sam Lee","contactPhone":"6591234567","slots":[${slots.joinToString(",")}]}""",
         )
 
     private data class Error(val name: String, val reason: String, val code: String?)
@@ -84,7 +84,7 @@ class BookingBatchTests {
         val created = readBookings(response)
         assertEquals(3, created.size)
         assertTrue(created.all { it.id != UUID(0, 0) })
-        assertTrue(created.all { it.conduct == "Section training" })
+        assertTrue(created.all { it.title == "Design review" })
         assertEquals(listOf<String?>("Eiger", "Field", "Field"), created.map { it.facilityName })
         assertEquals(midnight(10).toInstant(), created[0].startDateTime!!.toInstant())
         assertEquals(midnight(11).toInstant(), created[0].endDateTime!!.toInstant())
@@ -126,10 +126,10 @@ class BookingBatchTests {
 
     @Test
     fun `A clash with an existing booking fails the whole batch`() = runBlocking {
-        val existing = Booking(
+        val existing = PhoneBooking(
             id = UUID.randomUUID(),
             facilityName = "Field",
-            conduct = "Existing",
+            title = "Existing",
             startDateTime = midnight(11).plusHours(9),
             endDateTime = midnight(11).plusHours(10),
             userPhone = Users.SAME_UNIT,
@@ -171,7 +171,7 @@ class BookingBatchTests {
     @Test
     fun `Every clash is reported`() = runBlocking {
         factory.addBooking(
-            Booking(
+            PhoneBooking(
                 id = UUID.randomUUID(),
                 facilityName = "Eiger",
                 startDateTime = midnight(10).plusHours(7),
@@ -234,8 +234,8 @@ class BookingBatchTests {
     }
 
     @Test
-    fun `Conduct is required`() = runBlocking {
-        val response = client.postJson("/Booking/Batch", """{"conduct":"","slots":[${slot("Eiger", midnight(10), midnight(11))}]}""")
+    fun `Title is required`() = runBlocking {
+        val response = client.postJson("/Booking/Batch", """{"title":"","slots":[${slot("Eiger", midnight(10), midnight(11))}]}""")
 
         response.assertStatus(HttpStatusCode.BadRequest)
         factory.assertStoredBookings(0)
@@ -244,7 +244,7 @@ class BookingBatchTests {
     @Test
     fun `Concurrent overlapping batches cannot both succeed`() = runBlocking {
         val otherClient = factory.createClientFor(Users.SAME_UNIT)
-        val body = """{"conduct":"Race","slots":[${slot("Eiger", midnight(10), midnight(11))},${slot("Field", midnight(10), midnight(11))}]}"""
+        val body = """{"title":"Race","slots":[${slot("Eiger", midnight(10), midnight(11))},${slot("Field", midnight(10), midnight(11))}]}"""
 
         val responses = listOf(
             async { client.postJson("/Booking/Batch", body) },
@@ -259,7 +259,7 @@ class BookingBatchTests {
     @Test
     fun `Requires a signed in user`() = runBlocking {
         val anonymous = factory.createClient()
-        val response = anonymous.postJson("/Booking/Batch", """{"conduct":"x","slots":[]}""")
+        val response = anonymous.postJson("/Booking/Batch", """{"title":"x","slots":[]}""")
 
         response.assertStatus(HttpStatusCode.Unauthorized)
     }
@@ -271,13 +271,13 @@ class BookingBatchTests {
 
         val single = client.postJson(
             "/Booking",
-            """{"conduct":"Single","facilityName":"Field","startDateTime":"${json(midnight(10).plusHours(8))}","endDateTime":"${json(midnight(10).plusHours(9))}"}""",
+            """{"title":"Single","facilityName":"Field","startDateTime":"${json(midnight(10).plusHours(8))}","endDateTime":"${json(midnight(10).plusHours(9))}"}""",
         )
         single.assertStatus(HttpStatusCode.Created)
 
         val clash = client.postJson(
             "/Booking",
-            """{"conduct":"Clash","facilityName":"Eiger","startDateTime":"${json(midnight(10).plusHours(8))}","endDateTime":"${json(midnight(10).plusHours(9))}"}""",
+            """{"title":"Clash","facilityName":"Eiger","startDateTime":"${json(midnight(10).plusHours(8))}","endDateTime":"${json(midnight(10).plusHours(9))}"}""",
         )
         clash.assertStatus(HttpStatusCode.BadRequest)
         factory.assertStoredBookings(2)
@@ -287,7 +287,7 @@ class BookingBatchTests {
     fun `Sends one message about all the bookings to each person`() = runBlocking {
         val created = createThree()
 
-        // One message to the booker, their unit and the "All" group, not one for each booking; none to other units
+        // One message to the booker, their team and the "All" group, not one for each booking; none to other teams
         factory.telegram.waitForMessages(3)
         delay(300)
         val messages = factory.telegram.messages.toList()

@@ -23,51 +23,6 @@ import kotlinx.coroutines.runBlocking
  */
 class DatabaseStoreTests {
     @Test
-    fun `A facility nobody can book has no scope rather than an empty one`() = runBlocking {
-        val tenancy = TestTenant.create()
-        tenancy.addFacility("Nobody")
-
-        val facilities = DatabaseFacilityRepository(tenancy.db, tenancy.default).getList()
-
-        assertNull(facilities.single().scope)
-    }
-
-    @Test
-    fun `A facility open to everyone is scoped to All`() = runBlocking {
-        val tenancy = TestTenant.create()
-        tenancy.addFacility("Everyone", all = true)
-
-        val facilities = DatabaseFacilityRepository(tenancy.db, tenancy.default).getList()
-
-        assertEquals(listOf("All"), facilities.single().scope)
-    }
-
-    @Test
-    fun `A facility is scoped to the names of the units that can book it`() = runBlocking {
-        val tenancy = TestTenant.create()
-        val bravo = tenancy.addTeam("Bravo")
-        val alpha = tenancy.addTeam("Alpha")
-        tenancy.addTeam("Charlie")
-        tenancy.addFacility("Some", false, bravo, alpha)
-
-        val facilities = DatabaseFacilityRepository(tenancy.db, tenancy.default).getList()
-
-        assertEquals(listOf("Alpha", "Bravo"), facilities.single().scope!!.sorted())
-    }
-
-    @Test
-    fun `Facilities of another tenant are not seen`() = runBlocking {
-        val mine = TestTenant.create()
-        val theirs = TestTenant.create()
-        mine.addFacility("Mine", all = true)
-        theirs.addFacility("Theirs", all = true)
-
-        val facilities = DatabaseFacilityRepository(mine.db, mine.default).getList()
-
-        assertEquals(listOf("Mine"), facilities.mapNotNull { it.name })
-    }
-
-    @Test
     fun `A member is a user with their unit and a phone number the way the api shows it`() = runBlocking {
         val tenancy = TestTenant.create()
         val unit = tenancy.addTeam("Alpha")
