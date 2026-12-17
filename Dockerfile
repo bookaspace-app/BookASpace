@@ -45,7 +45,7 @@ ENV ASPNETCORE_HTTP_PORTS=8080
 ENV DataProtection__KeysPath=/app/keys
 # The API is the default command. The migrator is in the same image, and what a hook that runs in the container uses to apply the
 # schema:
-#   /app/bin/migrator apply [--create-database] [--allow-destructive]
+#   /app/bin/migrator apply [--create-database]
 #   /app/bin/migrator diff | list-tenants | suspend --tenant <slug> | purge-tenants ...
 # with ConnectionStrings__db in the environment, as for the API.
 ENTRYPOINT ["/app/bin/api"]
