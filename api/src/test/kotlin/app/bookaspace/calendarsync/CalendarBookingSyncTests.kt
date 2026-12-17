@@ -1,29 +1,26 @@
 package app.bookaspace.calendarsync
 
-import app.bookaspace.bookings.BookingService
+import app.bookaspace.bookings.Booking
+import app.bookaspace.bookings.BookingCalendarEvent
 import app.bookaspace.data.Database
-import app.bookaspace.data.entities.BookingCalendarEvent
-import app.bookaspace.data.legacy.BookingCalendarEvents
-import app.bookaspace.data.entities.CalendarConnection
-import app.bookaspace.data.entities.CalendarConnectionStatus
-import app.bookaspace.data.legacy.CalendarConnections
-import app.bookaspace.data.entities.OutboxMessage
-import app.bookaspace.data.legacy.OutboxMessages
-import app.bookaspace.data.entities.OutboxStatus
-import app.bookaspace.data.entities.TenantStatus
-import app.bookaspace.entities.Booking
+import app.bookaspace.data.Repositories
+import app.bookaspace.facilities.Facility
 import app.bookaspace.outbox.CalendarBookingPayload
 import app.bookaspace.outbox.CalendarOutbox
 import app.bookaspace.outbox.OutboxDispatcher
+import app.bookaspace.outbox.OutboxMessage
 import app.bookaspace.outbox.OutboxOptions
 import app.bookaspace.outbox.OutboxPermanentFailureException
 import app.bookaspace.outbox.OutboxSignal
+import app.bookaspace.outbox.OutboxStatus
 import app.bookaspace.outbox.OutboxWriter
 import app.bookaspace.telemetry.BookASpaceMetrics
+import app.bookaspace.tenants.CalendarConnection
+import app.bookaspace.tenants.CalendarConnectionStatus
+import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.testing.FakeGoogle
 import app.bookaspace.testing.MetricsRecorder
 import app.bookaspace.testing.TestTenant
-import app.bookaspace.testing.bookingServiceFor
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpMethod
 import java.time.Duration
@@ -54,7 +51,6 @@ import org.junit.jupiter.params.provider.EnumSource
 /** Copying bookings to a tenant's Google Calendar, against the database and a fake Google. */
 class CalendarBookingSyncTests {
     private val bookerPhone = "6591000001"
-    private val colleaguePhone = "6591000002"
     private val calendarId = "tenant-calendar"
 
     private val singapore = ZoneOffset.ofHours(8)
@@ -63,18 +59,6 @@ class CalendarBookingSyncTests {
         val today = OffsetDateTime.now(ZoneOffset.UTC).withOffsetSameInstant(singapore)
         return OffsetDateTime.of(today.year, today.monthValue, today.dayOfMonth, 0, 0, 0, 0, singapore).plusDays(days).plusSeconds((hours * 3600).toLong())
     }
-
-    private fun newBooking(facility: String, from: Double, to: Double, days: Long = 10) =
-        Booking(
-            facilityName = facility,
-            startDateTime = at(from, days),
-            endDateTime = at(to, days),
-            conduct = "Section training",
-            description = "Bring water",
-            pocName = "SGT Poc",
-            pocPhone = "6598765432",
-            userPhone = bookerPhone,
-        )
 
     private val closeables = mutableListOf<AutoCloseable>()
 
@@ -85,20 +69,24 @@ class CalendarBookingSyncTests {
     }
 
     private inner class Setup(val tenant: TestTenant, val google: FakeGoogle, val calendar: GoogleCalendar, val signal: OutboxSignal, val metrics: BookASpaceMetrics) {
-        lateinit var service: BookingService
         lateinit var booker: UUID
+        lateinit var team: UUID
+        lateinit var field: UUID
+        lateinit var studio: UUID
 
-        val db: Database get() = tenant.db
+        val repos: Repositories get() = tenant.repos
+
+        private val calendarOutbox = CalendarOutbox(tenant.db, OutboxWriter(tenant.db))
 
         suspend fun connect(calendarId: String = this@CalendarBookingSyncTests.calendarId) {
-            db.insert(CalendarConnections, CalendarConnection(id = UUID.randomUUID(), tenantId = tenant.tenantId, calendarId = calendarId))
+            repos.tenants.saveCalendarConnection(CalendarConnection(tenantId = tenant.tenantId, calendarId = calendarId))
         }
 
         fun events(calendarId: String = this@CalendarBookingSyncTests.calendarId): List<JsonObject> = google.events(calendarId)
 
         suspend fun newClient(): Database = tenant.newClient().also { closeables += it }
 
-        fun handler(db: Database) = CalendarBookingSync(db, calendar, metrics)
+        fun handler(db: Database) = CalendarBookingSync(Repositories(db), calendar, metrics)
 
         suspend fun dispatcher(): OutboxDispatcher =
             OutboxDispatcher(newClient(), listOf(handler(newClient())), signal, OutboxOptions(tenantId = tenant.tenantId, maxAttempts = 3), metrics)
@@ -107,30 +95,61 @@ class CalendarBookingSyncTests {
             dispatcher().processDue()
         }
 
-        suspend fun messages(type: String = CalendarOutbox.MESSAGE_TYPE): List<OutboxMessage> =
-            db.select(OutboxMessages, "WHERE TenantId = ? AND Type = ? ORDER BY CreatedAt", tenant.tenantId, type)
+        suspend fun messages(): List<OutboxMessage> = repos.outbox.forTenant(tenant.tenantId).filter { it.type == CalendarOutbox.MESSAGE_TYPE }
 
         suspend fun makeAllDue() {
-            db.execute("UPDATE OutboxMessage SET NextAttemptAt = ? WHERE TenantId = ? AND Status = ?", Instant.now().minusSeconds(60), tenant.tenantId, OutboxStatus.Pending)
+            messages().filter { it.status == OutboxStatus.Pending }.forEach { repos.outbox.save(it.copy(nextAttemptAt = Instant.now().minusSeconds(60))) }
         }
 
-        suspend fun state(bookingId: UUID): BookingCalendarEvent? = db.selectOne(BookingCalendarEvents, "WHERE BookingId = ?", bookingId)
+        suspend fun state(bookingId: UUID): BookingCalendarEvent? = repos.bookings.calendarEvent(bookingId)
 
-        suspend fun connection(): CalendarConnection = db.select(CalendarConnections, "WHERE TenantId = ?", tenant.tenantId).single()
+        suspend fun connection(): CalendarConnection = repos.tenants.calendarConnection(tenant.tenantId)!!
 
         fun googleCalls(): Int = google.requests.count { it.path.contains("calendars/$calendarId/events") }
 
-        suspend fun plan(all: Boolean = false): Int = CalendarSyncPlanner.enqueueOutOfDate(newClient(), signal, tenant.tenantId, all)
+        suspend fun plan(all: Boolean = false): Int = CalendarSyncPlanner.enqueueOutOfDate(Repositories(newClient()), signal, tenant.tenantId, all)
 
         suspend fun setStatus(status: TenantStatus) {
-            db.execute("UPDATE Tenant SET Status = ? WHERE Id = ?", status, tenant.tenantId)
+            repos.tenants.save(repos.tenants.find(tenant.tenantId)!!.copy(status = status))
         }
 
         suspend fun setConnectionStatus(status: CalendarConnectionStatus) {
-            db.execute("UPDATE CalendarConnection SET Status = ? WHERE TenantId = ?", status, tenant.tenantId)
+            repos.tenants.saveCalendarConnection(connection().copy(status = status))
         }
 
-        suspend fun reconciler() = CalendarReconciler(newClient(), signal, OutboxOptions(tenantId = tenant.tenantId), CalendarSyncOptions())
+        suspend fun reconciler() = CalendarReconciler(Repositories(newClient()), signal, OutboxOptions(tenantId = tenant.tenantId), CalendarSyncOptions())
+
+        /** A booking by the booker, made as the bookings are: with the message that says its event is out of date, if the tenant has a calendar. */
+        suspend fun book(facility: UUID, from: Double, to: Double, days: Long = 10): Booking {
+            val booking =
+                Booking(
+                    id = UUID.randomUUID(),
+                    tenantId = tenant.tenantId,
+                    facilityId = facility,
+                    startsAt = at(from, days).toInstant(),
+                    endsAt = at(to, days).toInstant(),
+                    title = "Team meeting",
+                    description = "Bring water",
+                    contactName = "Alex Tan",
+                    contactPhone = "6598765432",
+                    bookedByMemberId = booker,
+                    teamId = team,
+                )
+            save(booking)
+            return booking
+        }
+
+        /** The booking as it is changed: its revision goes up. */
+        suspend fun change(booking: Booking, title: String): Booking = booking.copy(title = title, revision = booking.revision + 1).also { save(it) }
+
+        suspend fun cancel(booking: Booking): Booking = booking.cancel(booker, Instant.now()).also { save(it) }
+
+        private suspend fun save(booking: Booking) {
+            tenant.db.transaction {
+                repos.bookings.save(booking)
+                calendarOutbox.enqueue(tenant.tenantId, listOf(booking.id))
+            }
+        }
     }
 
     private suspend fun setUp(connected: Boolean = true, metrics: BookASpaceMetrics = BookASpaceMetrics.noop()): Setup {
@@ -139,13 +158,11 @@ class CalendarBookingSyncTests {
         val http = HttpClient(google.engine).also { closeables += it }
         val calendar = GoogleCalendar(http, null)
         val signal = OutboxSignal()
-        val alpha = tenant.addTeam("Alpha")
-        tenant.addFacility("Field", all = true)
-        tenant.addFacility("Eiger", all = true)
         val setup = Setup(tenant, google, calendar, signal, metrics)
-        setup.booker = tenant.addMember("CPT Booker", "+$bookerPhone", alpha)
-        tenant.addMember("LTA Colleague", "+$colleaguePhone", alpha)
-        setup.service = tenant.bookingServiceFor(setup.newClient(), signal)
+        setup.team = tenant.addTeam("Design team")
+        setup.booker = tenant.addMember("Sam Lee", "+$bookerPhone", setup.team)
+        setup.field = UUID.randomUUID().also { tenant.repos.facilities.insert(Facility(id = it, tenantId = tenant.tenantId, name = "Main Hall", category = "Ground floor", isAvailableToAll = true)) }
+        setup.studio = tenant.addFacility("Studio", all = true)
         if (connected) setup.connect()
         return setup
     }
@@ -161,17 +178,16 @@ class CalendarBookingSyncTests {
     @Test
     fun `A booking is added to the calendar with its details`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
+        val booking = setup.book(setup.field, 8.0, 10.0)
 
         setup.dispatch()
 
         val event = setup.events().single()
         assertEquals(idOf(booking), event.string("id"))
-        assertEquals("Alpha Section training", event.string("summary"))
-        assertEquals("Field (Group)", event.string("location"))
-        assertContains(event.string("description"), "Point of contact: SGT Poc / 6598765432")
-        assertContains(event.string("description"), "Booked by: Alpha / CPT Booker")
+        assertEquals("Design team Team meeting", event.string("summary"))
+        assertEquals("Main Hall (Ground floor)", event.string("location"))
+        assertContains(event.string("description"), "Contact: Alex Tan / 6598765432")
+        assertContains(event.string("description"), "Booked by: Design team / Sam Lee")
         assertContains(event.string("description"), "Number: 6591000001")
         assertContains(event.string("description"), "Bring water")
         assertEquals(at(8.0).toInstant(), OffsetDateTime.parse(event.string("start", "dateTime")).toInstant())
@@ -185,22 +201,18 @@ class CalendarBookingSyncTests {
     @Test
     fun `A change updates the event and a cancellation removes it`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
+        val booking = setup.book(setup.field, 8.0, 10.0)
         setup.dispatch()
-        val change = newBooking("Field", 12.0, 14.0)
-        change.id = booking.id
-        change.conduct = "Renamed"
+        val changed = setup.change(booking.copy(startsAt = at(12.0).toInstant(), endsAt = at(14.0).toInstant()), "Renamed")
 
-        setup.service.update(change, colleaguePhone, checkForClash = true)
         setup.dispatch()
 
         val event = setup.events().single()
-        assertEquals("Alpha Renamed", event.string("summary"))
+        assertEquals("Design team Renamed", event.string("summary"))
         assertEquals(at(12.0).toInstant(), OffsetDateTime.parse(event.string("start", "dateTime")).toInstant())
         assertEquals(2, setup.state(booking.id)!!.syncedRevision)
 
-        setup.service.delete(booking.id, colleaguePhone)
+        setup.cancel(changed)
         setup.dispatch()
 
         assertTrue(setup.events().isEmpty())
@@ -210,8 +222,7 @@ class CalendarBookingSyncTests {
     @Test
     fun `Every booking in a batch is added`() = runBlocking {
         val setup = setUp()
-        val bookings = listOf(newBooking("Field", 8.0, 10.0, 10), newBooking("Eiger", 8.0, 10.0, 11), newBooking("Field", 8.0, 10.0, 12))
-        setup.service.create(bookings)
+        val bookings = listOf(setup.book(setup.field, 8.0, 10.0, 10), setup.book(setup.studio, 8.0, 10.0, 11), setup.book(setup.field, 8.0, 10.0, 12))
 
         setup.dispatch()
 
@@ -220,48 +231,42 @@ class CalendarBookingSyncTests {
 
     @Test
     fun `An event that is already in the calendar is updated not added a second time`() = runBlocking {
-        // As with 3SIB's calendar, which already has events with the IDs bookings will keep
+        // As with a calendar that already has events with the IDs bookings will keep
         val setup = setUp(connected = false)
         setup.connect(FakeGoogle.CARBON_COPY_CALENDAR)
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
-        setup.google.addBooking(Booking(id = booking.id, conduct = "Old title", facilityName = "Field", startDateTime = at(8.0), endDateTime = at(10.0), userPhone = bookerPhone))
+        val booking = setup.book(setup.field, 8.0, 10.0)
+        setup.google.addEvent(FakeGoogle.CARBON_COPY_CALENDAR, booking.id, "Old title", at(8.0), at(10.0))
         val added = setup.google.requests.count { it.method == HttpMethod.Post }
 
         setup.dispatch()
 
         val event = setup.events(FakeGoogle.CARBON_COPY_CALENDAR).single()
-        assertEquals("Alpha Section training", event.string("summary"))
+        assertEquals("Design team Team meeting", event.string("summary"))
         assertEquals(added, setup.google.requests.count { it.method == HttpMethod.Post })
     }
 
     @Test
     fun `An event whose id was used by one that was deleted is brought back`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
+        val booking = setup.book(setup.field, 8.0, 10.0)
         setup.dispatch()
         // Deleted by hand in the calendar
         setup.google.removeEvent(calendarId, booking.id)
         assertTrue(setup.events().isEmpty())
-        val change = newBooking("Field", 8.0, 10.0)
-        change.id = booking.id
-        change.conduct = "Renamed"
 
-        setup.service.update(change, bookerPhone, checkForClash = false)
+        setup.change(booking, "Renamed")
         setup.dispatch()
 
-        assertEquals("Alpha Renamed", setup.events().single().string("summary"))
+        assertEquals("Design team Renamed", setup.events().single().string("summary"))
     }
 
     @Test
     fun `A booking that is up to date is not sent again`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
+        val booking = setup.book(setup.field, 8.0, 10.0)
         setup.dispatch()
         val calls = setup.googleCalls()
-        OutboxWriter(setup.db).enqueue(setup.tenant.tenantId, CalendarOutbox.MESSAGE_TYPE, CalendarBookingPayload(bookingId = booking.id))
+        OutboxWriter(setup.tenant.db).enqueue(setup.tenant.tenantId, CalendarOutbox.MESSAGE_TYPE, CalendarBookingPayload(bookingId = booking.id))
 
         setup.dispatch()
 
@@ -272,9 +277,8 @@ class CalendarBookingSyncTests {
     @Test
     fun `Cancelling what is not in the calendar is fine`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
-        setup.service.delete(booking.id, bookerPhone)
+        val booking = setup.book(setup.field, 8.0, 10.0)
+        setup.cancel(booking)
 
         setup.dispatch()
 
@@ -286,7 +290,7 @@ class CalendarBookingSyncTests {
     fun `A calendar that is refused is marked failed and nothing more is sent to it`() = runBlocking {
         val setup = setUp()
         setup.google.forbiddenCalendars.add(calendarId)
-        setup.service.create(listOf(newBooking("Field", 8.0, 10.0)))
+        setup.book(setup.field, 8.0, 10.0)
 
         setup.dispatch()
 
@@ -297,16 +301,15 @@ class CalendarBookingSyncTests {
         assertContains(connection.lastError!!, "403")
 
         // And it isn't tried for the next booking, until it is put right
-        setup.service.create(listOf(newBooking("Field", 12.0, 14.0)))
+        setup.book(setup.field, 12.0, 14.0)
         assertEquals(1, setup.messages().size)
     }
 
     @Test
     fun `A problem at Googles end is tried again later`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
         setup.google.failingCalendars.add(calendarId)
-        setup.service.create(listOf(booking))
+        setup.book(setup.field, 8.0, 10.0)
 
         setup.dispatch()
 
@@ -327,7 +330,7 @@ class CalendarBookingSyncTests {
     fun `Being told to slow down is tried again and does not fail the calendar`() = runBlocking {
         val setup = setUp()
         setup.google.rateLimitedCalendars.add(calendarId)
-        setup.service.create(listOf(newBooking("Field", 8.0, 10.0)))
+        setup.book(setup.field, 8.0, 10.0)
 
         setup.dispatch()
 
@@ -338,8 +341,7 @@ class CalendarBookingSyncTests {
     @Test
     fun `A slow send of an old version does not leave the calendar out of date`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
+        val booking = setup.book(setup.field, 8.0, 10.0)
         // Another instance sends the version that came next while this one's is still on its way to Google, and lands first
         setup.google.latency = Duration.ofMillis(800)
 
@@ -347,10 +349,7 @@ class CalendarBookingSyncTests {
 
         delay(300)
         setup.google.latency = Duration.ZERO
-        val change = newBooking("Field", 8.0, 10.0)
-        change.id = booking.id
-        change.conduct = "Renamed"
-        setup.service.update(change, bookerPhone, checkForClash = false)
+        setup.change(booking, "Renamed")
         setup.dispatch()
         withTimeout(30_000) { slow.await() }
 
@@ -358,7 +357,7 @@ class CalendarBookingSyncTests {
         setup.makeAllDue()
         setup.dispatch()
 
-        assertEquals("Alpha Renamed", setup.events().single().string("summary"))
+        assertEquals("Design team Renamed", setup.events().single().string("summary"))
         assertEquals(2, setup.state(booking.id)!!.syncedRevision)
         assertEquals(listOf(OutboxStatus.Done), setup.messages().map { it.status }.distinct())
     }
@@ -368,10 +367,9 @@ class CalendarBookingSyncTests {
         // From before bookings were in the database, so there is no record of sending it
         val setup = setUp(connected = false)
         setup.connect(FakeGoogle.CARBON_COPY_CALENDAR)
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
-        setup.google.addBooking(Booking(id = booking.id, conduct = "Old title", facilityName = "Field", startDateTime = at(8.0), endDateTime = at(10.0), userPhone = bookerPhone))
-        setup.service.delete(booking.id, bookerPhone)
+        val booking = setup.book(setup.field, 8.0, 10.0)
+        setup.google.addEvent(FakeGoogle.CARBON_COPY_CALENDAR, booking.id, "Old title", at(8.0), at(10.0))
+        setup.cancel(booking)
 
         setup.dispatch()
 
@@ -382,7 +380,7 @@ class CalendarBookingSyncTests {
     fun `Nothing is sent for a tenant with no calendar`() = runBlocking {
         val setup = setUp(connected = false)
 
-        setup.service.create(listOf(newBooking("Field", 8.0, 10.0)))
+        setup.book(setup.field, 8.0, 10.0)
         setup.dispatch()
 
         assertTrue(setup.messages().isEmpty())
@@ -392,8 +390,7 @@ class CalendarBookingSyncTests {
     @Test
     fun `A message for a calendar that was turned off does nothing`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
+        setup.book(setup.field, 8.0, 10.0)
         setup.setConnectionStatus(CalendarConnectionStatus.Disabled)
 
         setup.dispatch()
@@ -405,8 +402,7 @@ class CalendarBookingSyncTests {
     @Test
     fun `Bookings made before the calendar was connected are all sent when it is`() = runBlocking {
         val setup = setUp(connected = false)
-        val bookings = listOf(newBooking("Field", 8.0, 10.0, 10), newBooking("Eiger", 8.0, 10.0, 11), newBooking("Field", 8.0, 10.0, 12))
-        setup.service.create(bookings)
+        val bookings = listOf(setup.book(setup.field, 8.0, 10.0, 10), setup.book(setup.studio, 8.0, 10.0, 11), setup.book(setup.field, 8.0, 10.0, 12))
         assertTrue(setup.messages().isEmpty())
 
         setup.connect()
@@ -421,30 +417,25 @@ class CalendarBookingSyncTests {
     @Test
     fun `A booking that changed while the calendar was out of reach is found`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
+        val booking = setup.book(setup.field, 8.0, 10.0)
         setup.dispatch()
         setup.google.failingCalendars.add(calendarId)
-        val change = newBooking("Field", 8.0, 10.0)
-        change.id = booking.id
-        change.conduct = "Renamed"
-        setup.service.update(change, bookerPhone, checkForClash = false)
+        setup.change(booking, "Renamed")
         // Given up on, as if it had been out of reach for a long time
-        setup.db.execute("UPDATE OutboxMessage SET Status = ? WHERE TenantId = ? AND Status = ?", OutboxStatus.Dead, setup.tenant.tenantId, OutboxStatus.Pending)
+        setup.messages().filter { it.status == OutboxStatus.Pending }.forEach { setup.repos.outbox.save(it.copy(status = OutboxStatus.Dead)) }
         setup.google.failingCalendars.clear()
 
         val found = setup.plan()
         setup.dispatch()
 
         assertEquals(1, found)
-        assertEquals("Alpha Renamed", setup.events().single().string("summary"))
+        assertEquals("Design team Renamed", setup.events().single().string("summary"))
     }
 
     @Test
     fun `Asking for everything puts back what was changed in the calendar by hand`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
+        val booking = setup.book(setup.field, 8.0, 10.0)
         setup.dispatch()
         setup.google.removeEvent(calendarId, booking.id)
 
@@ -459,14 +450,13 @@ class CalendarBookingSyncTests {
     @Test
     fun `The event of a booking cancelled since is found`() = runBlocking {
         val setup = setUp(connected = false)
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.service.create(listOf(booking))
+        val booking = setup.book(setup.field, 8.0, 10.0)
         setup.connect()
         setup.plan()
         setup.dispatch()
         // Cancelled while the calendar was not connected to any more
         setup.setConnectionStatus(CalendarConnectionStatus.Disabled)
-        setup.service.delete(booking.id, bookerPhone)
+        setup.cancel(booking)
         setup.setConnectionStatus(CalendarConnectionStatus.Active)
 
         val found = setup.plan()
@@ -479,7 +469,8 @@ class CalendarBookingSyncTests {
     @Test
     fun `Bookings that ended long ago are left alone`() = runBlocking {
         val setup = setUp(connected = false)
-        setup.service.create(listOf(newBooking("Field", 8.0, 10.0, days = -30), newBooking("Field", 8.0, 10.0, days = 5)))
+        setup.book(setup.field, 8.0, 10.0, days = -30)
+        setup.book(setup.field, 8.0, 10.0, days = 5)
         setup.connect()
 
         assertEquals(1, setup.plan())
@@ -488,11 +479,11 @@ class CalendarBookingSyncTests {
     @Test
     fun `Changing the calendar sends everything again`() = runBlocking {
         val setup = setUp()
-        setup.service.create(listOf(newBooking("Field", 8.0, 10.0)))
+        setup.book(setup.field, 8.0, 10.0)
         setup.dispatch()
         assertEquals(0, setup.plan())
 
-        setup.db.execute("UPDATE CalendarConnection SET CalendarId = ? WHERE TenantId = ?", "another-calendar", setup.tenant.tenantId)
+        setup.repos.tenants.saveCalendarConnection(setup.connection().copy(calendarId = "another-calendar"))
 
         assertEquals(1, setup.plan())
     }
@@ -500,7 +491,7 @@ class CalendarBookingSyncTests {
     @Test
     fun `A calendar that is not working is left alone`() = runBlocking {
         val setup = setUp(connected = false)
-        setup.service.create(listOf(newBooking("Field", 8.0, 10.0)))
+        setup.book(setup.field, 8.0, 10.0)
 
         assertEquals(0, setup.plan())
 
@@ -513,8 +504,8 @@ class CalendarBookingSyncTests {
     fun `The reconciler finds what is out of date for the tenants it is for`() = runBlocking {
         val setup = setUp(connected = false)
         val other = setUp(connected = false)
-        setup.service.create(listOf(newBooking("Field", 8.0, 10.0)))
-        other.service.create(listOf(newBooking("Field", 8.0, 10.0)))
+        setup.book(setup.field, 8.0, 10.0)
+        other.book(other.field, 8.0, 10.0)
         setup.connect()
         other.connect()
         val reconciler = setup.reconciler()
@@ -530,7 +521,7 @@ class CalendarBookingSyncTests {
     @EnumSource(value = TenantStatus::class, names = ["Suspended", "PendingDeletion"])
     fun `Nothing is sent to the calendar of an organisation that cannot be used and it catches up when it can be`(status: TenantStatus) = runBlocking {
         val setup = setUp()
-        setup.service.create(listOf(newBooking("Field", 8.0, 10.0)))
+        setup.book(setup.field, 8.0, 10.0)
         setup.setStatus(status)
 
         setup.dispatch()
@@ -550,7 +541,7 @@ class CalendarBookingSyncTests {
     @Test
     fun `What puts a calendar right leaves that of an organisation that cannot be used alone until it can be`() = runBlocking {
         val setup = setUp(connected = false)
-        setup.service.create(listOf(newBooking("Field", 8.0, 10.0)))
+        setup.book(setup.field, 8.0, 10.0)
         setup.connect()
         setup.setStatus(TenantStatus.Suspended)
         val reconciler = setup.reconciler()
@@ -570,8 +561,8 @@ class CalendarBookingSyncTests {
         setup.google.forbiddenCalendars.add(calendarId)
         // Slow enough that both have seen the calendar working before either has been refused
         setup.google.latency = Duration.ofMillis(400)
-        setup.service.create(listOf(newBooking("Field", 8.0, 10.0)))
-        setup.service.create(listOf(newBooking("Field", 12.0, 14.0)))
+        setup.book(setup.field, 8.0, 10.0)
+        setup.book(setup.field, 12.0, 14.0)
         val messages = setup.messages()
         val handler = setup.handler(setup.newClient())
         recorder.mark()
@@ -599,11 +590,11 @@ class CalendarBookingSyncTests {
         val recorder = MetricsRecorder()
         val setup = setUp(metrics = recorder.metrics)
         setup.google.forbiddenCalendars.add(calendarId)
-        setup.service.create(listOf(newBooking("Field", 8.0, 10.0)))
+        setup.book(setup.field, 8.0, 10.0)
         recorder.mark()
 
         setup.dispatch()
-        setup.service.create(listOf(newBooking("Field", 12.0, 14.0)))
+        setup.book(setup.field, 12.0, 14.0)
         setup.dispatch()
 
         assertEquals(1.0, recorder.sum("bookaspace.calendar.connections.failed"))
@@ -614,7 +605,7 @@ class CalendarBookingSyncTests {
         val recorder = MetricsRecorder()
         val setup = setUp(metrics = recorder.metrics)
         setup.google.failingCalendars.add(calendarId)
-        setup.service.create(listOf(newBooking("Field", 8.0, 10.0)))
+        setup.book(setup.field, 8.0, 10.0)
         recorder.mark()
 
         setup.dispatch()

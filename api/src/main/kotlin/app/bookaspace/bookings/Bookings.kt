@@ -1,6 +1,7 @@
 package app.bookaspace.bookings
 
 import app.bookaspace.data.Database
+import app.bookaspace.data.isDuplicate
 import app.bookaspace.data.saveWhere
 import app.bookaspace.facilities.Facilities
 import app.bookaspace.members.Members
@@ -8,6 +9,7 @@ import app.bookaspace.tenants.Teams
 import app.bookaspace.tenants.Tenants
 import java.time.Instant
 import java.util.UUID
+import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -20,9 +22,11 @@ import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.statements.BatchInsertStatement
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.javatime.timestamp
@@ -31,6 +35,7 @@ import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 /** A facility booked for a time. The `bookings` table. */
 object Bookings : UUIDTable("bookings") {
@@ -190,16 +195,63 @@ class BookingRepository(private val db: Database) {
             if (bookingIds.isEmpty()) emptyList() else BookingCalendarEvents.selectAll().where { BookingCalendarEvents.bookingId inList bookingIds }.map { it.toEvent() }
         }
 
-    suspend fun saveCalendarEvent(event: BookingCalendarEvent) {
+    /** The revision the booking is at now, by a read that sees what other transactions have committed. Null if there is no such booking. */
+    suspend fun currentRevision(id: UUID): Int? = db.transaction { Bookings.select(Bookings.revision).where { Bookings.id eq id }.firstOrNull()?.get(Bookings.revision) }
+
+    /** The bookings that are not cancelled and have not ended by [since], with their revision. */
+    suspend fun revisionsEndingAfter(tenantId: UUID, since: Instant): Map<UUID, Int> =
         db.transaction {
-            BookingCalendarEvents.saveWhere({ BookingCalendarEvents.bookingId eq event.bookingId }) {
-                it[BookingCalendarEvents.bookingId] = event.bookingId
-                it[BookingCalendarEvents.calendarId] = event.calendarId
-                it[BookingCalendarEvents.eventId] = event.eventId
-                it[BookingCalendarEvents.syncedRevision] = event.syncedRevision
-                it[BookingCalendarEvents.syncedAt] = event.syncedAt
+            Bookings.select(Bookings.id, Bookings.revision)
+                .where { (Bookings.tenantId eq tenantId) and Bookings.cancelledAt.isNull() and (Bookings.endsAt greater since) }
+                .associate { it[Bookings.id].value to it[Bookings.revision] }
+        }
+
+    /** Which of [ids] are cancelled. */
+    suspend fun cancelledAmong(tenantId: UUID, ids: Collection<UUID>): List<UUID> =
+        db.transaction {
+            if (ids.isEmpty()) emptyList()
+            else Bookings.select(Bookings.id).where { (Bookings.tenantId eq tenantId) and Bookings.cancelledAt.isNotNull() and (Bookings.id inList ids) }.map { it[Bookings.id].value }
+        }
+
+    /** The revision each booking of the organisation had when it was last sent to [calendarId]. */
+    suspend fun syncedRevisions(tenantId: UUID, calendarId: String): Map<UUID, Int> =
+        db.transaction {
+            BookingCalendarEvents.join(Bookings, JoinType.INNER, BookingCalendarEvents.bookingId, Bookings.id)
+                .select(BookingCalendarEvents.bookingId, BookingCalendarEvents.syncedRevision)
+                .where { (Bookings.tenantId eq tenantId) and (BookingCalendarEvents.calendarId eq calendarId) }
+                .associate { it[BookingCalendarEvents.bookingId].value to it[BookingCalendarEvents.syncedRevision] }
+        }
+
+    /**
+     * Says that the event shows [event]'s revision. Never goes back to an older one, as another instance may have sent a newer one, and when two say it at once
+     * the one that is late finds it is said already.
+     */
+    suspend fun recordCalendarEvent(event: BookingCalendarEvent) {
+        db.transaction {
+            val updated =
+                BookingCalendarEvents.update(
+                    {
+                        (BookingCalendarEvents.bookingId eq event.bookingId) and
+                            ((BookingCalendarEvents.calendarId neq event.calendarId) or (BookingCalendarEvents.syncedRevision less event.syncedRevision))
+                    },
+                ) {
+                    it[calendarId] = event.calendarId
+                    it[eventId] = event.eventId
+                    it[syncedRevision] = event.syncedRevision
+                    it[syncedAt] = event.syncedAt
+                }
+            if (updated == 0 && BookingCalendarEvents.select(BookingCalendarEvents.bookingId).where { BookingCalendarEvents.bookingId eq event.bookingId }.empty()) {
+                try {
+                    BookingCalendarEvents.insert { it.write(event) }
+                } catch (e: Exception) {
+                    if (!e.isDuplicate()) throw e
+                }
             }
         }
+    }
+
+    suspend fun saveCalendarEvent(event: BookingCalendarEvent) {
+        db.transaction { BookingCalendarEvents.saveWhere({ BookingCalendarEvents.bookingId eq event.bookingId }) { it.write(event) } }
     }
 
     suspend fun deleteCalendarEvent(bookingId: UUID) {
@@ -207,6 +259,14 @@ class BookingRepository(private val db: Database) {
     }
 
     private fun BatchInsertStatement.write(b: Booking) = (this as UpdateBuilder<*>).write(b)
+
+    private fun UpdateBuilder<*>.write(e: BookingCalendarEvent) {
+        this[BookingCalendarEvents.bookingId] = e.bookingId
+        this[BookingCalendarEvents.calendarId] = e.calendarId
+        this[BookingCalendarEvents.eventId] = e.eventId
+        this[BookingCalendarEvents.syncedRevision] = e.syncedRevision
+        this[BookingCalendarEvents.syncedAt] = e.syncedAt
+    }
 
     private fun UpdateBuilder<*>.write(b: Booking) {
         this[Bookings.id] = b.id

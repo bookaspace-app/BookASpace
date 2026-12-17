@@ -1,8 +1,7 @@
 package app.bookaspace.calendarsync
 
 import app.bookaspace.config.Configuration
-import app.bookaspace.data.Database
-import app.bookaspace.data.entities.CalendarConnectionStatus
+import app.bookaspace.data.Repositories
 import app.bookaspace.outbox.OutboxOptions
 import app.bookaspace.outbox.OutboxSignal
 import java.time.Clock
@@ -35,7 +34,7 @@ class CalendarSyncOptions(val initialDelay: Duration = Duration.ofMinutes(2), va
  * doesn't, such as when Google was down for longer than the outbox keeps trying.
  */
 class CalendarReconciler(
-    private val db: Database,
+    private val repos: Repositories,
     private val signal: OutboxSignal,
     private val outbox: OutboxOptions,
     private val options: CalendarSyncOptions,
@@ -62,17 +61,11 @@ class CalendarReconciler(
 
     /** @return How many bookings were found to be out of date. */
     suspend fun runOnce(): Int {
-        val onlyTenant = outbox.tenantId
-        val tenantIds =
-            if (onlyTenant == null) {
-                db.query("SELECT TenantId FROM CalendarConnection WHERE Status = ?", CalendarConnectionStatus.Active) { it.uuid("TenantId") }
-            } else {
-                db.query("SELECT TenantId FROM CalendarConnection WHERE Status = ? AND TenantId = ?", CalendarConnectionStatus.Active, onlyTenant) { it.uuid("TenantId") }
-            }
+        val tenantIds = repos.tenants.tenantIdsWithActiveCalendar(outbox.tenantId)
 
         var total = 0
         for (tenantId in tenantIds) {
-            val count = CalendarSyncPlanner.enqueueOutOfDate(db, signal, tenantId, clock = clock)
+            val count = CalendarSyncPlanner.enqueueOutOfDate(repos, signal, tenantId, clock = clock)
             if (count > 0) {
                 log.info("Sending {} bookings to tenant {}'s calendar that were out of date", count, tenantId)
             }

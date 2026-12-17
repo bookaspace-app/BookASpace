@@ -1,41 +1,32 @@
 package app.bookaspace.calendarsync
 
-import app.bookaspace.data.Database
-import app.bookaspace.data.entities.CalendarConnection
-import app.bookaspace.data.entities.CalendarConnectionStatus
-import app.bookaspace.data.legacy.CalendarConnections
+import app.bookaspace.data.Repositories
 import app.bookaspace.data.isDuplicate
+import app.bookaspace.http.Refusal
 import app.bookaspace.options.GoogleOptions
 import app.bookaspace.outbox.OutboxSignal
 import app.bookaspace.tenancy.AuditLog
+import app.bookaspace.tenants.CalendarConnection
+import app.bookaspace.tenants.CalendarConnectionStatus
 import java.time.Clock
 import java.util.Base64
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import org.slf4j.LoggerFactory
 
 /**
- * Why a calendar was not connected, for the endpoint to send back.
- *
- * @property field The request field it is about, `calendarId` or `code`, or none.
- */
-class CalendarRefusal(val status: Int, val message: String, val code: String, val field: String?)
-
-/** A connection, or why it was refused. */
-class CalendarAttempt(val connection: CalendarConnection?, val refusal: CalendarRefusal?)
-
-/**
  * Connects a tenant's Google Calendar. The service account writes a code into the calendar, and the
  * connection starts only when an admin types that code back, so one organization cannot point at
- * another's calendar by knowing its id.
+ * another's calendar by knowing its id. What is refused is thrown as a [Refusal].
  */
 class CalendarConnector(
-    private val db: Database,
+    private val repos: Repositories,
     private val calendar: GoogleCalendar,
     private val signal: OutboxSignal,
     private val audit: AuditLog,
@@ -43,29 +34,24 @@ class CalendarConnector(
     private val clock: Clock = Clock.systemUTC(),
 ) {
     private val log = LoggerFactory.getLogger(CalendarConnector::class.java)
+    private val tenants = repos.tenants
 
-    suspend fun describe(tenantId: UUID): Pair<CalendarConnection?, String?> {
-        val connection = db.selectOne(CalendarConnections, "WHERE TenantId = ?", tenantId)
-        return connection to serviceAccountEmail()
-    }
-
-    suspend fun start(tenantId: UUID, actorMemberId: UUID, calendarIdRequested: String): CalendarAttempt {
+    suspend fun start(tenantId: UUID, actorMemberId: UUID, calendarIdRequested: String): CalendarConnection {
         val calendarId = calendarIdRequested.trim()
         if (!isCalendarId(calendarId)) {
-            return refuse(400, "The calendar id is the address of the calendar, up to 256 characters, and not primary.", "invalid", "calendarId")
+            throw Refusal(400, "invalid", "The calendar id is the address of the calendar, up to 256 characters, and not primary.", "calendarId")
         }
 
-        val own = db.selectOne(CalendarConnections, "WHERE TenantId = ?", tenantId)
+        val own = tenants.calendarConnection(tenantId)
         if (own != null && own.status == CalendarConnectionStatus.Active) {
-            return refuse(409, "This organization already has a calendar. Stop copying to it before connecting another.", "calendar-connected")
+            throw alreadyConnected()
         }
 
-        if (db.exists("SELECT 1 FROM CalendarConnection WHERE CalendarId = ? AND TenantId <> ? LIMIT 1", calendarId, tenantId)) {
-            return refuse(409, "That calendar is already connected to an organization.", "calendar-taken", "calendarId")
+        if (tenants.isCalendarTakenByAnother(calendarId, tenantId)) {
+            throw Refusal(409, "calendar-taken", "That calendar is already connected to an organization.", "calendarId")
         }
 
         val code = CalendarVerification.newCode()
-        val hash = CalendarVerification.hash(code)
         val expires = clock.instant().plus(CalendarVerification.lifetime)
         val eventId = CalendarVerification.eventId(tenantId)
         val previousCalendarId = own?.calendarId
@@ -75,144 +61,94 @@ class CalendarConnector(
         } catch (e: GoogleApiException) {
             if (e.isPermanent) {
                 log.warn("Google Calendar refused calendar $calendarId for tenant $tenantId", e)
-                return refuse(400, "Google Calendar refused that calendar. Share it with the service account and check the id.", "calendar-refused", "calendarId")
+                throw Refusal(400, "calendar-refused", "Google Calendar refused that calendar. Share it with the service account and check the id.", "calendarId")
             }
 
             log.warn("Google Calendar did not take the check for tenant $tenantId", e)
-            return refuse(503, "Google Calendar didn't answer. Try again in a moment.", "calendar-unavailable")
+            throw Refusal(503, "calendar-unavailable", "Google Calendar didn't answer. Try again in a moment.")
         }
 
-        val id = own?.id ?: UUID.randomUUID()
-        val createdAt = own?.createdAt ?: clock.instant()
-        try {
-            val refused =
-                db.legacyTransaction {
-                    if (own == null) {
-                        db.insert(
-                            CalendarConnections,
-                            CalendarConnection(
-                                id = id,
-                                tenantId = tenantId,
-                                calendarId = calendarId,
-                                status = CalendarConnectionStatus.Pending,
-                                verificationCodeHash = hash,
-                                verificationExpiresAt = expires,
-                                createdAt = createdAt,
-                            ),
-                        )
-                    } else {
-                        val updated =
-                            db.execute(
-                                "UPDATE CalendarConnection SET CalendarId = ?, Status = ?, LastError = NULL, VerificationCodeHash = ?, VerificationExpiresAt = ? " +
-                                    "WHERE Id = ? AND TenantId = ? AND Status <> ?",
-                                calendarId,
-                                CalendarConnectionStatus.Pending,
-                                hash,
-                                expires,
-                                id,
-                                tenantId,
-                                CalendarConnectionStatus.Active,
-                            )
-                        if (updated == 0) return@legacyTransaction true
+        val pending =
+            CalendarConnection(
+                tenantId = tenantId,
+                calendarId = calendarId,
+                status = CalendarConnectionStatus.Pending,
+                verificationCodeHash = CalendarVerification.hash(code),
+                verificationExpiresAt = expires,
+                createdAt = own?.createdAt ?: clock.instant(),
+            )
+        val started =
+            try {
+                repos.db.transaction {
+                    tenants.startCalendarConnection(pending).also {
+                        if (it) audit.write(tenantId, actorMemberId, "calendar.started", "Asked to connect a Google Calendar.", "calendar", tenantId)
                     }
-
-                    audit.write(tenantId, actorMemberId, "calendar.started", "Asked to connect a Google Calendar.", "calendar", id)
-                    false
+                }
+            } catch (e: Exception) {
+                // A second request connected this organization first. The event it wrote is the one to keep
+                if (own == null) {
+                    deleteQuietly(calendarId, eventId)
                 }
 
-            if (refused) {
-                deleteQuietly(calendarId, eventId)
-                return refuse(409, "This organization already has a calendar. Stop copying to it before connecting another.", "calendar-connected")
-            }
-        } catch (e: Exception) {
-            // A second request connected this organization first. The event it wrote is the one to keep
-            if (own == null) {
-                deleteQuietly(calendarId, eventId)
+                if (e.isDuplicate()) throw Refusal(409, "calendar-connected", "This organization was connected at the same time. Try again.")
+                throw e
             }
 
-            if (e.isDuplicate()) {
-                return refuse(409, "This organization was connected at the same time. Try again.", "calendar-connected")
-            }
-
-            throw e
+        if (!started) {
+            deleteQuietly(calendarId, eventId)
+            throw alreadyConnected()
         }
 
         if (previousCalendarId != null && previousCalendarId != calendarId) {
             deleteQuietly(previousCalendarId, eventId)
         }
 
-        return CalendarAttempt(
-            CalendarConnection(
-                id = id,
-                tenantId = tenantId,
-                calendarId = calendarId,
-                status = CalendarConnectionStatus.Pending,
-                verificationExpiresAt = expires,
-                createdAt = createdAt,
-            ),
-            null,
-        )
+        return pending
     }
 
-    suspend fun confirm(tenantId: UUID, actorMemberId: UUID, code: String): CalendarAttempt {
-        val connection = db.selectOne(CalendarConnections, "WHERE TenantId = ?", tenantId)
-        if (connection == null || connection.status != CalendarConnectionStatus.Pending) {
-            return refuse(400, "There is no code waiting. Ask to connect the calendar first.", "code-missing", "code")
-        }
+    suspend fun confirm(tenantId: UUID, actorMemberId: UUID, code: String): CalendarConnection {
+        val connection = tenants.calendarConnection(tenantId)
+        val hash = connection?.verificationCodeHash
+        if (connection == null || connection.status != CalendarConnectionStatus.Pending || hash == null) throw noCodeWaiting()
 
         val expires = connection.verificationExpiresAt
-        if (expires == null || expires <= clock.instant() || !CalendarVerification.matches(connection.verificationCodeHash, code)) {
-            return refuse(400, "That code is not the one in the calendar, or it has run out. Start again.", "code-wrong", "code")
+        if (expires == null || expires <= clock.instant() || !CalendarVerification.matches(hash, code)) {
+            throw Refusal(400, "code-wrong", "That code is not the one in the calendar, or it has run out. Start again.", "code")
         }
 
-        val id = connection.id
-        val hash = connection.verificationCodeHash
         val confirmed =
-            db.legacyTransaction {
-                val updated =
-                    db.execute(
-                        "UPDATE CalendarConnection SET Status = ?, LastError = NULL, VerificationCodeHash = NULL, VerificationExpiresAt = NULL " +
-                            "WHERE Id = ? AND TenantId = ? AND Status = ? AND VerificationCodeHash = ?",
-                        CalendarConnectionStatus.Active,
-                        id,
-                        tenantId,
-                        CalendarConnectionStatus.Pending,
-                        hash,
-                    )
-                if (updated == 0) return@legacyTransaction false
-
-                audit.write(tenantId, actorMemberId, "calendar.connected", "Connected a Google Calendar, and bookings are copied to it.", "calendar", id)
-                true
+            repos.db.transaction {
+                tenants.activateCalendarConnection(tenantId, hash).also {
+                    if (it) audit.write(tenantId, actorMemberId, "calendar.connected", "Connected a Google Calendar, and bookings are copied to it.", "calendar", tenantId)
+                }
             }
-
-        if (!confirmed) {
-            return refuse(400, "There is no code waiting. Ask to connect the calendar first.", "code-missing", "code")
-        }
+        if (!confirmed) throw noCodeWaiting()
 
         deleteQuietly(connection.calendarId, CalendarVerification.eventId(tenantId))
         try {
-            CalendarSyncPlanner.enqueueOutOfDate(db, signal, tenantId, clock = clock)
+            CalendarSyncPlanner.enqueueOutOfDate(repos, signal, tenantId, clock = clock)
         } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
+            if (e is CancellationException) throw e
             log.error("Connected tenant $tenantId's calendar, and queueing the bookings it is missing failed", e)
         }
 
-        return CalendarAttempt(
-            connection.copy(status = CalendarConnectionStatus.Active, lastError = null, verificationCodeHash = null, verificationExpiresAt = null),
-            null,
-        )
+        return connection.copy(status = CalendarConnectionStatus.Active, lastError = null, verificationCodeHash = null, verificationExpiresAt = null)
     }
 
     /** Stops copying. Events already on the calendar are left there: they belong to whoever owns the calendar. */
     suspend fun disconnect(tenantId: UUID, actorMemberId: UUID) {
-        val connection = db.selectOne(CalendarConnections, "WHERE TenantId = ?", tenantId) ?: return
+        val connection = tenants.calendarConnection(tenantId) ?: return
 
         deleteQuietly(connection.calendarId, CalendarVerification.eventId(tenantId))
-        db.legacyTransaction {
-            db.execute("DELETE FROM CalendarConnection WHERE Id = ? AND TenantId = ?", connection.id, tenantId)
-            audit.write(tenantId, actorMemberId, "calendar.disconnected", "Stopped copying bookings to the Google Calendar.", "calendar", connection.id)
+        repos.db.transaction {
+            tenants.deleteCalendarConnection(tenantId)
+            audit.write(tenantId, actorMemberId, "calendar.disconnected", "Stopped copying bookings to the Google Calendar.", "calendar", tenantId)
         }
     }
+
+    private fun alreadyConnected() = Refusal(409, "calendar-connected", "This organization already has a calendar. Stop copying to it before connecting another.")
+
+    private fun noCodeWaiting() = Refusal(400, "code-missing", "There is no code waiting. Ask to connect the calendar first.", "code")
 
     private suspend fun writeCode(calendarId: String, eventId: String, code: String) {
         val start = clock.instant().atOffset(java.time.ZoneOffset.UTC)
@@ -252,10 +188,6 @@ class CalendarConnector(
 
     /** The address an admin shares the calendar with. Missing when the credential is not a service account. */
     fun serviceAccountEmail(): String? = serviceAccountEmail(google)
-
-    private fun isCalendarId(calendarId: String): Boolean = Companion.isCalendarId(calendarId)
-
-    private fun refuse(status: Int, message: String, code: String, field: String? = null) = CalendarAttempt(null, CalendarRefusal(status, message, code, field))
 
     companion object {
         /** The address an admin shares the calendar with, from the credential. Missing when it is not a service account. */

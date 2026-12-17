@@ -91,6 +91,22 @@ class FakeGoogle {
         }
     }
 
+    /** Adds or replaces an event in [calendarId], as one that was there already. */
+    fun addEvent(calendarId: String, id: UUID, summary: String, start: OffsetDateTime, end: OffsetDateTime) {
+        synchronized(lock) {
+            store(
+                calendarId,
+                buildJsonObject {
+                    put("id", id.toString().replace("-", ""))
+                    put("status", "confirmed")
+                    put("summary", summary)
+                    put("start", buildJsonObject { put("dateTime", rfc3339(start)) })
+                    put("end", buildJsonObject { put("dateTime", rfc3339(end)) })
+                },
+            )
+        }
+    }
+
     /** Removes a booking's event from one calendar, as if it was deleted by hand there. */
     fun removeEvent(calendarId: String, id: UUID) {
         synchronized(lock) { delete(calendarId, id.toString().replace("-", "")) }
