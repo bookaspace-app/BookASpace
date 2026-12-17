@@ -1,4 +1,5 @@
 # The whole system on one machine: the database, the migrator that applies the schema, the API, and the web app.
+# The importer, which copies the database of the .NET version into the new one, is in the `import` profile and does not start with the rest.
 #
 #   cp .env.example .env     # then set the Telegram and Google values, and Clerk's if you use it, see below
 #   docker compose up --build
@@ -34,6 +35,24 @@ services:
     depends_on:
       tidb:
         condition: service_healthy
+    restart: "no"
+
+  # Copies the database of the .NET version into the one above, once. It is not started by `docker compose up`. Give it the old database
+  # in `Import__Source` (in the shell or in .env), and run it with its profile, first as a dry run, which writes nothing:
+  #   docker compose --profile import run --rm importer --dry-run
+  #   docker compose --profile import run --rm importer
+  # See "Moving from the .NET version" in the README. It waits for the migrator, as it needs the schema.
+  importer:
+    build: .
+    image: bookaspace
+    profiles: ["import"]
+    entrypoint: ["/app/bin/bookaspace-import"]
+    environment:
+      ConnectionStrings__db: "Server=tidb;Port=4000;User ID=root;Database=bookaspace"
+      Import__Source: ${Import__Source:-}
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
     restart: "no"
 
   # Telegram, Google and Clerk settings are read from .env (see .env.example)

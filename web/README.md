@@ -1,6 +1,6 @@
-# Facility Booking web app
+# BookASpace web app
 
-A Nuxt 4 app for the API in `api/` (Kotlin, at the root of the repository), whose pages are drawn in the browser, but for the home page, which is drawn when it is built (see
+A Nuxt 4 app, shown to people as "Book A Space", for the API in `api/` (Kotlin, at the root of the repository). Its pages are drawn in the browser, but the home page is drawn when the app is built (see
 [The home page, and search engines](#the-home-page-and-search-engines)). Its API client is generated from the API's OpenAPI document with
 [Kubb](https://kubb.dev): start the API (`./gradlew :api:run` in the repository root, which serves http://localhost:5204), then `pnpm codegen` (or `OPENAPI_URL=<file or address> pnpm codegen`), and commit what it writes to `api/` here. The OpenAPI document is
 a file in the API's sources, `api/src/main/resources/openapi/v1.json` in the repository root, so a change to an endpoint changes that file first.
@@ -17,7 +17,7 @@ This is decided when the app is **built**, from the environment (see `nuxt.confi
 
 The old pages are still what is deployed until the switch to Clerk, and each build only reaches its own pages: the others go back to `/`. What decides
 where somebody goes once they are signed in is `GET /Me`: straight into their organization if they have one, to pick from if they have several, and to get started
-if they have none. Everything that belongs to an organization is under `/t/:slug`, so what is cached for one can't be shown in another.
+if they have none. Everything that belongs to an organization is under `/t/:slug`, so what is cached for one cannot be shown in another.
 
 `@clerk/nuxt` is only added to a build with a key, and the app reads what Clerk says through `composables/session.ts` and `plugins/clerk-session.client.ts`, so
 nothing else in the app, or in the download for the old pages, depends on it. Clerk's session token needs `email` and `name` as custom claims (see the
@@ -26,11 +26,11 @@ nothing else in the app, or in the download for the old pages, depends on it. Cl
 ## The home page, and search engines
 
 Every page is drawn in the browser (`'/**': { ssr: false }` in `routeRules`), as there is no server to check a session on, but the home page, which is
-drawn when the app is built (`'/': { prerender: true }`). So what it says, its metadata, and its structured data are in its HTML, for search engines and
-link previews that don't run JavaScript. It is the same page for everyone: what depends on who is signed in (the buttons, in `composables/home.ts`, and
+drawn when the app is built (`'/': { ssr: true, prerender: true }`). So what it says, its metadata, and its structured data are in its HTML, for search engines and
+link previews that do not run JavaScript. It is the same page for everyone: what depends on who is signed in (the buttons, in `composables/home.ts`, and
 taking somebody signed in to their organization, `components/home/redirect.vue`) is only looked at once it is in the browser, after the page drawn there
 has caught up with the HTML. Keep anything that reads the session, `localStorage` or the API on that page behind `useMounted` or `<ClientOnly>`, or it
-won't match the HTML (and the build will call the API).
+will not match the HTML (and the build will call the API).
 
 | What | Where |
 |---|---|
@@ -42,7 +42,7 @@ won't match the HTML (and the build will call the API).
 | `X-Robots-Tag: noindex` for the pages behind a sign in, and keeping crawlers out of them | `privatePaths` in `lib/site.ts` |
 | The picture link previews show (1200 by 630), the icons, and the manifest | `public/og-image.png`, `public/icon-*.png`, `public/site.webmanifest` |
 
-The addresses given to search engines and previews start with `NUXT_PUBLIC_SITE_URL` (`https://bookaspace.app` when it isn't set), when the app is built:
+The addresses given to search engines and previews start with `NUXT_PUBLIC_SITE_URL` (`https://bookaspace.app` when it is not set), when the app is built:
 set it for a build deployed anywhere else, such as staging. `e2e/home.spec.ts` checks what is served, as a crawler sees it.
 
 ## Pages of an organization
@@ -53,7 +53,7 @@ Everything under `/t/:slug`, in the organization's time zone (not the browser's:
 |---|---|---|
 | `/t/:slug` | everyone in it | the bookings in a window of time, filtered by facility, and only mine |
 | `/t/:slug/bookings/:id` | everyone in it | one booking, changed or cancelled by whoever may |
-| `/t/:slug/book`, `/t/:slug/book/confirm` | everyone in it | pick a slot on the calendar, or several facilities and days with the builder, then confirm with a point of contact |
+| `/t/:slug/book`, `/t/:slug/book/confirm` | everyone in it | pick a slot on the calendar, or several facilities and days with the builder, then confirm with a contact |
 | `/t/:slug/timeline` | everyone in it | a row for each facility, along the days of a window |
 | `/t/:slug/guide` | everyone in it | how to book, with the walkthrough of the booking page a press away |
 | `/t/:slug/admin/settings` | admins | name, time zone, calling code, shortest booking, whether people wait to be let in, and turning off claiming from before accounts |
@@ -115,90 +115,23 @@ There is a file of tests for each part: `smoke` (signing in, and making, joining
 them), `timeline`, and one for each of the admin pages. Those of the admin pages keep what they are told in a small fake of the API with its rules in it (the last
 admin, names that are taken, and so on), and answer the paths with an id in them by pattern (`Routes` in `e2e/support.ts`).
 
-Some of them put the browser in a time zone that isn't the organization's (`test.use({ timezoneId: 'America/Los_Angeles' })`, when it is in Singapore), and that
+Some of them put the browser in a time zone that is not the organization's (`test.use({ timezoneId: 'America/Los_Angeles' })`, when it is in Singapore), and that
 is the point: check what is drawn, and what is sent to the API, is by the organization's clock. When you write one, know that:
 
-- `UForm` looks at a field again 300 ms after it is typed in, once the field has been left. A person can't press a button that soon after typing, but a test can,
+- `UForm` looks at a field again 300 ms after it is typed in, once the field has been left. A person cannot press a button that soon after typing, but a test can,
   and the form is then a step behind: an error from before is still there, or what the API said of the field is put away when the form catches up, as the API
-  answered by the test is quicker than that. Wait for the earlier error to go before pressing the button; and to see what the API says of a field, type in it and
+  answered by the test is quicker than that. Wait for the earlier error to go before pressing the button. To see what the API says of a field, type in it and
   press `Enter` there, without leaving it first.
 - While a modal closes, the page behind it is hidden from queries by role: wait for it to be gone (`await expect(dialog).toHaveCount(0)`) first.
-- `USelectMenu` doesn't put its `aria-label` on anything a test can find: click its placeholder. `USelect` does.
+- `USelectMenu` does not put its `aria-label` on anything a test can find: click its placeholder. `USelect` does.
 
----
+## Run it
 
-# Nuxt Minimal Starter
-
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
-
-## Setup
-
-Make sure to install dependencies:
+From the repository root, install the packages once, and start the development server on http://localhost:3000:
 
 ```bash
-# npm
-npm install
-
-# pnpm
 pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
+pnpm --filter bookaspace-web dev
 ```
 
-## Development Server
-
-Start the development server on `http://localhost:3000`:
-
-```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
-```
-
-## Production
-
-Build the application for production:
-
-```bash
-# npm
-npm run build
-
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
-```
-
-Locally preview production build:
-
-```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+`docker compose up --build` starts it too, with the API and the database. The package is `bookaspace-web`. Its other scripts are in `package.json`: `build`, `generate`, `preview`, `codegen`, `lint`, `test` and `test:e2e`.

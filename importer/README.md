@@ -27,7 +27,7 @@ Run the importer while the old system is still in use only for steps 2 to 5. Bet
 The old system also sends Telegram messages and writes to Google Calendar from the outbox. Stop it before the last run. If both systems run, a message may go out twice.
 
 ```sh
-export Import__Source='Server=old-db;Port=4000;User ID=reader;Password=...;Database=fbs'
+export Import__Source='Server=old-db;Port=4000;User ID=reader;Password=...;Database=<old database>'
 export ConnectionStrings__db='Server=new-db;Port=4000;User ID=app;Password=...;Database=bookaspace'
 
 bookaspace-import --dry-run
@@ -35,6 +35,9 @@ bookaspace-import
 ```
 
 In a container of the image, the command is `/app/bin/bookaspace-import`. In the repository, use `./gradlew :importer:run --args="--dry-run"` with the same variables.
+To try it on your own machine with `docker compose`, set `Import__Source` in the shell or in `.env`, and run `docker compose --profile import run --rm importer --dry-run`. The `importer` service of `compose.yaml` is not started by `docker compose up`.
+
+The README of the repository has the same steps for an operator, with the settings and names that change for the new system: [Moving from the .NET version](../README.md#moving-from-the-net-version).
 
 | Option | Meaning |
 | --- | --- |
@@ -45,7 +48,7 @@ The importer refuses to run when the old and the new database are the same one.
 
 ## How it works
 
-The importer copies the tables in the order that rows refer to each other: accounts, organisations, teams, members, facilities, bookings, calendar rows, invites and claim tokens, Telegram, roster, login codes, outbox, audit.
+The importer copies the tables in the order that rows refer to each other: accounts, organizations, teams, members, facilities, bookings, calendar rows, invites and claim tokens, Telegram, roster, login codes, outbox, audit.
 
 - Every row keeps its ID. IDs are in links, in Google Calendar events and in Telegram links, so they must not change.
 - The importer works in chunks of 1000 rows. For each chunk it looks up the rows that exist, then writes the chunk in one transaction. If a chunk fails, it tries again in halves, down to the one row that the database refuses. It reports that row and imports the rest.
@@ -76,7 +79,7 @@ The reasons never contain the values of the row, such as names or phone numbers.
 
 The old database had no foreign keys. Old data can point at rows that do not exist. The new schema has foreign keys. So the importer checks every reference.
 
-- A row whose **required** parent is missing fails. The reason says which parent. Examples: a booking with no facility, a team with no organisation.
+- A row whose **required** parent is missing fails. The reason says which parent. Examples: a booking with no facility, a team with no organization.
 - A **reference that may be empty** becomes empty, and the importer writes a note. Examples: the team of a member, the person who cancelled a booking.
 - A row whose parent failed to import fails too: `its facility 0000... was not imported`.
 
@@ -86,13 +89,13 @@ The old database had no foreign keys. Old data can point at rows that do not exi
 | --- | --- | --- |
 | `UserAccount` | `accounts` | |
 | `Tenant` | `tenants` | `RequireApproval` is `requires_approval`. `LegacyClaimEnabled` is `is_claiming_enabled`. `updated_at` is `created_at`. |
-| `Unit` | `teams` | `created_at` is the creation time of the organisation. The old table had none. |
+| `Unit` | `teams` | `created_at` is the creation time of the organization. The old table had none. |
 | `TenantMember` | `members` | `UserId` is `account_id`. `updated_at` is `created_at`. |
-| `Facility` | `facilities` | `Group` is `category`. `created_at` is the creation time of the organisation. |
+| `Facility` | `facilities` | `Group` is `category`. `created_at` is the creation time of the organization. |
 | `FacilityUnitAccess` | `facility_teams` | Rows with a missing facility or team fail. |
 | `Booking` | `bookings` | `Conduct` is `title`. `PocName` and `PocPhone` are `contact_name` and `contact_phone`. `StartUtc` and `EndUtc` are `starts_at` and `ends_at`. |
 | `BookingCalendarEvent` | `booking_calendar_events` | |
-| `CalendarConnection` | `calendar_connections` | One for each organisation. |
+| `CalendarConnection` | `calendar_connections` | One for each organization. |
 | `TenantInvite` | `invites` | |
 | `MemberClaimToken` | `member_claim_tokens` | |
 | `TelegramLink` | `telegram_links` and `telegram_link_tokens` | A row with a chat becomes a link. A row with a token becomes a token. A row can be both. |

@@ -3,9 +3,17 @@
 - Status: Accepted (roadmap in progress, see [Delivery](#delivery))
 - Scope: `Fbs.WebApi`, `Fbs.WebApp` (now `web/`), `Fbs.AppHost`, deployment
 
-> Note, 2026-12-15: the backend this record names (`Fbs.WebApi`, `Fbs.AppHost`, .NET, FastEndpoints, SqlSugar) has since been rewritten in Kotlin, in `api/` and
-> `migrator/`, with hand-written SQL over JDBC. The schema, and TiDB's semantics that the decisions below rest on, are the same. What follows is left as it was written,
-> and its mentions of SqlSugar and .NET describe the implementation of the time.
+> Note, 2026-12-17: later changes superseded some parts of this record. The decisions stand: Clerk for sign-in, a tenant for each organization, and TiDB for storage.
+> What changed is how they are built and what they are called.
+>
+> - The backend is written in Kotlin, in `api/` and `migrator/`, and not in .NET. FastEndpoints, SqlSugar and `Fbs.AppHost` are gone. The API uses Ktor and Exposed.
+> - The schema was redesigned. Tables have plural snake_case names (`tenants`, `members`, `bookings`), real foreign keys, enums stored by name, and Flyway migrations.
+>   The table and column names below (`Tenant`, `TenantMember`, `Booking.Conduct`, and so on) are the old ones. See [Database](../../README.md#database).
+> - The data of the .NET version is copied by `importer/` (`bookaspace-import`). See [Moving from the .NET version](../../README.md#moving-from-the-net-version).
+> - Generic words replaced military ones: unit is team, conduct is title, POC is contact, and nominal roll is roster.
+> - "Fbs" is now "BookASpace" in names: packages, metrics, the trace header, the database name and the project names.
+>
+> The text below is left as it was written. Its names, and its mentions of .NET and SqlSugar, describe the system of the time.
 
 ## Context
 

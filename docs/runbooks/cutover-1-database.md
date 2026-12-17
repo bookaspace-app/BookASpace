@@ -1,11 +1,14 @@
 # Cutover 1: from Google Sheets and Calendar to the database
 
-> Done, and kept as a record. Google as the store, the sheets sync, `import-legacy`, `verify-legacy` and `export-legacy` have since
-> been removed ([sunset, step 3](sunset-legacy.md#3-the-api-google-as-the-store-done)), so none of the settings or commands below
-> for them work any more.
+> Done, and kept as a record of an earlier move. It is not a procedure to follow. Google as the store, the sheets sync, `import-legacy`,
+> `verify-legacy` and `export-legacy` have been removed ([sunset, step 3](sunset-legacy.md#3-the-api-google-as-the-store-done)), so the
+> settings and commands below for them do not exist any more. The tables it names have new names and shapes since.
+>
+> To move a database of the .NET version to the current system, follow
+> [Moving from the .NET version](../../README.md#moving-from-the-net-version) and [the importer](../../importer/README.md).
 
-This moves bookings, users, facilities and the nominal roll from Google Sheets and Calendar into TiDB. Sign-in is
-unchanged (Telegram codes); moving it to Clerk is Cutover 2. See [ADR 0001](../adr/0001-clerk-multitenancy-tidb.md).
+This moved bookings, users, facilities and the roster from Google Sheets and Calendar into TiDB. Sign-in was
+unchanged (Telegram codes). Moving it to Clerk is Cutover 2. See [ADR 0001](../adr/0001-clerk-multitenancy-tidb.md).
 
 Nothing here needs downtime longer than a redeploy, and everything up to the last two steps can be done days ahead
 and repeated.
@@ -17,7 +20,7 @@ and repeated.
 - Telegram messages about bookings are sent from the outbox: a batch of bookings is one message, times are in the tenant's
   time zone, and a Telegram outage is retried rather than lost.
 - Whoever made a booking no longer changes when someone else edits it, and cancelled bookings are kept.
-- **The Users, Facilities and Nominal Roll sheets are still where people are added and facilities changed**, until there are
+- **The Users, Facilities and Roster sheets were still where people are added and facilities changed**, until there are
   screens for it, and are read every few minutes (`ReferenceData__Sheets__Enabled=true`). Who is an admin, whom someone
   hears about, and which Telegram chat is theirs are kept in the database from then on, so editing those columns on the sheet
   has no effect: use the app.
@@ -38,18 +41,19 @@ and repeated.
 The migrator is in the image. In Coolify, run it in the running container (Execute command), or as a pre-deployment command:
 
 ```sh
-/app/bin/migrator diff
 /app/bin/migrator apply --create-database
+/app/bin/migrator diff
 ```
 
-`diff` exits 2 while there is something to apply. `apply` refuses to drop anything unless `--allow-destructive` is given.
-The API also checks at startup that the schema has what it needs, and refuses to start if not, so a version that was
+`apply` runs the Flyway migrations that have not been run, from `api/src/main/resources/db/migration`. `diff` exits 2 while the table
+objects in the code have something that the database lacks, and 0 after `apply`.
+The API also checks at startup that no migration is waiting and that the schema is what it needs, and refuses to start if not, so a version that was
 deployed before its schema was applied never takes traffic.
 
 ## Import
 
 ```sh
-/app/bin/migrator import-legacy --tenant 3sib --name "3 SIB" --dry-run
+/app/bin/migrator import-legacy --tenant <slug> --name "<name>" --dry-run
 ```
 
 Read the warnings. They are about the data, not the tool: a phone number on the Users sheet twice (the first row counts, as
@@ -58,8 +62,8 @@ someone no longer on the Users sheet (kept as by a member who has left), and boo
 are). Fix what is worth fixing on the sheet, and run the dry run again. When it says what is expected:
 
 ```sh
-/app/bin/migrator import-legacy --tenant 3sib --name "3 SIB"
-/app/bin/migrator verify-legacy --tenant 3sib
+/app/bin/migrator import-legacy --tenant <slug> --name "<name>"
+/app/bin/migrator verify-legacy --tenant <slug>
 ```
 
 `verify-legacy` exits 0 when the database has everything that is in Google, as it is, and 2 with the differences when not.
@@ -75,26 +79,26 @@ Do these together, as a short window:
 2. Import once more, replacing what an earlier import saved with what Google has now, and check it:
 
    ```sh
-   /app/bin/migrator import-legacy --tenant 3sib --overwrite
-   /app/bin/migrator verify-legacy --tenant 3sib
+   /app/bin/migrator import-legacy --tenant <slug> --overwrite
+   /app/bin/migrator verify-legacy --tenant <slug>
    ```
 
-   `--overwrite` is refused once anything has been done in the database, so it can't undo real work by mistake.
+   `--overwrite` is refused once anything has been done in the database, so it cannot undo real work by mistake.
 3. Set, and redeploy, removing `Maintenance__ReadOnly`:
 
    ```
    Storage__Provider=Database
-   Storage__TenantSlug=3sib
+   Storage__TenantSlug=<slug>
    ReferenceData__Sheets__Enabled=true
    ```
 
 4. Coolify's health check (`GET /health`) passes once the API has started and the database answers. It will not start if
-   the schema is out of date, and while it doesn't pass Coolify keeps the old container.
+   the schema is out of date, and while it does not pass Coolify keeps the old container.
 
 ## Check it worked
 
 - Sign in with a Telegram code as someone who is on the Users sheet.
-- Make a booking, change it, and cancel it. The booker, their unit, and everyone who asked to hear about everything, get one
+- Make a booking, change it, and cancel it. The booker, their team, and everyone who asked to hear about everything, get one
   message each time.
 - Add someone to the Users sheet. Within `ReferenceData__Sheets__Interval` (5 minutes) they can sign in.
 - `GET /Cache/Purge` as an admin is now a no-op for bookings, and only drops the caches of the sheets.
@@ -106,14 +110,14 @@ carbon copy calendar are updated in place, and cancelling removes them. The serv
 calendar, which it can for the carbon copy calendar today.
 
 ```sql
-INSERT INTO CalendarConnection (Id, TenantId, CalendarId, Status, CreatedAt)
-SELECT UUID(), Id, '<the carbon copy calendar id>', 1, UTC_TIMESTAMP() FROM Tenant WHERE Slug = '3sib';
+INSERT INTO calendar_connections (tenant_id, calendar_id, status, created_at)
+SELECT id, '<the carbon copy calendar id>', 'Active', UTC_TIMESTAMP(6) FROM tenants WHERE slug = '<slug>';
 ```
 
 Bookings are sent as they change, and every 24 hours anything out of date is sent, which is
-also how the existing bookings are brought up to date. If Google refuses the calendar (it isn't shared with the service
-account any more), the connection becomes `Failed` with the error in `LastError`, and nothing more is sent until it is put
-right and `Status` is set back to 1.
+also how the existing bookings are brought up to date. If Google refuses the calendar (it is not shared with the service
+account any more), the connection becomes `Failed` with the error in `last_error`, and nothing more is sent until it is put
+right and `status` is set back to `'Active'`.
 
 The old storage calendar is no longer read or written. Keep it, read only, as a backup for a while.
 
@@ -122,8 +126,8 @@ The old storage calendar is no longer read or written. Keep it, read only, as a 
 Going back loses nothing if the bookings made in the database since the switch are written back first. In the container:
 
 ```sh
-/app/bin/migrator export-legacy --tenant 3sib --dry-run
-/app/bin/migrator export-legacy --tenant 3sib
+/app/bin/migrator export-legacy --tenant <slug> --dry-run
+/app/bin/migrator export-legacy --tenant <slug>
 ```
 
 This writes what was booked, changed and cancelled since to Google Calendar, in the form the old version reads (in both
