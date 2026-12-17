@@ -38,7 +38,6 @@ dependencies {
     api(libs.ktor.server.request.validation)
     api(libs.ktor.server.rate.limit)
     api(libs.ktor.server.call.id)
-    api(libs.ktor.server.forwarded.header)
     api(libs.jwks.rsa)
     api(libs.exposed.core)
     api(libs.exposed.java.time)

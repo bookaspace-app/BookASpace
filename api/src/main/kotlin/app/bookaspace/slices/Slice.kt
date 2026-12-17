@@ -18,7 +18,7 @@ fun interface StartupCheck {
  *
  * A slice gets [app.bookaspace.app.CoreServices] when it is made, and makes its own services from it (a property, `by lazy` if it is needed
  * more than once and costs something). Its endpoints, handlers and jobs live in files of their own, under the packages named after the route
- * (`endpoints.org.units`), and only come together here.
+ * (`endpoints.org.teams`), and only come together here.
  */
 abstract class Slice {
     /** The outbox handlers, one for each message type the slice handles. */

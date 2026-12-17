@@ -3,7 +3,6 @@ package app.bookaspace.slices
 import app.bookaspace.app.CoreServices
 import app.bookaspace.claims.MemberClaims
 import app.bookaspace.claims.MemberPromotions
-import app.bookaspace.outbox.OutboxHandler
 
 /**
  * The Members slice: the people in an organisation, invite links, and claiming a place from before accounts (`/t/{slug}/Members`, `/t/{slug}/Invites`, `/Invites`,
@@ -17,10 +16,4 @@ class MembersSlice(val core: CoreServices) : Slice() {
 
     /** Makes an active member an admin, for the `promote-admin` command (the migrator's). */
     val promotions: MemberPromotions by lazy { MemberPromotions(core.db) }
-
-    override fun outboxHandlers(): List<OutboxHandler> = emptyList()
-
-    override fun backgroundJobs(): List<BackgroundJob> = emptyList()
-
-    override fun startupChecks(): List<StartupCheck> = emptyList()
 }

@@ -10,15 +10,15 @@ import kotlin.reflect.KProperty1
  * ```
  * val validator = validator<Request> {
  *     ruleFor(Request::name) { must { it.trim().length in 1..100 }.withMessage("The name has to be between 1 and 100 characters.") }
- *     ruleFor(Request::conduct) { notEmpty(); maximumLength(100) }
+ *     ruleFor(Request::title) { notEmpty(); maximumLength(100) }
  *     ruleFor(Request::endDateTime) { notNull().whenever { it.startDateTime != null }.withMessage("The end is needed when changing the time.") }
  *     ruleForEach(Request::slots) { ruleFor(Slot::facilityName) { notEmpty() } }       // errors named slots[0].facilityName
  * }
  * ```
  *
- * A failing rule gives `{ "name": "conduct", "reason": "'conduct' must not be empty.", "code": "NotEmptyValidator" }`. Every validator of a rule is run
+ * A failing rule gives `{ "name": "title", "reason": "'title' must not be empty.", "code": "NotEmptyValidator" }`. Every validator of a rule is run
  * (a failure doesn't stop the next), as FluentValidation does by default. Property names are the JSON names (camelCase, which a Kotlin property already is);
- * in the default messages they are written as FluentValidation writes them, in words (`'poc Name'`).
+ * in the default messages they are written as FluentValidation writes them, in words (`'contact Name'`).
  *
  * The `request` is whatever was bound, and is never null; a request that could not be bound is refused before any rule is run.
  */
@@ -212,7 +212,7 @@ class RuleBuilder<T, V> internal constructor(private val name: String, private v
     private fun lengthOf(v: Any?): Int = v?.toString()?.length ?: 0
 
     companion object {
-        /** A property name as FluentValidation writes it in a message, in words: `pocName` is `poc Name`. */
+        /** A property name as FluentValidation writes it in a message, in words: `contactName` is `contact Name`. */
         fun display(name: String): String {
             val out = StringBuilder(name.length + 4)
             for (i in name.indices) {

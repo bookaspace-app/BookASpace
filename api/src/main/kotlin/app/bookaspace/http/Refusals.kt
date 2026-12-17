@@ -12,7 +12,7 @@ import io.ktor.server.plugins.callid.callId
  * Something an endpoint refuses to do, which is answered as problem details with the code the web app looks at:
  *
  * ```
- * throw Refusal(409, "unit-exists", "There is a unit with that name already.", field = "name")
+ * throw Refusal(409, "team-exists", "There is a team with that name already.", field = "name")
  * ```
  *
  * [field] is the property of the request that is at fault; without one the error is a general one. [StatusPages][installProblems] makes the answer, so an endpoint

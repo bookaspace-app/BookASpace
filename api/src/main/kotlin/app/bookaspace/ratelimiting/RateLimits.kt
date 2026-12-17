@@ -20,7 +20,7 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * The rate limits, as Ktor's `RateLimit`: one limiter for each name in [RateLimiting.defaults] (the names of [RateLimitPolicies]), with the limits of `RateLimits`
  * in the configuration over those, and everything allowed when `RateLimits:Enabled` is false. Each is counted for each person (their account, from their session
- * token, or failing that the address they are at: everyone at one address is not the same person, as a whole unit can share one) or, for the webhook policy, for
+ * token, or failing that the address they are at: everyone at one address is not the same person, as a whole team can share one) or, for the webhook policy, for
  * each address. A request over the limit is a 429 with `Retry-After` (the whole window) and the problem details with the code `rate-limited` (see `installProblems`),
  * and is counted in `bookaspace.rate_limit.rejections` by policy.
  *

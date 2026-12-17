@@ -7,18 +7,11 @@ import app.bookaspace.app.CoreServices
  * interface that lives outside both, so slices don't depend on each other's files.
  */
 class Slices(private val core: CoreServices) {
-    /** Org/Units, Tenants/Post and Me/Get. */
-    val foundation: FoundationSlice by lazy { FoundationSlice(core) }
-
-
     /** The outbox dispatcher, Telegram notifications, `POST /Bot`, `/Me/Telegram` */
     val outbox: OutboxSlice by lazy { OutboxSlice(core) }
 
     /** Google Calendar sync, `/t/{slug}/Calendar` */
     val calendar: CalendarSlice by lazy { CalendarSlice(core) }
-
-    /** `AccountErasure`, `SvixSignature`, `/Webhooks/Clerk`, `/Me/Export` */
-    val clerkAccounts: ClerkAccountsSlice by lazy { ClerkAccountsSlice(core) }
 
     /** `/t/{slug}/Members`, `/t/{slug}/Invites`, `/Invites`, `/Claims`, `MemberClaims` */
     val members: MembersSlice by lazy { MembersSlice(core) }
@@ -30,7 +23,7 @@ class Slices(private val core: CoreServices) {
     val platform: PlatformSlice by lazy { PlatformSlice(core) }
 
     /** All of them, in the order they are asked in (which is the order of registration). */
-    val all: List<Slice> by lazy { listOf(foundation, platform, outbox, calendar, clerkAccounts, members, orgBookings) }
+    val all: List<Slice> by lazy { listOf(platform, outbox, calendar, members, orgBookings) }
 
     internal fun close() {
         // Only the slices that were made have anything to free

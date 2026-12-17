@@ -31,7 +31,7 @@ import kotlinx.coroutines.cancel
  *
  * Everything here is made from the configuration and the [overrides] when the application starts (see [BookASpaceApp]). A slice is given the
  * [CoreServices] when it is made, and builds its own services from it in its own file, once, lazily. A service that other slices need is a
- * property of the slice, reached through [slices]: `core.slices.legacyBookings.bookingService`.
+ * property of the slice, reached through [slices]: `core.slices.orgBookings.tenantBookings`.
  */
 class CoreServices internal constructor(
     val config: Configuration,

@@ -2,7 +2,6 @@ package app.bookaspace.slices
 
 import app.bookaspace.app.CoreServices
 import app.bookaspace.bookings.TenantBookings
-import app.bookaspace.outbox.OutboxHandler
 
 /**
  * The OrgBookings slice: the bookings of an organisation (`/t/{slug}/Bookings`) and [TenantBookings], which makes them.
@@ -13,10 +12,4 @@ import app.bookaspace.outbox.OutboxHandler
 class OrgBookingsSlice(val core: CoreServices) : Slice() {
     /** The bookings of an organisation, made by its members. */
     val tenantBookings: TenantBookings by lazy { TenantBookings(core.db, core.outboxSignal, core.outbox, core.calendarOutbox, core.metrics, core.clock) }
-
-    override fun outboxHandlers(): List<OutboxHandler> = emptyList()
-
-    override fun backgroundJobs(): List<BackgroundJob> = emptyList()
-
-    override fun startupChecks(): List<StartupCheck> = emptyList()
 }

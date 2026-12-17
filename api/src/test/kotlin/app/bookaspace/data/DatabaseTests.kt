@@ -48,7 +48,7 @@ class DatabaseTests {
             coroutineScope {
                 val first = async {
                     db.transaction {
-                        Stamps.selectAll().where { Stamps.id eq 1 }.forUpdate().toList()
+                        check(Stamps.selectAll().where { Stamps.id eq 1 }.forUpdate().toList().isNotEmpty())
                         order += "first has the lock"
                         delay(600)
                         order += "first is done"
@@ -57,7 +57,7 @@ class DatabaseTests {
                 delay(200)
                 val second = async {
                     db.transaction {
-                        Stamps.selectAll().where { Stamps.id eq 1 }.forUpdate().toList()
+                        check(Stamps.selectAll().where { Stamps.id eq 1 }.forUpdate().toList().isNotEmpty())
                         order += "second has the lock"
                     }
                 }
