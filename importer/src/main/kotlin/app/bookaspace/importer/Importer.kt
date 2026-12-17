@@ -432,7 +432,7 @@ class Importer(
         }
     }
 
-    private inline fun <reified T> encoded(payload: T): JsonElement = Json.parseToJsonElement(Payloads.encode(payload))
+    private inline fun <reified T> encoded(payload: T): JsonElement = Payloads.encode(payload)
 
     /** The property as the old system named it (`BookingIds`), or with a lower-case first letter. */
     private fun JsonObject.property(name: String): JsonElement? = (this[name] ?: this[name.replaceFirstChar { it.lowercase() }])?.takeIf { it !is JsonNull }

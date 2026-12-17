@@ -89,9 +89,9 @@ object Payloads {
         namingStrategy = JsonNamingStrategy { _, _, serialName -> serialName.replaceFirstChar { it.uppercase() } }
     }
 
-    inline fun <reified T> encode(value: T): String = encode(serializer<T>(), value)
+    inline fun <reified T> encode(value: T): JsonElement = encode(serializer<T>(), value)
 
-    fun <T> encode(serializer: KSerializer<T>, value: T): String = ApiJson.escape(json.encodeToString(serializer, value))
+    fun <T> encode(serializer: KSerializer<T>, value: T): JsonElement = json.encodeToJsonElement(serializer, value)
 
     inline fun <reified T> decode(text: String): T = decode(serializer<T>(), text)
 

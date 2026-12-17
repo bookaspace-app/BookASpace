@@ -10,7 +10,6 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 
 /**
@@ -112,13 +111,10 @@ class OutboxWriter(db: Database, private val clock: Clock = Clock.systemUTC()) {
      */
     suspend inline fun <reified T> enqueue(tenantId: UUID, type: String, payload: T): UUID = enqueue(tenantId, type, serializer<T>(), payload)
 
-    suspend fun <T> enqueue(tenantId: UUID, type: String, serializer: KSerializer<T>, payload: T): UUID = enqueueJson(tenantId, type, Payloads.encode(serializer, payload))
-
-    /** A message whose payload is JSON already. */
-    suspend fun enqueueJson(tenantId: UUID, type: String, payload: String): UUID {
+    suspend fun <T> enqueue(tenantId: UUID, type: String, serializer: KSerializer<T>, payload: T): UUID {
         val now = clock.instant()
         val id = UUID.randomUUID()
-        repository.add(OutboxMessage(id = id, tenantId = tenantId, type = type, payload = Json.parseToJsonElement(payload), nextAttemptAt = now, createdAt = now))
+        repository.add(OutboxMessage(id = id, tenantId = tenantId, type = type, payload = Payloads.encode(serializer, payload), nextAttemptAt = now, createdAt = now))
         return id
     }
 }
