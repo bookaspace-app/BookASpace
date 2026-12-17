@@ -8,6 +8,7 @@ on:
     paths:
       - "api/**"
       - "migrator/**"
+      - "importer/**"
       - "gradle/**"
       - "gradlew"
       - "gradlew.bat"
@@ -22,6 +23,7 @@ on:
     paths:
       - "api/**"
       - "migrator/**"
+      - "importer/**"
       - "gradle/**"
       - "gradlew"
       - "gradlew.bat"
