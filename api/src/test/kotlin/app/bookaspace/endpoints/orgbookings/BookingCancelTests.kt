@@ -32,7 +32,7 @@ class BookingCancelTests {
             Booking(
                 id = UUID.randomUUID(),
                 facilityName = "Field",
-                conduct = "Section training",
+                conduct = "Team training",
                 startDateTime = start,
                 endDateTime = start.plusHours(2),
                 userPhone = userPhone,
@@ -54,7 +54,7 @@ class BookingCancelTests {
     }
 
     @Test
-    fun `Someone in the same unit can cancel the booking and the booker is told who`() = runBlocking {
+    fun `Someone in the same team can cancel the booking and the booker is told who`() = runBlocking {
         val booking = addBooking()
 
         val response = cancel(Users.SAME_UNIT, booking.id)
@@ -70,7 +70,7 @@ class BookingCancelTests {
     }
 
     @Test
-    fun `Other units cannot cancel the booking`() = runBlocking {
+    fun `Other teams cannot cancel the booking`() = runBlocking {
         val booking = addBooking()
 
         val response = cancel(Users.OTHER_UNIT, booking.id)

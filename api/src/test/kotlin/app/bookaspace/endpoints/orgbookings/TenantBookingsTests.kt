@@ -1,10 +1,8 @@
 package app.bookaspace.endpoints.orgbookings
 
-import app.bookaspace.data.entities.Booking
-import app.bookaspace.data.legacy.Bookings
+import app.bookaspace.bookings.Booking
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
-import app.bookaspace.data.legacy.OutboxMessages
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.TestOrg
 import app.bookaspace.testing.assertStatus
@@ -81,49 +79,50 @@ class TenantBookingsTests {
         facilityId: UUID,
         start: OffsetDateTime,
         end: OffsetDateTime,
-        conduct: String? = "Lesson",
+        title: String? = "Lesson",
         description: String? = null,
-        pocName: String? = null,
-        pocPhone: String? = null,
-    ): String = make(conduct, description, pocName, pocPhone, listOf(slot(facilityId, start, end)))
+        contactName: String? = null,
+        contactPhone: String? = null,
+    ): String = make(title, description, contactName, contactPhone, listOf(slot(facilityId, start, end)))
 
-    private fun make(conduct: String?, description: String? = null, pocName: String? = null, pocPhone: String? = null, slots: List<JsonObject>): String =
+    private fun make(title: String?, description: String? = null, contactName: String? = null, contactPhone: String? = null, slots: List<JsonObject>): String =
         buildJsonObject {
-            put("conduct", conduct)
+            put("title", title)
             put("description", description)
-            put("pocName", pocName)
-            put("pocPhone", pocPhone)
+            put("contactName", contactName)
+            put("contactPhone", contactPhone)
             put("slots", buildJsonArray { slots.forEach { add(it) } })
         }.toString()
 
     private fun change(
-        conduct: String? = null,
+        title: String? = null,
         description: String? = null,
-        pocName: String? = null,
-        pocPhone: String? = null,
+        contactName: String? = null,
+        contactPhone: String? = null,
         start: OffsetDateTime? = null,
         end: OffsetDateTime? = null,
     ): String =
         buildJsonObject {
-            put("conduct", conduct)
+            put("title", title)
             if (description != null) put("description", description)
-            if (pocName != null) put("pocName", pocName)
-            if (pocPhone != null) put("pocPhone", pocPhone)
+            if (contactName != null) put("contactName", contactName)
+            if (contactPhone != null) put("contactPhone", contactPhone)
             if (start != null) put("startDateTime", o(start))
             if (end != null) put("endDateTime", o(end))
         }.toString()
 
-    private suspend fun bookAsync(client: HttpClient, slug: String, facilityId: UUID, start: OffsetDateTime, end: OffsetDateTime, conduct: String = "Lesson"): UUID {
-        val response = client.postJson("/t/$slug/Bookings", book(facilityId, start, end, conduct))
+    private suspend fun bookAsync(client: HttpClient, slug: String, facilityId: UUID, start: OffsetDateTime, end: OffsetDateTime, title: String = "Lesson"): UUID {
+        val response = client.postJson("/t/$slug/Bookings", book(facilityId, start, end, title))
         response.assertStatus(HttpStatusCode.Created)
         return UUID.fromString(response.json().jsonArray.single().jsonObject.getValue("id").jsonPrimitive.content)
     }
 
-    private suspend fun stored(id: UUID): Booking = factory.db.find(Bookings, id)!!
+    private suspend fun stored(org: TestOrg, id: UUID): Booking = factory.repos.bookings.find(org.tenantId, id)!!
 
-    private suspend fun count(org: TestOrg): Long = factory.db.count("SELECT COUNT(*) FROM Booking WHERE TenantId = ?", org.tenantId)
+    /** Every booking made in the organisation, cancelled or not. */
+    private suspend fun count(org: TestOrg): Long = factory.repos.bookings.countCreatedSince(org.tenantId, Instant.EPOCH)
 
-    private suspend fun telegramMessages(org: TestOrg) = factory.db.select(OutboxMessages, "WHERE TenantId = ? AND Type = ?", org.tenantId, "telegram.booking")
+    private suspend fun telegramMessages(org: TestOrg) = factory.repos.outbox.forTenant(org.tenantId).filter { it.type == "telegram.booking" }
 
     private fun JsonElement.str(name: String): String? = jsonObject.getValue(name).let { if (it is JsonNull) null else it.jsonPrimitive.content }
 
@@ -134,36 +133,36 @@ class TenantBookingsTests {
     private suspend fun HttpResponse.text(): String = bodyAsText()
 
     /** The seeded first member of the organisation, who made nothing. */
-    private suspend fun firstMemberId(org: TestOrg): UUID = factory.db.queryOne("SELECT Id FROM TenantMember WHERE TenantId = ? LIMIT 1", org.tenantId) { it.uuid(1) }!!
+    private suspend fun firstMemberId(org: TestOrg): UUID = factory.repos.members.ofTenant(org.tenantId).first().id
 
     @Test
     fun `A member books a facility and it is kept with who made it and who to contact`() = runBlocking {
         val org = factory.createOrg()
-        val unit = org.addTeam("Alpha")
+        val team = org.addTeam("Design")
         val facility = org.addFacility("Hall")
-        val (client, memberId) = org.addMember("CPT Booker", teamId = unit)
+        val (client, memberId) = org.addMember("Sam Booker", teamId = team)
 
-        val response = client.postJson("/t/${org.slug}/Bookings", book(facility, at(3, 9), at(3, 11), " Lesson ", "Room 2", "LTA Contact", "+65 9123 4567"))
+        val response = client.postJson("/t/${org.slug}/Bookings", book(facility, at(3, 9), at(3, 11), " Lesson ", "Room 2", "Pat Contact", "+65 9123 4567"))
 
         response.assertStatus(HttpStatusCode.Created)
         val booking = response.json().jsonArray.single()
         assertEquals("Hall", booking.str("facilityName"))
-        assertEquals("Lesson", booking.str("conduct"))
-        assertEquals("CPT Booker", booking.jsonObject.getValue("bookedBy").str("displayName"))
+        assertEquals("Lesson", booking.str("title"))
+        assertEquals("Sam Booker", booking.jsonObject.getValue("bookedBy").str("displayName"))
         assertTrue(booking.jsonObject.getValue("canManage").jsonPrimitive.boolean)
         val start = OffsetDateTime.parse(booking.str("startDateTime"))
         assertEquals(at(3, 9).toInstant(), start.toInstant())
         assertEquals(singapore, start.offset)
-        val stored = stored(booking.guid("id"))
+        val stored = stored(org, booking.guid("id"))
         assertEquals(memberId, stored.bookedByMemberId)
-        assertEquals(unit, stored.unitId)
-        assertEquals("LTA Contact", stored.pocName)
-        assertEquals("+65 9123 4567", stored.pocPhone)
+        assertEquals(team, stored.teamId)
+        assertEquals("Pat Contact", stored.contactName)
+        assertEquals("+65 9123 4567", stored.contactPhone)
         assertEquals("Room 2", stored.description)
         assertEquals(1, stored.revision)
         // Whoever else is told is told through the outbox, in the same transaction
         val message = telegramMessages(org).first()
-        assertTrue(message.payload.contains(stored.id.toString()))
+        assertTrue(message.payloadText.contains(stored.id.toString()))
     }
 
     @Test
@@ -191,7 +190,7 @@ class TenantBookingsTests {
         )
         together.assertStatus(HttpStatusCode.Created)
         assertEquals(4, count(org))
-        val batches = factory.db.query("SELECT BatchId FROM Booking WHERE TenantId = ? AND Conduct = ?", org.tenantId, "Circuit") { it.uuidOrNull("BatchId") }
+        val batches = factory.repos.bookings.between(org.tenantId, Instant.EPOCH, Instant.parse("2100-01-01T00:00:00Z")).filter { it.title == "Circuit" }.map { it.batchId }
         assertEquals(1, batches.distinct().size)
         assertNotNull(batches[0])
     }
@@ -272,16 +271,16 @@ class TenantBookingsTests {
     fun `What is written on a booking is checked`() = runBlocking {
         val org = factory.createOrg()
         val hall = org.addFacility("Hall")
-        fun makeBody(conduct: String?, description: String? = null, pocName: String? = null, pocPhone: String? = null, slots: Int = 1) =
-            make(conduct, description, pocName, pocPhone, (0 until slots).map { slot(hall, at(10 + it, 9), at(10 + it, 10)) })
+        fun makeBody(title: String?, description: String? = null, contactName: String? = null, contactPhone: String? = null, slots: Int = 1) =
+            make(title, description, contactName, contactPhone, (0 until slots).map { slot(hall, at(10 + it, 9), at(10 + it, 10)) })
 
         val responses = listOf(
             org.admin.postJson("/t/${org.slug}/Bookings", makeBody(null)),
             org.admin.postJson("/t/${org.slug}/Bookings", makeBody("  ")),
             org.admin.postJson("/t/${org.slug}/Bookings", makeBody("x".repeat(101))),
             org.admin.postJson("/t/${org.slug}/Bookings", makeBody("Fine", "x".repeat(2001))),
-            org.admin.postJson("/t/${org.slug}/Bookings", makeBody("Fine", pocName = "x".repeat(201))),
-            org.admin.postJson("/t/${org.slug}/Bookings", makeBody("Fine", pocPhone = "1".repeat(33))),
+            org.admin.postJson("/t/${org.slug}/Bookings", makeBody("Fine", contactName = "x".repeat(201))),
+            org.admin.postJson("/t/${org.slug}/Bookings", makeBody("Fine", contactPhone = "1".repeat(33))),
             org.admin.postJson("/t/${org.slug}/Bookings", makeBody("Fine", slots = 0)),
             org.admin.postJson("/t/${org.slug}/Bookings", makeBody("Fine", slots = 51)),
         )
@@ -292,31 +291,31 @@ class TenantBookingsTests {
     }
 
     @Test
-    fun `What a member can book depends on their unit and admins can book anything`() = runBlocking {
+    fun `What a member can book depends on their team and admins can book anything`() = runBlocking {
         val org = factory.createOrg()
-        val alpha = org.addTeam("Alpha")
-        val bravo = org.addTeam("Bravo")
+        val design = org.addTeam("Design")
+        val sales = org.addTeam("Sales")
         val open = org.addFacility("Open", availableToAll = true)
-        val alphaOnly = org.addFacility("Alpha only", false, alpha)
-        val (inAlpha, _) = org.addMember("Alpha", teamId = alpha)
-        val (inBravo, _) = org.addMember("Bravo", teamId = bravo)
-        val (noUnit, _) = org.addMember("No unit")
+        val designOnly = org.addFacility("Design only", false, design)
+        val (inDesign, _) = org.addMember("Designer", teamId = design)
+        val (inSales, _) = org.addMember("Seller", teamId = sales)
+        val (noTeam, _) = org.addMember("No team")
 
         suspend fun tryBooking(client: HttpClient, facility: UUID, day: Int) = client.postJson("/t/${org.slug}/Bookings", book(facility, at(day, 9), at(day, 10)))
 
-        tryBooking(inAlpha, alphaOnly, 3).assertStatus(HttpStatusCode.Created)
-        val otherUnit = tryBooking(inBravo, alphaOnly, 4)
-        otherUnit.assertStatus(HttpStatusCode.BadRequest)
-        assertTrue(otherUnit.text().contains("facility-forbidden"))
-        tryBooking(noUnit, alphaOnly, 4).assertStatus(HttpStatusCode.BadRequest)
-        tryBooking(noUnit, open, 4).assertStatus(HttpStatusCode.Created)
-        tryBooking(org.admin, alphaOnly, 5).assertStatus(HttpStatusCode.Created)
+        tryBooking(inDesign, designOnly, 3).assertStatus(HttpStatusCode.Created)
+        val otherTeam = tryBooking(inSales, designOnly, 4)
+        otherTeam.assertStatus(HttpStatusCode.BadRequest)
+        assertTrue(otherTeam.text().contains("facility-forbidden"))
+        tryBooking(noTeam, designOnly, 4).assertStatus(HttpStatusCode.BadRequest)
+        tryBooking(noTeam, open, 4).assertStatus(HttpStatusCode.Created)
+        tryBooking(org.admin, designOnly, 5).assertStatus(HttpStatusCode.Created)
 
         suspend fun listed(c: HttpClient): Set<String?> = c.get("/t/${org.slug}/Facilities/Bookable").json().jsonArray.map { it.str("name") }.toSet()
-        assertEquals(setOf<String?>("Alpha only", "Open"), listed(inAlpha))
-        assertEquals(setOf<String?>("Open"), listed(inBravo))
-        assertEquals(setOf<String?>("Open"), listed(noUnit))
-        assertEquals(setOf<String?>("Alpha only", "Open"), listed(org.admin))
+        assertEquals(setOf<String?>("Design only", "Open"), listed(inDesign))
+        assertEquals(setOf<String?>("Open"), listed(inSales))
+        assertEquals(setOf<String?>("Open"), listed(noTeam))
+        assertEquals(setOf<String?>("Design only", "Open"), listed(org.admin))
     }
 
     @Test
@@ -374,15 +373,14 @@ class TenantBookingsTests {
         val org = factory.createOrg()
         val hall = org.addFacility("Hall")
         val past = UUID.randomUUID()
-        factory.db.insert(
-            Bookings,
+        factory.repos.bookings.insert(
             Booking(
                 id = past,
                 tenantId = org.tenantId,
                 facilityId = hall,
-                startUtc = at(-20, 9).toInstant(),
-                endUtc = at(-20, 10).toInstant(),
-                conduct = "Past",
+                startsAt = at(-20, 9).toInstant(),
+                endsAt = at(-20, 10).toInstant(),
+                title = "Past",
                 bookedByMemberId = firstMemberId(org),
             ),
         )
@@ -428,28 +426,28 @@ class TenantBookingsTests {
     @Test
     fun `A booker changes what a booking says and when it is and who made it does not change`() = runBlocking {
         val org = factory.createOrg()
-        val unit = org.addTeam("Alpha")
+        val team = org.addTeam("Design")
         val hall = org.addFacility("Hall")
-        val (booker, bookerId) = org.addMember("Booker", teamId = unit)
-        val (colleague, colleagueId) = org.addMember("Colleague", teamId = unit)
+        val (booker, bookerId) = org.addMember("Booker", teamId = team)
+        val (colleague, colleagueId) = org.addMember("Colleague", teamId = team)
         val id = bookAsync(booker, org.slug, hall, at(3, 9), at(3, 10))
 
-        val byBooker = booker.putJson("/t/${org.slug}/Bookings/$id", change("Changed", "Room 3", "New PoC", "81234567", at(3, 10), at(3, 12)))
+        val byBooker = booker.putJson("/t/${org.slug}/Bookings/$id", change("Changed", "Room 3", "New contact", "81234567", at(3, 10), at(3, 12)))
         byBooker.assertStatus(HttpStatusCode.OK)
-        val first = stored(id)
-        assertEquals("Changed", first.conduct)
-        assertEquals("81234567", first.pocPhone)
-        assertEquals(at(3, 10).toInstant(), first.startUtc)
+        val first = stored(org, id)
+        assertEquals("Changed", first.title)
+        assertEquals("81234567", first.contactPhone)
+        assertEquals(at(3, 10).toInstant(), first.startsAt)
         assertEquals(2, first.revision)
         assertEquals(bookerId, first.updatedByMemberId)
 
-        // Someone in the same unit can too, and it is still the booker's
+        // Someone in the same team can too, and it is still the booker's
         val byColleague = colleague.putJson("/t/${org.slug}/Bookings/$id", change("By colleague"))
         byColleague.assertStatus(HttpStatusCode.OK)
-        val second = stored(id)
+        val second = stored(org, id)
         assertEquals(bookerId, second.bookedByMemberId)
         assertEquals(colleagueId, second.updatedByMemberId)
-        assertEquals(at(3, 10).toInstant(), second.startUtc)
+        assertEquals(at(3, 10).toInstant(), second.startsAt)
         assertEquals(hall, second.facilityId)
         assertEquals(3, second.revision)
         val body = byColleague.json()
@@ -460,24 +458,24 @@ class TenantBookingsTests {
     }
 
     @Test
-    fun `Only the booker their unit and admins can change or cancel a booking`() = runBlocking {
+    fun `Only the booker their team and admins can change or cancel a booking`() = runBlocking {
         val org = factory.createOrg()
-        val alpha = org.addTeam("Alpha")
-        val bravo = org.addTeam("Bravo")
+        val design = org.addTeam("Design")
+        val sales = org.addTeam("Sales")
         val hall = org.addFacility("Hall")
-        val (booker, _) = org.addMember("Booker", teamId = alpha)
-        val (outsider, _) = org.addMember("Outsider", teamId = bravo)
-        val (noUnit, _) = org.addMember("No unit")
+        val (booker, _) = org.addMember("Booker", teamId = design)
+        val (outsider, _) = org.addMember("Outsider", teamId = sales)
+        val (noTeam, _) = org.addMember("No team")
         val id = bookAsync(booker, org.slug, hall, at(3, 9), at(3, 10))
 
-        for (other in listOf(outsider, noUnit)) {
+        for (other in listOf(outsider, noTeam)) {
             val changed = other.putJson("/t/${org.slug}/Bookings/$id", change("Not yours"))
             val cancel = other.deleteIt("/t/${org.slug}/Bookings/$id")
             changed.assertStatus(HttpStatusCode.Forbidden)
             cancel.assertStatus(HttpStatusCode.Forbidden)
         }
-        assertEquals("Lesson", stored(id).conduct)
-        assertNull(stored(id).cancelledAt)
+        assertEquals("Lesson", stored(org, id).title)
+        assertNull(stored(org, id).cancelledAt)
         org.admin.putJson("/t/${org.slug}/Bookings/$id", change("By admin")).assertStatus(HttpStatusCode.OK)
         org.admin.deleteIt("/t/${org.slug}/Bookings/$id").assertStatus(HttpStatusCode.NoContent)
     }
@@ -493,8 +491,8 @@ class TenantBookingsTests {
 
         response.assertStatus(HttpStatusCode.Conflict)
         assertTrue(response.text().contains(first.toString()))
-        assertEquals(at(3, 11).toInstant(), stored(second).startUtc)
-        assertEquals("Lesson", stored(second).conduct)
+        assertEquals(at(3, 11).toInstant(), stored(org, second).startsAt)
+        assertEquals("Lesson", stored(org, second).title)
         // Nor can it move onto itself: a longer booking that overlaps only its own old time is fine
         org.admin.putJson("/t/${org.slug}/Bookings/$second", change("Longer", start = at(3, 11), end = at(3, 13))).assertStatus(HttpStatusCode.OK)
     }
@@ -508,9 +506,8 @@ class TenantBookingsTests {
         val memberId = firstMemberId(org)
         suspend fun seed(start: OffsetDateTime, end: OffsetDateTime): UUID {
             val id = UUID.randomUUID()
-            factory.db.insert(
-                Bookings,
-                Booking(id = id, tenantId = org.tenantId, facilityId = hall, startUtc = start.toInstant(), endUtc = end.toInstant(), conduct = "Lesson", bookedByMemberId = memberId),
+            factory.repos.bookings.insert(
+                Booking(id = id, tenantId = org.tenantId, facilityId = hall, startsAt = start.toInstant(), endsAt = end.toInstant(), title = "Lesson", bookedByMemberId = memberId),
             )
             return id
         }
@@ -531,9 +528,9 @@ class TenantBookingsTests {
         assertTrue(moveStart.text().contains("started"))
         endInPast.assertStatus(HttpStatusCode.BadRequest)
         extend.assertStatus(HttpStatusCode.OK)
-        assertEquals(hour.plusHours(4).toInstant(), stored(underway).endUtc)
+        assertEquals(hour.plusHours(4).toInstant(), stored(org, underway).endsAt)
         rename.assertStatus(HttpStatusCode.OK)
-        assertEquals(hour.minusHours(3).toInstant(), stored(over).startUtc)
+        assertEquals(hour.minusHours(3).toInstant(), stored(org, over).startsAt)
     }
 
     @Test
@@ -544,12 +541,12 @@ class TenantBookingsTests {
 
         val off = org.admin.putJson("/t/${org.slug}/Bookings/$id", change("Off", start = at(3, 9, 15), end = at(3, 10)))
         val half = org.admin.putJson("/t/${org.slug}/Bookings/$id", change("Half", start = at(3, 9)))
-        val noConduct = org.admin.putJson("/t/${org.slug}/Bookings/$id", change(""))
+        val noTitle = org.admin.putJson("/t/${org.slug}/Bookings/$id", change(""))
 
         off.assertStatus(HttpStatusCode.BadRequest)
         half.assertStatus(HttpStatusCode.BadRequest)
-        noConduct.assertStatus(HttpStatusCode.BadRequest)
-        assertEquals(1, stored(id).revision)
+        noTitle.assertStatus(HttpStatusCode.BadRequest)
+        assertEquals(1, stored(org, id).revision)
     }
 
     @Test
@@ -558,14 +555,14 @@ class TenantBookingsTests {
         val hall = org.addFacility("Hall")
         val (member, memberId) = org.addMember()
         val id = bookAsync(member, org.slug, hall, at(3, 9), at(3, 10))
-        val adminId = factory.db.queryOne("SELECT Id FROM TenantMember WHERE TenantId = ? AND Role = ? LIMIT 1", org.tenantId, MemberRole.Admin) { it.uuid(1) }!!
+        val adminId = factory.repos.members.ofTenant(org.tenantId).first { it.role == MemberRole.Admin }.id
 
         val cancel = org.admin.deleteIt("/t/${org.slug}/Bookings/$id")
         val again = org.admin.deleteIt("/t/${org.slug}/Bookings/$id")
 
         cancel.assertStatus(HttpStatusCode.NoContent)
         again.assertStatus(HttpStatusCode.NotFound)
-        val stored = stored(id)
+        val stored = stored(org, id)
         assertNotNull(stored.cancelledAt)
         assertEquals(adminId, stored.cancelledByMemberId)
         assertEquals(memberId, stored.bookedByMemberId)
@@ -589,8 +586,8 @@ class TenantBookingsTests {
         )
 
         assertEquals(listOf(HttpStatusCode.NotFound), responses.map { it.status }.distinct())
-        assertNull(stored(theirs).cancelledAt)
-        assertEquals("Lesson", stored(theirs).conduct)
+        assertNull(stored(other, theirs).cancelledAt)
+        assertEquals("Lesson", stored(other, theirs).title)
     }
 
     @Test
