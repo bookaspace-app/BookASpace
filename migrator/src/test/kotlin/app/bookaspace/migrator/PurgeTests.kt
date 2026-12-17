@@ -11,6 +11,7 @@ import app.bookaspace.outbox.OutboxMessage
 import app.bookaspace.tenancy.PurgeOutcome
 import app.bookaspace.tenancy.TenantPurges
 import app.bookaspace.tenants.CalendarConnection
+import app.bookaspace.tenants.Tenants
 import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.TestOrg
@@ -20,6 +21,10 @@ import app.bookaspace.testing.json
 import app.bookaspace.testing.postJson
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
+import java.lang.reflect.Modifier
+import java.net.JarURLConnection
+import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
@@ -31,6 +36,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.exposed.v1.core.ColumnSet
+import org.jetbrains.exposed.v1.core.ForeignKeyConstraint
+import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 
@@ -111,6 +122,62 @@ class PurgeTests {
     }
 
     private suspend fun exists(org: TestOrg): Boolean = factory.repos.tenants.find(org.tenantId) != null
+
+    /** Every table object of the application, found on the class path, so that a table added later is in it without anybody listing it. */
+    private fun tableObjects(): List<Table> {
+        val loader = Thread.currentThread().contextClassLoader
+        val names = mutableSetOf<String>()
+        for (url in loader.getResources("app/bookaspace").toList()) {
+            when (url.protocol) {
+                "file" -> {
+                    val root = Path.of(url.toURI())
+                    Files.walk(root).use { walk -> walk.filter { it.toString().endsWith(".class") }.forEach { names += "app.bookaspace." + root.relativize(it).toString().removeSuffix(".class").replace('/', '.') } }
+                }
+                "jar" -> (url.openConnection() as JarURLConnection).jarFile.entries().asSequence().map { it.name }.filter { it.startsWith("app/bookaspace/") && it.endsWith(".class") }
+                    .forEach { names += it.removeSuffix(".class").replace('/', '.') }
+            }
+        }
+        return names.sorted().mapNotNull { name ->
+            val type = runCatching { Class.forName(name, false, loader) }.getOrNull() ?: return@mapNotNull null
+            if (!Table::class.java.isAssignableFrom(type) || Modifier.isAbstract(type.modifiers)) return@mapNotNull null
+            runCatching { type.getField("INSTANCE").get(null) as Table }.getOrNull()
+        }
+    }
+
+    /** The references to follow from [table] to reach the organisations, or null when what is in it is not an organisation's. */
+    private fun pathToTenants(table: Table, seen: Set<Table> = emptySet()): List<ForeignKeyConstraint>? {
+        if (table == Tenants) return emptyList()
+        val direct = table.foreignKeys.firstOrNull { it.targetTable == Tenants }
+        if (direct != null) return listOf(direct)
+        return table.foreignKeys.filter { it.targetTable !in seen }.firstNotNullOfOrNull { fk -> pathToTenants(fk.targetTable, seen + table)?.let { listOf(fk) + it } }
+    }
+
+    private suspend fun rowsOf(table: Table, tenantId: UUID): Long =
+        factory.db.transaction {
+            var source: ColumnSet = table
+            for (fk in pathToTenants(table)!!) source = source.join(fk.targetTable, JoinType.INNER, fk.from.first(), fk.target.first())
+            source.selectAll().where { Tenants.id eq tenantId }.count()
+        }
+
+    private suspend fun allRowsOf(table: Table): Long = factory.db.transaction { table.selectAll().count() }
+
+    @Test
+    fun `Everything with a reference to an organisation is deleted with it, whichever table it is in`() = runBlocking {
+        val doomed = filledOrg("Everything")
+        val tables = tableObjects().filter { pathToTenants(it) != null }
+        assertTrue(tables.size >= 10, "The tables that belong to an organisation were not found: ${tables.map { it.tableName }}")
+
+        // Each has a row of this organisation, or this proves nothing: a table added later has to be filled in filledOrg
+        val owned = tables.associateWith { rowsOf(it, doomed.org.tenantId) }
+        assertEquals(emptyList(), owned.filter { it.value == 0L }.keys.map { it.tableName })
+        val before = tables.associateWith { allRowsOf(it) }
+        ask(doomed.org, due = true)
+
+        assertEquals(0, command().purge())
+
+        // All of those rows are gone, and no others
+        assertEquals(emptyList(), tables.filter { allRowsOf(it) != before.getValue(it) - owned.getValue(it) }.map { it.tableName })
+    }
 
     @Test
     fun `An organisation that is due is deleted with everything of it and nothing of anybody elses`() = runBlocking {
