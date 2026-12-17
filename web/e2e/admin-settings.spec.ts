@@ -10,7 +10,7 @@ const org = (role = 'Admin') => ({
   slotMinutes: 30,
   me: { memberId: 'm1', displayName: 'Sam Lee', role, notificationScope: 'None', phone: null },
 })
-const settings = (extra = {}) => ({ name: 'Acme Studio', timeZone: 'Asia/Singapore', defaultCountryCode: '65', slotMinutes: 30, requireApproval: false, legacyClaimEnabled: true, ...extra })
+const settings = (extra = {}) => ({ name: 'Acme Studio', timeZone: 'Asia/Singapore', defaultCountryCode: '65', slotMinutes: 30, requireApproval: false, claimingEnabled: true, ...extra })
 const calendar = (extra = {}) => ({ status: 'None', calendarId: null, lastError: null, verificationExpiresAt: null, serviceAccountEmail: 'sync@example.iam.gserviceaccount.com', ...extra })
 
 const table = (role = 'Admin', extra: Table = {}): Table => ({
@@ -24,7 +24,7 @@ const table = (role = 'Admin', extra: Table = {}): Table => ({
 const saving: Table = {
   'PUT /t/acme/Settings': (request) => {
     const body = request.postDataJSON()
-    return json(settings({ ...body, legacyClaimEnabled: body.legacyClaimEnabled ?? true }))
+    return json(settings({ ...body, claimingEnabled: body.claimingEnabled ?? true }))
   },
 }
 
@@ -67,7 +67,7 @@ test('what was changed is sent, and claiming is left out when it is not turned o
   await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
   const sent = puts(calls).at(-1)!.body
   expect(sent).toMatchObject({ name: 'Design team Coy', slotMinutes: 15, requireApproval: true, timeZone: 'Asia/Singapore', defaultCountryCode: '65' })
-  expect(sent).not.toHaveProperty('legacyClaimEnabled')
+  expect(sent).not.toHaveProperty('claimingEnabled')
   // It is saved, and there is nothing more to save
   await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
 })
@@ -81,11 +81,11 @@ test.describe('claiming a place from the previous version', () => {
     await page.getByRole('button', { name: 'Save' }).click()
 
     await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
-    expect(puts(calls).at(-1)!.body.legacyClaimEnabled).toBe(false)
+    expect(puts(calls).at(-1)!.body.claimingEnabled).toBe(false)
   })
 
   test('once it is off, it can\'t be turned on again', async ({ page, goto, api }) => {
-    await api(table('Admin', { 'GET /t/acme/Settings': () => json(settings({ legacyClaimEnabled: false })) }))
+    await api(table('Admin', { 'GET /t/acme/Settings': () => json(settings({ claimingEnabled: false })) }))
 
     await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
 

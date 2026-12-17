@@ -20,9 +20,9 @@ const org = {
   me: { memberId: 'm1', displayName: 'Sam Lee', role: 'Member', notificationScope: 'None', phone: '91234567' },
 }
 const facilities = [
-  { id: 'f-hall', name: 'Hall', group: 'Indoor' },
-  { id: 'f-gym', name: 'Gym', group: 'Indoor' },
-  { id: 'f-field', name: 'Field', group: 'Outdoor' },
+  { id: 'f-hall', name: 'Hall', category: 'Indoor' },
+  { id: 'f-gym', name: 'Gym', category: 'Indoor' },
+  { id: 'f-field', name: 'Field', category: 'Outdoor' },
 ]
 interface Slot { facilityId: string, startDateTime: string, endDateTime: string }
 const created = (slots: Slot[], title: string) => slots.map((s, i) => ({

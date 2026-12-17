@@ -131,13 +131,13 @@ async function join() {
         <UFormField
           label="Address"
           name="slug"
-          :description="`Your address will be /t/${state.slug || 'acme-company'}`"
+          :description="`Your address will be /t/${state.slug || 'acme-studio'}`"
           required
         >
           <UInput
             v-model="state.slug"
             class="w-full"
-            placeholder="acme-company"
+            placeholder="acme-studio"
             @update:model-value="slugEdited = true; serverErrors = []"
           />
         </UFormField>

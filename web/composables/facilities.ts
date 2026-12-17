@@ -4,7 +4,7 @@ import type { OrgFacilitiesBookableGetResponse } from '~/api'
 export function facilityMenuItems(facilities: OrgFacilitiesBookableGetResponse[] | undefined) {
   const groups = new Map<string, OrgFacilitiesBookableGetResponse[]>()
   for (const facility of facilities ?? []) {
-    const group = facility.group ?? 'Other'
+    const group = facility.category ?? 'Other'
     groups.set(group, [...(groups.get(group) ?? []), facility])
   }
 

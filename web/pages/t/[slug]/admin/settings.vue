@@ -129,7 +129,7 @@ async function submit() {
         slotMinutes: state.slotMinutes,
         requireApproval: state.requireApproval,
         // Left out unless it is being turned off, as that is all that can be done to it
-        legacyClaimEnabled: state.stopClaims ? false : undefined,
+        claimingEnabled: state.stopClaims ? false : undefined,
       },
     })
     queryClient.setQueryData(getOrgSettingsQueryKey({ path: { slug: slug.value } }), saved)
@@ -272,7 +272,7 @@ async function submit() {
             </UFormField>
 
             <UFormField
-              v-if="settings?.legacyClaimEnabled"
+              v-if="settings?.claimingEnabled"
               name="stopClaims"
               label="Stop claims from the previous version"
               description="Turn this on to stop claims from the previous version once existing members have claimed their accounts. You cannot turn it back off."

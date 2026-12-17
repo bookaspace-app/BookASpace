@@ -36,7 +36,7 @@ const facilityTypes = computed(() => {
     return []
   }
 
-  return facilities.value?.map(f => f.group).filter((v, i, a): v is string => !!v && a.indexOf(v) === i)
+  return facilities.value?.map(f => f.category).filter((v, i, a): v is string => !!v && a.indexOf(v) === i)
 })
 
 // Whoever went through the walkthrough this page had before isn't shown the new one unasked: they get help if they look stuck instead
@@ -51,7 +51,7 @@ const facilitiesUnderFacilityType = computed(() => {
     return []
   }
 
-  return facilities.value?.filter(n => n.group === facilityType.value)
+  return facilities.value?.filter(n => n.category === facilityType.value)
 })
 
 const bookingsUnderFacilityType = computed(() => {
@@ -125,7 +125,7 @@ const calOptions = computed(() => {
     editableEvents: true,
     minDate: today,
     dark: colorMode.value === 'dark',
-    schedules: facilities.value?.filter(n => n.group === facilityType.value).map(name => ({ label: name.name })),
+    schedules: facilities.value?.filter(n => n.category === facilityType.value).map(name => ({ label: name.name })),
     events,
     onReady,
     onEventCreate,

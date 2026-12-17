@@ -16,9 +16,9 @@ const org = (role = 'Member') => ({
   me: { memberId: 'm1', displayName: 'Sam Lee', role, notificationScope: 'None', phone: null },
 })
 const facilities = [
-  { id: 'f-hall', name: 'Hall', group: 'Indoor' },
-  { id: 'f-gym', name: 'Gym', group: 'Indoor' },
-  { id: 'f-field', name: 'Field', group: 'Outdoor' },
+  { id: 'f-hall', name: 'Hall', category: 'Indoor' },
+  { id: 'f-gym', name: 'Gym', category: 'Indoor' },
+  { id: 'f-field', name: 'Field', category: 'Outdoor' },
 ]
 
 /** Where the organization's wall clock is now. */

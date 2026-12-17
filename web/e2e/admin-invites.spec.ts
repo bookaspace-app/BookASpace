@@ -29,7 +29,7 @@ function organization({ invites = [], requireApproval = false, limit = 5 }: { in
     [/^GET \/Me$/, () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role: 'Admin', status: 'Active', displayName: 'Sam Lee' }] })],
     [/^GET \/t\/acme$/, () => json(org)],
     [/^GET \/t\/acme\/Teams$/, () => json(teams)],
-    [/^GET \/t\/acme\/Settings$/, () => json({ name: 'Acme Studio', timeZone: 'Asia/Singapore', defaultCountryCode: '65', slotMinutes: 30, requireApproval: state.requireApproval, legacyClaimEnabled: false })],
+    [/^GET \/t\/acme\/Settings$/, () => json({ name: 'Acme Studio', timeZone: 'Asia/Singapore', defaultCountryCode: '65', slotMinutes: 30, requireApproval: state.requireApproval, claimingEnabled: false })],
     [/^GET \/t\/acme\/Invites$/, () => json(state.invites)],
     [/^POST \/t\/acme\/Invites$/, (request) => {
       const body = request.postDataJSON()

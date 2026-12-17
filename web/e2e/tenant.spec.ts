@@ -33,7 +33,7 @@ const bookings = [
 const table = (extra: Table = {}): Table => ({
   'GET /Me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role: 'Member', status: 'Active', displayName: 'Sam Lee' }] }),
   'GET /t/acme': () => json(org),
-  'GET /t/acme/Facilities/Bookable': () => json([{ id: 'f-Hall', name: 'Hall', group: 'Indoor' }, { id: 'f-Gym', name: 'Gym', group: 'Indoor' }]),
+  'GET /t/acme/Facilities/Bookable': () => json([{ id: 'f-Hall', name: 'Hall', category: 'Indoor' }, { id: 'f-Gym', name: 'Gym', category: 'Indoor' }]),
   'GET /t/acme/Bookings': (_request, url) => json(url.searchParams.get('mine') === 'true' ? bookings.filter(b => b.canManage) : bookings),
   'GET /t/acme/Bookings/b1': () => json(bookings[0]),
   'GET /t/acme/Bookings/b2': () => json(bookings[1]),

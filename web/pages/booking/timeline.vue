@@ -59,7 +59,7 @@ const onlyBooked = ref(false)
 const groupByFacility = computed(() => {
   const groups = new Map<string, string>()
   for (const facility of facilities.value ?? []) {
-    if (facility.name) groups.set(facility.name, facility.group ?? 'Other')
+    if (facility.name) groups.set(facility.name, facility.category ?? 'Other')
   }
   return groups
 })

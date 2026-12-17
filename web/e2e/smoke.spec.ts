@@ -20,7 +20,7 @@ test.describe('getting started', () => {
 
     await page.getByLabel('Name').first().fill('Acme Studio')
 
-    await expect(page.getByPlaceholder('acme-company')).toHaveValue('acme-company')
+    await expect(page.getByPlaceholder('acme-studio')).toHaveValue('acme-studio')
   })
 
   test('making an organization says when the address is taken, and goes into it once made', async ({ page, goto, api }) => {
@@ -36,13 +36,13 @@ test.describe('getting started', () => {
     await goto('/onboarding', { waitUntil: 'hydration' })
 
     await page.getByLabel('Name').first().fill('Taken One')
-    await page.getByPlaceholder('acme-company').fill('taken')
+    await page.getByPlaceholder('acme-studio').fill('taken')
     await page.getByRole('button', { name: 'Make organization' }).click()
     await expect(page.getByText('That address is taken')).toBeVisible()
 
-    await page.getByPlaceholder('acme-company').fill('harbour-company')
+    await page.getByPlaceholder('acme-studio').fill('harbour-company')
     // The message going away moves the button, so this submits from the field rather than chasing it
-    await page.getByPlaceholder('acme-company').press('Enter')
+    await page.getByPlaceholder('acme-studio').press('Enter')
 
     await expect(page).toHaveURL(/\/t\/harbour-company$/)
     const sent = calls.filter(c => c.key === 'POST /Tenants').at(-1)?.body

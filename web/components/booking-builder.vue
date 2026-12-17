@@ -29,7 +29,7 @@ const facilityItems = computed(() => {
   const groups = new Map<string, string[]>()
   for (const facility of facilities.value ?? []) {
     if (!facility.name) continue
-    const group = facility.group ?? 'Other'
+    const group = facility.category ?? 'Other'
     groups.set(group, [...(groups.get(group) ?? []), facility.name])
   }
   return [...groups].map(([group, names]) => [

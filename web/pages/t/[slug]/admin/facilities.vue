@@ -25,13 +25,13 @@ const teamName = (id: string) => teams.value?.find(u => u.id === id)?.name
 const sections = computed(() => {
   const groups = new Map<string, Facility[]>()
   for (const facility of [...(facilities.value ?? [])].sort((a, b) => a.name.localeCompare(b.name))) {
-    const group = facility.group?.trim() || 'Other'
+    const group = facility.category?.trim() || 'Other'
     groups.set(group, [...(groups.get(group) ?? []), facility])
   }
 
   return [...groups].sort(([a], [b]) => (a === 'Other' ? 1 : b === 'Other' ? -1 : a.localeCompare(b))).map(([group, rows]) => ({ group, rows }))
 })
-const groupNames = computed(() => [...new Set((facilities.value ?? []).flatMap(f => (f.group?.trim() ? [f.group.trim()] : [])))])
+const groupNames = computed(() => [...new Set((facilities.value ?? []).flatMap(f => (f.category?.trim() ? [f.category.trim()] : [])))])
 
 function whoCanBook(facility: Facility) {
   if (facility.availableToAll) {
@@ -53,23 +53,23 @@ const form = useTemplateRef('form')
 const formProblem = ref<string>()
 const editing = ref(false)
 const editingId = ref<string>()
-const state = reactive({ name: '', group: '', availableToAll: true, teamIds: [] as string[] })
+const state = reactive({ name: '', category: '', availableToAll: true, teamIds: [] as string[] })
 
 function startAdd() {
   editingId.value = undefined
   formProblem.value = undefined
-  Object.assign(state, { name: '', group: '', availableToAll: true, teamIds: [] })
+  Object.assign(state, { name: '', category: '', availableToAll: true, teamIds: [] })
   editing.value = true
 }
 
 function startEdit(facility: Facility) {
   editingId.value = facility.id
   formProblem.value = undefined
-  Object.assign(state, { name: facility.name, group: facility.group ?? '', availableToAll: facility.availableToAll, teamIds: [...facility.teamIds] })
+  Object.assign(state, { name: facility.name, category: facility.category ?? '', availableToAll: facility.availableToAll, teamIds: [...facility.teamIds] })
   editing.value = true
 }
 
-const fields = new Set(['name', 'group', 'availableToAll', 'teamIds'])
+const fields = new Set(['name', 'category', 'availableToAll', 'teamIds'])
 
 function closeForm() {
   editing.value = false
@@ -81,8 +81,8 @@ function validate(values: typeof state): FormError[] {
     errors.push({ name: 'name', message: 'The name has to be between 1 and 100 characters.' })
   }
 
-  if (values.group.trim().length > 100) {
-    errors.push({ name: 'group', message: 'The group can be up to 100 characters.' })
+  if (values.category.trim().length > 100) {
+    errors.push({ name: 'category', message: 'The category can be up to 100 characters.' })
   }
 
   return errors
@@ -92,7 +92,7 @@ async function submit() {
   formProblem.value = undefined
   const body = {
     name: state.name.trim(),
-    group: state.group.trim() || null,
+    category: state.category.trim() || null,
     availableToAll: state.availableToAll,
     // Kept apart from a facility that is for everyone, which the API doesn't take
     teamIds: state.availableToAll ? [] : state.teamIds,
@@ -295,12 +295,12 @@ async function confirmDelete() {
               </UFormField>
 
               <UFormField
-                label="Group"
-                name="group"
+                label="Category"
+                name="category"
                 description="Heading or section, like 'Indoor' or 'Outdoor'. Defaults to 'Other' if left blank."
               >
                 <UInput
-                  v-model="state.group"
+                  v-model="state.category"
                   class="w-full"
                   list="facility-groups"
                   placeholder="Indoor"

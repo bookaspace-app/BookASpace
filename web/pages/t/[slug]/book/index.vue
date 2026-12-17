@@ -27,7 +27,7 @@ const calendarReady = ref(false)
 
 const { data: facilities, isPending: facilitiesIsPending } = useGetOrgFacilitiesBookable({ path: computed(() => ({ slug: slug.value })) })
 
-const facilityGroups = computed(() => [...new Set(facilities.value?.map(f => f.group ?? 'Other'))])
+const facilityGroups = computed(() => [...new Set(facilities.value?.map(f => f.category ?? 'Other'))])
 const facilityGroup = useRouteQuery<string>('facility-type')
 whenever(facilityGroups, (groups) => {
   if (!facilityGroup.value || !groups.includes(facilityGroup.value)) {
@@ -38,7 +38,7 @@ watch(facilityGroup, () => {
   selection.value = undefined
 })
 
-const inGroup = computed(() => facilities.value?.filter(f => (f.group ?? 'Other') === facilityGroup.value) ?? [])
+const inGroup = computed(() => facilities.value?.filter(f => (f.category ?? 'Other') === facilityGroup.value) ?? [])
 const scheduleOf = (facilityId: string) => inGroup.value.findIndex(f => f.id === facilityId) + 1
 
 // The calendar draws the time on the wall in the organization, whichever time zone the browser is in

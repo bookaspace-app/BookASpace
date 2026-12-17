@@ -4,9 +4,9 @@ import { DAY_WIDTH, HOUR_WIDTH, dayStarts, layoutTimeline, positionOf, type Time
 
 const utc = (iso: string) => new Date(iso)
 
-const hall: TimelineFacility = { id: 'hall', name: 'Hall', group: 'Indoor' }
-const gym: TimelineFacility = { id: 'gym', name: 'Gym', group: 'Indoor' }
-const field: TimelineFacility = { id: 'field', name: 'Field', group: 'Outdoor' }
+const hall: TimelineFacility = { id: 'hall', name: 'Hall', category: 'Indoor' }
+const gym: TimelineFacility = { id: 'gym', name: 'Gym', category: 'Indoor' }
+const field: TimelineFacility = { id: 'field', name: 'Field', category: 'Outdoor' }
 
 function booking(id: string, facilityId: string, start: string, end: string, facilityName?: string): TimelineBooking {
   return { id, facilityId, facilityName, startDateTime: utc(start), endDateTime: utc(end) }

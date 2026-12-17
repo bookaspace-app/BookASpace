@@ -14,7 +14,7 @@ const org = {
 }
 
 interface Team { id: string, name: string }
-interface Facility { id: string, name: string, group: string | null, availableToAll: boolean, teamIds: string[] }
+interface Facility { id: string, name: string, category: string | null, availableToAll: boolean, teamIds: string[] }
 
 /** An organization with what is in it kept, and answered from. */
 function organization({ teams = [], facilities = [], teamLimit = 50, facilityLimit = 100 }: { teams?: Team[], facilities?: Facility[], teamLimit?: number, facilityLimit?: number } = {}) {
@@ -99,7 +99,7 @@ function organization({ teams = [], facilities = [], teamLimit = 50, facilityLim
 const sent = (calls: Call[], key: string) => calls.filter(c => c.key === key).map(c => c.body)
 
 test.describe('teams', () => {
-  const someTeams = () => organization({ teams: [{ id: 'u2', name: 'Support team' }, { id: 'u1', name: 'Design team' }, { id: 'u-busy', name: 'Busy' }] })
+  const someTeams = () => organization({ teams: [{ id: 'u2', name: 'Support team' }, { id: 'u1', name: 'Design team' }, { id: 'u-busy', name: 'Warehouse team' }] })
   const names = (page: Page) => page.locator('li span.font-medium')
 
   test('are listed by name', async ({ page, goto, api }) => {
@@ -107,7 +107,7 @@ test.describe('teams', () => {
 
     await goto('/t/acme/admin/teams', { waitUntil: 'hydration' })
 
-    await expect(names(page)).toHaveText(['Design team', 'Support team', 'Busy'])
+    await expect(names(page)).toHaveText(['Design team', 'Support team', 'Warehouse team'])
   })
 
   test('one is added and listed, and the box is emptied for the next', async ({ page, goto, api }) => {
@@ -142,13 +142,13 @@ test.describe('teams', () => {
     await goto('/t/acme/admin/teams', { waitUntil: 'hydration' })
 
     await page.getByRole('button', { name: 'Rename Support team' }).click()
-    await page.getByLabel('New name').fill('Support team')
+    await page.getByLabel('New name').fill('Customer support')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByText('Support team', { exact: true })).toBeVisible()
-    expect(sent(calls, 'PUT /t/acme/Teams/u2')).toEqual([{ name: 'Support team' }])
-    expect(state.teams.find(u => u.id === 'u2')!.name).toBe('Support team')
+    await expect(page.getByText('Customer support', { exact: true })).toBeVisible()
+    expect(sent(calls, 'PUT /t/acme/Teams/u2')).toEqual([{ name: 'Customer support' }])
+    expect(state.teams.find(u => u.id === 'u2')!.name).toBe('Customer support')
 
-    await page.getByRole('button', { name: 'Rename Busy' }).click()
+    await page.getByRole('button', { name: 'Rename Warehouse team' }).click()
     await page.getByLabel('New name').fill('Design team')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.locator('li', { has: page.getByLabel('New name') }).getByText('There is a team with that name already.')).toBeVisible()
@@ -159,15 +159,15 @@ test.describe('teams', () => {
     await api(routes)
     await goto('/t/acme/admin/teams', { waitUntil: 'hydration' })
 
-    await page.getByRole('button', { name: 'Delete Busy' }).click()
+    await page.getByRole('button', { name: 'Delete Warehouse team' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(page.getByText('Move the people in it to another team first')).toBeVisible()
     await page.getByRole('dialog').getByRole('button', { name: 'Keep it' }).click()
-    await expect(names(page)).toContainText(['Busy'])
+    await expect(names(page)).toContainText(['Warehouse team'])
 
     await page.getByRole('button', { name: 'Delete Design team' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
-    await expect(names(page)).toHaveText(['Support team', 'Busy'])
+    await expect(names(page)).toHaveText(['Support team', 'Warehouse team'])
     expect(state.deleted).toEqual(['u1'])
   })
 })
@@ -176,9 +176,9 @@ test.describe('facilities', () => {
   const someFacilities = () => organization({
     teams: [{ id: 'u1', name: 'Design team' }, { id: 'u2', name: 'Support team' }],
     facilities: [
-      { id: 'f-hall', name: 'Hall', group: 'Indoor', availableToAll: true, teamIds: [] },
-      { id: 'f-gym', name: 'Gym', group: 'Indoor', availableToAll: false, teamIds: ['u1'] },
-      { id: 'f-busy', name: 'Range', group: null, availableToAll: false, teamIds: [] },
+      { id: 'f-hall', name: 'Hall', category: 'Indoor', availableToAll: true, teamIds: [] },
+      { id: 'f-gym', name: 'Gym', category: 'Indoor', availableToAll: false, teamIds: ['u1'] },
+      { id: 'f-busy', name: 'Range', category: null, availableToAll: false, teamIds: [] },
     ],
   })
   const row = (page: Page, name: string) => page.locator('li', { has: page.getByText(name, { exact: true }) })
@@ -202,7 +202,7 @@ test.describe('facilities', () => {
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Name', { exact: true }).fill('Field')
-    await dialog.getByLabel('Group').fill('Outdoor')
+    await dialog.getByLabel('Category').fill('Outdoor')
     // Teams are not asked for while it is for everyone
     await expect(dialog.getByRole('combobox', { name: 'Teams that can book it' })).toHaveCount(0)
     await dialog.getByRole('switch', { name: 'Everyone can book it' }).click()
@@ -214,7 +214,7 @@ test.describe('facilities', () => {
 
     // While it closes, the page behind it is hidden from what is looked for by role
     await expect(dialog).toHaveCount(0)
-    expect(sent(calls, 'POST /t/acme/Facilities')).toEqual([expect.objectContaining({ name: 'Field', group: 'Outdoor', availableToAll: false, teamIds: ['u1', 'u2'] })])
+    expect(sent(calls, 'POST /t/acme/Facilities')).toEqual([expect.objectContaining({ name: 'Field', category: 'Outdoor', availableToAll: false, teamIds: ['u1', 'u2'] })])
     await expect(row(page, 'Field')).toContainText('Design team, Support team')
     await expect(page.getByRole('heading', { name: 'Outdoor' })).toHaveCount(1)
   })
@@ -226,7 +226,7 @@ test.describe('facilities', () => {
     await page.getByRole('button', { name: 'Change Gym' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue('Gym')
-    await expect(dialog.getByLabel('Group')).toHaveValue('Indoor')
+    await expect(dialog.getByLabel('Category')).toHaveValue('Indoor')
     await dialog.getByRole('switch', { name: 'Everyone can book it' }).click()
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()
 
@@ -234,13 +234,13 @@ test.describe('facilities', () => {
     expect(sent(calls, 'PUT /t/acme/Facilities/f-gym')).toEqual([expect.objectContaining({ availableToAll: true, teamIds: [] })])
   })
 
-  test('a name that is taken is said by the name, and a group emptied is sent as none', async ({ page, goto, api }) => {
+  test('a name that is taken is said by the name, and a category emptied is sent as none', async ({ page, goto, api }) => {
     const calls = await api(someFacilities().routes)
     await goto('/t/acme/admin/facilities', { waitUntil: 'hydration' })
 
     await page.getByRole('button', { name: 'Change Hall' }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByLabel('Group').fill('')
+    await dialog.getByLabel('Category').fill('')
     await dialog.getByLabel('Name', { exact: true }).fill('Gym')
     // Saved from the field rather than with the button: once a field has been left, the form looks at it again 300 ms after it was typed in,
     // which puts away what the API said of it when the API answers sooner than that, as it does here
@@ -251,7 +251,7 @@ test.describe('facilities', () => {
     await dialog.getByLabel('Name', { exact: true }).press('Enter')
 
     await expect(page.getByText('Hall B', { exact: true })).toBeVisible()
-    expect(sent(calls, 'PUT /t/acme/Facilities/f-hall').at(-1)).toMatchObject({ name: 'Hall B', group: null })
+    expect(sent(calls, 'PUT /t/acme/Facilities/f-hall').at(-1)).toMatchObject({ name: 'Hall B', category: null })
   })
 
   test('no name is said, and not sent', async ({ page, goto, api }) => {
@@ -298,7 +298,7 @@ test.describe('facilities', () => {
 test.describe('as many as there can be', () => {
   const full = () => organization({
     teams: [{ id: 'u1', name: 'Design team' }],
-    facilities: [{ id: 'f1', name: 'Hall', group: null, availableToAll: true, teamIds: [] }],
+    facilities: [{ id: 'f1', name: 'Hall', category: null, availableToAll: true, teamIds: [] }],
     teamLimit: 1,
     facilityLimit: 1,
   })

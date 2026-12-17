@@ -12,7 +12,7 @@ const org = (role: string) => ({
   me: { memberId: 'm1', displayName: 'Sam Lee', role, notificationScope: 'None', phone: null },
 })
 const me = { id: 'm1', displayName: 'Sam Lee', phone: null, teamId: null, role: 'Admin', notificationScope: 'None', status: 'Active', hasAccount: true }
-const facility = { id: 'f1', name: 'Hall', group: null, availableToAll: true, teamIds: [] }
+const facility = { id: 'f1', name: 'Hall', category: null, availableToAll: true, teamIds: [] }
 const invite = { id: 'i1', role: 'Member', teamId: null, expiresAt: new Date(Date.now() + 5 * 86_400_000).toISOString(), maxUses: 10, uses: 0, status: 'Active', createdAt: new Date().toISOString() }
 
 /** An organization with what is in it given */

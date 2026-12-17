@@ -10,7 +10,7 @@ export const DAY_WIDTH = HOUR_WIDTH * 24
 export interface TimelineFacility {
   id: string
   name: string
-  group?: string | null
+  category?: string | null
 }
 
 export interface TimelineBooking {
@@ -82,7 +82,7 @@ export function layoutTimeline<B extends TimelineBooking>(input: TimelineInput<B
 
   const rows = new Map<string, TimelineRow<B> & { group: string }>()
   for (const facility of facilities) {
-    rows.set(facility.id, { facilityId: facility.id, name: facility.name, group: facility.group ?? 'Other', blocks: [] })
+    rows.set(facility.id, { facilityId: facility.id, name: facility.name, group: facility.category ?? 'Other', blocks: [] })
   }
 
   for (const booking of bookings) {

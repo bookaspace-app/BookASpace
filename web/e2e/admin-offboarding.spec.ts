@@ -12,7 +12,7 @@ const org = (role: string) => ({
   slotMinutes: 30,
   me: { memberId: 'm1', displayName: 'Sam Lee', role, notificationScope: 'None', phone: null },
 })
-const settings = { name: 'Acme Studio', timeZone: 'Asia/Singapore', defaultCountryCode: '65', slotMinutes: 30, requireApproval: false, legacyClaimEnabled: false }
+const settings = { name: 'Acme Studio', timeZone: 'Asia/Singapore', defaultCountryCode: '65', slotMinutes: 30, requireApproval: false, claimingEnabled: false }
 const deleteAfter = () => new Date(Date.now() + 30 * 86_400_000).toISOString()
 
 /** An organization that is kept, and answered from as the API does: usable, then to be deleted, then usable again. */
