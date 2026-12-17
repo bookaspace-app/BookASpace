@@ -1,5 +1,6 @@
 package app.bookaspace.outbox
 
+import app.bookaspace.data.Database
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
 import java.time.Clock
@@ -26,15 +27,17 @@ import org.slf4j.LoggerFactory
  * list that is made late (the application's own, `CoreServices.outboxHandlers`) is read when it is first needed.
  */
 class OutboxDispatcher(
-    private val repository: OutboxRepository,
+    db: Database,
     private val handlers: () -> List<OutboxHandler>,
     private val signal: OutboxSignal,
     private val options: OutboxOptions,
     private val metrics: BookASpaceMetrics,
     private val clock: Clock = Clock.systemUTC(),
 ) {
-    constructor(repository: OutboxRepository, handlers: List<OutboxHandler>, signal: OutboxSignal, options: OutboxOptions, metrics: BookASpaceMetrics, clock: Clock = Clock.systemUTC()) :
-        this(repository, { handlers }, signal, options, metrics, clock)
+    constructor(db: Database, handlers: List<OutboxHandler>, signal: OutboxSignal, options: OutboxOptions, metrics: BookASpaceMetrics, clock: Clock = Clock.systemUTC()) :
+        this(db, { handlers }, signal, options, metrics, clock)
+
+    private val repository = OutboxRepository(db)
 
     private val log = LoggerFactory.getLogger(OutboxDispatcher::class.java)
 

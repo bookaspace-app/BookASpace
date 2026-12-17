@@ -1,10 +1,12 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.data.entities.MemberStatus
-import app.bookaspace.data.entities.TelegramLink
-import app.bookaspace.data.legacy.TelegramLinks
-import app.bookaspace.data.entities.TenantMember
-import app.bookaspace.data.legacy.TenantMembers
+import app.bookaspace.bookings.Booking
+import app.bookaspace.members.Member
+import app.bookaspace.members.MemberStatus
+import app.bookaspace.outbox.BookingChange
+import app.bookaspace.outbox.OutboxWriter
+import app.bookaspace.outbox.TelegramBookingPayload
+import app.bookaspace.telegram.TelegramLink
 import app.bookaspace.testing.BotUpdates
 import app.bookaspace.testing.BotUpdates.postToBot
 import app.bookaspace.testing.ClerkApiFactory
@@ -13,7 +15,6 @@ import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
 import app.bookaspace.testing.json
-import app.bookaspace.testing.postJson
 import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -70,7 +71,9 @@ class TelegramLinkingTests {
 
     private suspend fun linked(client: HttpClient): Boolean = client.get("/Me/Telegram").json().jsonObject.getValue("linked").jsonPrimitive.boolean
 
-    private suspend fun linkOf(accountId: UUID): TelegramLink? = factory.db.selectOne(TelegramLinks, "WHERE UserId = ?", accountId)
+    private suspend fun linkOf(accountId: UUID): TelegramLink? = factory.repos.telegram.findByAccount(accountId)
+
+    private suspend fun pendingTokenOf(accountId: UUID) = factory.repos.telegram.tokenOf(accountId)
 
     private fun lastMessageTo(chat: Long): String = factory.telegram.messages.toList().last { it.chatId == chat }.text
 
@@ -86,9 +89,8 @@ class TelegramLinkingTests {
         assertTrue(url.startsWith("https://t.me/bookaspace_test_bot?start="))
         assertTrue(OffsetDateTime.parse(made.getValue("expiresAt").jsonPrimitive.content).toInstant() < Instant.now().plus(Duration.ofMinutes(11)))
         assertFalse(linked(client))
-        val stored = linkOf(accountId)!!
-        assertNotNull(stored.tokenHash)
-        assertNotEquals(token, stored.tokenHash)
+        assertNull(linkOf(accountId))
+        assertNotEquals(token, pendingTokenOf(accountId)!!.tokenHash)
 
         val opened = bot(update("/start $token", chat = 5551))
 
@@ -97,7 +99,7 @@ class TelegramLinkingTests {
         val link = linkOf(accountId)!!
         assertEquals("5551", link.chatId)
         assertNotNull(link.linkedAt)
-        assertNull(link.tokenHash)
+        assertNull(pendingTokenOf(accountId))
         assertTrue(lastMessageTo(5551).contains("Connected to Linker"))
     }
 
@@ -121,7 +123,7 @@ class TelegramLinkingTests {
         val client = factory.clientFor(ClerkApiFactory.newUserId(), "Linker")
         val accountId = factory.accountIdOf(client)
         val token = start(client)
-        factory.db.execute("UPDATE TelegramLink SET TokenExpiresAt = ? WHERE UserId = ?", Instant.now().minusSeconds(5), accountId)
+        factory.repos.telegram.saveToken(pendingTokenOf(accountId)!!.copy(expiresAt = Instant.now().minusSeconds(5)))
 
         bot(update("/start $token", chat = 5554)).ensureSuccess()
         bot(update("/start ${"a".repeat(43)}", chat = 5554)).ensureSuccess()
@@ -130,7 +132,7 @@ class TelegramLinkingTests {
 
         assertFalse(linked(client))
         assertEquals(3, factory.telegram.messages.count { it.chatId == 5554L && it.text.contains("expired or has been used") })
-        assertFalse(factory.db.exists("SELECT 1 FROM TelegramLink WHERE ChatId = ?", "5554"))
+        assertNull(factory.repos.telegram.findByChat("5554"))
     }
 
     @Test
@@ -166,7 +168,7 @@ class TelegramLinkingTests {
         bot(update("/start $replacement", chat = 5559)).ensureSuccess()
 
         assertEquals("5559", linkOf(accountId)!!.chatId)
-        assertEquals(1L, factory.db.count("SELECT COUNT(*) FROM TelegramLink WHERE UserId = ?", accountId))
+        assertNull(pendingTokenOf(accountId))
     }
 
     @Test
@@ -179,7 +181,7 @@ class TelegramLinkingTests {
 
         assertFalse(linked(first))
         assertTrue(linked(second))
-        assertEquals(1L, factory.db.count("SELECT COUNT(*) FROM TelegramLink WHERE ChatId = ?", "5560"))
+        assertEquals(factory.accountIdOf(second), factory.repos.telegram.findByChat("5560")!!.accountId)
     }
 
     @Test
@@ -193,7 +195,8 @@ class TelegramLinkingTests {
 
         assertEquals(HttpStatusCode.NoContent, response.status)
         assertFalse(linked(client))
-        assertFalse(factory.db.exists("SELECT 1 FROM TelegramLink WHERE ChatId = ?", "5562"))
+        assertNull(factory.repos.telegram.findByChat("5562"))
+        assertNull(pendingTokenOf(factory.accountIdOf(client)))
         // And doing it when nothing is connected is fine
         assertEquals(HttpStatusCode.NoContent, client.delete("/Me/Telegram").status)
     }
@@ -215,7 +218,7 @@ class TelegramLinkingTests {
         val responses = coroutineScope { (0 until 6).map { async(Dispatchers.Default) { client.post("/Me/Telegram/Link") } }.awaitAll() }
 
         assertEquals(setOf(HttpStatusCode.OK), responses.map { it.status }.toSet())
-        assertEquals(1L, factory.db.count("SELECT COUNT(*) FROM TelegramLink WHERE UserId = ?", accountId))
+        assertNotNull(pendingTokenOf(accountId))
     }
 
     @Test
@@ -240,52 +243,61 @@ class TelegramLinkingTests {
     private suspend fun signedInAsMember(phone: String, chat: String? = null): HttpClient {
         val client = factory.clientFor(ClerkApiFactory.newUserId(), phone)
         val accountId = factory.accountIdOf(client)
-        factory.db.execute("UPDATE TenantMember SET UserId = ? WHERE Id = ?", accountId, factory.memberIdOf(phone))
+        factory.repos.members.save(factory.repos.members.find(factory.memberIdOf(phone))!!.copy(accountId = accountId))
         if (chat != null) {
-            factory.db.insert(TelegramLinks, TelegramLink(id = UUID.randomUUID(), userId = accountId, chatId = chat, linkedAt = Instant.now()))
+            factory.repos.telegram.save(TelegramLink(accountId, chat))
         }
 
         return client
     }
 
-    private fun book(facility: UUID): String {
+    /** A booking of the booker's, and the outbox message that says so, as the booking endpoint writes them. */
+    private suspend fun book() {
         val singapore = ZoneOffset.ofHours(8)
-        val day = LocalDate.now(singapore).plusDays(4).atStartOfDay()
-        val start = day.plusHours(9).atOffset(singapore)
-        val end = day.plusHours(10).atOffset(singapore)
-        return """{"conduct":"Lesson","slots":[{"facilityId":"$facility","startDateTime":"$start","endDateTime":"$end"}]}"""
+        val start = LocalDate.now(singapore).plusDays(4).atStartOfDay().plusHours(9).atOffset(singapore).toInstant()
+        val booker = factory.memberIdOf(Users.BOOKER)
+        val booking =
+            Booking(
+                id = UUID.randomUUID(),
+                tenantId = factory.tenantId,
+                facilityId = factory.repos.facilities.findByName(factory.tenantId, "Eiger")!!.id,
+                startsAt = start,
+                endsAt = start.plusSeconds(3600),
+                title = "Lesson",
+                bookedByMemberId = booker,
+            )
+        factory.repos.bookings.insert(booking)
+        OutboxWriter(factory.db).enqueue(
+            factory.tenantId,
+            TelegramBookingPayload.TYPE,
+            TelegramBookingPayload(change = BookingChange.Created, bookingIds = listOf(booking.id), actorMemberId = booker),
+        )
     }
-
-    private suspend fun eiger(): UUID = factory.db.queryOne("SELECT Id FROM Facility WHERE TenantId = ? AND Name = ?", factory.tenantId, "Eiger") { it.uuid(1) }!!
 
     @Test
     fun `Bookings are told in the chat the account connected and otherwise the one a phone number was linked to`() = runBlocking {
         // The booker has no chat connected to their account, so it is the one their number had. Everyone's has
         // one connected, so that is where it goes rather than to the one their number had
-        val booker = signedInAsMember(Users.BOOKER)
+        signedInAsMember(Users.BOOKER)
         signedInAsMember(Users.ALL_GROUP, chat = "9100")
 
-        val response = booker.postJson("/t/${factory.slug}/Bookings", book(eiger()))
+        book()
 
-        response.assertStatus(HttpStatusCode.Created)
-        // The booker (1001), their unit (1002 has the unit scope), and everyone's, who is in 9100
+        // The booker (1001), their team (1002 has the team scope), and everyone's, who is in 9100
         val messages = factory.telegram.waitForMessages(3)
         assertEquals(listOf(1001L, 1002L, 9100L), messages.map { it.chatId }.sorted())
     }
 
     @Test
     fun `Someone in several organisations is told which one a booking is in`() = runBlocking {
-        val booker = signedInAsMember(Users.BOOKER)
+        signedInAsMember(Users.BOOKER)
         val everyone = signedInAsMember(Users.ALL_GROUP, chat = "9101")
         // Also in another organisation
         val other = factory.createOrg()
         val accountId = factory.accountIdOf(everyone)
-        factory.db.insert(
-            TenantMembers,
-            TenantMember(id = UUID.randomUUID(), tenantId = other.tenantId, userId = accountId, displayName = "Elsewhere", status = MemberStatus.Active),
-        )
+        factory.repos.members.insert(Member(id = UUID.randomUUID(), tenantId = other.tenantId, accountId = accountId, displayName = "Elsewhere", status = MemberStatus.Active))
 
-        booker.postJson("/t/${factory.slug}/Bookings", book(eiger())).assertStatus(HttpStatusCode.Created)
+        book()
 
         val messages = factory.telegram.waitForMessages(3)
         assertTrue(messages.single { it.chatId == 9101L }.text.startsWith("<b>Test</b>\n"))
@@ -294,12 +306,13 @@ class TelegramLinkingTests {
 
     @Test
     fun `Someone who is waiting to be let in or has left is told nothing`() = runBlocking {
-        val booker = signedInAsMember(Users.BOOKER)
+        signedInAsMember(Users.BOOKER)
         signedInAsMember(Users.ALL_GROUP, chat = "9102")
-        factory.db.execute("UPDATE TenantMember SET Status = ? WHERE Id = ?", MemberStatus.Pending, factory.memberIdOf(Users.ALL_GROUP))
-        factory.db.execute("UPDATE TenantMember SET Status = ? WHERE Id = ?", MemberStatus.Removed, factory.memberIdOf(Users.SAME_UNIT))
+        for ((phone, status) in listOf(Users.ALL_GROUP to MemberStatus.Pending, Users.SAME_UNIT to MemberStatus.Removed)) {
+            factory.repos.members.save(factory.repos.members.find(factory.memberIdOf(phone))!!.copy(status = status))
+        }
 
-        booker.postJson("/t/${factory.slug}/Bookings", book(eiger())).assertStatus(HttpStatusCode.Created)
+        book()
 
         factory.telegram.waitForMessages(1)
         delay(1500)

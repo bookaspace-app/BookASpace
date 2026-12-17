@@ -1,12 +1,11 @@
 package app.bookaspace.telegramlinks
 
-import app.bookaspace.data.Database
-import app.bookaspace.data.entities.TelegramLink
-import app.bookaspace.data.legacy.TelegramLinks
-import app.bookaspace.data.legacy.UserAccounts
+import app.bookaspace.data.Repositories
 import app.bookaspace.data.isDuplicate
 import app.bookaspace.telegram.TelegramAccountLinks
 import app.bookaspace.telegram.TelegramBotIdentity
+import app.bookaspace.telegram.TelegramLink
+import app.bookaspace.telegram.TelegramLinkToken
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.tenancy.InviteTokens
 import java.time.Clock
@@ -16,43 +15,43 @@ import java.util.UUID
 
 /** Links a person's account to a Telegram chat, with a link that can be used once, and for a few minutes. */
 class TelegramLinker(
-    private val db: Database,
+    private val repos: Repositories,
     private val identity: TelegramBotIdentity,
     private val metrics: BookASpaceMetrics,
     private val clock: Clock = Clock.systemUTC(),
 ) : TelegramAccountLinks {
-    class Started(val token: String, val url: String, val expiresAt: Instant)
+    private val links = repos.telegram
+
+    class Started(val url: String, val expiresAt: Instant)
 
     class Status(val linked: Boolean, val linkedAt: Instant?)
 
     /** A link to open in Telegram. It replaces one that hasn't been used, and doesn't touch the chat that is linked already until it is. */
-    suspend fun start(userId: UUID): Started {
+    suspend fun start(accountId: UUID): Started {
         val token = InviteTokens.generate()
-        val hash = InviteTokens.hash(token)
-        val expiresAt = clock.instant() + TOKEN_LIFETIME
+        val pending = TelegramLinkToken(accountId, InviteTokens.hash(token), clock.instant() + TOKEN_LIFETIME)
 
-        val updated = setToken(userId, hash, expiresAt)
-        if (updated == 0) {
-            try {
-                db.insert(TelegramLinks, TelegramLink(id = UUID.randomUUID(), userId = userId, tokenHash = hash, tokenExpiresAt = expiresAt))
-            } catch (e: Exception) {
-                if (!e.isDuplicate()) throw e
-                // Asked twice at the same moment, and the other made the row
-                setToken(userId, hash, expiresAt)
-            }
+        try {
+            links.saveToken(pending)
+        } catch (e: Exception) {
+            if (!e.isDuplicate()) throw e
+            // Asked twice at the same moment, and the other made the row
+            links.saveToken(pending)
         }
 
-        val username = identity.username()
-        return Started(token, "https://t.me/$username?start=$token", expiresAt)
+        return Started("https://t.me/${identity.username()}?start=$token", pending.expiresAt)
     }
 
-    suspend fun get(userId: UUID): Status {
-        val link = db.selectOne(TelegramLinks, "WHERE UserId = ?", userId)
-        return Status(link?.chatId != null, link?.linkedAt)
+    suspend fun get(accountId: UUID): Status {
+        val link = links.findByAccount(accountId)
+        return Status(link != null, link?.linkedAt)
     }
 
-    suspend fun unlink(userId: UUID) {
-        db.execute("UPDATE TelegramLink SET ChatId = NULL, LinkedAt = NULL, TokenHash = NULL, TokenExpiresAt = NULL WHERE UserId = ?", userId)
+    suspend fun unlink(accountId: UUID) {
+        repos.db.transaction {
+            links.unlink(accountId)
+            links.deleteToken(accountId)
+        }
     }
 
     /**
@@ -62,32 +61,26 @@ class TelegramLinker(
      * @return The name of the account, or null if the token was no good.
      */
     suspend fun complete(token: String, chatId: String): String? {
-        val hash = InviteTokens.hash(token)
         val now = clock.instant()
 
-        val userId: UUID =
+        val accountId =
             try {
-                db.legacyTransaction {
-                    // Read for update: the token is used by whoever gets here first, and a plain read would see how it was when this began
-                    val link = db.selectOne(TelegramLinks, "WHERE TokenHash = ? AND TokenExpiresAt > ? FOR UPDATE", hash, now) ?: return@legacyTransaction null
-                    db.execute("UPDATE TelegramLink SET ChatId = NULL, LinkedAt = NULL WHERE ChatId = ? AND UserId <> ?", chatId, link.userId)
-                    db.execute(
-                        "UPDATE TelegramLink SET ChatId = ?, LinkedAt = ?, TokenHash = NULL, TokenExpiresAt = NULL WHERE Id = ?",
-                        chatId,
-                        now,
-                        link.id,
-                    )
-                    link.userId
+                repos.db.transaction {
+                    val pending = links.lockToken(InviteTokens.hash(token))?.takeIf { it.expiresAt > now } ?: return@transaction null
+                    links.deleteToken(pending.accountId)
+                    links.unlinkChat(chatId, keeping = pending.accountId)
+                    links.save(TelegramLink(pending.accountId, chatId, now))
+                    pending.accountId
                 }
             } catch (e: Exception) {
                 if (!e.isDuplicate()) throw e
-                // Another chat was being linked to this chat at the same moment: try again
+                // Another account was being linked to this chat at the same moment: try again
                 return null
             } ?: return null
 
         metrics.telegramLinked.add(1)
 
-        val account = db.selectOne(UserAccounts, "WHERE Id = ?", userId)
+        val account = repos.accounts.find(accountId)
         return account?.name ?: account?.email ?: "your account"
     }
 
@@ -95,29 +88,17 @@ class TelegramLinker(
      * Connects the chat to the account for notifications, unless the account already has a chat connected or another
      * account has this chat. Used after a claim, where the chat has just proved who the user is.
      */
-    override suspend fun linkIfNone(userId: UUID, chatId: String) {
-        try {
-            val taken = db.exists("SELECT 1 FROM TelegramLink WHERE ChatId = ? LIMIT 1", chatId)
-            val link = db.selectOne(TelegramLinks, "WHERE UserId = ?", userId)
-            if (taken || link?.chatId != null) {
-                return
-            }
+    override suspend fun linkIfNone(accountId: UUID, chatId: String) {
+        if (links.findByChat(chatId) != null || links.findByAccount(accountId) != null) return
 
-            val now = clock.instant()
-            if (link == null) {
-                db.insert(TelegramLinks, TelegramLink(id = UUID.randomUUID(), userId = userId, chatId = chatId, linkedAt = now))
-                metrics.telegramLinked.add(1)
-            } else if (db.execute("UPDATE TelegramLink SET ChatId = ?, LinkedAt = ? WHERE Id = ? AND ChatId IS NULL", chatId, now, link.id) > 0) {
-                metrics.telegramLinked.add(1)
-            }
+        try {
+            links.save(TelegramLink(accountId, chatId, clock.instant()))
+            metrics.telegramLinked.add(1)
         } catch (e: Exception) {
             if (!e.isDuplicate()) throw e
             // Another account connected this chat at the same moment, and keeps it
         }
     }
-
-    private suspend fun setToken(userId: UUID, hash: String, expiresAt: Instant): Int =
-        db.execute("UPDATE TelegramLink SET TokenHash = ?, TokenExpiresAt = ? WHERE UserId = ?", hash, expiresAt, userId)
 
     companion object {
         val TOKEN_LIFETIME: Duration = Duration.ofMinutes(10)
