@@ -1,5 +1,5 @@
 packages:
-  - Fbs.WebApp
+  - web
 allowBuilds:
   '@parcel/watcher': true
   '@tailwindcss/oxide': true
