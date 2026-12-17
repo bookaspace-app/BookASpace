@@ -88,7 +88,7 @@ class TelegramBookingNotifierDirectTests {
     fun `The booker their unit and everyone who asked to hear are told in the tenants time zone`() = runBlocking {
         val f = setUp()
 
-        f.notifier().handle(book(f, previous = true))
+        f.notifier().handle(book(f, previous = true).toHandled())
 
         assertEquals(listOf(1001L, 1002L, 1003L), chats(f))
         val text = f.telegram.messages.first().text
@@ -115,7 +115,7 @@ class TelegramBookingNotifierDirectTests {
             app.bookaspace.data.entities.TenantMember(id = UUID.randomUUID(), tenantId = other.tenantId, userId = accountId, displayName = "Elsewhere"),
         )
 
-        f.notifier().handle(book(f))
+        f.notifier().handle(book(f).toHandled())
 
         assertEquals(listOf(1001L, 1002L, chat).sorted(), chats(f))
         assertTrue(f.telegram.messages.single { it.chatId == chat }.text.startsWith("<b>Test</b>\n"))
@@ -128,14 +128,14 @@ class TelegramBookingNotifierDirectTests {
         f.telegram.failingChatIds.add(1003)
         val message = book(f)
 
-        assertFailsWith<Exception> { f.notifier().handle(message) }
+        assertFailsWith<Exception> { f.notifier().handle(message.toHandled()) }
 
         assertEquals(listOf(1001L, 1002L), chats(f))
         val saved = Payloads.decode<TelegramBookingPayload>(f.tenant.db.selectOne(OutboxMessages, "WHERE Id = ?", message.id)!!.payload)
         assertEquals(2, saved.delivered.size)
 
         f.telegram.failingChatIds.clear()
-        f.notifier().handle(f.tenant.db.selectOne(OutboxMessages, "WHERE Id = ?", message.id)!!)
+        f.notifier().handle(f.tenant.db.selectOne(OutboxMessages, "WHERE Id = ?", message.id)!!.toHandled())
 
         assertEquals(listOf(1001L, 1002L, 1003L), chats(f))
     }

@@ -7,7 +7,7 @@ import app.bookaspace.data.legacy.Bookings
 import app.bookaspace.data.legacy.Facilities
 import app.bookaspace.data.entities.MemberStatus
 import app.bookaspace.data.entities.NotificationScope
-import app.bookaspace.data.entities.OutboxMessage
+import app.bookaspace.outbox.OutboxMessage
 import app.bookaspace.data.legacy.TelegramLinks
 import app.bookaspace.data.entities.TenantMember
 import app.bookaspace.data.legacy.TenantMembers
@@ -232,7 +232,7 @@ class TelegramBookingNotifier(
 
     private fun parse(message: OutboxMessage): TelegramBookingPayload =
         try {
-            Payloads.decode<TelegramBookingPayload?>(message.payload) ?: throw OutboxPermanentFailureException("The message is empty.")
+            Payloads.decode<TelegramBookingPayload?>(message.payloadText) ?: throw OutboxPermanentFailureException("The message is empty.")
         } catch (e: SerializationException) {
             throw OutboxPermanentFailureException("The message could not be read.", e)
         } catch (e: IllegalArgumentException) {

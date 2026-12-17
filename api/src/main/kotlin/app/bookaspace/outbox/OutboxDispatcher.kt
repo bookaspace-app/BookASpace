@@ -147,7 +147,9 @@ class OutboxDispatcher(
 
             val started = System.nanoTime()
             try {
-                handler.handle(message)
+                handler.handle(
+                    app.bookaspace.outbox.OutboxMessage(message.id, message.tenantId, message.type, kotlinx.serialization.json.Json.parseToJsonElement(message.payload)),
+                )
             } finally {
                 metrics.outboxHandleDuration.record((System.nanoTime() - started) / 1e9, tags("type" to message.type))
             }

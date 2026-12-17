@@ -91,7 +91,7 @@ class TelegramBookingNotifierTests {
 
         suspend fun messages(): List<OutboxMessage> = tenant.db.select(OutboxMessages, "WHERE TenantId = ? ORDER BY CreatedAt", tenant.tenantId)
 
-        suspend fun handle(message: OutboxMessage, metrics: BookASpaceMetrics = BookASpaceMetrics.noop()) = notifier(metrics = metrics).handle(message)
+        suspend fun handle(message: OutboxMessage, metrics: BookASpaceMetrics = BookASpaceMetrics.noop()) = notifier(metrics = metrics).handle(message.toHandled())
     }
 
     private suspend fun setUp(): Setup {

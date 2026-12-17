@@ -52,9 +52,9 @@ class OutboxDispatcherTests {
         val handled = ConcurrentLinkedQueue<UUID>()
 
         @Volatile
-        var action: suspend (OutboxMessage) -> Unit = {}
+        var action: suspend (app.bookaspace.outbox.OutboxMessage) -> Unit = {}
 
-        override suspend fun handle(message: OutboxMessage) {
+        override suspend fun handle(message: app.bookaspace.outbox.OutboxMessage) {
             handled.add(message.id)
             action(message)
         }
@@ -428,7 +428,7 @@ class OutboxDispatcherTests {
 
         override val whenTenantInactive: OutboxInactiveTenantPolicy get() = OutboxInactiveTenantPolicy.Skip
 
-        override suspend fun handle(message: OutboxMessage) {
+        override suspend fun handle(message: app.bookaspace.outbox.OutboxMessage) {
             handled.add(message.id)
         }
     }
