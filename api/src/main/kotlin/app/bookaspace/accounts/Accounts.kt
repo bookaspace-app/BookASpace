@@ -38,6 +38,9 @@ data class Account(
 
     /** What they are called when they join an organisation: their name, or their email if they have none. */
     val memberName: String? get() = (name ?: email)?.take(200)
+
+    /** What is left once Clerk says the account was deleted: that it was, and nothing about who they were. */
+    fun erased(at: Instant): Account = copy(name = null, email = null, deletedAt = at)
 }
 
 /**
@@ -52,6 +55,10 @@ class AccountRepository(private val db: Database) {
 
     suspend fun findByClerkUserId(clerkUserId: String): Account? =
         db.transaction { Accounts.selectAll().where { Accounts.clerkUserId eq clerkUserId }.firstOrNull()?.toAccount() }
+
+    /** The account of the Clerk user, held until the transaction ends. */
+    suspend fun lockByClerkUserId(clerkUserId: String): Account? =
+        db.transaction { Accounts.selectAll().where { Accounts.clerkUserId eq clerkUserId }.forUpdate().firstOrNull()?.toAccount() }
 
     /** Adds a new one. A second account for the same Clerk user is refused with a duplicate-key error (see `isDuplicate`). */
     suspend fun insert(account: Account) {

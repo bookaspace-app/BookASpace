@@ -252,7 +252,7 @@ class MetricsTests {
     fun `Webhooks are counted by their type and whether they were accepted and what is sent cannot make up a type`() = runBlocking {
         val known = factory.clientFor(ClerkApiFactory.newUserId(), "Known")
         val accountId = factory.accountIdOf(known)
-        val clerkUserId = factory.db.queryOne("SELECT ClerkUserId FROM UserAccount WHERE Id = ?", accountId) { it.string(1) }!!
+        val clerkUserId = factory.repos.accounts.find(accountId)!!.clerkUserId
         metrics.mark()
 
         suspend fun send(body: String, secret: String? = null): HttpStatusCode =

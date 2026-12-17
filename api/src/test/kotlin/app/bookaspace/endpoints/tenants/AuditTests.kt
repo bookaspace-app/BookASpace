@@ -15,6 +15,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
 import java.net.URLEncoder
+import java.time.Clock
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
@@ -185,7 +186,7 @@ class AuditTests {
 
         val accountId = factory.accountIdOf(org.admin)
         val clerkUserId = factory.db.queryOne("SELECT ClerkUserId FROM UserAccount WHERE Id = ?", accountId) { it.string(1) }!!
-        assertTrue(AccountErasure(factory.db, BookASpaceMetrics.noop()).erase(clerkUserId))
+        assertTrue(AccountErasure(factory.repos, BookASpaceMetrics.noop(), Clock.systemUTC()).erase(clerkUserId))
 
         val entries = auditOf(other, org.slug)
         assertEquals(2, entries.size)

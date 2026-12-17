@@ -26,6 +26,7 @@ import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.statements.BatchInsertStatement
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
@@ -154,6 +155,22 @@ class BookingRepository(private val db: Database) {
                     }
                     .orderBy(Bookings.startsAt to SortOrder.ASC, Bookings.id to SortOrder.ASC)
             (if (limit == null) query else query.limit(limit)).map { it.toBooking() }
+        }
+
+    /** What the members made, cancelled or not, by when it starts. */
+    suspend fun bookedBy(memberIds: Collection<UUID>): List<Booking> =
+        db.transaction {
+            if (memberIds.isEmpty()) emptyList() else Bookings.selectAll().where { Bookings.bookedByMemberId inList memberIds }.orderBy(Bookings.startsAt).map { it.toBooking() }
+        }
+
+    /** What others made and the members changed or cancelled, by when it starts. */
+    suspend fun changedByOthers(memberIds: Collection<UUID>): List<Booking> =
+        db.transaction {
+            if (memberIds.isEmpty()) return@transaction emptyList()
+            Bookings.selectAll()
+                .where { (Bookings.bookedByMemberId notInList memberIds) and ((Bookings.cancelledByMemberId inList memberIds) or (Bookings.updatedByMemberId inList memberIds)) }
+                .orderBy(Bookings.startsAt)
+                .map { it.toBooking() }
         }
 
     suspend fun ofBatch(tenantId: UUID, batchId: UUID): List<Booking> =

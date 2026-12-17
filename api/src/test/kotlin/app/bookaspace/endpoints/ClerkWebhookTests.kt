@@ -1,18 +1,14 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.data.entities.MemberClaimToken
-import app.bookaspace.data.legacy.MemberClaimTokens
-import app.bookaspace.data.entities.MemberRole
-import app.bookaspace.data.entities.MemberStatus
-import app.bookaspace.data.entities.NotificationScope
-import app.bookaspace.data.entities.TelegramLink
-import app.bookaspace.data.legacy.TelegramLinks
-import app.bookaspace.data.entities.TenantMember
-import app.bookaspace.data.legacy.TenantMembers
-import app.bookaspace.data.entities.UserAccount
-import app.bookaspace.data.legacy.UserAccounts
-import app.bookaspace.data.entities.Booking
-import app.bookaspace.data.legacy.Bookings
+import app.bookaspace.accounts.Account
+import app.bookaspace.bookings.Booking
+import app.bookaspace.members.Member
+import app.bookaspace.members.MemberClaimToken
+import app.bookaspace.members.MemberRole
+import app.bookaspace.members.MemberStatus
+import app.bookaspace.members.NotificationScope
+import app.bookaspace.telegram.TelegramLink
+import app.bookaspace.telegram.TelegramLinkToken
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.ClerkTestIssuer
 import app.bookaspace.testing.DatabaseApiFactory
@@ -34,7 +30,6 @@ import java.util.Base64
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.delay
@@ -66,7 +61,7 @@ class ClerkWebhookTests {
             setBody(body)
         }
 
-    private suspend fun account(clerkUserId: String): UserAccount = factory.db.selectOne(UserAccounts, "WHERE ClerkUserId = ?", clerkUserId)!!
+    private suspend fun account(clerkUserId: String): Account = factory.repos.accounts.findByClerkUserId(clerkUserId)!!
 
     @Test
     fun `A deleted account is erased and what they made stays without them in it`() = runBlocking {
@@ -76,38 +71,36 @@ class ClerkWebhookTests {
         val leaver = factory.clientFor(userId, "Leaver")
         val accountId = factory.accountIdOf(leaver)
         val placeId = UUID.randomUUID()
-        factory.db.insert(
-            TenantMembers,
-            TenantMember(
+        factory.repos.members.insert(
+            Member(
                 id = placeId,
                 tenantId = org.tenantId,
-                userId = accountId,
+                accountId = accountId,
                 displayName = "Leaver",
                 phone = "+6591234567",
-                legacyChatId = "4242",
+                legacyTelegramChatId = "4242",
                 role = MemberRole.Admin,
                 notificationScope = NotificationScope.All,
                 status = MemberStatus.Active,
             ),
         )
         val otherPlace = UUID.randomUUID()
-        factory.db.insert(TenantMembers, TenantMember(id = otherPlace, tenantId = other.tenantId, userId = accountId, displayName = "Leaver", status = MemberStatus.Pending))
-        factory.db.insert(TelegramLinks, TelegramLink(id = UUID.randomUUID(), userId = accountId, chatId = "777001", linkedAt = Instant.now()))
-        factory.db.insert(
-            MemberClaimTokens,
-            MemberClaimToken(id = UUID.randomUUID(), userId = accountId, tenantId = org.tenantId, tokenHash = "a".repeat(64), expiresAt = Instant.now().plus(5, ChronoUnit.MINUTES)),
+        factory.repos.members.insert(Member(id = otherPlace, tenantId = other.tenantId, accountId = accountId, displayName = "Leaver", status = MemberStatus.Pending))
+        factory.repos.telegram.save(TelegramLink(accountId = accountId, chatId = "777001"))
+        factory.repos.telegram.saveToken(TelegramLinkToken(accountId = accountId, tokenHash = "b".repeat(64), expiresAt = Instant.now().plus(5, ChronoUnit.MINUTES)))
+        factory.repos.members.saveClaimToken(
+            MemberClaimToken(id = UUID.randomUUID(), accountId = accountId, tenantId = org.tenantId, tokenHash = "a".repeat(64), expiresAt = Instant.now().plus(5, ChronoUnit.MINUTES)),
         )
         val facility = org.addFacility("Hall")
         val bookingId = UUID.randomUUID()
-        factory.db.insert(
-            Bookings,
+        factory.repos.bookings.insert(
             Booking(
                 id = bookingId,
                 tenantId = org.tenantId,
                 facilityId = facility,
-                startUtc = Instant.now().plus(1, ChronoUnit.DAYS),
-                endUtc = Instant.now().plus(1, ChronoUnit.DAYS).plus(1, ChronoUnit.HOURS),
-                conduct = "Lesson",
+                startsAt = Instant.now().plus(1, ChronoUnit.DAYS),
+                endsAt = Instant.now().plus(1, ChronoUnit.DAYS).plus(1, ChronoUnit.HOURS),
+                title = "Lesson",
                 bookedByMemberId = placeId,
             ),
         )
@@ -121,26 +114,27 @@ class ClerkWebhookTests {
         assertNotNull(erased.deletedAt)
         assertNull(erased.name)
         assertNull(erased.email)
-        val place = factory.db.find(TenantMembers, placeId)!!
+        val place = factory.repos.members.find(placeId)!!
         assertEquals("Former member", place.displayName)
         assertNull(place.phone)
-        assertNull(place.legacyChatId)
+        assertNull(place.legacyTelegramChatId)
         assertEquals(MemberRole.Member, place.role)
         assertEquals(NotificationScope.None, place.notificationScope)
         assertEquals(MemberStatus.Removed, place.status)
-        assertEquals(MemberStatus.Removed, factory.db.find(TenantMembers, otherPlace)!!.status)
-        assertFalse(factory.db.exists("SELECT 1 FROM TelegramLink WHERE UserId = ?", accountId))
-        assertFalse(factory.db.exists("SELECT 1 FROM MemberClaimToken WHERE UserId = ?", accountId))
+        assertEquals(MemberStatus.Removed, factory.repos.members.find(otherPlace)!!.status)
+        assertNull(factory.repos.telegram.findByAccount(accountId))
+        assertNull(factory.repos.telegram.findToken("b".repeat(64)))
+        assertEquals(emptyList(), factory.repos.members.claimTokens(accountId, org.tenantId))
         // The booking is still theirs, as a former member
         val from = URLEncoder.encode(Instant.now().toString(), Charsets.UTF_8)
         val to = URLEncoder.encode(Instant.now().plus(3, ChronoUnit.DAYS).toString(), Charsets.UTF_8)
         val listed = org.admin.get("/t/${org.slug}/Bookings?from=$from&to=$to").json().jsonArray
         assertEquals("Former member", listed.single().jsonObject.getValue("bookedBy").jsonObject.getValue("displayName").jsonPrimitive.content)
-        assertEquals(placeId, factory.db.find(Bookings, bookingId)!!.bookedByMemberId)
+        assertEquals(placeId, factory.repos.bookings.find(org.tenantId, bookingId)!!.bookedByMemberId)
         // Their session is no good, and somebody else's is untouched
         assertEquals(HttpStatusCode.Unauthorized, leaver.get("/Me").status)
         assertEquals(HttpStatusCode.OK, bystander.get("/Me").status)
-        assertNull(factory.db.find(UserAccounts, bystanderAccount)!!.deletedAt)
+        assertNull(factory.repos.accounts.find(bystanderAccount)!!.deletedAt)
     }
 
     @Test
