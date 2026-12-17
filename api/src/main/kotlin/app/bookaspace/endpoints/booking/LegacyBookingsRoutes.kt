@@ -6,6 +6,7 @@ import app.bookaspace.auth.Principal
 import app.bookaspace.bookings.Booking
 import app.bookaspace.bookings.BookingDetails
 import app.bookaspace.bookings.BookingRules
+import app.bookaspace.bookings.MAX_SLOTS
 import app.bookaspace.bookings.NewSlot
 import app.bookaspace.facilities.Facility
 import app.bookaspace.http.GENERAL_ERRORS
@@ -13,6 +14,7 @@ import app.bookaspace.http.Invalid
 import app.bookaspace.http.ValidationFailure
 import app.bookaspace.http.postJson
 import app.bookaspace.http.putJson
+import app.bookaspace.http.queryTime
 import app.bookaspace.http.uuid
 import app.bookaspace.http.validator
 import app.bookaspace.members.Member
@@ -72,8 +74,8 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
         }
 
         get("/Facility/{name}/TimeSlots") {
-            val start = call.queryTime("startTime")
-            val end = call.queryTime("endTime")
+            val start = call.queryTime("startTime", "'startTime' is not a valid time.") ?: OffsetDateTime.MIN
+            val end = call.queryTime("endTime", "'endTime' is not a valid time.") ?: OffsetDateTime.MIN
             if (start >= end || start.minute % 30 != 0 || end.minute % 30 != 0) {
                 throw IllegalStateException("Either the start time is greater than end time, or the time values provided are not in the correct intervals.")
             }
@@ -250,15 +252,6 @@ private fun ApplicationCall.locationOf(booking: Booking): String {
     val host = request.headers[HttpHeaders.Host] ?: "${request.local.serverHost}:${request.local.serverPort}"
     return "${request.local.scheme}://$host/Booking/${booking.id}"
 }
-
-private fun ApplicationCall.queryTime(name: String): OffsetDateTime =
-    request.queryParameters[name]?.let { text ->
-        try {
-            OffsetDateTime.parse(text)
-        } catch (_: DateTimeParseException) {
-            throw Invalid(listOf(ValidationFailure(name, "'$name' is not a valid time.")))
-        }
-    } ?: OffsetDateTime.MIN
 
 /**
  * A time from the query string: with an offset it is that moment, without one it is a time in the server's own time zone. Nothing, or what is not a time, is none.

@@ -10,11 +10,12 @@ import app.bookaspace.http.Refusal
 import app.bookaspace.http.ValidationFailure
 import app.bookaspace.http.postJson
 import app.bookaspace.http.putJson
+import app.bookaspace.http.queryTime
+import app.bookaspace.http.queryUuid
 import app.bookaspace.http.uuid
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -24,8 +25,10 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.time.format.DateTimeParseException
-import java.util.UUID
+
+private const val DEFAULT_DAYS = 31
+private const val MAX_DAYS = 93
+private const val MAX_BOOKINGS = 2000
 
 /**
  * The bookings of an organisation, `/t/{slug}/Bookings`, made, changed and cancelled by its members.
@@ -41,8 +44,8 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
             val query = call.request.queryParameters
             val from = call.queryTime("from")
             val to = call.queryTime("to")
-            val facilityId = call.queryId("facilityId")
-            val bookedBy = if (query["mine"].toBoolean()) context.member.id else call.queryId("bookedBy")
+            val facilityId = call.queryUuid("facilityId")
+            val bookedBy = if (query["mine"].toBoolean()) context.member.id else call.queryUuid("bookedBy")
 
             if (from == null && to == null) {
                 call.respond(core.bookingResponses(context, bookings.listAll(context.tenant.id, facilityId, bookedBy)))
@@ -185,17 +188,3 @@ private fun timeChangeFailures(previousStart: Instant, previousEnd: Instant, sta
 
     return failures
 }
-
-private fun ApplicationCall.queryTime(name: String): OffsetDateTime? =
-    request.queryParameters[name]?.let {
-        try {
-            OffsetDateTime.parse(it)
-        } catch (_: DateTimeParseException) {
-            throw Invalid(listOf(ValidationFailure(name, "'$name' is not a valid date and time.")))
-        }
-    }
-
-private fun ApplicationCall.queryId(name: String): UUID? =
-    request.queryParameters[name]?.let {
-        runCatching { UUID.fromString(it) }.getOrNull() ?: throw Invalid(listOf(ValidationFailure(name, "'$name' is not a valid ID.")))
-    }
