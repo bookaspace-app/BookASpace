@@ -2,7 +2,6 @@ package app.bookaspace.endpoints.booking
 
 import app.bookaspace.app.CoreServices
 import app.bookaspace.auth.AuthProviders
-import app.bookaspace.auth.Principal
 import app.bookaspace.bookings.Booking
 import app.bookaspace.bookings.BookingDetails
 import app.bookaspace.bookings.BookingRules
@@ -17,12 +16,12 @@ import app.bookaspace.http.putJson
 import app.bookaspace.http.queryTime
 import app.bookaspace.http.uuid
 import app.bookaspace.http.validator
+import app.bookaspace.legacy.phone
 import app.bookaspace.members.Member
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.authenticate
-import io.ktor.server.auth.principal
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -243,9 +242,6 @@ private fun BookingDetails.fits(): Boolean =
     (description?.length ?: 0) <= DESCRIPTION_LENGTH && (contactName?.length ?: 0) <= CONTACT_NAME_LENGTH && (contactPhone?.length ?: 0) <= CONTACT_PHONE_LENGTH
 
 private fun forbidden(reason: String) = Invalid(listOf(ValidationFailure(GENERAL_ERRORS, reason)), status = 403)
-
-/** The phone number the cookie was made for. */
-private val ApplicationCall.phone: String get() = principal<Principal>()?.claim("Phone") ?: throw IllegalStateException("User does not exist")
 
 /** Where to get the booking: the same host the request came to. */
 private fun ApplicationCall.locationOf(booking: Booking): String {
