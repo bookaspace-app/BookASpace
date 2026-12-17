@@ -23,7 +23,7 @@ const people = () => [
   member('m2', 'Jordan Kim', { teamId: 'u2', phone: '+6598765432', notificationScope: 'Team' }),
   member('m3', 'Alex Chan', { status: 'Pending', teamId: 'u2', notificationScope: 'Team' }),
   member('m4', 'Casey Wong', { status: 'Pending' }),
-  member('m5', 'CPL Ong', { status: 'Unclaimed', hasAccount: false, phone: '+6590000001' }),
+  member('m5', 'Robin Ong', { status: 'Unclaimed', hasAccount: false, phone: '+6590000001' }),
   member('m6', 'REC Goh', { status: 'Removed' }),
 ]
 
@@ -115,7 +115,7 @@ test.describe('who is there', () => {
     await expect(row(page, 'Sam Lee')).toContainText('+6591234567 · Design team')
     await expect(row(page, 'Sam Lee').getByText('Admin', { exact: true })).toHaveCount(1)
     await expect(row(page, 'Jordan Kim').getByText('Admin', { exact: true })).toHaveCount(0)
-    await expect(row(page, 'CPL Ong').getByText('Unclaimed')).toHaveCount(1)
+    await expect(row(page, 'Robin Ong').getByText('Unclaimed')).toHaveCount(1)
   })
 
   test('removed ones are asked for when shown, and can be let back in', async ({ page, goto, api }) => {
@@ -229,7 +229,7 @@ test.describe('changing somebody', () => {
     const calls = await api(organization().routes)
     await goto('/t/acme/admin/members', { waitUntil: 'hydration' })
 
-    await page.getByRole('button', { name: 'Change CPL Ong' }).click()
+    await page.getByRole('button', { name: 'Change Robin Ong' }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Phone number').fill('')
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()
