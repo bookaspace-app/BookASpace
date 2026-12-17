@@ -1,30 +1,30 @@
 package app.bookaspace.notifications
 
-import app.bookaspace.bookings.BookingService
+import app.bookaspace.bookings.Booking
 import app.bookaspace.config.Configuration
 import app.bookaspace.data.Database
+import app.bookaspace.json.Payloads
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.members.NotificationScope
-import app.bookaspace.data.entities.OutboxMessage
-import app.bookaspace.data.legacy.OutboxMessages
-import app.bookaspace.data.entities.OutboxStatus
-import app.bookaspace.data.entities.TenantStatus
-import app.bookaspace.entities.Booking
-import app.bookaspace.json.Payloads
+import app.bookaspace.outbox.BookingChange
 import app.bookaspace.outbox.OutboxDispatcher
+import app.bookaspace.outbox.OutboxMessage
+import app.bookaspace.outbox.OutboxOptions
 import app.bookaspace.outbox.OutboxPermanentFailureException
 import app.bookaspace.outbox.OutboxSignal
-import app.bookaspace.outbox.OutboxOptions
+import app.bookaspace.outbox.OutboxStatus
+import app.bookaspace.outbox.OutboxWriter
 import app.bookaspace.outbox.TelegramBookingPayload
 import app.bookaspace.telegram.TelegramBotClient
 import app.bookaspace.telemetry.BookASpaceMetrics
+import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.testing.FakeTelegram
 import app.bookaspace.testing.MetricsRecorder
 import app.bookaspace.testing.TestTenant
 import io.ktor.client.HttpClient
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
-import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
 import kotlin.test.AfterTest
@@ -34,35 +34,22 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 
 /**
  * Who is told about a booking change and what they are told, against the database and a fake Telegram,
- * without the API in front.
+ * without the API in front. The bookings and the outbox messages are written the way the booking endpoints write them.
  */
 class TelegramBookingNotifierTests {
-    private val bookerPhone = "6591000001"
-    private val colleaguePhone = "6591000002"
-
     private val singapore = ZoneOffset.ofHours(8)
 
-    private fun at(hours: Double, days: Long = 10): OffsetDateTime {
+    private fun at(hours: Double, days: Long = 10): Instant {
         val today = LocalDate.now(singapore)
-        return today.atStartOfDay().atOffset(singapore).plusDays(days).plusMinutes((hours * 60).toLong())
+        return today.atStartOfDay().atOffset(singapore).plusDays(days).plusMinutes((hours * 60).toLong()).toInstant()
     }
-
-    private fun newBooking(facility: String, from: Double, to: Double, days: Long = 10) =
-        Booking(
-            facilityName = facility,
-            startDateTime = at(from, days),
-            endDateTime = at(to, days),
-            conduct = "Section training",
-            description = "Bring water",
-            pocName = "SGT Poc",
-            pocPhone = "6598765432",
-            userPhone = bookerPhone,
-        )
 
     private val clients = mutableListOf<Database>()
     private val http = mutableListOf<HttpClient>()
@@ -76,65 +63,97 @@ class TelegramBookingNotifierTests {
     private inner class Setup(val tenant: TestTenant, val telegram: FakeTelegram) {
         lateinit var booker: UUID
         lateinit var colleague: UUID
-
-        private var made: BookingService? = null
-
-        /** Made when first used, as it is the LegacyBookings slice's (see [BookingServices]). */
-        suspend fun service(): BookingService = made ?: BookingServices.forTenant(tenant, tenant.newClient().also { clients += it }).also { made = it }
+        lateinit var noTelegram: UUID
+        lateinit var field: UUID
+        lateinit var eiger: UUID
 
         fun notifier(configuration: Configuration = Configuration.of(), metrics: BookASpaceMetrics = BookASpaceMetrics.noop()): TelegramBookingNotifier {
             val client = HttpClient(telegram.engine).also { http += it }
-            return TelegramBookingNotifier(tenant.db, TelegramBotClient("123456:test-token", client), TelegramThrottle(configuration), metrics)
+            return TelegramBookingNotifier(tenant.repos, TelegramBotClient("123456:test-token", client), TelegramThrottle(configuration), metrics)
         }
 
-        suspend fun create(vararg bookings: Booking) = service().create(bookings.toList())
+        /** Books the facility and says so in the outbox, as the booking endpoints do. */
+        suspend fun book(facility: UUID, from: Double, to: Double, days: Long = 10, by: UUID = booker): UUID =
+            insert(facility, from, to, days, by).also { tell(BookingChange.Created, listOf(it), by) }
 
-        suspend fun messages(): List<OutboxMessage> = tenant.db.select(OutboxMessages, "WHERE TenantId = ? ORDER BY CreatedAt", tenant.tenantId)
+        suspend fun insert(facility: UUID, from: Double, to: Double, days: Long = 10, by: UUID = booker, batch: UUID? = null): UUID {
+            val id = UUID.randomUUID()
+            tenant.repos.bookings.insert(
+                Booking(
+                    id = id,
+                    tenantId = tenant.tenantId,
+                    facilityId = facility,
+                    startsAt = at(from, days),
+                    endsAt = at(to, days),
+                    title = "Team workshop",
+                    description = "Bring water",
+                    contactName = "Riley Chan",
+                    contactPhone = "6598765432",
+                    bookedByMemberId = by,
+                    batchId = batch,
+                ),
+            )
+            return id
+        }
+
+        suspend fun tell(change: BookingChange, ids: List<UUID>, actor: UUID, previous: Pair<Instant, Instant>? = null) {
+            OutboxWriter(tenant.db).enqueue(
+                tenant.tenantId,
+                TelegramBookingPayload.TYPE,
+                TelegramBookingPayload(change = change, bookingIds = ids, actorMemberId = actor, previousStartUtc = previous?.first, previousEndUtc = previous?.second),
+            )
+        }
+
+        suspend fun messages(): List<OutboxMessage> = tenant.repos.outbox.forTenant(tenant.tenantId)
 
         suspend fun handle(message: OutboxMessage, metrics: BookASpaceMetrics = BookASpaceMetrics.noop()) = notifier(metrics = metrics).handle(message)
+
+        suspend fun setStatus(status: TenantStatus) {
+            tenant.repos.tenants.save(tenant.repos.tenants.find(tenant.tenantId)!!.copy(status = status))
+        }
     }
 
     private suspend fun setUp(): Setup {
         val tenant = TestTenant.create()
-        val alpha = tenant.addTeam("Alpha")
-        val bravo = tenant.addTeam("Bravo")
-        val charlie = tenant.addTeam("Charlie")
+        val design = tenant.addTeam("Design")
+        val support = tenant.addTeam("Support")
+        val finance = tenant.addTeam("Finance")
         val setup = Setup(tenant, FakeTelegram())
-        setup.booker = tenant.addMember("CPT Booker", "+$bookerPhone", alpha, telegramChatId = "1001", scope = NotificationScope.None)
-        setup.colleague = tenant.addMember("LTA Colleague", "+$colleaguePhone", alpha, telegramChatId = "1002", scope = NotificationScope.Team)
-        tenant.addMember("3SG Everyone", "+6591000003", bravo, telegramChatId = "1003", scope = NotificationScope.All)
-        tenant.addMember("PTE Other Unit", "+6591000004", bravo, telegramChatId = "1004", scope = NotificationScope.Team)
-        tenant.addMember("MAJ Not Interested", "+6591000005", charlie, telegramChatId = "1005", scope = NotificationScope.None)
-        tenant.addMember("PTE No Telegram", "+6591000006", alpha, scope = NotificationScope.Team)
-        tenant.addMember("PTE Left", "+6591000007", alpha, status = MemberStatus.Removed, telegramChatId = "1006", scope = NotificationScope.All)
-        tenant.addFacility("Eiger", all = true)
-        tenant.addFacility("Field", all = true)
+        setup.booker = tenant.addMember("Sam Lee", "+6591000001", design, telegramChatId = "1001", scope = NotificationScope.None)
+        setup.colleague = tenant.addMember("Jo Park", "+6591000002", design, telegramChatId = "1002", scope = NotificationScope.Team)
+        tenant.addMember("Pat Everyone", "+6591000003", support, telegramChatId = "1003", scope = NotificationScope.All)
+        tenant.addMember("Kim Other Team", "+6591000004", support, telegramChatId = "1004", scope = NotificationScope.Team)
+        tenant.addMember("Lee Not Interested", "+6591000005", finance, telegramChatId = "1005", scope = NotificationScope.None)
+        setup.noTelegram = tenant.addMember("Max No Telegram", "+6591000006", design, scope = NotificationScope.Team)
+        tenant.addMember("Ray Left", "+6591000007", design, status = MemberStatus.Removed, telegramChatId = "1006", scope = NotificationScope.All)
+        setup.eiger = tenant.addFacility("Eiger", all = true)
+        setup.field = tenant.addFacility("Field", all = true)
         return setup
     }
 
     private fun chats(telegram: FakeTelegram): List<Long> = telegram.messages.map { it.chatId }.sorted()
 
     @Test
-    fun `The booker their unit and everyone who asked to hear are told and nobody else`() = runBlocking {
+    fun `The booker their team and everyone who asked to hear are told and nobody else`() = runBlocking {
         val setup = setUp()
-        setup.create(newBooking("Field", 8.0, 10.0))
+        setup.book(setup.field, 8.0, 10.0)
 
         setup.handle(setup.messages().single())
 
-        // The booker (who asked for nothing), the unit's, the "All" one. Not another unit, not "None", not
+        // The booker (who asked for nothing), the team's, the "All" one. Not another team, not "None", not
         // someone with no Telegram, not someone who has left
         assertEquals(listOf(1001L, 1002L, 1003L), chats(setup.telegram))
         val text = setup.telegram.messages.first().text
         assertTrue(text.contains("CREATED"))
         assertTrue(text.contains("Field"))
-        assertTrue(text.contains("Booked by: Alpha / CPT Booker, 6591000001"))
-        assertTrue(text.contains("POC: SGT Poc, 6598765432"))
+        assertTrue(text.contains("Booked by: Design / Sam Lee, 6591000001"))
+        assertTrue(text.contains("Contact: Riley Chan, 6598765432"))
     }
 
     @Test
     fun `Times are in the tenants time zone rather than the servers`() = runBlocking {
         val setup = setUp()
-        setup.create(newBooking("Field", 8.0, 10.0))
+        setup.book(setup.field, 8.0, 10.0)
 
         setup.handle(setup.messages().single())
 
@@ -145,13 +164,11 @@ class TelegramBookingNotifierTests {
     @Test
     fun `Someone with no telegram who made the booking does not stop the others hearing`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        booking.userPhone = "6591000006"
-        setup.create(booking)
+        setup.book(setup.field, 8.0, 10.0, by = setup.noTelegram)
 
         setup.handle(setup.messages().single())
 
-        // Their unit and the "All" one; there was nobody to tell in the booker's own chat
+        // Their team and the "All" one; there was nobody to tell in the booker's own chat
         assertEquals(listOf(1002L, 1003L), chats(setup.telegram))
     }
 
@@ -159,7 +176,7 @@ class TelegramBookingNotifierTests {
     fun `Someone who has blocked the bot is skipped and the others are still told`() = runBlocking {
         val setup = setUp()
         setup.telegram.blockedChatIds.add(1002)
-        setup.create(newBooking("Field", 8.0, 10.0))
+        setup.book(setup.field, 8.0, 10.0)
 
         setup.handle(setup.messages().single())
 
@@ -170,13 +187,13 @@ class TelegramBookingNotifierTests {
     fun `A failure is tried again without telling twice the people who were told`() = runBlocking {
         val setup = setUp()
         setup.telegram.failingChatIds.add(1003)
-        setup.create(newBooking("Field", 8.0, 10.0))
+        setup.book(setup.field, 8.0, 10.0)
         val message = setup.messages().single()
 
         assertFailsWith<Exception> { setup.handle(message) }
 
         assertEquals(listOf(1001L, 1002L), chats(setup.telegram))
-        val saved = Payloads.decode<TelegramBookingPayload>(setup.messages().single().payload)
+        val saved = Payloads.decode<TelegramBookingPayload>(setup.messages().single().payloadText)
         assertEquals(2, saved.delivered.size)
 
         setup.telegram.failingChatIds.clear()
@@ -188,31 +205,28 @@ class TelegramBookingNotifierTests {
     @Test
     fun `An update says where it was and who changed it`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.create(booking)
-        val move = newBooking("Field", 12.0, 14.0)
-        move.id = booking.id
+        val id = setup.book(setup.field, 8.0, 10.0)
+        val booking = setup.tenant.repos.bookings.find(setup.tenant.tenantId, id)!!
+        setup.tenant.repos.bookings.save(booking.copy(startsAt = at(12.0), endsAt = at(14.0)))
+        setup.tell(BookingChange.Updated, listOf(id), setup.colleague, previous = booking.startsAt to booking.endsAt)
 
-        setup.service().update(move, colleaguePhone, checkForClash = true)
         setup.handle(setup.messages()[1])
 
         val text = setup.telegram.messages.first().text
         assertTrue(text.contains("UPDATED"))
         assertTrue(text.contains("Was: ") && text.contains(" 08:00 – ") && text.contains(" 10:00"))
-        assertTrue(text.contains("Updated by: Alpha / LTA Colleague, 6591000002"))
+        assertTrue(text.contains("Updated by: Design / Jo Park, 6591000002"))
         assertEquals(listOf(1001L, 1002L, 1003L), chats(setup.telegram))
     }
 
     @Test
     fun `A change that does not move it has no was`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.create(booking)
-        val rename = newBooking("Field", 8.0, 10.0)
-        rename.id = booking.id
-        rename.conduct = "Renamed"
+        val id = setup.book(setup.field, 8.0, 10.0)
+        val booking = setup.tenant.repos.bookings.find(setup.tenant.tenantId, id)!!
+        setup.tenant.repos.bookings.save(booking.copy(title = "Renamed"))
+        setup.tell(BookingChange.Updated, listOf(id), setup.booker)
 
-        setup.service().update(rename, bookerPhone, checkForClash = false)
         setup.handle(setup.messages()[1])
 
         assertFalse(setup.telegram.messages.first().text.contains("Was:"))
@@ -221,21 +235,28 @@ class TelegramBookingNotifierTests {
     @Test
     fun `A cancellation says who cancelled it`() = runBlocking {
         val setup = setUp()
-        val booking = newBooking("Field", 8.0, 10.0)
-        setup.create(booking)
+        val id = setup.book(setup.field, 8.0, 10.0)
+        val booking = setup.tenant.repos.bookings.find(setup.tenant.tenantId, id)!!
+        setup.tenant.repos.bookings.save(booking.copy(cancelledAt = Instant.now()))
+        setup.tell(BookingChange.Cancelled, listOf(id), setup.colleague)
 
-        setup.service().delete(booking.id, colleaguePhone)
         setup.handle(setup.messages()[1])
 
         val text = setup.telegram.messages.first().text
         assertTrue(text.contains("CANCELLED"))
-        assertTrue(text.contains("Cancelled by: Alpha / LTA Colleague, 6591000002"))
+        assertTrue(text.contains("Cancelled by: Design / Jo Park, 6591000002"))
     }
 
     @Test
     fun `Bookings made together are one message for each person`() = runBlocking {
         val setup = setUp()
-        setup.create(newBooking("Field", 8.0, 10.0, days = 10), newBooking("Eiger", 8.0, 10.0, days = 11), newBooking("Field", 8.0, 10.0, days = 12))
+        val batch = UUID.randomUUID()
+        val ids = listOf(
+            setup.insert(setup.field, 8.0, 10.0, days = 10, batch = batch),
+            setup.insert(setup.eiger, 8.0, 10.0, days = 11, batch = batch),
+            setup.insert(setup.field, 8.0, 10.0, days = 12, batch = batch),
+        )
+        setup.tell(BookingChange.Created, ids, setup.booker)
 
         setup.handle(setup.messages().single())
 
@@ -251,7 +272,7 @@ class TelegramBookingNotifierTests {
                 id = UUID.randomUUID(),
                 tenantId = setup.tenant.tenantId,
                 type = TelegramBookingNotifier.MESSAGE_TYPE,
-                payload = Payloads.encode(TelegramBookingPayload(bookingIds = listOf(UUID.randomUUID()))),
+                payload = Json.parseToJsonElement(Payloads.encode(TelegramBookingPayload(bookingIds = listOf(UUID.randomUUID())))),
             )
 
         assertFailsWith<OutboxPermanentFailureException> { setup.handle(message) }
@@ -266,7 +287,7 @@ class TelegramBookingNotifierTests {
                 id = UUID.randomUUID(),
                 tenantId = setup.tenant.tenantId,
                 type = TelegramBookingNotifier.MESSAGE_TYPE,
-                payload = "{not json",
+                payload = JsonPrimitive("{not json"),
             )
 
         assertFailsWith<OutboxPermanentFailureException> { setup.handle(message) }
@@ -294,17 +315,13 @@ class TelegramBookingNotifierTests {
             metrics,
         )
 
-    private suspend fun setStatus(setup: Setup, status: TenantStatus) {
-        setup.tenant.db.execute("UPDATE Tenant SET Status = ? WHERE Id = ?", status, setup.tenant.tenantId)
-    }
-
     @ParameterizedTest
     @EnumSource(value = TenantStatus::class, names = ["Suspended", "PendingDeletion"])
     fun `Nobody is told about an organisation that cannot be used and what was not sent is not sent later`(status: TenantStatus) = runBlocking {
         val setup = setUp()
-        setup.create(newBooking("Field", 8.0, 10.0))
+        setup.book(setup.field, 8.0, 10.0)
         val message = setup.messages().single()
-        setStatus(setup, status)
+        setup.setStatus(status)
         val dispatcher = dispatcherFor(setup)
 
         dispatcher.processDue()
@@ -313,10 +330,10 @@ class TelegramBookingNotifierTests {
         assertEquals(OutboxStatus.Skipped, setup.messages().single { it.id == message.id }.status)
 
         // Made active again it is not sent, as it is about what happened then, and what happens next is
-        setStatus(setup, TenantStatus.Active)
+        setup.setStatus(TenantStatus.Active)
         dispatcher.processDue()
         assertTrue(setup.telegram.messages.isEmpty())
-        setup.create(newBooking("Eiger", 8.0, 10.0))
+        setup.book(setup.eiger, 8.0, 10.0)
         dispatcher.processDue()
         assertEquals(listOf(1001L, 1002L, 1003L), chats(setup.telegram))
     }
@@ -324,8 +341,8 @@ class TelegramBookingNotifierTests {
     @Test
     fun `A message taken just before the organisation was suspended tells nobody either`() = runBlocking {
         val setup = setUp()
-        setup.create(newBooking("Field", 8.0, 10.0))
-        setStatus(setup, TenantStatus.Suspended)
+        setup.book(setup.field, 8.0, 10.0)
+        setup.setStatus(TenantStatus.Suspended)
 
         // Handled directly, as if the dispatcher had taken it a moment before
         setup.handle(setup.messages().single())
@@ -338,7 +355,7 @@ class TelegramBookingNotifierTests {
         val setup = setUp()
         setup.telegram.blockedChatIds.add(1002)
         setup.telegram.failingChatIds.add(1003)
-        setup.create(newBooking("Field", 8.0, 10.0))
+        setup.book(setup.field, 8.0, 10.0)
         MetricsRecorder().use { metrics ->
             assertFailsWith<Exception> { setup.handle(setup.messages().single(), metrics.metrics) }
 
@@ -359,8 +376,8 @@ class TelegramBookingNotifierTests {
     @Test
     fun `Nobody told is nothing counted for an organisation that cannot be used`() = runBlocking {
         val setup = setUp()
-        setup.create(newBooking("Field", 8.0, 10.0))
-        setStatus(setup, TenantStatus.Suspended)
+        setup.book(setup.field, 8.0, 10.0)
+        setup.setStatus(TenantStatus.Suspended)
         MetricsRecorder().use { metrics ->
             setup.handle(setup.messages().single(), metrics.metrics)
 

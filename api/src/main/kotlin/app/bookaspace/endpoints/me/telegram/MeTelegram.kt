@@ -1,14 +1,19 @@
-@file:UseSerializers(UuidSerializer::class, InstantSerializer::class)
+@file:UseSerializers(InstantSerializer::class)
 
 package app.bookaspace.endpoints.me.telegram
 
-import app.bookaspace.http.EndpointContext
-import app.bookaspace.http.NoRequest
-import app.bookaspace.http.RateLimitPolicies
-import app.bookaspace.http.Routes
+import app.bookaspace.app.CoreServices
 import app.bookaspace.json.InstantSerializer
-import app.bookaspace.json.UuidSerializer
-import app.bookaspace.telegramlinks.TelegramLinker
+import app.bookaspace.ratelimiting.limited
+import app.bookaspace.http.RateLimitPolicies
+import app.bookaspace.tenancy.account
+import app.bookaspace.tenancy.clerkRoutes
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import java.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
@@ -31,31 +36,25 @@ class LinkResponse(
  * The link works once, for ten minutes, and a new one replaces it. The chat that is connected already stays until the new one is opened.
  * Disconnecting stops notifications going to Telegram, and a link that was made and not used from working.
  */
-fun registerMeTelegram(r: Routes, linker: TelegramLinker) {
-    r.clerk {
-        get("/Me/Telegram") { getStatus(linker) }
-        post("/Me/Telegram/Link", policy = RateLimitPolicies.LINK_TELEGRAM) { startLink(linker) }
-        delete("/Me/Telegram") { unlink(linker) }
+fun Route.meTelegramRoutes(core: CoreServices) {
+    val linker = core.slices.outbox.linker
+
+    clerkRoutes(core) {
+        get("/Me/Telegram") {
+            val status = linker.get(call.account(core).id)
+            call.respond(GetResponse(status.linked, status.linkedAt))
+        }
+
+        limited(RateLimitPolicies.LINK_TELEGRAM) {
+            post("/Me/Telegram/Link") {
+                val started = linker.start(call.account(core).id)
+                call.respond(LinkResponse(started.url, started.expiresAt))
+            }
+        }
+
+        delete("/Me/Telegram") {
+            linker.unlink(call.account(core).id)
+            call.respond(HttpStatusCode.NoContent)
+        }
     }
-}
-
-private suspend fun EndpointContext<NoRequest>.getStatus(linker: TelegramLinker) {
-    val account = currentAccount() ?: return sendUnauthorized()
-
-    val status = linker.get(account.id)
-    sendOk(GetResponse(status.linked, status.linkedAt))
-}
-
-private suspend fun EndpointContext<NoRequest>.startLink(linker: TelegramLinker) {
-    val account = currentAccount() ?: return sendUnauthorized()
-
-    val started = linker.start(account.id)
-    sendOk(LinkResponse(started.url, started.expiresAt))
-}
-
-private suspend fun EndpointContext<NoRequest>.unlink(linker: TelegramLinker) {
-    val account = currentAccount() ?: return sendUnauthorized()
-
-    linker.unlink(account.id)
-    sendNoContent()
 }

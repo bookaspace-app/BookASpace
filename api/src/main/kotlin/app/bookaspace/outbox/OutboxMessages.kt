@@ -117,33 +117,36 @@ class OutboxRepository(private val db: Database) {
         db.transaction { OutboxMessages.selectAll().where { OutboxMessages.tenantId eq tenantId }.orderBy(OutboxMessages.createdAt).map { it.toMessage() } }
 
     /**
-     * Leases the messages that are due to [token]. Another dispatcher asking together takes different ones: a message is only taken by the statement that
-     * finds it still due. Messages of organisations that are not active wait.
+     * Leases the messages that are due to [token]. They are read with a lock, so a dispatcher asking together waits for this one and then finds them taken:
+     * two never get the same message. Messages of organisations that are not active wait.
      */
     suspend fun claim(token: UUID, now: Instant, until: Instant, maxAttempts: Int, limit: Int, tenantId: UUID? = null): List<OutboxMessage> =
         db.transaction {
+            val active = Tenants.select(Tenants.id).where { Tenants.status eq TenantStatus.Active }
             val due = (OutboxMessages.status eq OutboxStatus.Pending) and (OutboxMessages.nextAttemptAt lessEq now) and
-                (OutboxMessages.lockedUntil.isNull() or (OutboxMessages.lockedUntil less now)) and (OutboxMessages.attempts less maxAttempts)
-            val scope = if (tenantId == null) due else due and (OutboxMessages.tenantId eq tenantId)
-            val candidates =
-                OutboxMessages.join(Tenants, JoinType.INNER, OutboxMessages.tenantId, Tenants.id)
-                    .select(OutboxMessages.id)
-                    .where { scope and (Tenants.status eq TenantStatus.Active) }
+                (OutboxMessages.lockedUntil.isNull() or (OutboxMessages.lockedUntil less now)) and (OutboxMessages.attempts less maxAttempts) and
+                (OutboxMessages.tenantId inSubQuery active)
+            val messages =
+                OutboxMessages.selectAll()
+                    .where { if (tenantId == null) due else due and (OutboxMessages.tenantId eq tenantId) }
                     .orderBy(OutboxMessages.nextAttemptAt to SortOrder.ASC, OutboxMessages.createdAt to SortOrder.ASC)
                     .limit(limit)
-                    .map { it[OutboxMessages.id].value }
-            if (candidates.isEmpty()) return@transaction emptyList()
-
-            val taken =
-                OutboxMessages.update({ (OutboxMessages.id inList candidates) and due }) {
+                    .forUpdate()
+                    .map { it.toMessage() }
+            if (messages.isNotEmpty()) {
+                OutboxMessages.update({ OutboxMessages.id inList messages.map { it.id } }) {
                     it[lockedBy] = token
                     it[lockedUntil] = until
                     it[attempts] = attempts + 1
                 }
-            if (taken == 0) return@transaction emptyList()
-            OutboxMessages.selectAll().where { (OutboxMessages.lockedBy eq token) and (OutboxMessages.status eq OutboxStatus.Pending) }
-                .orderBy(OutboxMessages.nextAttemptAt to SortOrder.ASC, OutboxMessages.createdAt to SortOrder.ASC).map { it.toMessage() }
+            }
+            messages.map { it.copy(lockedBy = token, lockedUntil = until, attempts = it.attempts + 1) }
         }
+
+    /** Replaces what the message holds, such as who has been told already, so trying again picks up from there. */
+    suspend fun updatePayload(id: UUID, payload: JsonElement) {
+        db.transaction { OutboxMessages.update({ OutboxMessages.id eq id }) { it[OutboxMessages.payload] = payload } }
+    }
 
     /** Marks it done, if it is still leased to [token]. False if another dispatcher has taken it. */
     suspend fun complete(id: UUID, token: UUID, at: Instant): Boolean =

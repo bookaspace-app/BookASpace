@@ -1,10 +1,7 @@
 package app.bookaspace.outbox
 
 import app.bookaspace.data.Database
-import app.bookaspace.data.entities.OutboxMessage
-import app.bookaspace.data.legacy.OutboxMessages
-import app.bookaspace.data.entities.OutboxStatus
-import app.bookaspace.data.entities.TenantStatus
+import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.testing.MetricsRecorder
 import app.bookaspace.testing.TestTenant
@@ -95,15 +92,26 @@ class OutboxDispatcherTests {
         suspend fun enqueue(type: String = this@OutboxDispatcherTests.type, tenantId: UUID? = null): UUID =
             OutboxWriter(db).enqueue(tenantId ?: tenant.tenantId, type, Note("hello"))
 
-        suspend fun row(id: UUID): OutboxMessage = db.selectOne(OutboxMessages, "WHERE Id = ?", id)!!
+        suspend fun row(id: UUID): OutboxMessage = tenant.repos.outbox.find(id)!!
 
         suspend fun makeDue(id: UUID) {
-            db.execute("UPDATE OutboxMessage SET NextAttemptAt = ? WHERE Id = ?", Instant.now().minus(Duration.ofMinutes(1)), id)
+            tenant.repos.outbox.save(row(id).copy(nextAttemptAt = Instant.now().minus(Duration.ofMinutes(1))))
         }
 
         suspend fun setStatus(status: TenantStatus) {
-            db.execute("UPDATE Tenant SET Status = ? WHERE Id = ?", status, tenant.tenantId)
+            tenant.repos.tenants.save(tenant.repos.tenants.find(tenant.tenantId)!!.copy(status = status))
         }
+
+        /** As if another dispatcher took it, and holds it until [until]. */
+        suspend fun lease(id: UUID, until: Instant, attempts: Int) {
+            tenant.repos.outbox.save(row(id).copy(lockedBy = UUID.randomUUID(), lockedUntil = until, attempts = attempts))
+        }
+
+        suspend fun complete(id: UUID, at: Instant) {
+            tenant.repos.outbox.save(row(id).copy(completedAt = at))
+        }
+
+        suspend fun exists(id: UUID): Boolean = tenant.repos.outbox.find(id) != null
     }
 
     private suspend fun setUp() = Setup(TestTenant.create(), Handler())
@@ -125,7 +133,7 @@ class OutboxDispatcherTests {
         assertEquals(1, row.attempts)
         assertNotNull(row.completedAt)
         assertNull(row.lockedBy)
-        assertTrue(row.payload.contains("hello"))
+        assertTrue(row.payloadText.contains("hello"))
     }
 
     @Test
@@ -249,12 +257,7 @@ class OutboxDispatcherTests {
         val setup = setUp()
         val id = setup.enqueue()
         // As if another dispatcher took it and died
-        setup.db.execute(
-            "UPDATE OutboxMessage SET LockedBy = ?, LockedUntil = ?, Attempts = 1 WHERE Id = ?",
-            UUID.randomUUID(),
-            Instant.now().minus(Duration.ofMinutes(1)),
-            id,
-        )
+        setup.lease(id, Instant.now().minus(Duration.ofMinutes(1)), attempts = 1)
         val dispatcher = setup.dispatcher()
 
         dispatcher.processDue()
@@ -268,12 +271,7 @@ class OutboxDispatcherTests {
     fun `A message someone is still handling is left alone`() = runBlocking {
         val setup = setUp()
         val id = setup.enqueue()
-        setup.db.execute(
-            "UPDATE OutboxMessage SET LockedBy = ?, LockedUntil = ?, Attempts = 1 WHERE Id = ?",
-            UUID.randomUUID(),
-            Instant.now().plus(Duration.ofMinutes(1)),
-            id,
-        )
+        setup.lease(id, Instant.now().plus(Duration.ofMinutes(1)), attempts = 1)
         val dispatcher = setup.dispatcher()
 
         assertEquals(0, dispatcher.processDue())
@@ -286,12 +284,7 @@ class OutboxDispatcherTests {
     fun `A message that used up its attempts by its dispatcher dying is given up on`() = runBlocking {
         val setup = setUp()
         val id = setup.enqueue()
-        setup.db.execute(
-            "UPDATE OutboxMessage SET LockedBy = ?, LockedUntil = ?, Attempts = 3 WHERE Id = ?",
-            UUID.randomUUID(),
-            Instant.now().minus(Duration.ofMinutes(1)),
-            id,
-        )
+        setup.lease(id, Instant.now().minus(Duration.ofMinutes(1)), attempts = 3)
         val dispatcher = setup.dispatcher()
 
         assertEquals(0, dispatcher.processDue())
@@ -321,7 +314,7 @@ class OutboxDispatcherTests {
 
         withTimeout(10_000) { started.await() }
         // Its lease runs out, and the other one takes it and finishes
-        setup.db.execute("UPDATE OutboxMessage SET LockedUntil = ? WHERE Id = ?", Instant.now().minus(Duration.ofMinutes(1)), id)
+        setup.lease(id, Instant.now().minus(Duration.ofMinutes(1)), attempts = 1)
         fastDispatcher.processDue()
         val done = setup.row(id)
 
@@ -343,14 +336,14 @@ class OutboxDispatcherTests {
         val recent = setup.enqueue()
         val dispatcher = setup.dispatcher()
         dispatcher.processDue()
-        setup.db.execute("UPDATE OutboxMessage SET CompletedAt = ? WHERE Id = ?", Instant.now().minus(Duration.ofDays(8)), old)
+        setup.complete(old, Instant.now().minus(Duration.ofDays(8)))
         // The purge only looks now and then, so use a dispatcher that hasn't yet
         val later = setup.dispatcher()
 
         later.processDue()
 
-        assertFalse(setup.db.exists("SELECT 1 FROM OutboxMessage WHERE Id = ?", old))
-        assertTrue(setup.db.exists("SELECT 1 FROM OutboxMessage WHERE Id = ?", recent))
+        assertFalse(setup.exists(old))
+        assertTrue(setup.exists(recent))
     }
 
     @Test
@@ -376,7 +369,7 @@ class OutboxDispatcherTests {
         class NotCommitted : RuntimeException()
         assertThrows<NotCommitted> {
             runBlocking {
-                db.legacyTransaction {
+                db.transaction {
                     OutboxWriter(db).enqueue(setup.tenant.tenantId, type, Note("never"))
                     // Not committed
                     throw NotCommitted()
@@ -384,7 +377,7 @@ class OutboxDispatcherTests {
             }
         }
 
-        assertEquals(0, setup.db.count("SELECT COUNT(*) FROM OutboxMessage WHERE TenantId = ?", setup.tenant.tenantId))
+        assertEquals(0, setup.tenant.repos.outbox.forTenant(setup.tenant.tenantId).size)
     }
 
     @Test
@@ -516,14 +509,14 @@ class OutboxDispatcherTests {
         val old = setup.enqueue(onlyNowType)
         setup.setStatus(TenantStatus.Suspended)
         dispatcher.processDue()
-        setup.db.execute("UPDATE OutboxMessage SET CompletedAt = ? WHERE Id = ?", Instant.now().minus(Duration.ofDays(8)), old)
+        setup.complete(old, Instant.now().minus(Duration.ofDays(8)))
 
         // A dispatcher looks to purge only once an hour, so this is a fresh one
         val fresh = dispatcher(setup.newClient())
         fresh.processDue()
 
-        assertTrue(setup.db.exists("SELECT 1 FROM OutboxMessage WHERE Id = ?", recent))
-        assertFalse(setup.db.exists("SELECT 1 FROM OutboxMessage WHERE Id = ?", old))
+        assertTrue(setup.exists(recent))
+        assertFalse(setup.exists(old))
     }
 
     @Test
@@ -534,7 +527,7 @@ class OutboxDispatcherTests {
             var slow = 0
             setup.handler.action = { message ->
                 delay(30)
-                if (setup.row(message.id).payload.contains("fail")) {
+                if (setup.row(message.id).payloadText.contains("fail")) {
                     slow++
                     throw IllegalStateException("Telegram is down")
                 }
@@ -584,12 +577,7 @@ class OutboxDispatcherTests {
     fun `A message given up on because its dispatcher kept dying is counted without a type`() = runBlocking {
         val setup = setUp()
         val id = setup.enqueue()
-        setup.db.execute(
-            "UPDATE OutboxMessage SET LockedBy = ?, LockedUntil = ?, Attempts = 3 WHERE Id = ?",
-            UUID.randomUUID(),
-            Instant.now().minus(Duration.ofMinutes(1)),
-            id,
-        )
+        setup.lease(id, Instant.now().minus(Duration.ofMinutes(1)), attempts = 3)
         MetricsRecorder().use { metrics ->
             val dispatcher = setup.dispatcher(metrics = metrics.metrics)
 

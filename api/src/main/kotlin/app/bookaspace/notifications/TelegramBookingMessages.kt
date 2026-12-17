@@ -9,11 +9,11 @@ import java.util.UUID
 /**
  * A booking as it is told, with its times in the tenant's time zone.
  *
- * @property group The group the facility is in, told along with its name.
+ * @property category The category the facility is in, told along with its name.
  */
-data class BookingSummary(val id: UUID, val facility: String, val start: OffsetDateTime, val end: OffsetDateTime, val group: String? = null)
+data class BookingSummary(val id: UUID, val facility: String, val start: OffsetDateTime, val end: OffsetDateTime, val category: String? = null)
 
-data class Person(val unit: String?, val name: String, val phone: String?)
+data class Person(val team: String?, val name: String, val phone: String?)
 
 /** The text of the Telegram message about a booking change, which is sent as HTML. */
 object TelegramBookingMessages {
@@ -31,10 +31,10 @@ object TelegramBookingMessages {
     fun build(
         change: BookingChange,
         bookings: List<BookingSummary>,
-        conduct: String?,
+        title: String?,
         description: String?,
-        pocName: String?,
-        pocPhone: String?,
+        contactName: String?,
+        contactPhone: String?,
         actor: Person,
         previousStart: OffsetDateTime? = null,
         previousEnd: OffsetDateTime? = null,
@@ -54,8 +54,8 @@ object TelegramBookingMessages {
             }
 
         val footer = StringBuilder()
-        footer.append("\nPOC: ${encode(pocName)}, ${encode(pocPhone)}")
-        footer.append("\n$by: ${encode(actor.unit)} / ${encode(actor.name)}, ${encode(actor.phone)}")
+        footer.append("\nContact: ${encode(contactName)}, ${encode(contactPhone)}")
+        footer.append("\n$by: ${encode(actor.team)} / ${encode(actor.name)}, ${encode(actor.phone)}")
         if (!description.isNullOrBlank()) {
             footer.append("\n${encode(description)}")
         }
@@ -64,10 +64,10 @@ object TelegramBookingMessages {
             val booking = bookings[0]
             val previously = if (previousStart == null || previousEnd == null) "" else "\nWas: ${format(previousStart)} – ${format(previousEnd)}"
 
-            return "<b>$verb</b> · ${facilityOf(booking)}\n${encode(conduct)}\n${format(booking.start)} – ${format(booking.end)}$previously$footer\nRef: ${booking.id}"
+            return "<b>$verb</b> · ${facilityOf(booking)}\n${encode(title)}\n${format(booking.start)} – ${format(booking.end)}$previously$footer\nRef: ${booking.id}"
         }
 
-        val header = "<b>$verb</b> · <b>${bookings.size} bookings</b>\n${encode(conduct)}"
+        val header = "<b>$verb</b> · <b>${bookings.size} bookings</b>\n${encode(title)}"
         val reference = if (batchId != null) "\nRef: $batchId" else ""
 
         val budget = MAX_LENGTH - header.length - footer.length - reference.length - 40
@@ -91,7 +91,7 @@ object TelegramBookingMessages {
     }
 
     private fun facilityOf(booking: BookingSummary): String =
-        if (booking.group.isNullOrBlank()) "<b>${encode(booking.facility)}</b>" else "<b>${encode(booking.facility)}</b> (${encode(booking.group)})"
+        if (booking.category.isNullOrBlank()) "<b>${encode(booking.facility)}</b>" else "<b>${encode(booking.facility)}</b> (${encode(booking.category)})"
 
     /** Spelled out, the same wherever the server is, and in the time zone it is given. */
     private fun format(time: OffsetDateTime): String = timeFormat.format(time)

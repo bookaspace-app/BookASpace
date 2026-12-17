@@ -8,5 +8,5 @@ import java.util.UUID
  */
 interface TelegramAccountLinks {
     /** Links the account to the chat, if it is not linked to one already (`LinkIfNoneAsync`). */
-    suspend fun linkIfNone(userId: UUID, chatId: String)
+    suspend fun linkIfNone(accountId: UUID, chatId: String)
 }
