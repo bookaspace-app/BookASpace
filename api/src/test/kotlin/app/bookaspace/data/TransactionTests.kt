@@ -244,17 +244,4 @@ class TransactionTests {
             }
         }
     }
-
-    @Test
-    fun `The kind of a statement is its first word, and anything else is other`() {
-        assertEquals("select", Database.operationOf("  \n SELECT 1"))
-        assertEquals("insert", Database.operationOf("INSERT INTO x VALUES (1)"))
-        assertEquals("update", Database.operationOf("update x set a = 1"))
-        assertEquals("delete", Database.operationOf("DELETE\tFROM x"))
-        assertEquals("other", Database.operationOf("DROP TABLE secrets"))
-        assertEquals("other", Database.operationOf("WITH a AS (SELECT 1) SELECT * FROM a"))
-        assertEquals("other", Database.operationOf(null))
-        assertEquals("other", Database.operationOf(""))
-        assertEquals("commit", Database.operationOf("COMMIT"))
-    }
 }

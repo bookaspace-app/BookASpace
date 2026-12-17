@@ -66,9 +66,8 @@ fun Application.installAuthentication(core: CoreServices) {
     val options = core.clerkOptions
     val secure = core.config.isProduction
     val domain = if (secure) ".bookaspace.app" else null
-    val keyBytes = core.cookieKey.bytes
-    val encryptKey = keyBytes
-    val signKey = MessageDigest.getInstance("SHA-256").digest(keyBytes + "sign".toByteArray())
+    val encryptKey = core.cookieKey.bytes
+    val signKey = MessageDigest.getInstance("SHA-256").digest(encryptKey + "sign".toByteArray())
 
     install(Sessions) {
         cookie<BookASpaceSession>(SESSION_COOKIE) {

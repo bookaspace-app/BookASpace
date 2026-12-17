@@ -1,6 +1,5 @@
 package app.bookaspace.data
 
-import app.bookaspace.config.Configuration
 import app.bookaspace.config.ConnectionString
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
@@ -145,31 +144,8 @@ class Database(
     }
 
     companion object {
-        const val DEFAULT_MAX_POOL_SIZE = 20
+        private const val DEFAULT_MAX_POOL_SIZE = 20
         private val poolNumber = AtomicInteger()
-
-        /** Connects as `ConnectionStrings:db` says, which the API and the migrator cannot do without. */
-        fun connect(configuration: Configuration, metrics: BookASpaceMetrics): Database =
-            Database(
-                ConnectionString.parse(
-                    configuration["ConnectionStrings:db"]?.takeIf { it.isNotEmpty() }
-                        ?: throw IllegalStateException("ConnectionStrings:db is required: everything is kept in the database.")
-                ),
-                metrics,
-            )
-
-        /**
-         * What a statement does, which is few enough values to tag by: never the statement, which has what people
-         * typed in it.
-         */
-        fun operationOf(sql: String?): String {
-            val text = sql?.trimStart() ?: ""
-            val end = text.indexOfFirst { it == ' ' || it == '\n' || it == '\r' || it == '\t' }
-            val word = (if (end < 0) text else text.substring(0, end)).lowercase()
-            return if (word in operations) word else "other"
-        }
-
-        private val operations = setOf("select", "insert", "update", "delete", "begin", "commit", "rollback")
     }
 }
 

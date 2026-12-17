@@ -63,8 +63,6 @@ class CoreServices internal constructor(
     val telegramHttp: HttpClient,
     /** For the Google Calendar API (the Google Calendar client is built on this). */
     val googleHttp: HttpClient,
-    /** For fetching Clerk's keys. */
-    val clerkHttp: HttpClient,
     val cookieKey: CookieKey,
 ) : AutoCloseable {
     val telegram: TelegramBotClient = TelegramBotClient(telegramOptions.token, telegramHttp, telegramOptions.baseUrl)
@@ -134,7 +132,6 @@ class CoreServices internal constructor(
         databaseGauges.close()
         telegramHttp.close()
         googleHttp.close()
-        clerkHttp.close()
         db.close()
     }
 }
