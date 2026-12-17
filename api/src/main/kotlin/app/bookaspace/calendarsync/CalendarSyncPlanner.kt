@@ -1,14 +1,11 @@
 package app.bookaspace.calendarsync
 
-import app.bookaspace.data.Database
-import app.bookaspace.data.legacy.BookingCalendarEvents
-import app.bookaspace.data.entities.CalendarConnectionStatus
-import app.bookaspace.data.legacy.CalendarConnections
-import app.bookaspace.data.entities.TenantStatus
+import app.bookaspace.data.Repositories
 import app.bookaspace.outbox.CalendarBookingPayload
 import app.bookaspace.outbox.CalendarOutbox
 import app.bookaspace.outbox.OutboxSignal
 import app.bookaspace.outbox.OutboxWriter
+import app.bookaspace.tenants.CalendarConnectionStatus
 import java.time.Clock
 import java.time.Duration
 import java.util.UUID
@@ -29,44 +26,31 @@ object CalendarSyncPlanner {
      * @param all Every booking, even those that show the version they are now, to put back what was changed by hand.
      * @return How many were found to be out of date, or 0 if the tenant has no calendar that is working.
      */
-    suspend fun enqueueOutOfDate(db: Database, signal: OutboxSignal, tenantId: UUID, all: Boolean = false, clock: Clock = Clock.systemUTC()): Int {
+    suspend fun enqueueOutOfDate(repos: Repositories, signal: OutboxSignal, tenantId: UUID, all: Boolean = false, clock: Clock = Clock.systemUTC()): Int {
         // An organisation that can't be used has nothing sent to its calendar, and catches up when it can be again
-        if (!db.exists("SELECT 1 FROM Tenant WHERE Id = ? AND Status = ? LIMIT 1", tenantId, TenantStatus.Active)) {
+        if (repos.tenants.find(tenantId)?.isActive != true) {
             return 0
         }
 
-        val connection =
-            db.selectOne(CalendarConnections, "WHERE TenantId = ? AND Status = ?", tenantId, CalendarConnectionStatus.Active)
-                ?: return 0
+        val connection = repos.tenants.calendarConnection(tenantId)?.takeIf { it.status == CalendarConnectionStatus.Active } ?: return 0
 
-        val since = clock.instant() - historyKept
-        val calendarId = connection.calendarId
-        val bookings =
-            db.query("SELECT Id, Revision FROM Booking WHERE TenantId = ? AND CancelledAt IS NULL AND EndUtc > ?", tenantId, since) { it.uuid("Id") to it.int("Revision") }
-        val sent =
-            db.select(BookingCalendarEvents, "WHERE TenantId = ? AND CalendarId = ?", tenantId, calendarId).associate { it.bookingId to it.syncedRevision }
+        val bookings = repos.bookings.revisionsEndingAfter(tenantId, clock.instant() - historyKept)
+        val sent = repos.bookings.syncedRevisions(tenantId, connection.calendarId)
 
         val outOfDate =
             bookings
                 .filter { (id, revision) -> all || sent[id].let { it == null || it < revision } }
-                .map { it.first }
+                .keys
                 .toMutableList()
         val forced: Set<UUID> = if (all) outOfDate.toSet() else emptySet()
 
         // Events of bookings that were cancelled since, and are still there
-        val sentIds = sent.keys.toList()
-        val cancelled =
-            if (sentIds.isEmpty()) {
-                emptyList()
-            } else {
-                db.query("SELECT Id FROM Booking WHERE TenantId = ? AND CancelledAt IS NOT NULL AND Id IN (?)", tenantId, sentIds) { it.uuid("Id") }
-            }
-        outOfDate.addAll(cancelled)
+        outOfDate.addAll(repos.bookings.cancelledAmong(tenantId, sent.keys))
 
         // One transaction, so the messages are all written or none, and asking again doesn't double them:
         // a message for a booking that is up to date does nothing
-        val writer = OutboxWriter(db, clock)
-        db.legacyTransaction {
+        val writer = OutboxWriter(repos.db, clock)
+        repos.db.transaction {
             for (id in outOfDate) {
                 writer.enqueue(tenantId, CalendarOutbox.MESSAGE_TYPE, CalendarBookingPayload(bookingId = id, force = id in forced))
             }

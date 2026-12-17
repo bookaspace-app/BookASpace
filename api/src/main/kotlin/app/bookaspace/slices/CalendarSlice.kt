@@ -7,13 +7,11 @@ import app.bookaspace.calendarsync.CalendarReconciler
 import app.bookaspace.calendarsync.CalendarSyncOptions
 import app.bookaspace.calendarsync.GoogleCalendar
 import app.bookaspace.calendarsync.ServiceAccountTokens
-import app.bookaspace.endpoints.org.calendar.registerOrgCalendar
-import app.bookaspace.http.Routes
 import app.bookaspace.outbox.OutboxHandler
 
 /**
  * The Calendar slice: copying bookings to organisations' Google Calendars (the connector, the outbox handler `calendar.booking`, the
- * reconciler, the planner and the verification code) and `/t/{slug}/Calendar`.
+ * reconciler, the planner and the verification code) and `/t/{slug}/Calendar` (its routes are in `endpoints/org/calendar`).
  *
  * The Google API is called through `core.googleHttp` (a test replaces its engine with `AppOverrides.googleEngine`, and then no access token is asked for,
  * as a test replaces the calendar client), as the service account in `Google:ServiceAccountJsonCredential`.
@@ -27,20 +25,16 @@ class CalendarSlice(val core: CoreServices) : Slice() {
         GoogleCalendar(core.googleHttp, tokens)
     }
 
-    val connector: CalendarConnector by lazy { CalendarConnector(core.db, calendar, core.outboxSignal, core.audit, core.googleOptions, core.clock) }
+    val connector: CalendarConnector by lazy { CalendarConnector(core.repos, calendar, core.outboxSignal, core.audit, core.googleOptions, core.clock) }
 
-    private val sync: CalendarBookingSync by lazy { CalendarBookingSync(core.db, calendar, core.metrics, core.clock) }
-
-    override fun routes(r: Routes) {
-        registerOrgCalendar(r, connector)
-    }
+    private val sync: CalendarBookingSync by lazy { CalendarBookingSync(core.repos, calendar, core.metrics, core.clock) }
 
     override fun outboxHandlers(): List<OutboxHandler> = listOf(sync)
 
     override fun backgroundJobs(): List<BackgroundJob> =
         listOf(
             BackgroundJob("calendar-reconciler") {
-                CalendarReconciler(core.db, core.outboxSignal, core.outboxOptions, CalendarSyncOptions.from(core.config), core.clock).run()
+                CalendarReconciler(core.repos, core.outboxSignal, core.outboxOptions, CalendarSyncOptions.from(core.config), core.clock).run()
             },
         )
 }

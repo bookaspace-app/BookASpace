@@ -2,11 +2,10 @@
 
 package app.bookaspace.endpoints.org.calendar
 
-import app.bookaspace.data.entities.CalendarConnection
-import app.bookaspace.data.entities.CalendarConnectionStatus
 import app.bookaspace.json.InstantSerializer
+import app.bookaspace.tenants.CalendarConnection
+import app.bookaspace.tenants.CalendarConnectionStatus
 import java.time.Instant
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
@@ -52,14 +51,12 @@ enum class CalendarLinkStatus {
 }
 
 @Serializable
-@SerialName("Fbs.WebApi.Endpoints.Org.Calendar.Post.Request")
 class PostRequest(
     /** The calendar's id, as Google shows it under the calendar's settings. */
     var calendarId: String = "",
 )
 
 @Serializable
-@SerialName("Fbs.WebApi.Endpoints.Org.Calendar.Confirm.Post.Request")
 class ConfirmRequest(
     /** The code written into the calendar. */
     var code: String = "",

@@ -1,10 +1,8 @@
 package app.bookaspace.calendarsync
 
-import app.bookaspace.data.entities.Booking
-import app.bookaspace.data.legacy.Bookings
-import app.bookaspace.data.entities.CalendarConnectionStatus
-import app.bookaspace.data.legacy.CalendarConnections
+import app.bookaspace.bookings.Booking
 import app.bookaspace.outbox.CalendarOutbox
+import app.bookaspace.tenants.CalendarConnectionStatus
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.deleteIt
@@ -49,9 +47,9 @@ class OrgCalendarTests {
         return summary.substring(CalendarVerification.SUMMARY_PREFIX.length)
     }
 
-    private suspend fun connections(tenantId: UUID) = factory.db.select(CalendarConnections, "WHERE TenantId = ?", tenantId)
+    private suspend fun connection(tenantId: UUID) = factory.repos.tenants.calendarConnection(tenantId)
 
-    private suspend fun audited(tenantId: UUID, action: String) = factory.db.exists("SELECT 1 FROM AuditEntry WHERE TenantId = ? AND Action = ? LIMIT 1", tenantId, action)
+    private suspend fun audited(tenantId: UUID, action: String) = factory.repos.audit.recent(tenantId, 100).any { it.action == action }
 
     @Test
     fun `Nothing is connected and a member cannot connect one`() = runBlocking {
@@ -66,7 +64,7 @@ class OrgCalendarTests {
         member.postJson("/t/${org.slug}/Calendar", """{"calendarId":"${newCalendarId()}"}""").assertStatus(HttpStatusCode.Forbidden)
         member.postJson("/t/${org.slug}/Calendar/Confirm", """{"code":"anything"}""").assertStatus(HttpStatusCode.Forbidden)
         member.deleteIt("/t/${org.slug}/Calendar").assertStatus(HttpStatusCode.Forbidden)
-        assertTrue(connections(org.tenantId).isEmpty())
+        assertNull(connection(org.tenantId))
     }
 
     @Test
@@ -86,7 +84,7 @@ class OrgCalendarTests {
         assertFalse(text.contains(code))
         assertEquals(8, code.length)
 
-        val stored = connections(org.tenantId).single()
+        val stored = connection(org.tenantId)!!
         assertEquals(CalendarConnectionStatus.Pending, stored.status)
         assertNotEquals(code, stored.verificationCodeHash)
         assertTrue(CalendarVerification.matches(stored.verificationCodeHash, code))
@@ -97,16 +95,15 @@ class OrgCalendarTests {
     fun `The code from the calendar connects it and bookings are queued`() = runBlocking {
         val org = factory.createOrg()
         val calendarId = newCalendarId()
-        val memberId = factory.db.queryOne("SELECT Id FROM TenantMember WHERE TenantId = ? LIMIT 1", org.tenantId) { it.uuid(1) }!!
-        factory.db.insert(
-            Bookings,
+        val (_, memberId) = org.addMember()
+        factory.repos.bookings.insert(
             Booking(
                 id = UUID.randomUUID(),
                 tenantId = org.tenantId,
                 facilityId = org.addFacility("Hall"),
-                startUtc = Instant.now().plus(1, ChronoUnit.HOURS),
-                endUtc = Instant.now().plus(2, ChronoUnit.HOURS),
-                conduct = "Parade",
+                startsAt = Instant.now().plus(1, ChronoUnit.HOURS),
+                endsAt = Instant.now().plus(2, ChronoUnit.HOURS),
+                title = "Team meeting",
                 bookedByMemberId = memberId,
             ),
         )
@@ -117,11 +114,11 @@ class OrgCalendarTests {
         confirmed.assertStatus(HttpStatusCode.OK)
         assertEquals("Active", confirmed.json().jsonObject.getValue("status").jsonPrimitive.content)
 
-        val stored = connections(org.tenantId).single()
+        val stored = connection(org.tenantId)!!
         assertEquals(CalendarConnectionStatus.Active, stored.status)
         assertNull(stored.verificationCodeHash)
         assertFalse(factory.google.events(calendarId).any { it["id"]?.jsonPrimitive?.content == CalendarVerification.eventId(org.tenantId) })
-        assertTrue(factory.db.count("SELECT COUNT(*) FROM OutboxMessage WHERE TenantId = ? AND Type = ?", org.tenantId, CalendarOutbox.MESSAGE_TYPE) > 0)
+        assertTrue(factory.repos.outbox.forTenant(org.tenantId).any { it.type == CalendarOutbox.MESSAGE_TYPE })
         assertTrue(audited(org.tenantId, "calendar.connected"))
 
         val again = org.admin.postJson("/t/${org.slug}/Calendar", """{"calendarId":"${newCalendarId()}"}""")
@@ -138,13 +135,13 @@ class OrgCalendarTests {
         val wrong = org.admin.postJson("/t/${org.slug}/Calendar/Confirm", """{"code":"not-the-code"}""")
         wrong.assertStatus(HttpStatusCode.BadRequest)
         assertContains(wrong.bodyAsText(), "code-wrong")
-        assertEquals(CalendarConnectionStatus.Pending, connections(org.tenantId).single().status)
+        assertEquals(CalendarConnectionStatus.Pending, connection(org.tenantId)!!.status)
 
-        factory.db.execute("UPDATE CalendarConnection SET VerificationExpiresAt = ? WHERE TenantId = ?", Instant.now().minus(1, ChronoUnit.MINUTES), org.tenantId)
+        factory.repos.tenants.saveCalendarConnection(connection(org.tenantId)!!.copy(verificationExpiresAt = Instant.now().minus(1, ChronoUnit.MINUTES)))
         val expired = org.admin.postJson("/t/${org.slug}/Calendar/Confirm", """{"code":"${codeOn(calendarId)}"}""")
         expired.assertStatus(HttpStatusCode.BadRequest)
         assertContains(expired.bodyAsText(), "code-wrong")
-        assertEquals(CalendarConnectionStatus.Pending, connections(org.tenantId).single().status)
+        assertEquals(CalendarConnectionStatus.Pending, connection(org.tenantId)!!.status)
 
         val none = org.admin.postJson("/t/${org.slug}/Calendar/Confirm", """{"code":" "}""")
         none.assertStatus(HttpStatusCode.BadRequest)
@@ -160,7 +157,7 @@ class OrgCalendarTests {
         val taken = second.admin.postJson("/t/${second.slug}/Calendar", """{"calendarId":"$calendarId"}""")
         taken.assertStatus(HttpStatusCode.Conflict)
         assertContains(taken.bodyAsText(), "calendar-taken")
-        assertTrue(connections(second.tenantId).isEmpty())
+        assertNull(connection(second.tenantId))
 
         first.admin.deleteIt("/t/${first.slug}/Calendar").assertStatus(HttpStatusCode.NoContent)
         assertEquals("None", first.admin.get("/t/${first.slug}/Calendar").json().jsonObject.getValue("status").jsonPrimitive.content)
@@ -195,6 +192,6 @@ class OrgCalendarTests {
             factory.google.rateLimitedCalendars.remove(limitedId)
         }
 
-        assertTrue(connections(org.tenantId).isEmpty())
+        assertNull(connection(org.tenantId))
     }
 }

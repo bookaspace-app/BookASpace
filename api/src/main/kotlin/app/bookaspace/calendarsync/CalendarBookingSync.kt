@@ -1,32 +1,24 @@
 package app.bookaspace.calendarsync
 
-import app.bookaspace.data.Database
+import app.bookaspace.bookings.Booking
+import app.bookaspace.bookings.BookingCalendarEvent
 import app.bookaspace.data.PhoneNumbers
-import app.bookaspace.data.TenantTimeZone
-import app.bookaspace.data.entities.Booking
-import app.bookaspace.data.entities.BookingCalendarEvent
-import app.bookaspace.data.legacy.BookingCalendarEvents
-import app.bookaspace.data.legacy.Bookings
-import app.bookaspace.data.entities.CalendarConnection
-import app.bookaspace.data.entities.CalendarConnectionStatus
-import app.bookaspace.data.legacy.CalendarConnections
-import app.bookaspace.data.legacy.Facilities
-import app.bookaspace.data.entities.OutboxMessage
-import app.bookaspace.data.legacy.TenantMembers
-import app.bookaspace.data.legacy.Tenants
-import app.bookaspace.data.legacy.Units
-import app.bookaspace.data.isDuplicate
+import app.bookaspace.data.Repositories
 import app.bookaspace.json.Payloads
 import app.bookaspace.outbox.CalendarBookingPayload
 import app.bookaspace.outbox.CalendarOutbox
 import app.bookaspace.outbox.OutboxHandler
+import app.bookaspace.outbox.OutboxMessage
 import app.bookaspace.outbox.OutboxPermanentFailureException
 import app.bookaspace.telemetry.BookASpaceMetrics
+import app.bookaspace.tenants.CalendarConnection
+import app.bookaspace.tenants.CalendarConnectionStatus
 import java.time.Clock
+import java.time.DateTimeException
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
-import java.util.UUID
+import java.time.ZoneOffset
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -47,7 +39,7 @@ import org.slf4j.LoggerFactory
  * booking, or by [CalendarSyncPlanner].
  */
 class CalendarBookingSync(
-    private val db: Database,
+    private val repos: Repositories,
     private val calendar: GoogleCalendar,
     private val metrics: BookASpaceMetrics,
     private val clock: Clock = Clock.systemUTC(),
@@ -60,23 +52,22 @@ class CalendarBookingSync(
         val payload = parse(message)
         val bookingId = payload.bookingId
         val tenantId = message.tenantId
-        val connection = db.selectOne(CalendarConnections, "WHERE TenantId = ?", tenantId)
+        val connection = repos.tenants.calendarConnection(tenantId)
         if (connection == null || connection.status != CalendarConnectionStatus.Active) {
             // Turned off, or failed and not put right yet, which needs someone to
             return
         }
 
-        val booking = db.selectOne(Bookings, "WHERE Id = ? AND TenantId = ?", bookingId, tenantId)
-            ?: throw OutboxPermanentFailureException("Booking $bookingId does not exist.")
+        val booking = repos.bookings.find(tenantId, bookingId) ?: throw OutboxPermanentFailureException("Booking $bookingId does not exist.")
 
         val eventId = bookingId.toString().replace("-", "")
-        val state = db.selectOne(BookingCalendarEvents, "WHERE BookingId = ?", bookingId)
+        val state = repos.bookings.calendarEvent(bookingId)
 
         try {
-            if (booking.cancelledAt != null) {
+            if (booking.isCancelled) {
                 // Even without a record of sending it: it may be one that was there before bookings were in the database
                 delete(connection.calendarId, eventId)
-                db.execute("DELETE FROM BookingCalendarEvent WHERE BookingId = ?", bookingId)
+                repos.bookings.deleteCalendarEvent(bookingId)
                 return
             }
 
@@ -93,15 +84,13 @@ class CalendarBookingSync(
 
         // If it changed again while it was being sent, what is in the calendar may be older than what another
         // instance sent. Forget what was sent, so that the message for the change sends it again
-        val revision = booking.revision
-        val latest = db.query("SELECT Revision FROM Booking WHERE Id = ?", bookingId) { it.int("Revision") }.firstOrNull()
-            ?: throw IllegalStateException("Sequence contains no elements")
-        if (latest != revision) {
-            db.execute("DELETE FROM BookingCalendarEvent WHERE BookingId = ?", bookingId)
+        val latest = checkNotNull(repos.bookings.currentRevision(bookingId))
+        if (latest != booking.revision) {
+            repos.bookings.deleteCalendarEvent(bookingId)
             throw IllegalStateException("Booking $bookingId changed while it was being sent, so it is sent again.")
         }
 
-        record(connection, booking, eventId, revision)
+        repos.bookings.recordCalendarEvent(BookingCalendarEvent(bookingId, connection.calendarId, eventId, booking.revision, clock.instant()))
     }
 
     private suspend fun upsert(connection: CalendarConnection, booking: Booking, eventId: String) {
@@ -134,27 +123,27 @@ class CalendarBookingSync(
     }
 
     private suspend fun buildEvent(booking: Booking, eventId: String): JsonObject {
-        val tenant = checkNotNull(db.find(Tenants, booking.tenantId)) { "Sequence contains no elements" }
-        val facility = db.find(Facilities, booking.facilityId)
-        val bookedBy = db.find(TenantMembers, booking.bookedByMemberId)
-        val unitId = booking.unitId ?: bookedBy?.unitId
-        val unit = unitId?.let { db.find(Units, it)?.name }
-        val zone = TenantTimeZone.of(tenant)
+        val tenant = checkNotNull(repos.tenants.find(booking.tenantId))
+        val facility = repos.facilities.find(booking.tenantId, booking.facilityId)
+        val bookedBy = repos.members.find(booking.tenantId, booking.bookedByMemberId)
+        val teamId = booking.teamId ?: bookedBy?.teamId
+        val team = teamId?.let { id -> repos.tenants.findTeam(booking.tenantId, id)?.name }
+        val zone = zoneOf(tenant.timeZone)
 
         return buildJsonObject {
             put("id", eventId)
             put("status", "confirmed")
-            put("summary", "${unit ?: ""} ${booking.conduct}".trim())
-            val location = if (facility?.group.isNullOrBlank()) facility?.name else "${facility.name} (${facility.group})"
+            put("summary", "${team ?: ""} ${booking.title}".trim())
+            val location = if (facility?.category.isNullOrBlank()) facility?.name else "${facility.name} (${facility.category})"
             if (location != null) put("location", location)
-            put("start", eventDateTime(booking.startUtc, zone, tenant.timeZone))
-            put("end", eventDateTime(booking.endUtc, zone, tenant.timeZone))
+            put("start", eventDateTime(booking.startsAt, zone, tenant.timeZone))
+            put("end", eventDateTime(booking.endsAt, zone, tenant.timeZone))
             put(
                 "description",
                 listOf(
-                    "Point of contact: ${booking.pocName ?: ""} / ${booking.pocPhone ?: ""}",
+                    "Contact: ${booking.contactName ?: ""} / ${booking.contactPhone ?: ""}",
                     "",
-                    "Booked by: ${unit ?: ""} / ${bookedBy?.displayName ?: ""}",
+                    "Booked by: ${team ?: ""} / ${bookedBy?.displayName ?: ""}",
                     "Number: ${PhoneNumbers.toApi(bookedBy?.phone) ?: ""}",
                     "",
                     "Description:",
@@ -164,56 +153,17 @@ class CalendarBookingSync(
         }
     }
 
-    private suspend fun record(connection: CalendarConnection, booking: Booking, eventId: String, revision: Int) {
-        val bookingId = booking.id
-        val calendarId = connection.calendarId
-        val now = clock.instant()
-        val updated =
-            db.execute(
-                // Never back to an older version, as another instance may have sent a newer one
-                "UPDATE BookingCalendarEvent SET CalendarId = ?, EventId = ?, SyncedRevision = ?, SyncedAt = ? " +
-                    "WHERE BookingId = ? AND (CalendarId <> ? OR SyncedRevision < ?)",
-                calendarId,
-                eventId,
-                revision,
-                now,
-                bookingId,
-                calendarId,
-                revision,
-            )
-
-        if (updated == 0 && !db.exists("SELECT 1 FROM BookingCalendarEvent WHERE BookingId = ? LIMIT 1", bookingId)) {
-            try {
-                db.insert(
-                    BookingCalendarEvents,
-                    BookingCalendarEvent(
-                        bookingId = bookingId,
-                        tenantId = booking.tenantId,
-                        calendarId = calendarId,
-                        eventId = eventId,
-                        syncedRevision = revision,
-                        syncedAt = now,
-                    ),
-                )
-            } catch (e: Exception) {
-                // Another instance recorded it first, and what it recorded is at least as new
-                if (!e.isDuplicate()) throw e
-            }
+    /** The organisation's time zone, or UTC when the host doesn't know it (a minimal image with no zone data), which still shows the right moments. */
+    private fun zoneOf(name: String): ZoneId =
+        try {
+            ZoneId.of(name)
+        } catch (_: DateTimeException) {
+            ZoneOffset.UTC
         }
-    }
 
     private suspend fun markFailed(connection: CalendarConnection, e: GoogleApiException) {
-        var error = "${e.statusCode} ${e.message}"
-        if (error.length > 1000) error = error.substring(0, 1000)
-        val stopped =
-            db.execute(
-                "UPDATE CalendarConnection SET Status = ?, LastError = ? WHERE Id = ? AND Status = ?",
-                CalendarConnectionStatus.Failed,
-                error,
-                connection.id,
-                CalendarConnectionStatus.Active,
-            )
-        if (stopped > 0) {
+        val error = "${e.statusCode} ${e.message}".take(1000)
+        if (repos.tenants.failCalendarConnection(connection.tenantId, error)) {
             metrics.calendarsFailed.add(1)
         }
 
@@ -222,7 +172,7 @@ class CalendarBookingSync(
 
     private fun parse(message: OutboxMessage): CalendarBookingPayload =
         try {
-            Payloads.decode<CalendarBookingPayload?>(message.payload) ?: throw OutboxPermanentFailureException("The message is empty.")
+            Payloads.decode<CalendarBookingPayload?>(message.payloadText) ?: throw OutboxPermanentFailureException("The message is empty.")
         } catch (e: SerializationException) {
             throw OutboxPermanentFailureException("The message could not be read.", e)
         } catch (e: IllegalArgumentException) {

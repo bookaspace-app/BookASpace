@@ -7,6 +7,7 @@ import app.bookaspace.data.saveWhere
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.Serializable
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -15,6 +16,7 @@ import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.javatime.timestamp
@@ -188,6 +190,69 @@ class TenantRepository(private val db: Database) {
 
     suspend fun calendarConnection(tenantId: UUID): CalendarConnection? =
         db.transaction { CalendarConnections.selectAll().where { CalendarConnections.tenantId eq tenantId }.firstOrNull()?.toCalendarConnection() }
+
+    /** The organisations whose calendar is working, or only [only] if it is one of them. */
+    suspend fun tenantIdsWithActiveCalendar(only: UUID? = null): List<UUID> =
+        db.transaction {
+            CalendarConnections.select(CalendarConnections.tenantId)
+                .where { (CalendarConnections.status eq CalendarConnectionStatus.Active) and (if (only == null) Op.TRUE else CalendarConnections.tenantId eq only) }
+                .map { it[CalendarConnections.tenantId].value }
+        }
+
+    /** Whether an organisation other than [tenantId] has the calendar. */
+    suspend fun isCalendarTakenByAnother(calendarId: String, tenantId: UUID): Boolean =
+        db.transaction {
+            !CalendarConnections.select(CalendarConnections.tenantId)
+                .where { (CalendarConnections.calendarId eq calendarId) and (CalendarConnections.tenantId neq tenantId) }
+                .limit(1)
+                .empty()
+        }
+
+    /**
+     * Asks to connect [connection], which is waiting for its code: adds it, or changes one that is not working. False if the organisation's calendar is working.
+     * Two requests that both find none add it at the same time, and the second is refused with a duplicate-key error (see `isDuplicate`).
+     */
+    suspend fun startCalendarConnection(connection: CalendarConnection): Boolean =
+        db.transaction {
+            val exists = !CalendarConnections.select(CalendarConnections.tenantId).where { CalendarConnections.tenantId eq connection.tenantId }.empty()
+            if (!exists) {
+                CalendarConnections.insert { it.write(connection) }
+                return@transaction true
+            }
+
+            CalendarConnections.update({ (CalendarConnections.tenantId eq connection.tenantId) and (CalendarConnections.status neq CalendarConnectionStatus.Active) }) {
+                it[calendarId] = connection.calendarId
+                it[status] = CalendarConnectionStatus.Pending
+                it[lastError] = null
+                it[verificationCodeHash] = connection.verificationCodeHash
+                it[verificationExpiresAt] = connection.verificationExpiresAt
+            } > 0
+        }
+
+    /** Makes a connection that is waiting for [codeHash] work. False if it is not waiting for that. */
+    suspend fun activateCalendarConnection(tenantId: UUID, codeHash: String): Boolean =
+        db.transaction {
+            CalendarConnections.update(
+                {
+                    (CalendarConnections.tenantId eq tenantId) and (CalendarConnections.status eq CalendarConnectionStatus.Pending) and
+                        (CalendarConnections.verificationCodeHash eq codeHash)
+                },
+            ) {
+                it[status] = CalendarConnectionStatus.Active
+                it[lastError] = null
+                it[verificationCodeHash] = null
+                it[verificationExpiresAt] = null
+            } > 0
+        }
+
+    /** Stops sending to a calendar that works, and says why. False if it was not working already, so only one of several that find it out is the one that says so. */
+    suspend fun failCalendarConnection(tenantId: UUID, error: String): Boolean =
+        db.transaction {
+            CalendarConnections.update({ (CalendarConnections.tenantId eq tenantId) and (CalendarConnections.status eq CalendarConnectionStatus.Active) }) {
+                it[status] = CalendarConnectionStatus.Failed
+                it[lastError] = error
+            } > 0
+        }
 
     suspend fun saveCalendarConnection(connection: CalendarConnection) {
         db.transaction { CalendarConnections.saveWhere({ CalendarConnections.tenantId eq connection.tenantId }) { it.write(connection) } }
