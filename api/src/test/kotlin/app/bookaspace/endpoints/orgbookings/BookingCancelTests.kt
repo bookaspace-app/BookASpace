@@ -65,7 +65,7 @@ class BookingCancelTests {
         val messages = factory.telegram.waitForMessages(3)
         val toBooker = messages.filter { it.chatId == 1001L }.single()
         assertTrue(toBooker.text.contains("CANCELLED"))
-        assertTrue(toBooker.text.contains("LTA Same Unit"))
+        assertTrue(toBooker.text.contains("Alex Teammate"))
         assertTrue(toBooker.text.contains(booking.id.toString()))
     }
 

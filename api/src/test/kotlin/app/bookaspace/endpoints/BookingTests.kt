@@ -65,7 +65,7 @@ class BookingTests {
         val listed = list().single().jsonObject
         assertEquals(id.toString(), listed.getValue("id").jsonPrimitive.content)
         assertEquals("Range", listed.getValue("conduct").jsonPrimitive.content)
-        assertEquals("CPT Booker", listed.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
+        assertEquals("Sam Booker", listed.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
 
         val updated = client.postJson("/Booking/$id", """{"conduct":"Range practice"}""")
         updated.assertStatus(HttpStatusCode.Created)
@@ -137,7 +137,7 @@ class BookingTests {
         factory.addBooking(existing)
 
         val listed = admin.get("/Admin/Bookings").json().jsonArray.single().jsonObject
-        assertEquals("LTA Same Unit", listed.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
+        assertEquals("Alex Teammate", listed.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
 
         val edited = admin.putJson("/Admin/Bookings/${existing.id}", """{"conduct":"Edited"}""")
         edited.assertStatus(HttpStatusCode.OK)

@@ -38,7 +38,7 @@ class LegacyEndpointsTests {
             listOf("unit", "name", "phone", "telegramChatId", "notificationGroup", "isAdmin", "row"),
             user.keys.toList(),
         )
-        assertEquals("CPT Booker", user.getValue("name").jsonPrimitive.content)
+        assertEquals("Sam Booker", user.getValue("name").jsonPrimitive.content)
         assertEquals("Unit", user.getValue("notificationGroup").jsonPrimitive.content)
     }
 
@@ -118,7 +118,7 @@ class LegacyEndpointsTests {
         val slots = response.json().jsonArray
         assertEquals(5, slots.size)
         assertNull(slots[0].jsonObject["booking"]?.takeIf { it.toString() != "null" })
-        assertEquals("CPT Booker", slots[1].jsonObject.getValue("booking").jsonObject.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
+        assertEquals("Sam Booker", slots[1].jsonObject.getValue("booking").jsonObject.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
         assertEquals(slots[1].jsonObject.getValue("booking").toString(), slots[2].jsonObject.getValue("booking").toString())
         assertNull(slots[3].jsonObject["booking"]?.takeIf { it.toString() != "null" })
     }

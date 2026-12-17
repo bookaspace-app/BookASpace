@@ -158,7 +158,7 @@ class ClerkAuthTests {
 
         val membership = me.getValue("memberships").jsonArray.single().jsonObject
         assertEquals(factory.slug, membership.getValue("tenantSlug").jsonPrimitive.content)
-        assertEquals("MAJ Admin", membership.getValue("displayName").jsonPrimitive.content)
+        assertEquals("Pat Admin", membership.getValue("displayName").jsonPrimitive.content)
         assertEquals("Active", membership.getValue("status").jsonPrimitive.content)
     }
 

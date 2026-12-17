@@ -56,7 +56,7 @@ class CookieSignInTests {
         me.assertStatus(HttpStatusCode.OK)
         val user = me.json().jsonObject
         assertEquals(Users.BOOKER, user.getValue("phone").jsonPrimitive.content)
-        assertEquals("CPT Booker", user.getValue("name").jsonPrimitive.content)
+        assertEquals("Sam Booker", user.getValue("name").jsonPrimitive.content)
         assertEquals("Alpha", user.getValue("unit").jsonPrimitive.content)
         client.get("/Facility") { header(HttpHeaders.Cookie, cookie) }.assertStatus(HttpStatusCode.OK)
     }

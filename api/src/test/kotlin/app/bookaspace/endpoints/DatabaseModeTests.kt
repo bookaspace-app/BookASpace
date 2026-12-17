@@ -77,10 +77,10 @@ class DatabaseModeTests {
         val members = factory.db.select(TenantMembers, "WHERE TenantId = ?", factory.tenantId)
         assertEquals("SGT Someone Else", row.pocName)
         assertEquals("6598765432", row.pocPhone)
-        assertEquals("CPT Booker", members.single { it.id == row.bookedByMemberId }.displayName)
-        assertEquals("LTA Same Unit", members.single { it.id == row.updatedByMemberId }.displayName)
+        assertEquals("Sam Booker", members.single { it.id == row.bookedByMemberId }.displayName)
+        assertEquals("Alex Teammate", members.single { it.id == row.updatedByMemberId }.displayName)
         val listed = booker.get("/Booking").json().jsonArray.single().jsonObject
-        assertEquals("CPT Booker", listed.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
+        assertEquals("Sam Booker", listed.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
     }
 
     @Test
