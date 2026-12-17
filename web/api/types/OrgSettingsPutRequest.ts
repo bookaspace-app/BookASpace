@@ -18,5 +18,5 @@ export type OrgSettingsPutRequest = {
     */
     slotMinutes?: number;
     requireApproval?: boolean;
-    legacyClaimEnabled?: boolean | null;
+    claimingEnabled?: boolean | null;
 };

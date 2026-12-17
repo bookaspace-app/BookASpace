@@ -14,5 +14,5 @@ export type OrgSettingsGetResponse = {
     */
     slotMinutes: number;
     requireApproval: boolean;
-    legacyClaimEnabled: boolean;
+    claimingEnabled: boolean;
 };

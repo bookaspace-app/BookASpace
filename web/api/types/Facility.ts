@@ -5,6 +5,6 @@
 
 export type Facility = {
     name?: string | null;
-    group?: string | null;
+    category?: string | null;
     scope?: string[] | null;
 };

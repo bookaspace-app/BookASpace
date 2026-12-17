@@ -11,5 +11,5 @@ export type OrgFacilitiesBookableGetResponse = {
     */
     id: string;
     name: string;
-    group?: string | null;
+    category?: string | null;
 };

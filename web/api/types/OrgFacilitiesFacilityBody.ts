@@ -5,7 +5,7 @@
 
 export type OrgFacilitiesFacilityBody = {
     name?: string;
-    group?: string | null;
+    category?: string | null;
     availableToAll?: boolean;
     teamIds?: string[];
 };
