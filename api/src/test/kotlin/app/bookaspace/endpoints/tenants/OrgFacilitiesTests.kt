@@ -43,8 +43,8 @@ class OrgFacilitiesTests {
 
     private suspend fun count(tenantId: UUID): Long = factory.repos.facilities.count(tenantId)
 
-    private fun body(name: String, all: Boolean, teams: List<UUID> = emptyList(), group: String? = null, withGroup: Boolean = false) =
-        if (withGroup) jsonOf("name" to name, "group" to group, "availableToAll" to all, "teamIds" to teams)
+    private fun body(name: String, all: Boolean, teams: List<UUID> = emptyList(), category: String? = null, withCategory: Boolean = false) =
+        if (withCategory) jsonOf("name" to name, "category" to category, "availableToAll" to all, "teamIds" to teams)
         else jsonOf("name" to name, "availableToAll" to all, "teamIds" to teams)
 
     @Test
@@ -53,14 +53,14 @@ class OrgFacilitiesTests {
         val design = org.addTeam("Design")
         val support = org.addTeam("Support")
 
-        val open = make(org.admin, org.slug, body("Main Hall", true, group = "Outdoor", withGroup = true))
+        val open = make(org.admin, org.slug, body("Main Hall", true, category = "Outdoor", withCategory = true))
         val limited = make(org.admin, org.slug, body(" Gym ", false, listOf(design, support, design)))
 
         val listed = org.admin.getJson("/t/${org.slug}/Facilities")
         val byName = listed.items().associateBy { it.str("name")!! }
         assertEquals(setOf("Gym", "Main Hall"), byName.keys)
         assertTrue(byName.getValue("Main Hall").bool("availableToAll"))
-        assertEquals("Outdoor", byName.getValue("Main Hall").str("group"))
+        assertEquals("Outdoor", byName.getValue("Main Hall").str("category"))
         assertEquals(setOf(design, support), byName.getValue("Gym").guids("teamIds").toSet())
         assertEquals(setOf(design, support), accessOf(org, limited).toSet())
         assertEquals(2, accessOf(org, limited).size)
@@ -74,7 +74,7 @@ class OrgFacilitiesTests {
         val support = org.addTeam("Support")
         val id = make(org.admin, org.slug, body("Gym", false, listOf(design)))
 
-        val toBravo = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym 2", false, listOf(support), group = "Indoor", withGroup = true))
+        val toBravo = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym 2", false, listOf(support), category = "Indoor", withCategory = true))
         toBravo.assertStatus(HttpStatusCode.OK)
         assertEquals(listOf(support), accessOf(org, id))
 

@@ -27,7 +27,7 @@ import kotlinx.serialization.UseSerializers
 class FacilityResponse(
     val id: UUID,
     val name: String,
-    val group: String? = null,
+    val category: String? = null,
     val availableToAll: Boolean,
     /** The teams that can book it, when it isn't available to everyone. */
     val teamIds: List<UUID>,
@@ -42,7 +42,7 @@ class FacilityResponse(
 @Serializable
 class FacilityBody(
     val name: String = "",
-    val group: String? = null,
+    val category: String? = null,
     val availableToAll: Boolean = false,
     val teamIds: List<UUID> = emptyList(),
 )
@@ -50,7 +50,7 @@ class FacilityBody(
 private val facilityValidator =
     validator<FacilityBody> {
         ruleFor(FacilityBody::name) { must { it.trim().length in 1..100 }.withMessage("The name has to be between 1 and 100 characters.") }
-        ruleFor(FacilityBody::group) { must { it == null || it.trim().length <= 100 }.withMessage("The group can be up to 100 characters.") }
+        ruleFor(FacilityBody::category) { must { it == null || it.trim().length <= 100 }.withMessage("The category can be up to 100 characters.") }
         ruleFor(FacilityBody::teamIds) {
             must { body, ids -> !body.availableToAll || ids.isEmpty() }.withMessage("A facility that is available to everyone has no teams to limit it to.")
         }
@@ -93,7 +93,7 @@ fun Route.orgFacilitiesRoutes(core: CoreServices) {
                         id = UUID.randomUUID(),
                         tenantId = tenantId,
                         name = request.name.trim(),
-                        category = request.group?.trim()?.ifEmpty { null },
+                        category = request.category?.trim()?.ifEmpty { null },
                         isAvailableToAll = request.availableToAll,
                         teamIds = teamIds.toSet(),
                         createdAt = core.clock.instant(),
@@ -124,7 +124,7 @@ fun Route.orgFacilitiesRoutes(core: CoreServices) {
                             val after =
                                 facility.copy(
                                     name = name,
-                                    category = request.group?.trim()?.ifEmpty { null },
+                                    category = request.category?.trim()?.ifEmpty { null },
                                     isAvailableToAll = request.availableToAll,
                                     teamIds = teamIds.toSet(),
                                     updatedAt = core.clock.instant(),

@@ -55,7 +55,7 @@ class OrganizationData(
 class TeamData(val id: UUID, val name: String)
 
 @Serializable
-class FacilityData(val id: UUID, val name: String, val group: String? = null, val availableToAll: Boolean, val teamIds: List<UUID>)
+class FacilityData(val id: UUID, val name: String, val category: String? = null, val availableToAll: Boolean, val teamIds: List<UUID>)
 
 @Serializable
 class MemberData(

@@ -23,7 +23,7 @@ class SettingsResponse(
     /** Whether someone who joins with an invite waits for an admin to let them in. */
     val requireApproval: Boolean,
     /** Whether members imported from the old version can still claim their rows. It can be turned off, but not back on. */
-    val legacyClaimEnabled: Boolean,
+    val claimingEnabled: Boolean,
 ) {
     companion object {
         fun of(t: Tenant) = SettingsResponse(t.name, t.timeZone, t.defaultCountryCode, t.slotMinutes, t.requiresApproval, t.isClaimingEnabled)
@@ -39,7 +39,7 @@ class SettingsPutRequest(
     val slotMinutes: Int = 0,
     val requireApproval: Boolean = false,
     /** Whether imported members can still claim. Leave it out to keep it as it is. It can be turned off, but not back on. */
-    val legacyClaimEnabled: Boolean? = null,
+    val claimingEnabled: Boolean? = null,
 )
 
 private val putValidator = validator<SettingsPutRequest> {
@@ -58,9 +58,9 @@ fun Route.orgSettingsRoutes(core: CoreServices) {
             putJson<SettingsPutRequest>("/Settings", putValidator) { request ->
                 val context = call.tenantContext
                 val before = context.tenant
-                val claimEnabled = request.legacyClaimEnabled ?: before.isClaimingEnabled
+                val claimEnabled = request.claimingEnabled ?: before.isClaimingEnabled
                 if (claimEnabled && !before.isClaimingEnabled) {
-                    throw Refusal(400, "claim-cannot-enable", "Claiming places can be turned off, and not on again.", field = "legacyClaimEnabled")
+                    throw Refusal(400, "claim-cannot-enable", "Claiming places can be turned off, and not on again.", field = "claimingEnabled")
                 }
 
                 val after =
