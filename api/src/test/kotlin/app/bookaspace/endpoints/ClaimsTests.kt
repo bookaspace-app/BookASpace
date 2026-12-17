@@ -2,12 +2,9 @@ package app.bookaspace.endpoints
 
 import app.bookaspace.claims.MemberPromotions
 import app.bookaspace.claims.PromotionOutcome
-import app.bookaspace.data.legacy.AuditEntries
-import app.bookaspace.data.entities.MemberRole
-import app.bookaspace.data.entities.MemberStatus
-import app.bookaspace.data.entities.TenantMember
-import app.bookaspace.data.legacy.TenantMembers
-import app.bookaspace.data.legacy.Tenants
+import app.bookaspace.members.Member
+import app.bookaspace.members.MemberRole
+import app.bookaspace.members.MemberStatus
 import app.bookaspace.testing.BotUpdates
 import app.bookaspace.testing.BotUpdates.postToBot
 import app.bookaspace.testing.ClerkApiFactory
@@ -42,7 +39,7 @@ import org.junit.jupiter.api.BeforeEach
 
 /**
  * Claiming: a signed-in user attaches their Clerk account to the member imported for them, by opening a one-time Telegram link
- * from the chat the old version sent their login codes to (`TenantMember.legacyChatId`). See `MemberClaims`.
+ * from the chat the old version sent their login codes to (`Member.legacyTelegramChatId`). See `MemberClaims`.
  */
 class ClaimsTests {
     /**
@@ -70,12 +67,17 @@ class ClaimsTests {
         for (phone in listOf(Users.BOOKER, Users.SAME_UNIT, Users.ALL_GROUP, Users.OTHER_UNIT, Users.ADMIN)) {
             val chat = Random.nextLong(1_000_000_000, 9_000_000_000)
             chats[phone] = chat
-            factory.db.execute("UPDATE TenantMember SET LegacyChatId = ? WHERE Id = ?", chat.toString(), factory.memberIdOf(phone))
+            change(phone) { it.copy(legacyTelegramChatId = chat.toString()) }
         }
 
-        factory.db.execute("UPDATE TenantMember SET Status = ? WHERE TenantId = ?", MemberStatus.Unclaimed, factory.tenantId)
-        factory.db.execute("UPDATE Tenant SET LegacyClaimEnabled = ? WHERE Id = ?", claimEnabled, factory.tenantId)
+        for (member in factory.repos.members.ofTenant(factory.tenantId)) factory.repos.members.save(member.copy(status = MemberStatus.Unclaimed))
+        setClaiming(claimEnabled)
     }
+
+    private suspend fun change(phone: String, change: (Member) -> Member) = factory.repos.members.save(change(stored(phone)))
+
+    private suspend fun setClaiming(enabled: Boolean, tenantId: UUID = factory.tenantId) =
+        factory.repos.tenants.save(factory.repos.tenants.find(tenantId)!!.copy(isClaimingEnabled = enabled))
 
     private fun chatOf(phone: String): Long = chats.getValue(phone)
 
@@ -90,11 +92,11 @@ class ClaimsTests {
 
     private suspend fun open(startParameter: String, chat: Long): HttpResponse = factory.postToBot(BotUpdates.text("/start $startParameter", chat))
 
-    private suspend fun stored(phone: String): TenantMember = factory.db.find(TenantMembers, factory.memberIdOf(phone))!!
+    private suspend fun stored(phone: String): Member = factory.repos.members.find(factory.memberIdOf(phone))!!
 
     private fun lastMessageTo(chat: Long): String = factory.telegram.messages.last { it.chatId == chat }.text
 
-    private suspend fun claimedCount(): Long = factory.db.count("SELECT COUNT(*) FROM TenantMember WHERE TenantId = ? AND UserId IS NOT NULL", factory.tenantId)
+    private suspend fun claimedCount(): Int = factory.repos.members.ofTenant(factory.tenantId).count { it.accountId != null }
 
     @Test
     fun `Opening the link from a members legacy chat attaches the account to that member`() = runBlocking {
@@ -112,25 +114,22 @@ class ClaimsTests {
         assertTrue(parameter.startsWith("claim_"))
         opened.assertStatus(HttpStatusCode.OK)
         val after = stored(Users.BOOKER)
-        assertEquals(accountId, after.userId)
+        assertEquals(accountId, after.accountId)
         assertEquals(MemberStatus.Active, after.status)
         assertEquals(MemberRole.Member, after.role)
         // The imported details are kept
         assertEquals(before.phone, after.phone)
         assertEquals(before.displayName, after.displayName)
-        assertEquals(before.unitId, after.unitId)
+        assertEquals(before.teamId, after.teamId)
         assertEquals(before.notificationScope, after.notificationScope)
-        assertTrue(lastMessageTo(chatOf(Users.BOOKER)).contains("Welcome back, CPT Booker"))
+        assertTrue(lastMessageTo(chatOf(Users.BOOKER)).contains("Welcome back, ${before.displayName}"))
         // They can use the organisation now, and the chat is connected to their account for notifications
         client.get("/t/${factory.slug}").assertStatus(HttpStatusCode.OK)
         assertTrue(client.get("/Me/Telegram").json().jsonObject.getValue("linked").jsonPrimitive.boolean)
-        assertEquals(
-            chatOf(Users.BOOKER).toString(),
-            factory.db.query("SELECT ChatId FROM TelegramLink WHERE UserId = ?", accountId) { it.stringOrNull(1) }.single(),
-        )
-        assertNotNull(factory.db.query("SELECT UsedAt FROM MemberClaimToken WHERE UserId = ?", accountId) { it.instantOrNull(1) }.first())
+        assertEquals(chatOf(Users.BOOKER).toString(), factory.repos.telegram.findByAccount(accountId)!!.chatId)
+        assertNotNull(factory.repos.members.claimTokens(accountId, factory.tenantId).single().usedAt)
         // And it is written down, as done by them, without their name in it
-        val written = factory.db.select(AuditEntries, "WHERE TenantId = ? AND Action = ?", factory.tenantId, "member.claimed").single()
+        val written = factory.repos.audit.recent(factory.tenantId, 100).single { it.action == "member.claimed" }
         assertEquals(after.id, written.actorMemberId)
         assertEquals(after.id, written.targetId)
         assertEquals("Took over their place from the previous version.", written.summary)
@@ -141,7 +140,7 @@ class ClaimsTests {
         asImported()
         val client = person("Old admin")
         val parameter = start(client, factory.slug)
-        factory.db.execute("UPDATE TenantMember SET Role = ? WHERE Id = ?", MemberRole.Admin, factory.memberIdOf(Users.ADMIN))
+        change(Users.ADMIN) { it.copy(role = MemberRole.Admin) }
 
         open(parameter, chat = chatOf(Users.ADMIN)).assertStatus(HttpStatusCode.OK)
 
@@ -159,7 +158,7 @@ class ClaimsTests {
         open(parameter, chat = 999999).assertStatus(HttpStatusCode.OK)
 
         assertTrue(lastMessageTo(999999).contains("not linked to anyone in Test"))
-        assertEquals(0L, claimedCount())
+        assertEquals(0, claimedCount())
         open(parameter, chat = chatOf(Users.BOOKER)).assertStatus(HttpStatusCode.OK)
         assertEquals(MemberStatus.Active, stored(Users.BOOKER).status)
     }
@@ -180,7 +179,7 @@ class ClaimsTests {
         // Once used, opening it again does nothing
         open(replacement, chat = chatOf(Users.BOOKER)).assertStatus(HttpStatusCode.OK)
         assertTrue(lastMessageTo(chatOf(Users.BOOKER)).contains("expired or has been used"))
-        assertEquals(1L, claimedCount())
+        assertEquals(1, claimedCount())
     }
 
     @Test
@@ -189,7 +188,9 @@ class ClaimsTests {
         val client = person()
         val accountId = factory.accountIdOf(client)
         val parameter = start(client, factory.slug)
-        factory.db.execute("UPDATE MemberClaimToken SET ExpiresAt = ? WHERE UserId = ?", Instant.now().minus(5, ChronoUnit.SECONDS), accountId)
+        for (token in factory.repos.members.claimTokens(accountId, factory.tenantId)) {
+            factory.repos.members.saveClaimToken(token.copy(expiresAt = Instant.now().minus(5, ChronoUnit.SECONDS)))
+        }
 
         open(parameter, chat = chatOf(Users.BOOKER)).assertStatus(HttpStatusCode.OK)
 
@@ -220,9 +221,9 @@ class ClaimsTests {
         client.post("/Claims/${factory.slug}/Start").assertStatus(HttpStatusCode.NotFound)
         client.get("/Claims/no-such-organization").assertStatus(HttpStatusCode.NotFound)
 
-        factory.db.execute("UPDATE Tenant SET LegacyClaimEnabled = ? WHERE Id = ?", true, factory.tenantId)
+        setClaiming(true)
         val parameter = start(client, factory.slug)
-        factory.db.execute("UPDATE Tenant SET LegacyClaimEnabled = ? WHERE Id = ?", false, factory.tenantId)
+        setClaiming(false)
         open(parameter, chat = chatOf(Users.BOOKER)).assertStatus(HttpStatusCode.OK)
 
         assertTrue(lastMessageTo(chatOf(Users.BOOKER)).contains("not available"))
@@ -234,7 +235,7 @@ class ClaimsTests {
         asImported()
         val client = person()
         val accountId = factory.accountIdOf(client)
-        factory.db.execute("UPDATE TenantMember SET UserId = ?, Status = ? WHERE Id = ?", accountId, MemberStatus.Active, factory.memberIdOf(Users.SAME_UNIT))
+        change(Users.SAME_UNIT) { it.copy(accountId = accountId, status = MemberStatus.Active) }
         val nobody = factory.createClient()
 
         client.get("/Claims/${factory.slug}").assertStatus(HttpStatusCode.NotFound)
@@ -249,16 +250,16 @@ class ClaimsTests {
         val client = person()
         val parameter = start(client, factory.slug)
         // Booker is already active rather than unclaimed, and AllGroup now has the same legacy chat as SameUnit
-        factory.db.execute("UPDATE TenantMember SET Status = ? WHERE Id = ?", MemberStatus.Active, factory.memberIdOf(Users.BOOKER))
+        change(Users.BOOKER) { it.copy(status = MemberStatus.Active) }
         val shared = chatOf(Users.SAME_UNIT)
-        factory.db.execute("UPDATE TenantMember SET LegacyChatId = ? WHERE Id = ?", shared.toString(), factory.memberIdOf(Users.ALL_GROUP))
+        change(Users.ALL_GROUP) { it.copy(legacyTelegramChatId = shared.toString()) }
 
         open(parameter, chat = chatOf(Users.BOOKER)).assertStatus(HttpStatusCode.OK)
         assertTrue(lastMessageTo(chatOf(Users.BOOKER)).contains("not linked to anyone"))
         open(parameter, chat = shared).assertStatus(HttpStatusCode.OK)
         assertTrue(lastMessageTo(shared).contains("not linked to anyone"))
 
-        assertEquals(0L, claimedCount())
+        assertEquals(0, claimedCount())
     }
 
     @Test
@@ -270,15 +271,15 @@ class ClaimsTests {
         val responses = coroutineScope { parameters.map { p -> async(Dispatchers.IO) { open(p, chat = chatOf(Users.BOOKER)) } }.awaitAll() }
         responses.forEach { it.assertStatus(HttpStatusCode.OK) }
 
-        assertEquals(1L, claimedCount())
-        assertEquals(1L, factory.db.count("SELECT COUNT(*) FROM MemberClaimToken WHERE TenantId = ? AND UsedAt IS NOT NULL", factory.tenantId))
+        assertEquals(1, claimedCount())
+        assertEquals(1, people.sumOf { person -> factory.repos.members.claimTokens(factory.accountIdOf(person), factory.tenantId).count { it.usedAt != null } })
         assertEquals(1, factory.telegram.messages.count { it.chatId == chatOf(Users.BOOKER) && it.text.startsWith("Welcome back") })
     }
 
     @Test
     fun `An organisation can turn claiming off but not back on`() = runBlocking {
         val org = factory.createOrg()
-        factory.db.execute("UPDATE Tenant SET LegacyClaimEnabled = ? WHERE Id = ?", true, org.tenantId)
+        setClaiming(true, org.tenantId)
         fun settings(claim: Boolean?) =
             """{"name":"Test Org","timeZone":"Asia/Singapore","defaultCountryCode":"65","slotMinutes":30,"requireApproval":true,"legacyClaimEnabled":$claim}"""
 
@@ -290,7 +291,7 @@ class ClaimsTests {
         assertEquals(false, off.json().jsonObject.getValue("legacyClaimEnabled").jsonPrimitive.boolean)
         on.assertStatus(HttpStatusCode.BadRequest)
         assertTrue(on.bodyAsText().contains("claim-cannot-enable"))
-        assertEquals(false, factory.db.find(Tenants, org.tenantId)!!.legacyClaimEnabled)
+        assertEquals(false, factory.repos.tenants.find(org.tenantId)!!.isClaimingEnabled)
         // An organisation made in the app, not imported, can't turn it on either
         val plain = factory.createOrg()
         plain.admin.putJson("/t/${plain.slug}/Settings", settings(true)).assertStatus(HttpStatusCode.BadRequest)
@@ -306,8 +307,8 @@ class ClaimsTests {
         open(start(claimer, factory.slug), chat = chatOf(Users.BOOKER)).assertStatus(HttpStatusCode.OK)
         // Booker has claimed and has the number +6591234567, which a member of another organisation has too
         val other = factory.createOrg()
-        factory.db.insert(TenantMembers, TenantMember(id = UUID.randomUUID(), tenantId = other.tenantId, displayName = "Same number", phone = "+6591234567", status = MemberStatus.Active))
-        factory.db.execute("UPDATE TenantMember SET Phone = ? WHERE Id = ?", "+6591234567", factory.memberIdOf(Users.BOOKER))
+        factory.repos.members.insert(Member(id = UUID.randomUUID(), tenantId = other.tenantId, displayName = "Same number", phone = "+6591234567", status = MemberStatus.Active))
+        change(Users.BOOKER) { it.copy(phone = "+6591234567") }
 
         val unclaimed = promotions.promote(factory.slug, Users.SAME_UNIT)
         val missing = promotions.promote(factory.slug, "+6500000000")
@@ -321,8 +322,8 @@ class ClaimsTests {
         assertEquals(PromotionOutcome.NoSuchOrganization, noOrg)
         assertEquals(PromotionOutcome.Promoted, promoted)
         assertEquals(PromotionOutcome.AlreadyAdmin, again)
-        assertEquals(MemberRole.Admin, factory.db.selectOne(TenantMembers, "WHERE TenantId = ? AND Phone = ?", factory.tenantId, "+6591234567")!!.role)
-        assertEquals(MemberRole.Member, factory.db.selectOne(TenantMembers, "WHERE TenantId = ? AND Phone = ?", other.tenantId, "+6591234567")!!.role)
+        assertEquals(MemberRole.Admin, factory.repos.members.findByPhone(factory.tenantId, "+6591234567")!!.role)
+        assertEquals(MemberRole.Member, factory.repos.members.findByPhone(other.tenantId, "+6591234567")!!.role)
         claimer.get("/t/${factory.slug}/Settings").assertStatus(HttpStatusCode.OK)
     }
 }

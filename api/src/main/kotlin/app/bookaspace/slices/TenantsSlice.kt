@@ -3,7 +3,6 @@ package app.bookaspace.slices
 import app.bookaspace.app.CoreServices
 import app.bookaspace.endpoints.org.audit.registerOrgAudit
 import app.bookaspace.endpoints.org.export.registerOrgExport
-import app.bookaspace.endpoints.org.facilities.registerOrgFacilities
 import app.bookaspace.endpoints.org.get.registerOrgGet
 import app.bookaspace.endpoints.org.me.put.registerOrgMePut
 import app.bookaspace.endpoints.org.settings.registerOrgSettings
@@ -15,7 +14,7 @@ import app.bookaspace.tenancy.TenantSuspensions
 
 /**
  * The Tenants slice: asking for an organisation to be deleted and taking that back, its settings, facilities, audit log and export (`/Tenants/{slug}/Deletion`,
- * `/t/{slug}`, `/t/{slug}/Me`, `/Settings`, `/Facilities`, `/Audit`, `/Export`), and the services behind them that the migrator also uses: [TenantDeletions],
+ * `/t/{slug}`, `/t/{slug}/Me`, `/Settings`, `/Audit`, `/Export`), and the services behind them that the migrator also uses: [TenantDeletions],
  * [TenantPurges] and [TenantSuspensions].
  *
  * Endpoints of an organisation are in `r.tenant { get("/Settings") { … }; admin { put<Request>("/Settings", validator) { … } } }`.
@@ -35,7 +34,6 @@ class TenantsSlice(val core: CoreServices) : Slice() {
         registerOrgGet(r)
         registerOrgMePut(r)
         registerOrgSettings(r)
-        registerOrgFacilities(r)
         registerOrgAudit(r)
         registerOrgExport(r)
     }

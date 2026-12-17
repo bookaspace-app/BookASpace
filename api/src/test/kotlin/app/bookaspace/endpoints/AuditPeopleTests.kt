@@ -58,7 +58,7 @@ class AuditPeopleTests {
             linkedMapOf<String, String?>(
                 "displayName" to text("displayName"),
                 "phone" to (text("phone") ?: ""),
-                "unitId" to text("unitId"),
+                "teamId" to text("teamId"),
                 "role" to text("role"),
                 "notificationScope" to text("notificationScope"),
                 "membership" to "In",
@@ -89,11 +89,11 @@ class AuditPeopleTests {
     @Test
     fun `Somebody joining being let in changed removed and let back in are each written down`() = runBlocking {
         val org = factory.createOrg(founderName = "Founder Name")
-        val unit = org.addTeam("Alpha")
+        val team = org.addTeam("Design team")
         val (_, joiner) = join(org, "Joiner Name")
 
         change(org, joiner).assertStatus(HttpStatusCode.OK)
-        change(org, joiner) { it["role"] = "Admin"; it["unitId"] = unit.toString() }.assertStatus(HttpStatusCode.OK)
+        change(org, joiner) { it["role"] = "Admin"; it["teamId"] = team.toString() }.assertStatus(HttpStatusCode.OK)
         change(org, joiner) { it["displayName"] = "New Name"; it["notificationScope"] = "All" }.assertStatus(HttpStatusCode.OK)
         change(org, joiner) { it["role"] = "Member"; it["membership"] = "Removed" }.assertStatus(HttpStatusCode.OK)
         change(org, joiner).assertStatus(HttpStatusCode.OK)
@@ -110,7 +110,7 @@ class AuditPeopleTests {
                 "Let a person back in.",
                 "Removed a person. Made them a member.",
                 "Changed their name, whose bookings they are told about.",
-                "Made them an admin. Changed their unit.",
+                "Made them an admin. Changed their team.",
                 "Let a person in.",
                 "Joined with an invite link, and is waiting to be let in.",
                 "Made an invite link to join as a member, for 7 days and up to 10 people.",

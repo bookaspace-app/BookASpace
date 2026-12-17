@@ -1,10 +1,9 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.data.entities.MemberRole
-import app.bookaspace.data.entities.MemberStatus
-import app.bookaspace.data.entities.NotificationScope
-import app.bookaspace.data.entities.TenantMember
-import app.bookaspace.data.legacy.TenantMembers
+import app.bookaspace.members.Member
+import app.bookaspace.members.MemberRole
+import app.bookaspace.members.MemberStatus
+import app.bookaspace.members.NotificationScope
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.json
@@ -43,21 +42,21 @@ class OrgMembersTests {
     @AfterAll
     fun close() = factory.close()
 
-    private suspend fun stored(id: UUID): TenantMember = factory.db.find(TenantMembers, id)!!
+    private suspend fun stored(id: UUID): Member = factory.repos.members.find(id)!!
 
-    private suspend fun memberCount(tenantId: UUID): Long = factory.db.count("SELECT COUNT(*) FROM TenantMember WHERE TenantId = ?", tenantId)
+    private suspend fun memberCount(tenantId: UUID): Int = factory.repos.members.ofTenant(tenantId).size
 
     private fun quoted(value: String?): String = if (value == null) "null" else "\"" + value + "\""
 
     private fun body(
         name: String = "Someone",
         phone: String? = null,
-        unitId: UUID? = null,
+        teamId: UUID? = null,
         role: String = "Member",
         scope: String = "None",
         membership: String = "In",
     ): String =
-        """{"displayName":${quoted(name)},"phone":${quoted(phone)},"unitId":${quoted(unitId?.toString())},"role":"$role","notificationScope":"$scope","membership":"$membership"}"""
+        """{"displayName":${quoted(name)},"phone":${quoted(phone)},"teamId":${quoted(teamId?.toString())},"role":"$role","notificationScope":"$scope","membership":"$membership"}"""
 
     private fun JsonElement.string(name: String): String? = jsonObject.getValue(name).let { if (it is JsonNull) null else it.jsonPrimitive.content }
 
@@ -66,20 +65,20 @@ class OrgMembersTests {
     @Test
     fun `An admin adds someone by phone number who belongs once they sign in`() = runBlocking {
         val org = factory.createOrg()
-        val unit = org.addTeam("Alpha")
+        val team = org.addTeam("Design team")
 
-        val response = org.admin.postJson("/t/${org.slug}/Members", body(" CPT Booker ", "9123 4567", unit, "Member", "Unit"))
+        val response = org.admin.postJson("/t/${org.slug}/Members", body(" Sam Lee ", "9123 4567", team, "Member", "Team"))
 
         response.assertStatus(HttpStatusCode.Created)
         val member = response.json()
-        assertEquals("CPT Booker", member.string("displayName"))
+        assertEquals("Sam Lee", member.string("displayName"))
         assertEquals("+6591234567", member.string("phone"))
         assertEquals("Unclaimed", member.string("status"))
         assertEquals("false", member.string("hasAccount"))
         val stored = stored(member.id())
-        assertEquals(unit, stored.unitId)
-        assertEquals(NotificationScope.Unit, stored.notificationScope)
-        assertNull(stored.userId)
+        assertEquals(team, stored.teamId)
+        assertEquals(NotificationScope.Team, stored.notificationScope)
+        assertNull(stored.accountId)
     }
 
     @ParameterizedTest
@@ -103,7 +102,7 @@ class OrgMembersTests {
 
         org.admin.postJson("/t/${org.slug}/Members", body(name = " ", phone = "91234567")).assertStatus(HttpStatusCode.BadRequest)
         // Only the admin who made the organisation is in it
-        assertEquals(1L, memberCount(org.tenantId))
+        assertEquals(1, memberCount(org.tenantId))
     }
 
     @Test
@@ -128,8 +127,8 @@ class OrgMembersTests {
     fun `Admins see everyone who belongs and those who have left only when asked`() = runBlocking {
         val org = factory.createOrg("Founder")
         org.addMember("Active")
-        org.addMember("Waiting", status = app.bookaspace.members.MemberStatus.Pending)
-        org.addMember("Gone", status = app.bookaspace.members.MemberStatus.Removed)
+        org.addMember("Waiting", status = MemberStatus.Pending)
+        org.addMember("Gone", status = MemberStatus.Removed)
         org.admin.postJson("/t/${org.slug}/Members", body("Unclaimed", "91234567"))
 
         val current = org.admin.get("/t/${org.slug}/Members").json()
@@ -143,8 +142,8 @@ class OrgMembersTests {
     @Test
     fun `Someone waiting is let in or turned away and someone removed can be let back`() = runBlocking {
         val org = factory.createOrg()
-        val (waiting, waitingId) = org.addMember("Waiting", status = app.bookaspace.members.MemberStatus.Pending)
-        val (turnedAway, turnedAwayId) = org.addMember("Turned away", status = app.bookaspace.members.MemberStatus.Pending)
+        val (waiting, waitingId) = org.addMember("Waiting", status = MemberStatus.Pending)
+        val (turnedAway, turnedAwayId) = org.addMember("Turned away", status = MemberStatus.Pending)
         waiting.get("/t/${org.slug}").assertStatus(HttpStatusCode.Forbidden)
 
         val approve = org.admin.putJson("/t/${org.slug}/Members/$waitingId", body("Waiting"))
@@ -180,26 +179,26 @@ class OrgMembersTests {
     @Test
     fun `An admin changes who a member is where they are and what they hear about`(): Unit = runBlocking {
         val org = factory.createOrg()
-        val unit = org.addTeam("Alpha")
+        val team = org.addTeam("Design team")
         val (_, id) = org.addMember("Before")
 
-        val response = org.admin.putJson("/t/${org.slug}/Members/$id", body("After", "+65 8123 4567", unit, "Admin", "All"))
+        val response = org.admin.putJson("/t/${org.slug}/Members/$id", body("After", "+65 8123 4567", team, "Admin", "All"))
 
         response.assertStatus(HttpStatusCode.OK)
         val stored = stored(id)
         assertEquals("After", stored.displayName)
         assertEquals("+6581234567", stored.phone)
-        assertEquals(unit, stored.unitId)
+        assertEquals(team, stored.teamId)
         assertEquals(MemberRole.Admin, stored.role)
         assertEquals(NotificationScope.All, stored.notificationScope)
         assertEquals(MemberStatus.Active, stored.status)
-        assertNotNull(stored.userId)
+        assertNotNull(stored.accountId)
     }
 
     @Test
     fun `The last admin cannot be made a member or removed but one of two can`() = runBlocking {
         val org = factory.createOrg("Founder")
-        val founderId = factory.db.queryOne("SELECT Id FROM TenantMember WHERE TenantId = ?", org.tenantId) { it.uuid(1) }!!
+        val founderId = factory.repos.members.ofTenant(org.tenantId).single().id
 
         val demote = org.admin.putJson("/t/${org.slug}/Members/$founderId", body("Founder", role = "Member"))
         val leave = org.admin.putJson("/t/${org.slug}/Members/$founderId", body("Founder", role = "Admin", membership = "Removed"))
@@ -210,7 +209,7 @@ class OrgMembersTests {
         assertEquals(MemberRole.Admin, stored(founderId).role)
         assertEquals(MemberStatus.Active, stored(founderId).status)
 
-        val (second, secondId) = org.addMember("Second", app.bookaspace.members.MemberRole.Admin)
+        val (second, secondId) = org.addMember("Second", MemberRole.Admin)
         org.admin.putJson("/t/${org.slug}/Members/$founderId", body("Founder", role = "Member")).assertStatus(HttpStatusCode.OK)
 
         // Now they are not an admin any more, and the one who is can't follow them
@@ -224,8 +223,8 @@ class OrgMembersTests {
         // Each sees the other as an admin who is still there, unless whoever comes second waits for the first
         for (round in 0 until 10) {
             val org = factory.createOrg("First")
-            val (second, secondId) = org.addMember("Second", app.bookaspace.members.MemberRole.Admin)
-            val firstId = factory.db.queryOne("SELECT Id FROM TenantMember WHERE TenantId = ? AND DisplayName = ?", org.tenantId, "First") { it.uuid(1) }!!
+            val (second, secondId) = org.addMember("Second", MemberRole.Admin)
+            val firstId = factory.repos.members.ofTenant(org.tenantId).single { it.displayName == "First" }.id
 
             val responses: List<HttpResponse> =
                 coroutineScope {
@@ -236,39 +235,30 @@ class OrgMembersTests {
                 }
             val statuses = responses.map { it.status }
 
-            assertEquals(
-                1L,
-                factory.db.count(
-                    "SELECT COUNT(*) FROM TenantMember WHERE TenantId = ? AND Role = ? AND Status = ?",
-                    org.tenantId,
-                    MemberRole.Admin,
-                    MemberStatus.Active,
-                ),
-                "round $round",
-            )
+            assertEquals(1, factory.repos.members.ofTenant(org.tenantId).count { it.role == MemberRole.Admin && it.status == MemberStatus.Active }, "round $round")
             assertEquals(1, statuses.count { it == HttpStatusCode.OK }, "round $round: $statuses")
         }
     }
 
     @Test
-    fun `A unit of another organisation or a member of one is not reachable`() = runBlocking {
+    fun `A team of another organisation or a member of one is not reachable`() = runBlocking {
         val org = factory.createOrg()
         val other = factory.createOrg()
-        val theirUnit = other.addTeam("Theirs")
+        val theirTeam = other.addTeam("Theirs")
         val (_, mine) = org.addMember("Mine")
         val (_, theirs) = other.addMember("Theirs")
 
-        val addWithUnit = org.admin.postJson("/t/${org.slug}/Members", body("New", "91234567", theirUnit))
-        val moveToUnit = org.admin.putJson("/t/${org.slug}/Members/$mine", body("Mine", unitId = theirUnit))
+        val addWithTeam = org.admin.postJson("/t/${org.slug}/Members", body("New", "91234567", theirTeam))
+        val moveToTeam = org.admin.putJson("/t/${org.slug}/Members/$mine", body("Mine", teamId = theirTeam))
         val changeTheirs = org.admin.putJson("/t/${org.slug}/Members/$theirs", body("Taken over", role = "Admin"))
         val listed = org.admin.get("/t/${org.slug}/Members").json()
 
-        addWithUnit.assertStatus(HttpStatusCode.BadRequest)
-        moveToUnit.assertStatus(HttpStatusCode.BadRequest)
-        assertTrue(moveToUnit.bodyAsText().contains("unit-unknown"))
+        addWithTeam.assertStatus(HttpStatusCode.BadRequest)
+        moveToTeam.assertStatus(HttpStatusCode.BadRequest)
+        assertTrue(moveToTeam.bodyAsText().contains("team-unknown"))
         changeTheirs.assertStatus(HttpStatusCode.NotFound)
         assertEquals("Theirs", stored(theirs).displayName)
-        assertNull(stored(mine).unitId)
+        assertNull(stored(mine).teamId)
         assertEquals(setOf("Founder", "Mine"), listed.jsonArray.map { it.string("displayName") }.toSet())
         assertEquals(2, listed.jsonArray.size)
     }
@@ -288,6 +278,6 @@ class OrgMembersTests {
 
         assertEquals(setOf(HttpStatusCode.Forbidden), responses.map { it.status }.toSet())
         assertEquals(MemberRole.Member, stored(memberId).role)
-        assertEquals(2L, memberCount(org.tenantId))
+        assertEquals(2, memberCount(org.tenantId))
     }
 }

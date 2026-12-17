@@ -162,6 +162,10 @@ class BookingRepository(private val db: Database) {
     suspend fun countForTeam(tenantId: UUID, teamId: UUID): Long =
         db.transaction { Bookings.select(Bookings.id.count()).where { (Bookings.tenantId eq tenantId) and (Bookings.teamId eq teamId) }.single()[Bookings.id.count()] }
 
+    /** Whether anything was ever booked on the facility, cancelled or not. */
+    suspend fun existsForFacility(tenantId: UUID, facilityId: UUID): Boolean =
+        db.transaction { Bookings.select(Bookings.id).where { (Bookings.tenantId eq tenantId) and (Bookings.facilityId eq facilityId) }.limit(1).any() }
+
     suspend fun insert(booking: Booking) {
         db.transaction { Bookings.insert { it.write(booking) } }
     }

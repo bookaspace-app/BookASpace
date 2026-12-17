@@ -1,102 +1,97 @@
 package app.bookaspace.endpoints.org.invites
 
-import app.bookaspace.data.entities.MemberRole
-import app.bookaspace.data.entities.TenantInvite
-import app.bookaspace.data.legacy.TenantInvites
-import app.bookaspace.endpoints.org.members.MemberChecks
-import app.bookaspace.http.EndpointContext
-import app.bookaspace.http.NoRequest
-import app.bookaspace.http.Routes
+import app.bookaspace.app.CoreServices
+import app.bookaspace.endpoints.org.teams.requireTeams
+import app.bookaspace.http.Refusal
+import app.bookaspace.http.postJson
+import app.bookaspace.http.uuid
 import app.bookaspace.http.validator
+import app.bookaspace.members.Invite
+import app.bookaspace.members.MemberRole
 import app.bookaspace.tenancy.InviteTokens
+import app.bookaspace.tenancy.adminOnly
+import app.bookaspace.tenancy.tenantContext
+import app.bookaspace.tenancy.tenantRoutes
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
+import io.ktor.server.routing.get
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
-private val postValidator =
-    validator<PostRequest> {
-        ruleFor(PostRequest::role) { isInEnum() }
-        ruleFor(PostRequest::expiresInDays) { inclusiveBetween(1, 30) }
-        ruleFor(PostRequest::maxUses) { inclusiveBetween(1, 100) }
+private val inviteValidator =
+    validator<InviteRequest> {
+        ruleFor(InviteRequest::expiresInDays) { inclusiveBetween(1, 30) }
+        ruleFor(InviteRequest::maxUses) { inclusiveBetween(1, 100) }
     }
 
 /** The invite links of an organisation, `/t/{slug}/Invites`, which only its admins make, see and stop. */
-fun registerOrgInvites(r: Routes) {
-    r.tenant {
-        admin {
-            get("/Invites") { listInvites() }
-            post<PostRequest>("/Invites", postValidator) { makeInvite() }
-            delete<DeleteRequest>("/Invites/{id}") { stopInvite() }
+fun Route.orgInviteRoutes(core: CoreServices) {
+    val members = core.repos.members
+
+    tenantRoutes(core) {
+        adminOnly {
+            // The latest 100, and whether each still works. The links themselves aren't kept, only shown when made.
+            get("/Invites") {
+                val now = core.clock.instant()
+                call.respond(members.invites(call.tenantContext.tenant.id).map { InviteResponse.from(it, now) })
+            }
+
+            // Whoever uses a link waits to be let in unless the organisation has turned that off, so a link that is shared further than it should be exposes nothing
+            postJson<InviteRequest>("/Invites", inviteValidator) { request ->
+                val context = call.tenantContext
+                val tenantId = context.tenant.id
+                val now = core.clock.instant()
+                core.repos.tenants.requireTeams(tenantId, listOfNotNull(request.teamId), "teamId")
+
+                val limit = core.limits.maxActiveInvites
+                if (members.countUsableInvites(tenantId, now) >= limit) {
+                    throw Refusal(403, "invite-limit", "There can be $limit invite links at a time. Revoke one that isn't needed.")
+                }
+
+                val token = InviteTokens.generate()
+                val invite =
+                    Invite(
+                        id = UUID.randomUUID(),
+                        tenantId = tenantId,
+                        tokenHash = InviteTokens.hash(token),
+                        role = request.role,
+                        teamId = request.teamId,
+                        expiresAt = now.plus(request.expiresInDays.toLong(), ChronoUnit.DAYS),
+                        maxUses = request.maxUses,
+                        createdByMemberId = context.member.id,
+                        createdAt = now,
+                    )
+                val days = request.expiresInDays
+                val people = request.maxUses
+                core.db.transaction {
+                    members.insertInvite(invite)
+                    core.audit.write(
+                        tenantId,
+                        context.member.id,
+                        "invite.created",
+                        "Made an invite link to join as ${if (request.role == MemberRole.Admin) "an admin" else "a member"}, for $days ${if (days == 1) "day" else "days"} and up to $people ${if (people == 1) "person" else "people"}.",
+                        "invite",
+                        invite.id,
+                    )
+                }
+
+                call.respond(HttpStatusCode.Created, MadeInviteResponse.from(token, invite, now))
+            }
+
+            // Stops a link working. Those who joined with it stay. One that is already revoked keeps the time it was.
+            delete("/Invites/{id}") {
+                val context = call.tenantContext
+                val id = call.uuid("id")
+                if (members.findInvite(context.tenant.id, id) == null) return@delete call.respond(HttpStatusCode.NotFound)
+                core.db.transaction {
+                    if (members.revokeInvite(context.tenant.id, id, core.clock.instant())) {
+                        core.audit.write(context.tenant.id, context.member.id, "invite.stopped", "Stopped an invite link.", "invite", id)
+                    }
+                }
+                call.respond(HttpStatusCode.NoContent)
+            }
         }
     }
-}
-
-/** The invite links the organisation has made, the latest 100, and whether each still works. The links themselves aren't kept, only shown when made. */
-private suspend fun EndpointContext<NoRequest>.listInvites() {
-    val invites = core.db.select(TenantInvites, "WHERE TenantId = ? ORDER BY CreatedAt DESC LIMIT 100", tenant.id)
-    val now = core.clock.instant()
-    sendOk(invites.map { InviteResponse.from(it, now) })
-}
-
-/**
- * Makes a link for people to join with. Whoever uses it waits to be let in unless the organisation has turned that
- * off, so a link that is shared further than it should be exposes nothing.
- */
-private suspend fun EndpointContext<PostRequest>.makeInvite() {
-    val tenantId = tenant.id
-    val now = core.clock.instant()
-
-    if (!MemberChecks.unitIsIn(core.db, tenantId, req.unitId)) {
-        addError(PostRequest::unitId, "That isn't one of this organisation's units.", "unit-unknown")
-        return sendErrors(400)
-    }
-
-    val active = core.db.count("SELECT COUNT(*) FROM TenantInvite WHERE TenantId = ? AND RevokedAt IS NULL AND ExpiresAt > ? AND Uses < MaxUses", tenantId, now)
-    if (active >= core.limits.maxActiveInvites) {
-        addError("There can be ${core.limits.maxActiveInvites} invite links at a time. Revoke one that isn't needed.", "invite-limit")
-        return sendErrors(403)
-    }
-
-    val token = InviteTokens.generate()
-    val invite =
-        TenantInvite(
-            id = UUID.randomUUID(),
-            tenantId = tenantId,
-            tokenHash = InviteTokens.hash(token),
-            role = req.role,
-            unitId = req.unitId,
-            expiresAt = now.plus(req.expiresInDays.toLong(), ChronoUnit.DAYS),
-            maxUses = req.maxUses,
-            createdByMemberId = member.id,
-            createdAt = now,
-        )
-    core.db.insert(TenantInvites, invite)
-    core.audit.write(
-        tenantId,
-        member.id,
-        "invite.created",
-        "Made an invite link to join as ${if (req.role == MemberRole.Admin) "an admin" else "a member"}, for ${req.expiresInDays} ${if (req.expiresInDays == 1) "day" else "days"} and up to ${req.maxUses} ${if (req.maxUses == 1) "person" else "people"}.",
-        "invite",
-        invite.id,
-    )
-
-    sendResponse(
-        MadeInviteResponse(token, invite.id, invite.role, invite.unitId, invite.expiresAt, invite.maxUses, 0, InviteStatus.Active, invite.createdAt),
-        201,
-    )
-}
-
-/** Stops a link working. Those who joined with it stay. */
-private suspend fun EndpointContext<DeleteRequest>.stopInvite() {
-    val tenantId = tenant.id
-    val id = req.id
-    val now = core.clock.instant()
-    if (!core.db.exists("SELECT 1 FROM TenantInvite WHERE Id = ? AND TenantId = ?", id, tenantId)) return sendNotFound()
-
-    // One that is already revoked keeps the time it was
-    val stopped = core.db.execute("UPDATE TenantInvite SET RevokedAt = ? WHERE Id = ? AND TenantId = ? AND RevokedAt IS NULL", now, id, tenantId)
-    if (stopped > 0) {
-        core.audit.write(tenantId, member.id, "invite.stopped", "Stopped an invite link.", "invite", id)
-    }
-
-    sendNoContent()
 }
