@@ -68,7 +68,7 @@ docker compose up -d tidb
 ./gradlew :migrator:run --args="apply --create-database"
 ./gradlew :api:run
 pnpm install
-pnpm --filter nuxt-app dev
+pnpm --filter bookaspace-web dev
 ```
 
 `./gradlew :api:run` runs the API in Development, on http://localhost:5204 and against the TiDB at `127.0.0.1:4000`, as `docker compose` does. Another
@@ -77,7 +77,7 @@ address or database is `Urls` or `ConnectionStrings__db`, in `.env` or the envir
 
 The web app is built to sign people in with a phone number and a code on Telegram (what is deployed until the switch to accounts), or with Clerk, which
 gives it the pages for accounts and organizations, `/t/{slug}`, for bookings, the timeline, and the admins of an organization. Which is decided when it
-is built: see [`Fbs.WebApp/README.md`](Fbs.WebApp/README.md), which also says how its pages are checked in a browser.
+is built: see [`web/README.md`](web/README.md), which also says how its pages are checked in a browser.
 
 ## Database
 
@@ -483,7 +483,7 @@ What changes:
   and a code on Telegram signs in once more. (Signing in with Clerk is not affected.) The key the new version uses is a new file, `bookaspace-cookie-key.txt`, in `DataProtection__KeysPath`
   (`/app/keys` in the image), and what the .NET version left there is not read. Keep the volume, or this happens again at every deploy.
 - **The OpenAPI document is a file**, `api/src/main/resources/openapi/v1.json`, which is served as it is, and nothing generates it any more. When an endpoint is added, removed or changed, change
-  the file by hand, and then `pnpm codegen` in `Fbs.WebApp`. A test (`OpenApiTests`) fails when a route is registered and isn't in the file, or is in it and isn't registered; it doesn't look
+  the file by hand, and then `pnpm codegen` in `web/`. A test (`OpenApiTests`) fails when a route is registered and isn't in the file, or is in it and isn't registered; it doesn't look
   at the shapes of what is sent and received, so those are yours to keep right.
 - **Settings are read from the environment alone.** `appsettings.json` and user secrets next to the application are not read, and `Logging__LogLevel__*` has no effect: logs are written to the
   standard output by Logback, in its own format, at `INFO` (`api/src/main/resources/logback.xml`). They are not exported with OpenTelemetry, as the .NET version could (no OTLP log export);

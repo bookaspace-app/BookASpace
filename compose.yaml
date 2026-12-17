@@ -5,7 +5,7 @@
 #
 # The web app is at http://localhost:3000 and the API at http://localhost:5204. To run the API or the web app yourself while the
 # rest is in containers, start only the database: `docker compose up tidb`, then `./gradlew :api:run` (it connects to
-# the TiDB at 127.0.0.1:4000, after `docker compose run --rm migrator` has made the schema) and `pnpm --filter nuxt-app dev`.
+# the TiDB at 127.0.0.1:4000, after `docker compose run --rm migrator` has made the schema) and `pnpm --filter bookaspace-web dev`.
 
 services:
   # The database everything is kept in. TiDB, as in production, because it reads inside transactions differently to MySQL,
@@ -67,7 +67,7 @@ services:
   app:
     image: node:24-bookworm
     working_dir: /workspace
-    command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm --filter nuxt-app run dev"
+    command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm --filter bookaspace-web run dev"
     environment:
       PORT: "3000"
       HOST: 0.0.0.0
@@ -81,7 +81,7 @@ services:
       - .:/workspace
       # Not the host's node_modules, which may be for another platform
       - app-node-modules:/workspace/node_modules
-      - app-webapp-node-modules:/workspace/Fbs.WebApp/node_modules
+      - app-web-node-modules:/workspace/web/node_modules
     depends_on:
       api:
         condition: service_healthy
@@ -89,4 +89,4 @@ services:
 volumes:
   api-keys:
   app-node-modules:
-  app-webapp-node-modules:
+  app-web-node-modules:

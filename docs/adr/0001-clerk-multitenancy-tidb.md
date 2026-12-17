@@ -1,7 +1,7 @@
 # ADR 0001: Clerk login, DB-backed multi-tenancy, TiDB storage
 
 - Status: Accepted (roadmap in progress, see [Delivery](#delivery))
-- Scope: `Fbs.WebApi`, `Fbs.WebApp`, `Fbs.AppHost`, deployment
+- Scope: `Fbs.WebApi`, `Fbs.WebApp` (now `web/`), `Fbs.AppHost`, deployment
 
 > Note, 2026-12-15: the backend this record names (`Fbs.WebApi`, `Fbs.AppHost`, .NET, FastEndpoints, SqlSugar) has since been rewritten in Kotlin, in `api/` and
 > `migrator/`, with hand-written SQL over JDBC. The schema, and TiDB's semantics that the decisions below rest on, are the same. What follows is left as it was written,

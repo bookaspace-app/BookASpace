@@ -17,4 +17,4 @@ README.md
 compose.yaml
 docs
 # The web app is not in the image
-Fbs.WebApp
+web
