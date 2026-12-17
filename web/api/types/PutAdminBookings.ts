@@ -3,8 +3,8 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiEndpointsAdminBookingsPutRequest } from './FbsWebApiEndpointsAdminBookingsPutRequest'
-import type { FbsWebApiEntitiesBooking } from './FbsWebApiEntitiesBooking'
+import type { AdminBookingsPutRequest } from './AdminBookingsPutRequest'
+import type { Booking } from './Booking'
 
 export type PutAdminBookingsPath = {
     /**
@@ -15,9 +15,9 @@ export type PutAdminBookingsPath = {
     id: string;
 };
 
-export type PutAdminBookingsStatus200 = FbsWebApiEntitiesBooking;
+export type PutAdminBookingsStatus200 = Booking;
 
-export type PutAdminBookingsBody = FbsWebApiEndpointsAdminBookingsPutRequest;
+export type PutAdminBookingsBody = AdminBookingsPutRequest;
 
 export type PutAdminBookingsOptions = {
     body: PutAdminBookingsBody;

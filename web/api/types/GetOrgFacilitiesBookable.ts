@@ -3,13 +3,13 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiEndpointsOrgFacilitiesBookableGetResponse } from './FbsWebApiEndpointsOrgFacilitiesBookableGetResponse'
+import type { OrgFacilitiesBookableGetResponse } from './OrgFacilitiesBookableGetResponse'
 
 export type GetOrgFacilitiesBookablePath = {
     slug: string;
 };
 
-export type GetOrgFacilitiesBookableStatus200 = FbsWebApiEndpointsOrgFacilitiesBookableGetResponse[];
+export type GetOrgFacilitiesBookableStatus200 = OrgFacilitiesBookableGetResponse[];
 
 export type GetOrgFacilitiesBookableStatus401 = unknown;
 

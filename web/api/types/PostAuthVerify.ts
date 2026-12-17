@@ -3,11 +3,11 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiEndpointsAuthVerifyPostRequest } from './FbsWebApiEndpointsAuthVerifyPostRequest'
+import type { AuthVerifyPostRequest } from './AuthVerifyPostRequest'
 
 export type PostAuthVerifyStatus204 = unknown;
 
-export type PostAuthVerifyBody = FbsWebApiEndpointsAuthVerifyPostRequest;
+export type PostAuthVerifyBody = AuthVerifyPostRequest;
 
 export type PostAuthVerifyOptions = {
     body: PostAuthVerifyBody;

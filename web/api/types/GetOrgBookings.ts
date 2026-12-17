@@ -3,7 +3,7 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiEndpointsOrgBookingsBookingResponse } from './FbsWebApiEndpointsOrgBookingsBookingResponse'
+import type { OrgBookingsBookingResponse } from './OrgBookingsBookingResponse'
 
 export type GetOrgBookingsPath = {
     slug: string;
@@ -37,7 +37,7 @@ export type GetOrgBookingsQuery = {
     mine: boolean;
 };
 
-export type GetOrgBookingsStatus200 = FbsWebApiEndpointsOrgBookingsBookingResponse[];
+export type GetOrgBookingsStatus200 = OrgBookingsBookingResponse[];
 
 export type GetOrgBookingsStatus401 = unknown;
 

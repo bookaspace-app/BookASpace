@@ -3,13 +3,13 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiEntitiesUser } from './FbsWebApiEntitiesUser'
+import type { User } from './User'
 
 export type PostAdminUsersPath = {
     phone: string;
 };
 
-export type PostAdminUsersStatus200 = FbsWebApiEntitiesUser;
+export type PostAdminUsersStatus200 = User;
 
 export type PostAdminUsersOptions = {
     body?: never;

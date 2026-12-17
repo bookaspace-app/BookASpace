@@ -3,9 +3,9 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiDtosFacility } from './FbsWebApiDtosFacility'
+import type { Facility } from './Facility'
 
-export type GetFacilityStatus200 = FbsWebApiDtosFacility[];
+export type GetFacilityStatus200 = Facility[];
 
 export type GetFacilityStatus401 = unknown;
 

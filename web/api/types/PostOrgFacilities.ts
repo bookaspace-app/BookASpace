@@ -4,26 +4,22 @@
 */
 
 import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
-import type { FbsWebApiEndpointsOrgFacilitiesFacilityResponse } from './FbsWebApiEndpointsOrgFacilitiesFacilityResponse'
-import type { FbsWebApiEndpointsOrgFacilitiesPostRequest } from './FbsWebApiEndpointsOrgFacilitiesPostRequest'
+import type { OrgFacilitiesFacilityResponse } from './OrgFacilitiesFacilityResponse'
+import type { OrgFacilitiesPostRequest } from './OrgFacilitiesPostRequest'
 
 export type PostOrgFacilitiesPath = {
     slug: string;
 };
 
-export type PostOrgFacilitiesStatus200 = FbsWebApiEndpointsOrgFacilitiesFacilityResponse;
+export type PostOrgFacilitiesStatus200 = OrgFacilitiesFacilityResponse;
 
-/**
- * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
- * @type object
-*/
 export type PostOrgFacilitiesStatus400 = FastEndpointsProblemDetails;
 
 export type PostOrgFacilitiesStatus401 = unknown;
 
 export type PostOrgFacilitiesStatus403 = unknown;
 
-export type PostOrgFacilitiesBody = FbsWebApiEndpointsOrgFacilitiesPostRequest;
+export type PostOrgFacilitiesBody = OrgFacilitiesPostRequest;
 
 export type PostOrgFacilitiesOptions = {
     body: PostOrgFacilitiesBody;

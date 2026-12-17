@@ -3,9 +3,9 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiEntitiesUser } from './FbsWebApiEntitiesUser'
+import type { User } from './User'
 
-export type GetAuthMeStatus200 = FbsWebApiEntitiesUser;
+export type GetAuthMeStatus200 = User;
 
 export type GetAuthMeStatus401 = unknown;
 

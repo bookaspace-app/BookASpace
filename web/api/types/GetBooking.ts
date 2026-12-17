@@ -3,9 +3,9 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiDtosBookingWithUser } from './FbsWebApiDtosBookingWithUser'
+import type { BookingWithUser } from './BookingWithUser'
 
-export type GetBookingStatus200 = FbsWebApiDtosBookingWithUser[];
+export type GetBookingStatus200 = BookingWithUser[];
 
 export type GetBookingStatus401 = unknown;
 

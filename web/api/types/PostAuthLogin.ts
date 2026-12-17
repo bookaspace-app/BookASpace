@@ -3,18 +3,14 @@
 * Do not edit manually.
 */
 
+import type { AuthLoginPostRequest } from './AuthLoginPostRequest'
 import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
-import type { FbsWebApiEndpointsAuthLoginPostRequest } from './FbsWebApiEndpointsAuthLoginPostRequest'
 
 export type PostAuthLoginStatus204 = unknown;
 
-/**
- * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
- * @type object
-*/
 export type PostAuthLoginStatus400 = FastEndpointsProblemDetails;
 
-export type PostAuthLoginBody = FbsWebApiEndpointsAuthLoginPostRequest;
+export type PostAuthLoginBody = AuthLoginPostRequest;
 
 export type PostAuthLoginOptions = {
     body: PostAuthLoginBody;

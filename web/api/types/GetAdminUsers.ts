@@ -3,9 +3,9 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiEntitiesUser } from './FbsWebApiEntitiesUser'
+import type { User } from './User'
 
-export type GetAdminUsersStatus200 = FbsWebApiEntitiesUser[];
+export type GetAdminUsersStatus200 = User[];
 
 export type GetAdminUsersOptions = {
     body?: never;

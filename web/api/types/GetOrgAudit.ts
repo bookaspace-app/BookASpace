@@ -3,7 +3,7 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiEndpointsOrgAuditGetResponse } from './FbsWebApiEndpointsOrgAuditGetResponse'
+import type { OrgAuditGetResponse } from './OrgAuditGetResponse'
 
 export type GetOrgAuditPath = {
     slug: string;
@@ -24,7 +24,7 @@ export type GetOrgAuditQuery = {
     limit?: number | null;
 };
 
-export type GetOrgAuditStatus200 = FbsWebApiEndpointsOrgAuditGetResponse[];
+export type GetOrgAuditStatus200 = OrgAuditGetResponse[];
 
 export type GetOrgAuditStatus401 = unknown;
 

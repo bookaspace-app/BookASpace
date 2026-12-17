@@ -4,26 +4,22 @@
 */
 
 import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
-import type { FbsWebApiEndpointsInvitesByTokenAcceptPostRequest } from './FbsWebApiEndpointsInvitesByTokenAcceptPostRequest'
-import type { FbsWebApiEndpointsInvitesByTokenAcceptPostResponse } from './FbsWebApiEndpointsInvitesByTokenAcceptPostResponse'
+import type { InvitesByTokenAcceptPostRequest } from './InvitesByTokenAcceptPostRequest'
+import type { InvitesByTokenAcceptPostResponse } from './InvitesByTokenAcceptPostResponse'
 
 export type PostInvitesByTokenAcceptPath = {
     token: string;
 };
 
-export type PostInvitesByTokenAcceptStatus200 = FbsWebApiEndpointsInvitesByTokenAcceptPostResponse;
+export type PostInvitesByTokenAcceptStatus200 = InvitesByTokenAcceptPostResponse;
 
-/**
- * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
- * @type object
-*/
 export type PostInvitesByTokenAcceptStatus400 = FastEndpointsProblemDetails;
 
 export type PostInvitesByTokenAcceptStatus401 = unknown;
 
 export type PostInvitesByTokenAcceptStatus403 = unknown;
 
-export type PostInvitesByTokenAcceptBody = FbsWebApiEndpointsInvitesByTokenAcceptPostRequest;
+export type PostInvitesByTokenAcceptBody = InvitesByTokenAcceptPostRequest;
 
 export type PostInvitesByTokenAcceptOptions = {
     body: PostInvitesByTokenAcceptBody;

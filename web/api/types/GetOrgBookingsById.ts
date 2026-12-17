@@ -3,7 +3,7 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiEndpointsOrgBookingsBookingResponse } from './FbsWebApiEndpointsOrgBookingsBookingResponse'
+import type { OrgBookingsBookingResponse } from './OrgBookingsBookingResponse'
 
 export type GetOrgBookingsByIdPath = {
     slug: string;
@@ -15,7 +15,7 @@ export type GetOrgBookingsByIdPath = {
     id: string;
 };
 
-export type GetOrgBookingsByIdStatus200 = FbsWebApiEndpointsOrgBookingsBookingResponse;
+export type GetOrgBookingsByIdStatus200 = OrgBookingsBookingResponse;
 
 export type GetOrgBookingsByIdStatus401 = unknown;
 

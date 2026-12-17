@@ -3,23 +3,19 @@
 * Do not edit manually.
 */
 
+import type { Booking } from './Booking'
+import type { BookingPostRequest } from './BookingPostRequest'
 import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
-import type { FbsWebApiEndpointsBookingPostRequest } from './FbsWebApiEndpointsBookingPostRequest'
-import type { FbsWebApiEntitiesBooking } from './FbsWebApiEntitiesBooking'
 
-export type PostBookingStatus200 = FbsWebApiEntitiesBooking;
+export type PostBookingStatus200 = Booking;
 
-/**
- * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
- * @type object
-*/
 export type PostBookingStatus400 = FastEndpointsProblemDetails;
 
 export type PostBookingStatus401 = unknown;
 
 export type PostBookingStatus403 = unknown;
 
-export type PostBookingBody = FbsWebApiEndpointsBookingPostRequest;
+export type PostBookingBody = BookingPostRequest;
 
 export type PostBookingOptions = {
     body: PostBookingBody;

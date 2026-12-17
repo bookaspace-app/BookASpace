@@ -3,9 +3,9 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiEndpointsMeTelegramGetResponse } from './FbsWebApiEndpointsMeTelegramGetResponse'
+import type { MeTelegramGetResponse } from './MeTelegramGetResponse'
 
-export type GetMeTelegramStatus200 = FbsWebApiEndpointsMeTelegramGetResponse;
+export type GetMeTelegramStatus200 = MeTelegramGetResponse;
 
 export type GetMeTelegramStatus401 = unknown;
 

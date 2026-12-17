@@ -3,7 +3,7 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiEndpointsOrgMembersMemberResponse } from './FbsWebApiEndpointsOrgMembersMemberResponse'
+import type { OrgMembersMemberResponse } from './OrgMembersMemberResponse'
 
 export type GetOrgMembersPath = {
     slug: string;
@@ -13,7 +13,7 @@ export type GetOrgMembersQuery = {
     includeRemoved: boolean;
 };
 
-export type GetOrgMembersStatus200 = FbsWebApiEndpointsOrgMembersMemberResponse[];
+export type GetOrgMembersStatus200 = OrgMembersMemberResponse[];
 
 export type GetOrgMembersStatus401 = unknown;
 

@@ -3,13 +3,13 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiEndpointsInvitesByTokenGetResponse } from './FbsWebApiEndpointsInvitesByTokenGetResponse'
+import type { InvitesByTokenGetResponse } from './InvitesByTokenGetResponse'
 
 export type GetInvitesByTokenPath = {
     token: string;
 };
 
-export type GetInvitesByTokenStatus200 = FbsWebApiEndpointsInvitesByTokenGetResponse;
+export type GetInvitesByTokenStatus200 = InvitesByTokenGetResponse;
 
 export type GetInvitesByTokenStatus401 = unknown;
 

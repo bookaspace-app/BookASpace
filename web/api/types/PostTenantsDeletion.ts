@@ -4,26 +4,22 @@
 */
 
 import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
-import type { FbsWebApiEndpointsTenantsDeletionPostRequest } from './FbsWebApiEndpointsTenantsDeletionPostRequest'
-import type { FbsWebApiEndpointsTenantsDeletionPostResponse } from './FbsWebApiEndpointsTenantsDeletionPostResponse'
+import type { TenantsDeletionPostRequest } from './TenantsDeletionPostRequest'
+import type { TenantsDeletionPostResponse } from './TenantsDeletionPostResponse'
 
 export type PostTenantsDeletionPath = {
     slug: string;
 };
 
-export type PostTenantsDeletionStatus200 = FbsWebApiEndpointsTenantsDeletionPostResponse;
+export type PostTenantsDeletionStatus200 = TenantsDeletionPostResponse;
 
-/**
- * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
- * @type object
-*/
 export type PostTenantsDeletionStatus400 = FastEndpointsProblemDetails;
 
 export type PostTenantsDeletionStatus401 = unknown;
 
 export type PostTenantsDeletionStatus403 = unknown;
 
-export type PostTenantsDeletionBody = FbsWebApiEndpointsTenantsDeletionPostRequest;
+export type PostTenantsDeletionBody = TenantsDeletionPostRequest;
 
 export type PostTenantsDeletionOptions = {
     body: PostTenantsDeletionBody;

@@ -4,8 +4,8 @@
 */
 
 import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
-import type { FbsWebApiEndpointsOrgFacilitiesByIdPutRequest } from './FbsWebApiEndpointsOrgFacilitiesByIdPutRequest'
-import type { FbsWebApiEndpointsOrgFacilitiesFacilityResponse } from './FbsWebApiEndpointsOrgFacilitiesFacilityResponse'
+import type { OrgFacilitiesByIdPutRequest } from './OrgFacilitiesByIdPutRequest'
+import type { OrgFacilitiesFacilityResponse } from './OrgFacilitiesFacilityResponse'
 
 export type PutOrgFacilitiesByIdPath = {
     slug: string;
@@ -17,19 +17,15 @@ export type PutOrgFacilitiesByIdPath = {
     id: string;
 };
 
-export type PutOrgFacilitiesByIdStatus200 = FbsWebApiEndpointsOrgFacilitiesFacilityResponse;
+export type PutOrgFacilitiesByIdStatus200 = OrgFacilitiesFacilityResponse;
 
-/**
- * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
- * @type object
-*/
 export type PutOrgFacilitiesByIdStatus400 = FastEndpointsProblemDetails;
 
 export type PutOrgFacilitiesByIdStatus401 = unknown;
 
 export type PutOrgFacilitiesByIdStatus403 = unknown;
 
-export type PutOrgFacilitiesByIdBody = FbsWebApiEndpointsOrgFacilitiesByIdPutRequest;
+export type PutOrgFacilitiesByIdBody = OrgFacilitiesByIdPutRequest;
 
 export type PutOrgFacilitiesByIdOptions = {
     body: PutOrgFacilitiesByIdBody;

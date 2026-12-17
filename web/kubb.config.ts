@@ -6,12 +6,12 @@ import { pluginFetch } from '@kubb/plugin-fetch'
 import { pluginVueQuery } from '@kubb/plugin-vue-query'
 
 // The API's OpenAPI document names each operation after the endpoint class it was written for, like
-// FbsWebApiEndpointsBookingByIdGetEndpoint. Name them getBookingById instead, so the hook is
+// BookingByIdGetEndpoint. Name them getBookingById instead, so the hook is
 // useGetBookingById and the response types are GetBookingById*.
 const operationName = ast.defineMacro({
   name: 'operation-name',
   operation(node) {
-    const match = /^FbsWebApiEndpoints(\w+?)(Get|Post|Put|Patch|Delete)Endpoint$/.exec(node.operationId)
+    const match = /^(\w+?)(Get|Post|Put|Patch|Delete)Endpoint$/.exec(node.operationId)
     if (!match) return undefined
 
     const [, resource, method] = match

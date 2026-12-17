@@ -3,9 +3,9 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiEndpointsMeExportGetResponse } from './FbsWebApiEndpointsMeExportGetResponse'
+import type { MeExportGetResponse } from './MeExportGetResponse'
 
-export type GetMeExportStatus200 = FbsWebApiEndpointsMeExportGetResponse;
+export type GetMeExportStatus200 = MeExportGetResponse;
 
 export type GetMeExportStatus401 = unknown;
 

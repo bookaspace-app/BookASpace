@@ -3,13 +3,13 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiEndpointsOrgExportGetResponse } from './FbsWebApiEndpointsOrgExportGetResponse'
+import type { OrgExportGetResponse } from './OrgExportGetResponse'
 
 export type GetOrgExportPath = {
     slug: string;
 };
 
-export type GetOrgExportStatus200 = FbsWebApiEndpointsOrgExportGetResponse;
+export type GetOrgExportStatus200 = OrgExportGetResponse;
 
 export type GetOrgExportStatus401 = unknown;
 

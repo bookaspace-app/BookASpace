@@ -4,26 +4,22 @@
 */
 
 import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
-import type { FbsWebApiEndpointsOrgSettingsGetResponse } from './FbsWebApiEndpointsOrgSettingsGetResponse'
-import type { FbsWebApiEndpointsOrgSettingsPutRequest } from './FbsWebApiEndpointsOrgSettingsPutRequest'
+import type { OrgSettingsGetResponse } from './OrgSettingsGetResponse'
+import type { OrgSettingsPutRequest } from './OrgSettingsPutRequest'
 
 export type PutOrgSettingsPath = {
     slug: string;
 };
 
-export type PutOrgSettingsStatus200 = FbsWebApiEndpointsOrgSettingsGetResponse;
+export type PutOrgSettingsStatus200 = OrgSettingsGetResponse;
 
-/**
- * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
- * @type object
-*/
 export type PutOrgSettingsStatus400 = FastEndpointsProblemDetails;
 
 export type PutOrgSettingsStatus401 = unknown;
 
 export type PutOrgSettingsStatus403 = unknown;
 
-export type PutOrgSettingsBody = FbsWebApiEndpointsOrgSettingsPutRequest;
+export type PutOrgSettingsBody = OrgSettingsPutRequest;
 
 export type PutOrgSettingsOptions = {
     body: PutOrgSettingsBody;

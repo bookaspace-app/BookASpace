@@ -5,10 +5,6 @@
 
 import type { FastEndpointsProblemDetailsError } from './FastEndpointsProblemDetailsError'
 
-/**
- * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
- * @type object
-*/
 export type FastEndpointsProblemDetails = {
     /**
      * @default 'https://www.rfc-editor.org/rfc/rfc7231#section-6.5.1'
@@ -37,10 +33,6 @@ export type FastEndpointsProblemDetails = {
      * @type string | undefined
     */
     traceId?: string;
-    /**
-     * @description the details of the error
-     * @type string | undefined
-    */
     detail?: string | null;
     errors?: FastEndpointsProblemDetailsError[];
 };

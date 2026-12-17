@@ -3,7 +3,7 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiDtosTimeSlot } from './FbsWebApiDtosTimeSlot'
+import type { TimeSlot } from './TimeSlot'
 
 export type GetFacilityTimeSlotsPath = {
     name: string;
@@ -24,7 +24,7 @@ export type GetFacilityTimeSlotsQuery = {
     endTime: Date;
 };
 
-export type GetFacilityTimeSlotsStatus200 = FbsWebApiDtosTimeSlot[];
+export type GetFacilityTimeSlotsStatus200 = TimeSlot[];
 
 export type GetFacilityTimeSlotsStatus401 = unknown;
 

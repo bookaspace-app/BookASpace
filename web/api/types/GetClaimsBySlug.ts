@@ -3,13 +3,13 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiEndpointsClaimsBySlugGetResponse } from './FbsWebApiEndpointsClaimsBySlugGetResponse'
+import type { ClaimsBySlugGetResponse } from './ClaimsBySlugGetResponse'
 
 export type GetClaimsBySlugPath = {
     slug: string;
 };
 
-export type GetClaimsBySlugStatus200 = FbsWebApiEndpointsClaimsBySlugGetResponse;
+export type GetClaimsBySlugStatus200 = ClaimsBySlugGetResponse;
 
 export type GetClaimsBySlugStatus401 = unknown;
 

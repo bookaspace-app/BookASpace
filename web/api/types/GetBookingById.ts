@@ -3,7 +3,7 @@
 * Do not edit manually.
 */
 
-import type { FbsWebApiDtosBookingWithUser } from './FbsWebApiDtosBookingWithUser'
+import type { BookingWithUser } from './BookingWithUser'
 
 export type GetBookingByIdPath = {
     /**
@@ -14,7 +14,7 @@ export type GetBookingByIdPath = {
     id: string;
 };
 
-export type GetBookingByIdStatus200 = FbsWebApiDtosBookingWithUser;
+export type GetBookingByIdStatus200 = BookingWithUser;
 
 export type GetBookingByIdStatus401 = unknown;
 
