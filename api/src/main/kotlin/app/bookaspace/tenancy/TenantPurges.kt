@@ -1,6 +1,5 @@
 package app.bookaspace.tenancy
 
-import app.bookaspace.data.Database
 import app.bookaspace.data.Repositories
 import app.bookaspace.tenants.TenantStatus
 import java.time.Instant
@@ -24,8 +23,7 @@ data class PurgeResult(val slug: String, val outcome: PurgeOutcome, val deleted:
  * they connected, are theirs and not the organisation's. What was copied to a Google Calendar stays there, as that
  * is the organisation's own.
  */
-class TenantPurges(private val db: Database) {
-    private val repos = Repositories(db)
+class TenantPurges(private val repos: Repositories) {
 
     /** The organisations that were asked to be deleted, and can be now. */
     suspend fun due(now: Instant): List<String> = repos.tenants.dueForPurge(now)
@@ -37,7 +35,7 @@ class TenantPurges(private val db: Database) {
      * @param dryRun Only say what would be deleted.
      */
     suspend fun purge(slug: String, now: Instant, early: Boolean, dryRun: Boolean): PurgeResult =
-        db.transaction {
+        repos.db.transaction {
             // Locked, and looked at again in the lock: an admin restoring it at this moment either did before, and it stays, or is told there is nothing to restore
             val tenant = repos.tenants.lockBySlug(slug) ?: return@transaction PurgeResult(slug, PurgeOutcome.NotFound, emptyMap())
 

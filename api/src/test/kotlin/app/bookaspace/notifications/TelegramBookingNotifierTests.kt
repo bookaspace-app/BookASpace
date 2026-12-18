@@ -1,5 +1,6 @@
 package app.bookaspace.notifications
 
+import app.bookaspace.data.Repositories
 import app.bookaspace.bookings.Booking
 import app.bookaspace.config.Configuration
 import app.bookaspace.data.Database
@@ -96,7 +97,7 @@ class TelegramBookingNotifierTests {
         }
 
         suspend fun tell(change: BookingChange, ids: List<UUID>, actor: UUID, previous: Pair<Instant, Instant>? = null) {
-            OutboxWriter(tenant.db).enqueue(
+            OutboxWriter(tenant.repos).enqueue(
                 tenant.tenantId,
                 TelegramBookingPayload.TYPE,
                 TelegramBookingPayload(change = change, bookingIds = ids, actorMemberId = actor, previousStartUtc = previous?.first, previousEndUtc = previous?.second),
@@ -307,7 +308,7 @@ class TelegramBookingNotifierTests {
 
     private suspend fun dispatcherFor(setup: Setup, metrics: BookASpaceMetrics = BookASpaceMetrics.noop()) =
         OutboxDispatcher(
-            setup.tenant.newClient().also { clients += it },
+            Repositories(setup.tenant.newClient().also { clients += it }),
             listOf(setup.notifier()),
             OutboxSignal(),
             OutboxOptions(tenantId = setup.tenant.tenantId),

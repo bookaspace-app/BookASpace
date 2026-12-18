@@ -3,6 +3,7 @@ package app.bookaspace.migrator
 import app.bookaspace.config.Configuration
 import app.bookaspace.config.ConnectionString
 import app.bookaspace.data.Database
+import app.bookaspace.data.Repositories
 import app.bookaspace.migrator.commands.ApplyCommand
 import app.bookaspace.migrator.commands.DiffCommand
 import app.bookaspace.migrator.commands.ListTenantsCommand
@@ -25,6 +26,7 @@ class Services(val connection: ConnectionString) : AutoCloseable {
     /** Made when it is first used, so a command that creates the database first connects to it afterwards. */
     private val opened = lazy { Database(connection, BookASpaceMetrics.noop(), poolName = "bookaspace-migrator") }
     val db: Database by opened
+    val repos: Repositories by lazy { Repositories(db) }
 
     override fun close() {
         if (opened.isInitialized()) opened.value.close()
@@ -81,23 +83,23 @@ private class PromoteAdmin : DatabaseCommand("promote-admin", PromoteAdminComman
     val tenant by option("--tenant", help = "The slug of the organisation.").required()
     val phone by option("--phone", help = "The member's phone number: +6591234567, 6591234567 (as in the old sheet) or 9123 4567 (local).").required()
 
-    override suspend fun execute(services: Services) = PromoteAdminCommand(services.db).promote(tenant, phone)
+    override suspend fun execute(services: Services) = PromoteAdminCommand(services.repos).promote(tenant, phone)
 }
 
 private class Suspend : DatabaseCommand("suspend", SuspendCommand.SUSPEND_DESCRIPTION) {
     val tenant by option("--tenant", help = "The slug of the organisation.").required()
 
-    override suspend fun execute(services: Services) = SuspendCommand(services.db).suspend(tenant)
+    override suspend fun execute(services: Services) = SuspendCommand(services.repos).suspend(tenant)
 }
 
 private class Unsuspend : DatabaseCommand("unsuspend", SuspendCommand.UNSUSPEND_DESCRIPTION) {
     val tenant by option("--tenant", help = "The slug of the organisation.").required()
 
-    override suspend fun execute(services: Services) = SuspendCommand(services.db).unsuspend(tenant)
+    override suspend fun execute(services: Services) = SuspendCommand(services.repos).unsuspend(tenant)
 }
 
 private class ListTenants : DatabaseCommand("list-tenants", ListTenantsCommand.DESCRIPTION) {
-    override suspend fun execute(services: Services) = ListTenantsCommand(services.db).list()
+    override suspend fun execute(services: Services) = ListTenantsCommand(services.repos).list()
 }
 
 private class PurgeTenants : DatabaseCommand("purge-tenants", PurgeTenantsCommand.DESCRIPTION) {
@@ -105,7 +107,7 @@ private class PurgeTenants : DatabaseCommand("purge-tenants", PurgeTenantsComman
     val early by option("--early", help = "Delete it before the time is up. Only for one that an admin has asked to be deleted, and for when somebody has to be erased sooner.").flag()
     val dryRun by option("--dry-run", help = "Say what would be deleted, and delete nothing.").flag()
 
-    override suspend fun execute(services: Services) = PurgeTenantsCommand(services.db).purge(tenant, early, dryRun)
+    override suspend fun execute(services: Services) = PurgeTenantsCommand(services.repos).purge(tenant, early, dryRun)
 }
 
 /** The command line: `<command> [--option value | --option=value | --flag]`, `--help` for the commands, or the options of one. */

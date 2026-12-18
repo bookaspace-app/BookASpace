@@ -1,6 +1,5 @@
 package app.bookaspace.tenancy
 
-import app.bookaspace.data.Database
 import app.bookaspace.data.Repositories
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberRole
@@ -33,14 +32,13 @@ data class DeletionRequest(val outcome: DeletionOutcome, val deleteAfter: Instan
  * is asked for, and nobody can use it from then, and it is deleted for good some days later, by [TenantPurges]. Until
  * then any admin of it can restore it, from where they are told it is to be deleted, as everything else of it is refused.
  */
-class TenantDeletions(private val db: Database, private val limits: TenantLimits, private val clock: Clock = Clock.systemUTC()) {
-    private val repos = Repositories(db)
-    private val audit = AuditLog(db, clock)
+class TenantDeletions(private val repos: Repositories, private val limits: TenantLimits, private val clock: Clock = Clock.systemUTC()) {
+    private val audit = AuditLog(repos, clock)
 
     /** The outcome, and when it is deleted for good, if it is now to be. */
     suspend fun request(slug: String, accountId: UUID): DeletionRequest {
         val deleteAfter = clock.instant().plusSeconds(limits.deletionGraceDays * 86_400L)
-        return db.transaction {
+        return repos.db.transaction {
             val (tenant, admin) = find(slug, accountId) ?: return@transaction DeletionRequest(DeletionOutcome.NotFound, null)
             if (tenant.status != TenantStatus.Active) return@transaction DeletionRequest(DeletionOutcome.NotInThatState, null)
 
@@ -58,7 +56,7 @@ class TenantDeletions(private val db: Database, private val limits: TenantLimits
     }
 
     suspend fun restore(slug: String, accountId: UUID): DeletionOutcome =
-        db.transaction {
+        repos.db.transaction {
             val (tenant, admin) = find(slug, accountId) ?: return@transaction DeletionOutcome.NotFound
             if (tenant.status != TenantStatus.PendingDeletion) return@transaction DeletionOutcome.NotInThatState
 

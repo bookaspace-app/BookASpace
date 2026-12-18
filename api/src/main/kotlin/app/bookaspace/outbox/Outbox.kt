@@ -1,7 +1,7 @@
 package app.bookaspace.outbox
 
+import app.bookaspace.data.Repositories
 import app.bookaspace.config.Configuration
-import app.bookaspace.data.Database
 import app.bookaspace.json.Payloads
 import java.time.Clock
 import java.time.Duration
@@ -99,8 +99,8 @@ class OutboxSignal {
 }
 
 /** Puts messages in the outbox. */
-class OutboxWriter(db: Database, private val clock: Clock = Clock.systemUTC()) {
-    private val repository = OutboxRepository(db)
+class OutboxWriter(repos: Repositories, private val clock: Clock = Clock.systemUTC()) {
+    private val repository = repos.outbox
 
     /**
      * Adds a message to be handled once the transaction it is called in commits. Call [OutboxSignal.notifyNew] after that so it is

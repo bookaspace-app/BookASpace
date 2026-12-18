@@ -2,12 +2,12 @@ package app.bookaspace.migrator.commands
 
 import app.bookaspace.claims.MemberPromotions
 import app.bookaspace.claims.PromotionOutcome
-import app.bookaspace.data.Database
+import app.bookaspace.data.Repositories
 import org.slf4j.LoggerFactory
 
-class PromoteAdminCommand(db: Database) {
+class PromoteAdminCommand(repos: Repositories) {
     private val logger = LoggerFactory.getLogger(PromoteAdminCommand::class.java)
-    private val promotions = MemberPromotions(db)
+    private val promotions = MemberPromotions(repos)
 
     /**
      * Makes a member an admin of an organisation. Claiming never gives admin rights, so after Cutover 2 this is how the old

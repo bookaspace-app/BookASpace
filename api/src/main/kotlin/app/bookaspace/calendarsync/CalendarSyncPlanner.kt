@@ -49,7 +49,7 @@ object CalendarSyncPlanner {
 
         // One transaction, so the messages are all written or none, and asking again doesn't double them:
         // a message for a booking that is up to date does nothing
-        val writer = OutboxWriter(repos.db, clock)
+        val writer = OutboxWriter(repos, clock)
         repos.db.transaction {
             for (id in outOfDate) {
                 writer.enqueue(tenantId, CalendarOutbox.MESSAGE_TYPE, CalendarBookingPayload(bookingId = id, force = id in forced))

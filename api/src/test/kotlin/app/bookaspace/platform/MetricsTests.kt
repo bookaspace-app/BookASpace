@@ -1,5 +1,6 @@
 package app.bookaspace.platform
 
+import app.bookaspace.data.Repositories
 import app.bookaspace.config.ConnectionString
 import app.bookaspace.data.Database
 import app.bookaspace.outbox.OutboxMessage
@@ -334,7 +335,7 @@ class MetricsTests {
         class Look(val tenants: Map<String, Double>, val members: Map<String, Double>, val calendars: Map<String, Double>, val held: Double)
 
         suspend fun look(): Look {
-            gauges.refresh(db)
+            gauges.refresh(Repositories(db))
             return Look(metrics.observe("bookaspace.tenants", "status"), metrics.observe("bookaspace.members", "status"), metrics.observe("bookaspace.calendar.connections", "status"), metrics.observe("bookaspace.outbox.held") ?: 0.0)
         }
 
@@ -377,11 +378,11 @@ class MetricsTests {
     fun `The gauges keep the last look when the database cannot be reached`() = runBlocking {
         metrics.mark()
         val gauges = factory.app.core.databaseGauges
-        gauges.refresh(factory.db)
+        gauges.refresh(factory.repos)
         val before = metrics.observe("bookaspace.tenants", "status")
 
         Database(ConnectionString.parse("Server=127.0.0.1;Port=1;Database=none;User=none;Password=none;Connection Timeout=1"), BookASpaceMetrics.noop()).use { unreachable ->
-            assertFails { gauges.refresh(unreachable) }
+            assertFails { gauges.refresh(Repositories(unreachable)) }
         }
 
         assertEquals(before, metrics.observe("bookaspace.tenants", "status"))

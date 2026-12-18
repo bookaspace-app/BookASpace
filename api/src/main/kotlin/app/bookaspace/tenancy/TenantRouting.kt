@@ -27,7 +27,7 @@ private val TenantContextKey = AttributeKey<TenantContext>("bookaspace.tenant.co
 
 /** Who is signed in, as an account, which is made the first time they are seen (one for the request). `get()` is null if they aren't signed in with Clerk. */
 fun ApplicationCall.currentAccount(core: CoreServices): CurrentAccount =
-    attributes.computeIfAbsent(CurrentAccountKey) { CurrentAccount(core.db, core.metrics, core.clock, principal<Principal>()) }
+    attributes.computeIfAbsent(CurrentAccountKey) { CurrentAccount(core.repos, core.metrics, core.clock, principal<Principal>()) }
 
 /** The organisation in the address and who in it is making the request, for a route in [tenantRoutes]. */
 val ApplicationCall.tenantContext: TenantContext

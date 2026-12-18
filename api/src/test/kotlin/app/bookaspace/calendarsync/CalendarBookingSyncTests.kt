@@ -76,7 +76,7 @@ class CalendarBookingSyncTests {
 
         val repos: Repositories get() = tenant.repos
 
-        private val calendarOutbox = CalendarOutbox(tenant.db, OutboxWriter(tenant.db))
+        private val calendarOutbox = CalendarOutbox(tenant.repos, OutboxWriter(tenant.repos))
 
         suspend fun connect(calendarId: String = this@CalendarBookingSyncTests.calendarId) {
             repos.tenants.saveCalendarConnection(CalendarConnection(tenantId = tenant.tenantId, calendarId = calendarId))
@@ -89,7 +89,7 @@ class CalendarBookingSyncTests {
         fun handler(db: Database) = CalendarBookingSync(Repositories(db), calendar, metrics)
 
         suspend fun dispatcher(): OutboxDispatcher =
-            OutboxDispatcher(newClient(), listOf(handler(newClient())), signal, OutboxOptions(tenantId = tenant.tenantId, maxAttempts = 3), metrics)
+            OutboxDispatcher(Repositories(newClient()), listOf(handler(newClient())), signal, OutboxOptions(tenantId = tenant.tenantId, maxAttempts = 3), metrics)
 
         suspend fun dispatch() {
             dispatcher().processDue()
@@ -266,7 +266,7 @@ class CalendarBookingSyncTests {
         val booking = setup.book(setup.field, 8.0, 10.0)
         setup.dispatch()
         val calls = setup.googleCalls()
-        OutboxWriter(setup.tenant.db).enqueue(setup.tenant.tenantId, CalendarOutbox.MESSAGE_TYPE, CalendarBookingPayload(bookingId = booking.id))
+        OutboxWriter(setup.tenant.repos).enqueue(setup.tenant.tenantId, CalendarOutbox.MESSAGE_TYPE, CalendarBookingPayload(bookingId = booking.id))
 
         setup.dispatch()
 

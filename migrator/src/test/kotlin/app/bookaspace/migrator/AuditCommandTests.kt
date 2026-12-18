@@ -25,7 +25,7 @@ class AuditCommandTests {
     @Test
     fun `Whoever runs the system suspending it is written down without an actor`() = runBlocking {
         val org = factory.createOrg()
-        val command = SuspendCommand(factory.db)
+        val command = SuspendCommand(factory.repos)
 
         command.suspend(org.slug)
         command.suspend(org.slug)

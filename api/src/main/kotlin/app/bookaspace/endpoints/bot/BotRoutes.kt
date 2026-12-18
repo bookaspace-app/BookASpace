@@ -60,7 +60,7 @@ fun Route.botRoutes(core: CoreServices) {
                 reply(message.chat, "Please share your own phone number using the button below.", replyMarkup = ReplyMarkup.RequestContactKeyboard("Link account"))
             }
             message != null && contact != null -> {
-                val phone = if (contact.phoneNumber.startsWith('+')) contact.phoneNumber.substring(1) else contact.phoneNumber
+                val phone = contact.phoneNumber.removePrefix("+")
                 if (phone.length != 10) {
                     log.warn("Normalized phone number length is incorrect for {}", phone)
                 }

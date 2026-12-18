@@ -1,5 +1,6 @@
 package app.bookaspace.outbox
 
+import app.bookaspace.data.Repositories
 import app.bookaspace.data.Database
 import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.telemetry.BookASpaceMetrics
@@ -84,13 +85,13 @@ class OutboxDispatcherTests {
                         pollInterval = Duration.ofMinutes(1),
                     ),
                 )
-            return OutboxDispatcher(newClient(), listOf(handler), OutboxSignal(), options, metrics)
+            return OutboxDispatcher(Repositories(newClient()), listOf(handler), OutboxSignal(), options, metrics)
         }
 
         suspend fun newClient(): Database = tenant.newClient().also { clients += it }
 
         suspend fun enqueue(type: String = this@OutboxDispatcherTests.type, tenantId: UUID? = null): UUID =
-            OutboxWriter(db).enqueue(tenantId ?: tenant.tenantId, type, Note("hello"))
+            OutboxWriter(Repositories(db)).enqueue(tenantId ?: tenant.tenantId, type, Note("hello"))
 
         suspend fun row(id: UUID): OutboxMessage = tenant.repos.outbox.find(id)!!
 
@@ -370,7 +371,7 @@ class OutboxDispatcherTests {
         assertThrows<NotCommitted> {
             runBlocking {
                 db.transaction {
-                    OutboxWriter(db).enqueue(setup.tenant.tenantId, type, Note("never"))
+                    OutboxWriter(Repositories(db)).enqueue(setup.tenant.tenantId, type, Note("never"))
                     // Not committed
                     throw NotCommitted()
                 }
@@ -386,7 +387,7 @@ class OutboxDispatcherTests {
         val signal = OutboxSignal()
         val dispatcher =
             OutboxDispatcher(
-                setup.newClient(),
+                Repositories(setup.newClient()),
                 listOf(setup.handler),
                 signal,
                 OutboxOptions(tenantId = setup.tenant.tenantId, pollInterval = Duration.ofMinutes(5)),
@@ -453,7 +454,7 @@ class OutboxDispatcherTests {
         val setup = setUp()
         val onlyNow = OnlyNowHandler()
         val dispatcher =
-            OutboxDispatcher(setup.newClient(), listOf(setup.handler, onlyNow), OutboxSignal(), OutboxOptions(tenantId = setup.tenant.tenantId), BookASpaceMetrics.noop())
+            OutboxDispatcher(Repositories(setup.newClient()), listOf(setup.handler, onlyNow), OutboxSignal(), OutboxOptions(tenantId = setup.tenant.tenantId), BookASpaceMetrics.noop())
         val told = setup.enqueue(onlyNowType)
         val kept = setup.enqueue()
         setup.setStatus(TenantStatus.Suspended)
@@ -503,7 +504,7 @@ class OutboxDispatcherTests {
         val setup = setUp()
         val onlyNow = OnlyNowHandler()
         fun dispatcher(db: Database) =
-            OutboxDispatcher(db, listOf(onlyNow), OutboxSignal(), OutboxOptions(tenantId = setup.tenant.tenantId, retention = Duration.ofDays(7)), BookASpaceMetrics.noop())
+            OutboxDispatcher(Repositories(db), listOf(onlyNow), OutboxSignal(), OutboxOptions(tenantId = setup.tenant.tenantId, retention = Duration.ofDays(7)), BookASpaceMetrics.noop())
         val dispatcher = dispatcher(setup.newClient())
         val recent = setup.enqueue(onlyNowType)
         val old = setup.enqueue(onlyNowType)
@@ -538,7 +539,7 @@ class OutboxDispatcherTests {
             assertEquals(1.0, metrics.sum("bookaspace.outbox.messages", "type" to type, "outcome" to "done"))
 
             // Fails, and is tried again, and is given up on after the third
-            val failing = OutboxWriter(setup.db).enqueue(setup.tenant.tenantId, type, Note("fail"))
+            val failing = OutboxWriter(Repositories(setup.db)).enqueue(setup.tenant.tenantId, type, Note("fail"))
             repeat(3) {
                 setup.makeDue(failing)
                 dispatcher.processDue()
@@ -595,7 +596,7 @@ class OutboxDispatcherTests {
         MetricsRecorder().use { metrics ->
             val dispatcher =
                 OutboxDispatcher(
-                    setup.newClient(),
+                    Repositories(setup.newClient()),
                     listOf(setup.handler, onlyNow),
                     OutboxSignal(),
                     OutboxOptions(tenantId = setup.tenant.tenantId),

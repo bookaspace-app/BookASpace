@@ -5,8 +5,11 @@ import app.bookaspace.auth.AuthProviders
 import app.bookaspace.bookings.Booking
 import app.bookaspace.bookings.BookingDetails
 import app.bookaspace.bookings.BookingRules
+import app.bookaspace.bookings.TITLE_LENGTH
 import app.bookaspace.bookings.MAX_SLOTS
 import app.bookaspace.bookings.NewSlot
+import app.bookaspace.endpoints.BookingPostRequest
+import app.bookaspace.endpoints.BookingPutRequest
 import app.bookaspace.facilities.Facility
 import app.bookaspace.http.GENERAL_ERRORS
 import app.bookaspace.http.Invalid
@@ -15,6 +18,7 @@ import app.bookaspace.http.postJson
 import app.bookaspace.http.putJson
 import app.bookaspace.http.queryTime
 import app.bookaspace.http.uuid
+import app.bookaspace.http.ValidatorBuilder
 import app.bookaspace.http.validator
 import app.bookaspace.legacy.phone
 import app.bookaspace.members.Member
@@ -36,11 +40,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeParseException
 import java.util.UUID
-
-/** The most each column of a booking holds. */
-private const val DESCRIPTION_LENGTH = 2000
-private const val CONTACT_NAME_LENGTH = 200
-private const val CONTACT_PHONE_LENGTH = 32
+import kotlin.reflect.KProperty1
 
 /**
  * The endpoints of the phone number sign-in that are about bookings, for the organisation named by `Storage:TenantSlug`: `/Facility`, `/Facility/{name}/TimeSlots`,
@@ -125,7 +125,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             call.respond(HttpStatusCode.Created, directory.booking(created))
         }
 
-        postJson<BatchRequest>("/Booking/Batch", batchValidator(core)) { request ->
+        postJson<BookingPostRequest<BookingSlot>>("/Booking/Batch", batchValidator(core)) { request ->
             val directory = directory()
             val member = signedIn(directory)
             val teamId = member.teamId ?: throw IllegalStateException("User must have team specified in order to book facilities.")
@@ -161,7 +161,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             call.respond(result.created.map(directory::booking))
         }
 
-        postJson<UpdateRequest>("/Booking/{id}", updateValidator) { request ->
+        postJson<BookingPutRequest>("/Booking/{id}", updateValidator) { request ->
             val directory = directory()
             val member = signedIn(directory)
             val booking = activeBooking(directory.tenant.id, call.uuid("id")) ?: return@postJson call.respond(HttpStatusCode.NotFound)
@@ -169,7 +169,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
 
             val start = request.startDateTime?.toInstant()
             val end = request.endDateTime?.toInstant()
-            if ((start ?: booking.startsAt) != booking.startsAt || (end ?: booking.endsAt) != booking.endsAt) {
+            if (BookingRules.timeChanged(booking, start, end)) {
                 validateTimeChange(booking, start!!, end!!, core.clock.instant())
             }
 
@@ -211,7 +211,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             call.respond(directory.bookingWithUser(booking))
         }
 
-        putJson<AdminEditRequest>("/Admin/Bookings/{id}") { request ->
+        putJson<BookingPutRequest>("/Admin/Bookings/{id}") { request ->
             val directory = directory()
             val admin = signedInAdmin(directory, "You do not have permission to edit bookings.")
             val booking = activeBooking(directory.tenant.id, call.uuid("id")) ?: throw IllegalStateException("Booking does not exist.")
@@ -237,9 +237,6 @@ private val Facility.isBookable: Boolean get() = isAvailableToAll || teamIds.isN
 
 /** Whether this is who made the booking, or in their team. */
 private fun Member.isInTeamOf(bookedBy: Member?): Boolean = id == bookedBy?.id || (teamId != null && teamId == bookedBy?.teamId)
-
-private fun BookingDetails.fits(): Boolean =
-    (description?.length ?: 0) <= DESCRIPTION_LENGTH && (contactName?.length ?: 0) <= CONTACT_NAME_LENGTH && (contactPhone?.length ?: 0) <= CONTACT_PHONE_LENGTH
 
 private fun forbidden(reason: String) = Invalid(listOf(ValidationFailure(GENERAL_ERRORS, reason)), status = 403)
 
@@ -290,44 +287,46 @@ private fun validateTimeChange(booking: Booking, start: Instant, end: Instant, n
     if (failures.isNotEmpty()) throw Invalid(failures)
 }
 
+/** What a time of a new booking has to be: in the future, with the end after the start, and on the half hour. */
+private fun <T> ValidatorBuilder<T>.timeRules(core: CoreServices, start: KProperty1<T, OffsetDateTime>, end: KProperty1<T, OffsetDateTime>) {
+    ruleFor(start) { must { it.toInstant() >= core.clock.instant() }.withMessage("Start Date Time must be in the future") }
+    ruleFor(end) { must { slot, end -> end.toInstant() > start.get(slot).toInstant() }.withMessage("End time must be after start time") }
+    ruleFor(start) { must { it.minute % 30 == 0 }.withMessage("Duration must be in 30 minute intervals") }
+    ruleFor(end) { must { it.minute % 30 == 0 }.withMessage("Duration must be in 30 minute intervals") }
+}
+
 private fun postValidator(core: CoreServices) =
     validator<PostRequest> {
-        ruleFor(PostRequest::startDateTime) { must { it.toInstant() >= core.clock.instant() }.withMessage("Start Date Time must be in the future") }
-        ruleFor(PostRequest::endDateTime) { must { req, _ -> req.endDateTime.toInstant() > req.startDateTime.toInstant() }.withMessage("End time must be after start time") }
-        ruleFor(PostRequest::startDateTime) { must { it.minute % 30 == 0 }.withMessage("Duration must be in 30 minute intervals") }
-        ruleFor(PostRequest::endDateTime) { must { it.minute % 30 == 0 }.withMessage("Duration must be in 30 minute intervals") }
-        ruleFor(PostRequest::title) { notEmpty().maximumLength(100) }
+        timeRules(core, PostRequest::startDateTime, PostRequest::endDateTime)
+        ruleFor(PostRequest::title) { notEmpty().maximumLength(TITLE_LENGTH) }
     }
 
 private fun batchValidator(core: CoreServices) =
-    validator<BatchRequest> {
-        ruleFor(BatchRequest::title) { notEmpty().maximumLength(100) }
+    validator<BookingPostRequest<BookingSlot>> {
+        ruleFor(BookingPostRequest<BookingSlot>::title) { notEmpty().maximumLength(TITLE_LENGTH) }
 
-        ruleFor(BatchRequest::slots) {
+        ruleFor(BookingPostRequest<BookingSlot>::slots) {
             notEmpty().withMessage("Select at least one time slot")
             must { it.size <= MAX_SLOTS }.withMessage("A batch can have at most $MAX_SLOTS bookings")
         }
 
-        ruleForEach(BatchRequest::slots) {
+        ruleForEach(BookingPostRequest<BookingSlot>::slots) {
             ruleFor(BookingSlot::facilityName) { notEmpty() }
-            ruleFor(BookingSlot::startDateTime) { must { it.toInstant() >= core.clock.instant() }.withMessage("Start Date Time must be in the future") }
-            ruleFor(BookingSlot::endDateTime) { must { slot, end -> end.toInstant() > slot.startDateTime.toInstant() }.withMessage("End time must be after start time") }
-            ruleFor(BookingSlot::startDateTime) { must { it.minute % 30 == 0 }.withMessage("Duration must be in 30 minute intervals") }
-            ruleFor(BookingSlot::endDateTime) { must { it.minute % 30 == 0 }.withMessage("Duration must be in 30 minute intervals") }
+            timeRules(core, BookingSlot::startDateTime, BookingSlot::endDateTime)
         }
     }
 
 private val updateValidator =
-    validator<UpdateRequest> {
-        ruleFor(UpdateRequest::title) { notEmpty().maximumLength(100) }
+    validator<BookingPutRequest> {
+        ruleFor(BookingPutRequest::title) { notEmpty().maximumLength(TITLE_LENGTH) }
 
-        ruleFor(UpdateRequest::endDateTime) { notNull().whenever { it.startDateTime != null }.withMessage("End time is required when changing the time slot") }
+        ruleFor(BookingPutRequest::endDateTime) { notNull().whenever { it.startDateTime != null }.withMessage("End time is required when changing the time slot") }
 
-        ruleFor(UpdateRequest::startDateTime) { notNull().whenever { it.endDateTime != null }.withMessage("Start time is required when changing the time slot") }
+        ruleFor(BookingPutRequest::startDateTime) { notNull().whenever { it.endDateTime != null }.withMessage("Start time is required when changing the time slot") }
 
         // When both are there
-        val both: (UpdateRequest) -> Boolean = { it.startDateTime != null && it.endDateTime != null }
-        ruleFor(UpdateRequest::endDateTime) { must { req, end -> end!!.toInstant() > req.startDateTime!!.toInstant() }.withMessage("End time must be after start time").whenever(both) }
-        ruleFor(UpdateRequest::startDateTime) { must { it!!.minute % 30 == 0 }.withMessage("Duration must be in 30 minute intervals").whenever(both) }
-        ruleFor(UpdateRequest::endDateTime) { must { it!!.minute % 30 == 0 }.withMessage("Duration must be in 30 minute intervals").whenever(both) }
+        val both: (BookingPutRequest) -> Boolean = { it.startDateTime != null && it.endDateTime != null }
+        ruleFor(BookingPutRequest::endDateTime) { must { req, end -> end!!.toInstant() > req.startDateTime!!.toInstant() }.withMessage("End time must be after start time").whenever(both) }
+        ruleFor(BookingPutRequest::startDateTime) { must { it!!.minute % 30 == 0 }.withMessage("Duration must be in 30 minute intervals").whenever(both) }
+        ruleFor(BookingPutRequest::endDateTime) { must { it!!.minute % 30 == 0 }.withMessage("Duration must be in 30 minute intervals").whenever(both) }
     }

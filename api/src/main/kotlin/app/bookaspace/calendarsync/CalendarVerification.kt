@@ -3,6 +3,7 @@ package app.bookaspace.calendarsync
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Duration
+import java.util.HexFormat
 
 /**
  * The code an admin reads out of their calendar to show they can see it. The code is written on the event,
@@ -28,14 +29,14 @@ object CalendarVerification {
         return String(CharArray(bytes.size) { ALPHABET[(bytes[it].toInt() and 0xff) % ALPHABET.length] })
     }
 
-    fun hash(code: String): String = sha256(normalize(code)).joinToString("") { "%02x".format(it) }
+    fun hash(code: String): String = HexFormat.of().formatHex(sha256(normalize(code)))
 
     fun matches(storedHash: String?, code: String): Boolean {
         if (storedHash == null || storedHash.length != 64) return false
 
         val stored =
             try {
-                java.util.HexFormat.of().parseHex(storedHash)
+                HexFormat.of().parseHex(storedHash)
             } catch (_: IllegalArgumentException) {
                 return false
             }

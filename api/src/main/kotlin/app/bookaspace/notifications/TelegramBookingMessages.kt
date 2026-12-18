@@ -96,7 +96,7 @@ object TelegramBookingMessages {
     /** Spelled out, the same wherever the server is, and in the time zone it is given. */
     private fun format(time: OffsetDateTime): String = timeFormat.format(time)
 
-    private fun shortRef(id: UUID): String = id.toString().replace("-", "").substring(0, 8)
+    private fun shortRef(id: UUID): String = id.toString().take(8)
 
     private fun encode(text: String?): String = HtmlEncoding.encode(text ?: "")
 }
