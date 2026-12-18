@@ -1,6 +1,5 @@
 package app.bookaspace.app
 
-import app.bookaspace.config.Configuration
 import app.bookaspace.telemetry.BookASpaceMetrics
 import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.sdk.autoconfigure.AutoConfiguredOpenTelemetrySdk
@@ -20,24 +19,16 @@ internal object OpenTelemetrySetup {
     /** The OpenTelemetry that [metrics] were made on, or null if they were not made here (a test's). */
     fun openTelemetryOf(metrics: BookASpaceMetrics): OpenTelemetry? = instances[metrics]
 
-    private val variables = listOf(
-        "OTEL_SERVICE_NAME", "OTEL_RESOURCE_ATTRIBUTES", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_PROTOCOL", "OTEL_EXPORTER_OTLP_HEADERS",
-        "OTEL_METRIC_EXPORT_INTERVAL",
-    )
-
-    /** The metrics, and what to close when the application stops. */
-    fun create(config: Configuration): Pair<BookASpaceMetrics, AutoCloseable> {
-        // What the configuration has under the names of the variables (the environment, and appsettings for a run on a laptop), as the properties autoconfigure reads
-        val properties = HashMap<String, String>()
-        properties["otel.service.name"] = "BookASpace"
-        for (variable in variables) config[variable]?.takeIf { it.isNotBlank() }?.let { properties[variable.lowercase().replace('_', '.')] = it }
-        if (properties["otel.exporter.otlp.endpoint"] == null) {
-            properties["otel.traces.exporter"] = "none"
-            properties["otel.metrics.exporter"] = "none"
-        }
-        properties["otel.logs.exporter"] = "none"
-
-        val sdk = AutoConfiguredOpenTelemetrySdk.builder().addPropertiesSupplier { properties }.build().openTelemetrySdk
+    /** The metrics, and what to close when the application stops. Nothing is exported unless an endpoint is set. */
+    fun create(): Pair<BookASpaceMetrics, AutoCloseable> {
+        val sdk =
+            AutoConfiguredOpenTelemetrySdk.builder()
+                .addPropertiesSupplier { mapOf("otel.service.name" to "BookASpace", "otel.logs.exporter" to "none") }
+                .addPropertiesCustomizer { config ->
+                    if (config.getString("otel.exporter.otlp.endpoint") == null) mapOf("otel.traces.exporter" to "none", "otel.metrics.exporter" to "none") else emptyMap()
+                }
+                .build()
+                .openTelemetrySdk
         val metrics = BookASpaceMetrics(sdk)
         instances[metrics] = sdk
         return metrics to AutoCloseable { sdk.close() }

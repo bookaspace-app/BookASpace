@@ -181,12 +181,12 @@ class ClerkAuthTests {
         object : ApiFactory() {
             override fun configure() {
                 super.configure()
-                useSetting("Clerk:Issuer", ClerkTestIssuer.ISSUER)
-                useSetting("Clerk:AuthorizedParties:0", ClerkTestIssuer.APP)
+                useSetting("bookaspace.clerk.issuer", ClerkTestIssuer.ISSUER)
+                useSetting("bookaspace.clerk.authorizedParties", ClerkTestIssuer.APP)
             }
         }.use { f ->
-            val e = assertFailsWith<IllegalStateException> { f.createClient() }
-            assertTrue(e.message!!.contains("ConnectionStrings:db"), e.toString())
+            val e = assertFailsWith<Exception> { f.createClient() }
+            assertTrue(e.message!!.contains("database"), e.toString())
         }
     }
 
@@ -195,11 +195,11 @@ class ClerkAuthTests {
         object : DatabaseApiFactory() {
             override fun configure() {
                 super.configure()
-                useSetting("Clerk:Issuer", ClerkTestIssuer.ISSUER)
+                useSetting("bookaspace.clerk.issuer", ClerkTestIssuer.ISSUER)
             }
         }.use { f ->
             val e = assertFailsWith<Exception> { f.createClient() }
-            assertTrue(e.toString().contains("Clerk:AuthorizedParties"), e.toString())
+            assertTrue(e.toString().contains("CLERK_AUTHORIZED_PARTIES"), e.toString())
         }
     }
 }

@@ -1,5 +1,6 @@
 package app.bookaspace.platform
 
+import app.bookaspace.config.DatabaseSettings
 import app.bookaspace.testing.ApiFactory
 import app.bookaspace.testing.TestDatabase
 import app.bookaspace.testing.assertStatus
@@ -15,29 +16,31 @@ import kotlinx.coroutines.runBlocking
  * its health check never takes traffic.
  */
 class StartupTests {
-    private class ApiFactoryWithDatabase(private val connectionString: String, private val validate: Boolean?) : ApiFactory() {
+    private class ApiFactoryWithDatabase(private val database: DatabaseSettings, private val validate: Boolean?) : ApiFactory() {
         override fun configure() {
             super.configure()
-            useSetting("ConnectionStrings:db", connectionString)
-            if (validate != null) useSetting("Startup:ValidateDatabaseSchema", validate.toString())
+            useSetting("bookaspace.database.url", database.url)
+            database.user?.let { useSetting("bookaspace.database.user", it) }
+            database.password?.let { useSetting("bookaspace.database.password", it) }
+            if (validate != null) useSetting("bookaspace.validateDatabaseSchema", validate.toString())
         }
     }
 
-    private fun factory(connectionString: String, validate: Boolean? = null) = ApiFactoryWithDatabase(connectionString, validate)
+    private fun factory(database: DatabaseSettings, validate: Boolean? = null) = ApiFactoryWithDatabase(database, validate)
 
     @Test
     fun `The api does not start without a database`() = runBlocking {
         ApiFactory().use { factory ->
-            val exception = assertFailsWith<IllegalStateException> { factory.createClient() }
+            val exception = assertFailsWith<Exception> { factory.createClient() }
 
-            assertTrue(exception.message!!.contains("ConnectionStrings:db"), exception.message)
+            assertTrue(exception.message!!.contains("database"), exception.message)
         }
     }
 
     @Test
     fun `The api does not start against a database that is missing the schema`() = runBlocking {
         TestDatabase.create().use { database ->
-            factory(database.connectionString.toAdoNetString()).use { factory ->
+            factory(database.settings).use { factory ->
                 val exception = assertFailsWith<IllegalStateException> { factory.createClient() }
 
                 assertTrue(exception.message!!.contains("migrator"), exception.message)
@@ -50,7 +53,7 @@ class StartupTests {
     fun `The api does not start against a database whose tables are not what this version describes`() = runBlocking {
         TestDatabase.create(withSchema = true).use { database ->
             database.connect().use { db -> db.transaction { exec("ALTER TABLE bookings DROP COLUMN title") } }
-            factory(database.connectionString.toAdoNetString()).use { factory ->
+            factory(database.settings).use { factory ->
                 val exception = assertFailsWith<IllegalStateException> { factory.createClient() }
 
                 assertTrue(exception.message!!.contains("Schema differs"), exception.message)
@@ -61,7 +64,7 @@ class StartupTests {
     @Test
     fun `The api starts once the schema has been applied`() = runBlocking {
         TestDatabase.create(withSchema = true).use { database ->
-            factory(database.connectionString.toAdoNetString()).use { factory ->
+            factory(database.settings).use { factory ->
                 val client = factory.createClient()
 
                 client.get("/health").assertStatus(HttpStatusCode.OK)
@@ -72,7 +75,7 @@ class StartupTests {
     @Test
     fun `The check can be turned off`() = runBlocking {
         TestDatabase.create().use { database ->
-            factory(database.connectionString.toAdoNetString(), validate = false).use { factory ->
+            factory(database.settings, validate = false).use { factory ->
                 val client = factory.createClient()
 
                 client.get("/health").assertStatus(HttpStatusCode.OK)

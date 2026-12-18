@@ -27,21 +27,26 @@ Run the importer while the old system is still in use only for steps 2 to 5. Bet
 The old system also sends Telegram messages and writes to Google Calendar from the outbox. Stop it before the last run. If both systems run, a message may go out twice.
 
 ```sh
-export Import__Source='Server=old-db;Port=4000;User ID=reader;Password=...;Database=<old database>'
-export ConnectionStrings__db='Server=new-db;Port=4000;User ID=app;Password=...;Database=bookaspace'
+export IMPORT_SOURCE_URL='jdbc:mysql://old-db:4000/<old database>'
+export IMPORT_SOURCE_USER=reader
+export IMPORT_SOURCE_PASSWORD=...
+export DATABASE_URL='jdbc:mysql://new-db:4000/bookaspace'
+export DATABASE_USER=app
+export DATABASE_PASSWORD=...
 
 bookaspace-import --dry-run
 bookaspace-import
 ```
 
 In a container of the image, the command is `/app/bin/bookaspace-import`. In the repository, use `./gradlew :importer:run --args="--dry-run"` with the same variables.
-To try it on your own machine with `docker compose`, set `Import__Source` in the shell or in `.env`, and run `docker compose --profile import run --rm importer --dry-run`. The `importer` service of `compose.yaml` is not started by `docker compose up`.
+To try it on your own machine with `docker compose`, set the `IMPORT_SOURCE_*` variables in the shell or in `.env`, and run `docker compose --profile import run --rm importer --dry-run`. The `importer` service of `compose.yaml` is not started by `docker compose up`.
 
 The README of the repository has the same steps for an operator, with the settings and names that change for the new system: [Moving from the .NET version](../README.md#moving-from-the-net-version).
 
 | Option | Meaning |
 | --- | --- |
-| `--source <connection string>` | The old database. It can also be the variable `Import__Source`. Prefer the variable: other users of the machine can see arguments. |
+| `--source-url <JDBC URL>`, `--source-user`, `--source-password` | The old database, which the URL names. They can also be the variables `IMPORT_SOURCE_URL`, `IMPORT_SOURCE_USER` and `IMPORT_SOURCE_PASSWORD`. Prefer the variables: other users of the machine can see arguments. |
+| `--database-url <JDBC URL>`, `--database-user`, `--database-password` | The new database, which the URL names. They can also be the variables `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD`, the ones the API reads. |
 | `--dry-run` | Read, map and compare. Write nothing. Print the same report. |
 
 The importer refuses to run when the old and the new database are the same one.
@@ -144,5 +149,5 @@ The outbox holds work that the system has not done yet: Telegram messages and ca
 The tests make a database from `src/test/resources/reference-schema.sql` (the old schema) on a test TiDB, fill it with every kind of row, including rows that point at nothing, and run the importer on a freshly migrated database.
 
 ```sh
-BOOKASPACE_TEST_DB_SERVER='Server=127.0.0.1;Port=4000;User ID=root' ./gradlew :importer:test
+BOOKASPACE_TEST_DB_URL=jdbc:mysql://127.0.0.1:4000 ./gradlew :importer:test
 ```

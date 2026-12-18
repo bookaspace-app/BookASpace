@@ -3,7 +3,7 @@
 Before this cutover, people sign in with their phone number and a code the bot sends them on Telegram. After it, they sign in with
 a Clerk account instead. Run it after the data of the .NET version is in the new database, see
 [Moving from the .NET version](../../README.md#moving-from-the-net-version). Below, `<slug>` is the address of the organization that
-the import made (the one that `Storage__TenantSlug` names). See [ADR 0001](../adr/0001-clerk-multitenancy-tidb.md).
+the import made (the one that `PHONE_TENANT_SLUG` names). See [ADR 0001](../adr/0001-clerk-multitenancy-tidb.md).
 
 ## What claiming is for
 
@@ -34,8 +34,8 @@ to hand out admin rights. You make the admins yourself, from the command line (s
 1. A Clerk instance for production, on a domain whose DNS is ours, with `email` and `name` added to the session token as custom
    claims (`{{user.primary_email_address}}`, `{{user.full_name}}`).
 2. In Clerk, add a webhook endpoint `https://<api>/webhooks/clerk` subscribed to `user.deleted`, and copy its signing secret.
-   Set on the API: `Clerk__WebhookSecret` (the `whsec_...`), `Clerk__Issuer` (Clerk's Frontend API), `Clerk__AuthorizedParties__0` (the origin of the app), and
-   `Telegram__BotUsername` (the bot's name without the @, or leave it out and the API asks Telegram once).
+   Set on the API: `CLERK_WEBHOOK_SECRET` (the `whsec_...`), `CLERK_ISSUER` (Clerk's Frontend API), `CLERK_AUTHORIZED_PARTIES` (the origin of the app), and
+   `TELEGRAM_BOT_USERNAME` (the bot's name without the @, or leave it out and the API asks Telegram once).
 3. The app that uses Clerk deployed, with a page at `/claim/<slug>` that asks for `GET /Claims/<slug>` and then
    `POST /Claims/<slug>/Start`, and shows the link it returns.
 

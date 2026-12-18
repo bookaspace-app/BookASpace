@@ -2,7 +2,6 @@ package app.bookaspace.notifications
 
 import app.bookaspace.accounts.Account
 import app.bookaspace.bookings.Booking
-import app.bookaspace.config.Configuration
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.members.NotificationScope
@@ -34,7 +33,7 @@ class TelegramBookingNotifierDirectTests {
     private class Fixture(val tenant: TestTenant, val telegram: FakeTelegram, val booker: UUID, val facility: UUID) {
         val http = HttpClient(telegram.engine)
 
-        fun notifier() = TelegramBookingNotifier(tenant.repos, TelegramBotClient("123456:test-token", http), TelegramThrottle(Configuration.of()), BookASpaceMetrics.noop())
+        fun notifier() = TelegramBookingNotifier(tenant.repos, TelegramBotClient("123456:test-token", http), TelegramThrottle(), BookASpaceMetrics.noop())
     }
 
     private suspend fun setUp(): Fixture {

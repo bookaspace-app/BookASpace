@@ -156,14 +156,16 @@ open class DatabaseApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? 
 
     override fun configure() {
         super.configure()
-        useSetting("ConnectionStrings:db", database.connectionString.toAdoNetString())
-        useSetting("Storage:TenantSlug", slug)
+        useSetting("bookaspace.database.url", database.settings.url)
+        database.settings.user?.let { useSetting("bookaspace.database.user", it) }
+        database.settings.password?.let { useSetting("bookaspace.database.password", it) }
+        useSetting("bookaspace.phoneTenantSlug", slug)
         // Every test's API shares the one outbox table, and only this one's messages are its to send
-        useSetting("Outbox:TenantId", tenantId.toString())
+        useSetting("bookaspace.outbox.tenantId", tenantId.toString())
         // Looks often, as messages written by another instance are only found that way
-        useSetting("Outbox:PollInterval", "00:00:01")
+        useSetting("bookaspace.outbox.pollInterval", "PT1S")
         // Not looked at in the background, as what the gauges say is the same for every app, and the tests that read them look when they want to
-        useSetting("Metrics:DatabaseGauges:Interval", "00:00:00")
+        useSetting("bookaspace.databaseGaugesInterval", "PT0S")
     }
 
     override fun onClose() {

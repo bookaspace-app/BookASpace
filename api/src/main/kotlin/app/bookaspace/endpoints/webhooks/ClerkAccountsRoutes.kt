@@ -42,11 +42,11 @@ private val KNOWN_TYPES = setOf("user.created", "user.updated", "user.deleted", 
  * - `GET /Me/Export`: a copy of what is kept about the person signed in.
  */
 fun Route.clerkAccountsRoutes(core: CoreServices) {
-    if (!core.clerkOptions.enabled) return
+    if (!core.settings.clerk.enabled) return
 
     limited(RateLimitPolicies.WEBHOOK) {
         post("/webhooks/clerk") {
-            val secret = core.clerkOptions.webhookSecret
+            val secret = core.settings.clerk.webhookSecret
             if (secret.isNullOrBlank()) {
                 log.warn("A Clerk webhook arrived but Clerk:WebhookSecret is not set, so it was not accepted.")
                 core.countWebhook("unknown", "not_configured")

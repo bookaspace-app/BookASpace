@@ -1,6 +1,5 @@
 package app.bookaspace.ratelimiting
 
-import app.bookaspace.config.Configuration
 import app.bookaspace.http.ClientConnection
 import io.ktor.server.application.ApplicationCall
 import java.net.InetAddress
@@ -118,10 +117,7 @@ class TrustedForwardedHeaders(
         /** The ranges the proxy in front of the API can be at, which is the only place forwarded headers are believed from. */
         val PRIVATE_NETWORKS = listOf("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "fc00::/7", "::1/128")
 
-        fun from(config: Configuration, remoteAddress: ((ApplicationCall) -> String?)?): TrustedForwardedHeaders {
-            val configured = config.getArray("ForwardedHeaders:TrustedNetworks")
-            val networks = (if (configured.isNotEmpty()) configured else PRIVATE_NETWORKS).map { IpNetwork.parse(it) }
-            return TrustedForwardedHeaders(networks, config.getInt("ForwardedHeaders:ForwardLimit", 1), remoteAddress)
-        }
+        fun from(remoteAddress: ((ApplicationCall) -> String?)?): TrustedForwardedHeaders =
+            TrustedForwardedHeaders(PRIVATE_NETWORKS.map { IpNetwork.parse(it) }, 1, remoteAddress)
     }
 }

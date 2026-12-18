@@ -8,7 +8,7 @@ An admin can delete their organization, and it is deleted for good some days lat
 1. An admin asks (`POST /Tenants/{slug}/Deletion`, from the settings page), typing the address of the organization. It becomes
    **pending deletion**: nobody in it can use it, its invite links stop working, and nothing is deleted. The people in it are told, and any
    admin of it can restore it. It is written in its history.
-2. `Limits__DeletionGraceDays` (30) days later it is **due**. Nothing happens by itself: `purge-tenants` deletes the ones that are due, and
+2. `TENANT_DELETION_GRACE_DAYS` (30) days later it is **due**. Nothing happens by itself: `purge-tenants` deletes the ones that are due, and
    everything of them (bookings, people, facilities, teams, links, the history, the outbox, the calendar connection). Accounts stay, and
    so do the chats people connected, which are theirs. What was copied to somebody's Google Calendar stays there: it is theirs.
 3. Until it has been purged, an admin can still restore it, even after it was due.

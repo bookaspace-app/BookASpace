@@ -1,6 +1,5 @@
 package app.bookaspace.calendarsync
 
-import app.bookaspace.options.GoogleOptions
 import io.ktor.client.HttpClient
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.header
@@ -242,6 +241,6 @@ class ServiceAccountTokens(private val http: HttpClient, keyJson: String, privat
 
         /** The tokens for the service account in the options. Throws if the credential isn't a base64 service account key file, as making the Google client did. */
         fun from(http: HttpClient, options: GoogleOptions): ServiceAccountTokens =
-            ServiceAccountTokens(http, String(Base64.getDecoder().decode(options.serviceAccountJsonCredential), Charsets.UTF_8))
+            ServiceAccountTokens(http, String(Base64.getDecoder().decode(options.serviceAccountJsonBase64), Charsets.UTF_8))
     }
 }

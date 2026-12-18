@@ -3,7 +3,6 @@ package app.bookaspace.calendarsync
 import app.bookaspace.data.Repositories
 import app.bookaspace.data.isDuplicate
 import app.bookaspace.http.Refusal
-import app.bookaspace.options.GoogleOptions
 import app.bookaspace.outbox.OutboxSignal
 import app.bookaspace.tenancy.AuditLog
 import app.bookaspace.tenants.CalendarConnection
@@ -180,7 +179,7 @@ class CalendarConnector(
         /** The address an admin shares the calendar with, from the credential. Missing when it is not a service account. */
         fun serviceAccountEmail(google: GoogleOptions): String? =
             try {
-                val json = String(Base64.getDecoder().decode(google.serviceAccountJsonCredential), Charsets.UTF_8)
+                val json = String(Base64.getDecoder().decode(google.serviceAccountJsonBase64), Charsets.UTF_8)
                 val email = Json.parseToJsonElement(json).jsonObject["client_email"] as? JsonPrimitive
                 if (email != null && email.isString) email.contentOrNull else null
             } catch (_: IllegalArgumentException) {

@@ -64,10 +64,10 @@ class ClerkApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? = null) 
 
     override fun configure() {
         super.configure()
-        useSetting("Clerk:Issuer", ClerkTestIssuer.ISSUER)
-        useSetting("Clerk:AuthorizedParties:0", ClerkTestIssuer.APP)
-        useSetting("Clerk:JwksUrl", clerk.jwksUrl)
-        useSetting("Clerk:WebhookSecret", ClerkTestIssuer.WEBHOOK_SECRET)
+        useSetting("bookaspace.clerk.issuer", ClerkTestIssuer.ISSUER)
+        useSetting("bookaspace.clerk.authorizedParties", ClerkTestIssuer.APP)
+        useSetting("bookaspace.clerk.jwksUrl", clerk.jwksUrl)
+        useSetting("bookaspace.clerk.webhookSecret", ClerkTestIssuer.WEBHOOK_SECRET)
     }
 
     companion object {

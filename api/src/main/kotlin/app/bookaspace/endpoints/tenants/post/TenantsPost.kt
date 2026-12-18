@@ -81,7 +81,7 @@ fun Route.tenantsPostRoutes(core: CoreServices) {
                         core.db.transaction {
                             // Counting the organisations they have made is only right if nobody else is making one for them at the same moment, so the account is locked first
                             checkNotNull(core.repos.accounts.lock(account.id)) { "The account is gone." }
-                            if (core.repos.tenants.countCreatedBy(account.id) >= core.limits.maxTenantsPerUser) return@transaction true
+                            if (core.repos.tenants.countCreatedBy(account.id) >= core.settings.limits.maxTenantsPerUser) return@transaction true
 
                             core.repos.tenants.insert(tenant)
                             core.repos.members.insert(admin)
@@ -93,7 +93,7 @@ fun Route.tenantsPostRoutes(core: CoreServices) {
                         throw Refusal(409, "slug-taken", "That address is taken.", field = "slug")
                     }
 
-                if (tooMany) throw Refusal(403, "tenant-limit", "You can make up to ${core.limits.maxTenantsPerUser} organizations.")
+                if (tooMany) throw Refusal(403, "tenant-limit", "You can make up to ${core.settings.limits.maxTenantsPerUser} organizations.")
 
                 core.metrics.tenantsCreated.add(1)
                 call.respond(HttpStatusCode.Created, Response(tenant.slug, tenant.name, tenant.timeZone))

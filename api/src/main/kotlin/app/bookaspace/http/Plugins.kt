@@ -2,7 +2,6 @@ package app.bookaspace.http
 
 import app.bookaspace.app.CoreServices
 import app.bookaspace.app.OpenTelemetrySetup
-import app.bookaspace.config.Configuration
 import app.bookaspace.json.ApiJson
 import app.bookaspace.ratelimiting.TrustedForwardedHeaders
 import io.ktor.http.ContentType
@@ -62,8 +61,8 @@ private val log = LoggerFactory.getLogger("app.bookaspace.http.Plugins")
  * Authentication and the rate limits are installed after these (see [installAuthentication] and [installRateLimits]), and are what routes name.
  */
 fun Application.installPlatformPlugins(core: CoreServices) {
-    val config = core.config
-    val forwarded = TrustedForwardedHeaders.from(config, core.overrides.remoteAddress)
+    val settings = core.settings
+    val forwarded = TrustedForwardedHeaders.from(core.overrides.remoteAddress)
     intercept(ApplicationCallPipeline.Setup) { forwarded.apply(call) }
 
     OpenTelemetrySetup.openTelemetryOf(core.metrics)?.let { telemetry -> install(KtorServerTelemetry) { setOpenTelemetry(telemetry) } }
@@ -74,7 +73,7 @@ fun Application.installPlatformPlugins(core: CoreServices) {
         replyToHeader(TRACE_ID_HEADER)
     }
 
-    install(readOnly(config))
+    install(readOnly(settings.readOnly))
 
     install(Compression) {
         val json = arrayOf(ContentType.Application.Json, ContentType.parse("application/problem+json"))
@@ -104,7 +103,7 @@ fun Application.installPlatformPlugins(core: CoreServices) {
         allowNonSimpleContentTypes = true
         allowHeaders { true }
         anyMethod()
-        for (origin in corsOrigins(config)) {
+        for (origin in settings.corsOriginList) {
             val scheme = origin.substringBefore("://")
             allowHost(origin.substringAfter("://"), schemes = listOf(scheme))
         }
@@ -116,14 +115,6 @@ fun Application.installPlatformPlugins(core: CoreServices) {
 }
 
 const val TRACE_ID_HEADER = "X-BookASpace-Trace-Id"
-
-/** The origins the web app can be at, in the configuration's environment. A `*.` in front of a host is any subdomain of it. */
-internal fun corsOrigins(config: Configuration): List<String> =
-    if (config.isDevelopment) {
-        listOf("http://localhost:3000", "https://*.asse.devtunnels.ms")
-    } else {
-        listOf("https://*.3sib-bookaspace.pages.dev", "https://3sib-bookaspace.pages.dev", "https://bookaspace.app")
-    }
 
 private val random = SecureRandom()
 private val traceparent = Regex("""^00-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}$""")
@@ -140,13 +131,12 @@ private fun newTraceId(): String {
 private fun traceIdOf(header: String): String? = traceparent.matchEntire(header.trim())?.groupValues?.get(1)?.takeIf { id -> id.any { it != '0' } }
 
 /**
- * With `Maintenance:ReadOnly=true`, everything can be read and nothing can be changed, so the data can be moved without anything being made in the old place after
+ * With `READ_ONLY=true`, everything can be read and nothing can be changed, so the data can be moved without anything being made in the old place after
  * it was copied. Changes are refused with a 503 that says to try again. Telegram keeps the updates it sent to the bot and delivers them later: a response it treats
  * as final would drop them.
  */
-private fun readOnly(config: Configuration) =
+private fun readOnly(on: Boolean) =
     createApplicationPlugin("ReadOnly") {
-        val on = config.getBoolean("Maintenance:ReadOnly", false)
         onCall { call ->
             val method = call.request.local.method
             // The browser's check before a change (OPTIONS) changes nothing

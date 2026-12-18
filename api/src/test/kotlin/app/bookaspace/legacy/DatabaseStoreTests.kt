@@ -1,6 +1,5 @@
 package app.bookaspace.legacy
 
-import app.bookaspace.config.Configuration
 import app.bookaspace.data.Repositories
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
@@ -43,7 +42,7 @@ class DatabaseStoreTests {
         val tenancy = TestTenant.create()
         tenancy.addFacility("Nobody")
 
-        val users = PhoneUsers(tenancy.repos, Configuration.of("Storage:TenantSlug" to tenancy.slug))
+        val users = PhoneUsers(tenancy.repos, tenancy.slug)
 
         assertEquals(tenancy.tenantId, users.tenantId())
         assertNull(factory.createClientFor(Users.BOOKER).get("/Facility").json().facility("Nobody"))
@@ -84,7 +83,7 @@ class DatabaseStoreTests {
         tenancy.addMember("Nobody", phone = null)
         tenancy.addMember("Here", "+6591111111")
         tenancy.addMember("Gone", "+6592222222", status = MemberStatus.Removed)
-        val users = PhoneUsers(tenancy.repos, Configuration.of("Storage:TenantSlug" to tenancy.slug))
+        val users = PhoneUsers(tenancy.repos, tenancy.slug)
 
         val all = users.toUsers(users.all())
 
@@ -129,7 +128,7 @@ class DatabaseStoreTests {
 
     @Test
     fun `A tenant that does not exist says how to fix it`() = runBlocking {
-        val users = PhoneUsers(Repositories(TestDatabase.shared().connect()), Configuration.of("Storage:TenantSlug" to "no-such-tenant"))
+        val users = PhoneUsers(Repositories(TestDatabase.shared().connect()), "no-such-tenant")
 
         val exception = assertFailsWith<IllegalStateException> { users.tenantId() }
 

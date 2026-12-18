@@ -24,11 +24,13 @@ dependencies {
     api(libs.slf4j.api)
     api(libs.ktor.server.core)
     api(libs.ktor.server.netty)
+    api(libs.ktor.server.config.yaml)
     api(libs.ktor.client.core)
     api(libs.ktor.client.cio)
     // Platform slice: CORS, compression, forwarded headers, OTLP export
     implementation(libs.ktor.server.cors)
     implementation(libs.ktor.server.compression)
+    implementation(libs.ktor.server.forwarded.header)
     api(libs.ktor.server.auth)
     api(libs.ktor.server.auth.jwt)
     api(libs.ktor.server.sessions)
@@ -49,7 +51,6 @@ dependencies {
     api(libs.exposed.migration.jdbc)
     implementation(libs.opentelemetry.ktor)
     implementation(libs.opentelemetry.autoconfigure)
-    // Brotli, which Ktor's Compression plugin has no encoder for (the C# API compresses with it first)
     api(libs.opentelemetry.sdk)
     implementation(libs.opentelemetry.exporter.otlp)
     // SCrypt for the phone number sign-in (LegacyAuth slice)
@@ -83,9 +84,9 @@ application {
     applicationDefaultJvmArgs = listOf("-XX:MaxRAMPercentage=75", "-Dfile.encoding=UTF-8")
 }
 
-// `./gradlew :api:run` is the API for local development: Development, on http://localhost:5204 (the default of Urls), against the TiDB of
-// `docker compose up tidb` unless ConnectionStrings__db says otherwise. The settings in `.env` at the repository root (see .env.example), the same
-// file `docker compose` gives the API, are in its environment too; a variable that is set in the shell wins over the file.
+// `./gradlew :api:run` is the API for local development, on http://localhost:5204 against the TiDB of `docker compose up tidb` unless DATABASE_URL says
+// otherwise. The settings in `.env` at the repository root (see .env.example), the same file `docker compose` gives the API, are in its environment too; a
+// variable that is set in the shell wins over the file.
 tasks.named<JavaExec>("run") {
     val dotEnv = rootProject.file(".env")
     val fromFile =
@@ -97,15 +98,23 @@ tasks.named<JavaExec>("run") {
         } else {
             emptyMap()
         }
-    val defaults = mapOf("ASPNETCORE_ENVIRONMENT" to "Development", "ConnectionStrings__db" to "Server=127.0.0.1;Port=4000;User ID=root;Database=bookaspace")
+    val defaults =
+        mapOf(
+            "PORT" to "5204",
+            "DATABASE_URL" to "jdbc:mysql://127.0.0.1:4000/bookaspace",
+            "DATABASE_USER" to "root",
+            "CORS_ORIGINS" to "http://localhost:3000,https://*.asse.devtunnels.ms",
+            "COOKIE_SECURE" to "false",
+        )
     (defaults + fromFile).forEach { (name, value) -> environment(name, System.getenv(name) ?: value) }
 }
 
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "512m"
-    // The tests run on the TiDB that BOOKASPACE_TEST_DB_SERVER names, or on one they start in Docker. A different server is a different run.
-    inputs.property("bookaspaceTestDbServer", providers.environmentVariable("BOOKASPACE_TEST_DB_SERVER").orElse(""))
+    // The tests run on the TiDB that BOOKASPACE_TEST_DB_URL names (a JDBC URL without a database), or on one they start in Docker. A different server is a different run.
+    inputs.property("bookaspaceTestDbUrl", providers.environmentVariable("BOOKASPACE_TEST_DB_URL").orElse(""))
+    inputs.property("bookaspaceTestDbUser", providers.environmentVariable("BOOKASPACE_TEST_DB_USER").orElse(""))
     testLogging {
         events("failed", "skipped")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

@@ -18,14 +18,14 @@ class SchemaTests {
     @Test
     fun `Running the migrations again changes nothing`() = runBlocking {
         TestDatabase.create(withSchema = true).use { database ->
-            assertEquals(0, Schema.migrate(database.connectionString))
+            assertEquals(0, Schema.migrate(database.settings))
         }
     }
 
     @Test
     fun `A database with the migrations run has nothing to complain about at startup`() = runBlocking {
         TestDatabase.create(withSchema = true).use { database ->
-            database.connect().use { db -> assertEquals(emptyList(), Schema.problems(database.connectionString, db)) }
+            database.connect().use { db -> assertEquals(emptyList(), Schema.problems(database.settings, db)) }
         }
     }
 
@@ -33,7 +33,7 @@ class SchemaTests {
     fun `An empty database is refused with the migrations that have not been run`() = runBlocking {
         TestDatabase.create().use { database ->
             database.connect().use { db ->
-                val problems = Schema.problems(database.connectionString, db)
+                val problems = Schema.problems(database.settings, db)
                 assertTrue(problems.single().startsWith("Migrations not run: 1"), problems.toString())
             }
         }
@@ -45,7 +45,7 @@ class SchemaTests {
             database.connect().use { db ->
                 db.transaction { exec("ALTER TABLE teams ADD COLUMN colour VARCHAR(10) NULL") }
 
-                val problems = Schema.problems(database.connectionString, db)
+                val problems = Schema.problems(database.settings, db)
                 assertEquals(1, problems.size)
                 assertTrue(problems.single().startsWith("Schema differs: ALTER TABLE teams DROP COLUMN colour"), problems.toString())
             }

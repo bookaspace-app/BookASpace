@@ -227,7 +227,7 @@ class TelegramLinkingTests {
         assertTrue(factory.telegram.getMeCalls - before <= 1)
 
         ClerkApiFactory().use { configured ->
-            configured.useSetting("Telegram:BotUsername", "@configured_bot")
+            configured.useSetting("bookaspace.telegram.botUsername", "@configured_bot")
             val other = configured.clientFor(ClerkApiFactory.newUserId())
             val url = other.post("/Me/Telegram/Link").json().jsonObject.getValue("url").jsonPrimitive.content
 

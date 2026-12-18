@@ -19,8 +19,8 @@ object OldDatabaseFixture {
     }
 
     fun execute(database: TestDatabase, vararg statements: String) {
-        val cs = database.connectionString
-        DriverManager.getConnection(cs.jdbcUrl, cs.user, cs.password).use { connection -> connection.createStatement().use { s -> statements.forEach { s.execute(it) } } }
+        val cs = database.settings
+        DriverManager.getConnection(cs.url, cs.user, cs.password).use { connection -> connection.createStatement().use { s -> statements.forEach { s.execute(it) } } }
     }
 
     /** Everything a small deployment has, in four organisations. Rows that point at nothing (the old schema had no foreign keys) are the ones the comments say. */

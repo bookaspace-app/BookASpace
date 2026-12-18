@@ -2,7 +2,6 @@ package app.bookaspace.notifications
 
 import app.bookaspace.data.Repositories
 import app.bookaspace.bookings.Booking
-import app.bookaspace.config.Configuration
 import app.bookaspace.data.Database
 import app.bookaspace.json.Payloads
 import app.bookaspace.members.MemberStatus
@@ -67,9 +66,9 @@ class TelegramBookingNotifierTests {
         lateinit var field: UUID
         lateinit var eiger: UUID
 
-        fun notifier(configuration: Configuration = Configuration.of(), metrics: BookASpaceMetrics = BookASpaceMetrics.noop()): TelegramBookingNotifier {
+        fun notifier(throttle: TelegramThrottle = TelegramThrottle(), metrics: BookASpaceMetrics = BookASpaceMetrics.noop()): TelegramBookingNotifier {
             val client = HttpClient(telegram.engine).also { http += it }
-            return TelegramBookingNotifier(tenant.repos, TelegramBotClient("123456:test-token", client), TelegramThrottle(configuration), metrics)
+            return TelegramBookingNotifier(tenant.repos, TelegramBotClient("123456:test-token", client), throttle, metrics)
         }
 
         /** Books the facility and says so in the outbox, as the booking endpoints do. */
@@ -296,7 +295,7 @@ class TelegramBookingNotifierTests {
 
     @Test
     fun `Sending is kept to a number of messages a second`() = runBlocking {
-        val throttle = TelegramThrottle(Configuration.of("Telegram:MessagesPerSecond" to "10"))
+        val throttle = TelegramThrottle(10)
 
         val start = System.nanoTime()
         repeat(30) { throttle.await() }

@@ -1,8 +1,11 @@
+@file:UseSerializers(IsoDuration::class, UuidSerializer::class)
+
 package app.bookaspace.outbox
 
 import app.bookaspace.data.Repositories
-import app.bookaspace.config.Configuration
+import app.bookaspace.config.IsoDuration
 import app.bookaspace.json.Payloads
+import app.bookaspace.json.UuidSerializer
 import java.time.Clock
 import java.time.Duration
 import java.util.UUID
@@ -10,6 +13,8 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.serializer
 
 /**
@@ -47,7 +52,7 @@ enum class OutboxInactiveTenantPolicy {
 class OutboxPermanentFailureException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
- * The `Outbox` section of the configuration.
+ * The `outbox` section of the settings.
  *
  * @property pollInterval How long to wait for something new before looking anyway, for messages written by another instance.
  * @property leaseDuration How long a message is held while it is handled. A handler that takes longer than this may have it done twice.
@@ -56,6 +61,7 @@ class OutboxPermanentFailureException(message: String, cause: Throwable? = null)
  * @property retention How long messages that are done are kept.
  * @property tenantId Only handle this tenant's messages. Unset, it handles everyone's.
  */
+@Serializable
 class OutboxOptions(
     val pollInterval: Duration = Duration.ofSeconds(10),
     val leaseDuration: Duration = Duration.ofMinutes(2),
@@ -63,22 +69,7 @@ class OutboxOptions(
     val maxAttempts: Int = 8,
     val retention: Duration = Duration.ofDays(7),
     val tenantId: UUID? = null,
-) {
-    companion object {
-        fun from(config: Configuration): OutboxOptions {
-            val s = config.section("Outbox")
-            val d = OutboxOptions()
-            return OutboxOptions(
-                s.getDuration("PollInterval", d.pollInterval),
-                s.getDuration("LeaseDuration", d.leaseDuration),
-                s.getInt("BatchSize", d.batchSize),
-                s.getInt("MaxAttempts", d.maxAttempts),
-                s.getDuration("Retention", d.retention),
-                s["TenantId"]?.takeIf { it.isNotBlank() }?.let { UUID.fromString(it) },
-            )
-        }
-    }
-}
+)
 
 /**
  * Wakes the dispatcher when there is something new, so a message doesn't wait for the next poll.

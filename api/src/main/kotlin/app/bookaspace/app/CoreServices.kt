@@ -5,7 +5,6 @@ import app.bookaspace.bookings.TenantBookings
 import app.bookaspace.calendarsync.CalendarBookingSync
 import app.bookaspace.calendarsync.CalendarConnector
 import app.bookaspace.calendarsync.CalendarReconciler
-import app.bookaspace.calendarsync.CalendarSyncOptions
 import app.bookaspace.calendarsync.GoogleCalendar
 import app.bookaspace.calendarsync.ServiceAccountTokens
 import app.bookaspace.claims.MemberClaims
@@ -15,15 +14,11 @@ import app.bookaspace.notifications.TelegramThrottle
 import app.bookaspace.outbox.OutboxDispatcher
 import app.bookaspace.telegramlinks.TelegramLinker
 import app.bookaspace.telemetry.DatabaseGauges
-import app.bookaspace.auth.clerk.ClerkOptions
-import app.bookaspace.config.Configuration
+import app.bookaspace.config.AppSettings
 import app.bookaspace.data.Database
 import app.bookaspace.data.Repositories
 import app.bookaspace.legacy.PhoneUsers
-import app.bookaspace.options.GoogleOptions
-import app.bookaspace.options.TelegramOptions
 import app.bookaspace.outbox.OutboxHandler
-import app.bookaspace.outbox.OutboxOptions
 import app.bookaspace.outbox.OutboxSignal
 import app.bookaspace.outbox.OutboxWriter
 import app.bookaspace.outbox.CalendarOutbox
@@ -31,7 +26,6 @@ import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telegram.TelegramBotClient
 import app.bookaspace.telegram.TelegramBotIdentity
 import app.bookaspace.tenancy.AuditLog
-import app.bookaspace.tenancy.TenantLimits
 import app.bookaspace.tenancy.TenantQuotas
 import io.ktor.client.HttpClient
 import java.time.Clock
@@ -46,7 +40,7 @@ class BackgroundJob(val name: String, val run: suspend CoroutineScope.() -> Unit
  * function. There is no global state, so several applications run side by side in one JVM.
  */
 class CoreServices internal constructor(
-    val config: Configuration,
+    val settings: AppSettings,
     val overrides: AppOverrides,
     val metrics: BookASpaceMetrics,
     /** The time, which a test can set. Take it for "now": `clock.instant()`. */
@@ -54,21 +48,16 @@ class CoreServices internal constructor(
     val db: Database,
     /** What background work runs in: cancelled when the application stops. */
     val scope: CoroutineScope,
-    val telegramOptions: TelegramOptions,
-    val googleOptions: GoogleOptions,
-    val clerkOptions: ClerkOptions,
-    val limits: TenantLimits,
-    val outboxOptions: OutboxOptions,
     /** The client that talks to Telegram, which is what [telegram] sends through. */
     val telegramHttp: HttpClient,
     /** For the Google Calendar API (the Google Calendar client is built on this). */
     val googleHttp: HttpClient,
     val cookieKey: CookieKey,
 ) : AutoCloseable {
-    val telegram: TelegramBotClient = TelegramBotClient(telegramOptions.token, telegramHttp, telegramOptions.baseUrl)
+    val telegram: TelegramBotClient = TelegramBotClient(settings.telegram.token, telegramHttp)
 
     /** The bot's own name, kept once it is known. */
-    val telegramIdentity: TelegramBotIdentity = TelegramBotIdentity(telegram, telegramOptions.botUsername)
+    val telegramIdentity: TelegramBotIdentity = TelegramBotIdentity(telegram, settings.telegram.botUsername)
 
     val outboxSignal: OutboxSignal = OutboxSignal()
 
@@ -82,10 +71,10 @@ class CoreServices internal constructor(
 
     val audit: AuditLog = AuditLog(repos, clock)
 
-    val quotas: TenantQuotas = TenantQuotas(repos, limits, metrics, clock)
+    val quotas: TenantQuotas = TenantQuotas(repos, settings.limits, metrics, clock)
 
     /** The people the phone number sign-in knows. */
-    val phoneUsers: PhoneUsers = PhoneUsers(repos, config)
+    val phoneUsers: PhoneUsers = PhoneUsers(repos, settings.phoneTenantSlug)
 
     val databaseGauges: DatabaseGauges = DatabaseGauges(metrics.meter, clock)
 
@@ -105,25 +94,25 @@ class CoreServices internal constructor(
      * the Google engine replaces the calendar client too, so no access token is asked for.
      */
     val calendar: GoogleCalendar by lazy {
-        val tokens = if (overrides.googleEngine != null) null else ServiceAccountTokens.from(googleHttp, googleOptions)
+        val tokens = if (overrides.googleEngine != null) null else ServiceAccountTokens.from(googleHttp, settings.google)
         GoogleCalendar(googleHttp, tokens)
     }
 
-    val connector: CalendarConnector by lazy { CalendarConnector(repos, calendar, outboxSignal, audit, googleOptions, clock) }
+    val connector: CalendarConnector by lazy { CalendarConnector(repos, calendar, outboxSignal, audit, settings.google, clock) }
 
     private val calendarSync: CalendarBookingSync by lazy { CalendarBookingSync(repos, calendar, metrics, clock) }
 
     /** Keeps what is sent to Telegram, all of it together, to what it allows a bot. */
-    private val telegramNotifier: TelegramBookingNotifier by lazy { TelegramBookingNotifier(repos, telegram, TelegramThrottle(config), metrics) }
+    private val telegramNotifier: TelegramBookingNotifier by lazy { TelegramBookingNotifier(repos, telegram, TelegramThrottle(settings.telegram.messagesPerSecond), metrics) }
 
     /** One handler for each message type the dispatcher is given. */
     val outboxHandlers: List<OutboxHandler> by lazy { listOf(telegramNotifier, calendarSync) }
 
     val backgroundJobs: List<BackgroundJob> =
         listOf(
-            BackgroundJob("database-gauges") { DatabaseGauges.keepUpToDate(databaseGauges, repos, config) },
-            BackgroundJob("outbox-dispatcher") { OutboxDispatcher(repos, { outboxHandlers }, outboxSignal, outboxOptions, metrics, clock).run() },
-            BackgroundJob("calendar-reconciler") { CalendarReconciler(repos, outboxSignal, outboxOptions, CalendarSyncOptions.from(config), clock).run() },
+            BackgroundJob("database-gauges") { DatabaseGauges.keepUpToDate(databaseGauges, repos, settings.databaseGaugesInterval) },
+            BackgroundJob("outbox-dispatcher") { OutboxDispatcher(repos, { outboxHandlers }, outboxSignal, settings.outbox, metrics, clock).run() },
+            BackgroundJob("calendar-reconciler") { CalendarReconciler(repos, outboxSignal, settings.outbox, settings.calendarSync, clock).run() },
         )
 
     override fun close() {

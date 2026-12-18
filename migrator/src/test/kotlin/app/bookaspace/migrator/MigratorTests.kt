@@ -1,5 +1,6 @@
 package app.bookaspace.migrator
 
+import app.bookaspace.config.DatabaseSettings
 import app.bookaspace.data.Database
 import app.bookaspace.data.Schema
 import app.bookaspace.migrator.commands.ApplyCommand
@@ -20,7 +21,7 @@ import kotlinx.coroutines.withContext
 class MigratorTests {
     private fun diffAndApply(database: TestDatabase): Pair<DiffCommand, ApplyCommand> {
         val db = database.connect()
-        return DiffCommand(db) to ApplyCommand(database.connectionString)
+        return DiffCommand(db) to ApplyCommand(database.settings)
     }
 
     @Test
@@ -43,7 +44,7 @@ class MigratorTests {
             apply.apply()
 
             assertEquals(0, diff.diff())
-            assertEquals(0, Schema.migrate(database.connectionString))
+            assertEquals(0, Schema.migrate(database.settings))
         }
     }
 
@@ -62,23 +63,23 @@ class MigratorTests {
     fun `Applying can create the database first`() = runBlocking {
         val name = "bookaspace_test_${UUID.randomUUID().toString().replace("-", "")}"
         val server = TestDatabase.server()
-        val connectionString = server.withDatabase(name)
-        val apply = ApplyCommand(connectionString)
+        val settings = server.inDatabase(name)
+        val apply = ApplyCommand(settings)
         try {
             apply.apply(createDatabase = true)
 
-            Database(connectionString, BookASpaceMetrics.noop()).use { assertEquals(emptyList(), Schema.differences(it)) }
+            Database(settings, BookASpaceMetrics.noop()).use { assertEquals(emptyList(), Schema.differences(it)) }
         } finally {
             Database(server, BookASpaceMetrics.noop()).use { db -> db.transaction { exec(Schema.dropDatabaseSql(name)) } }
         }
     }
 
-    // What a pipeline sees: the exit code, and where the connection string comes from
+    // What a pipeline sees: the exit code, and where the database comes from
 
     @Test
     fun `The exit codes tell a pipeline what happened`() = runBlocking {
         TestDatabase.create().use { database ->
-            val connectionString = database.connectionString.toAdoNetString()
+            val connectionString = database.settings
 
             assertEquals(2, run(connectionString, "diff").exitCode)
             assertEquals(0, run(connectionString, "apply").exitCode)
@@ -89,7 +90,7 @@ class MigratorTests {
     @Test
     fun `Diff prints the statements that would be needed`() = runBlocking {
         TestDatabase.create().use { database ->
-            val connectionString = database.connectionString.toAdoNetString()
+            val connectionString = database.settings
             run(connectionString, "apply")
             database.connect().transaction { exec("ALTER TABLE teams ADD COLUMN colour VARCHAR(10) NULL") }
 
@@ -101,17 +102,17 @@ class MigratorTests {
     }
 
     @Test
-    fun `Running without a connection string fails and says why`() = runBlocking {
-        val result = run(connectionString = null, "diff")
+    fun `Running without a database fails and says why`() = runBlocking {
+        val result = run(database = null, "diff")
 
         assertNotEquals(0, result.exitCode)
-        assertContains(result.output, "ConnectionStrings:db is required")
+        assertContains(result.output, "--database-url")
     }
 
     @Test
     fun `The commands are listed and those that read Google are gone`() = runBlocking {
         TestDatabase.create().use { database ->
-            val result = run(database.connectionString.toAdoNetString(), "--help")
+            val result = run(database.settings, "--help")
 
             for (command in listOf("diff", "apply", "promote-admin", "suspend", "list-tenants", "purge-tenants")) {
                 assertContains(result.output, command)
@@ -124,13 +125,17 @@ class MigratorTests {
     private class Result(val exitCode: Int, val output: String)
 
     /** Runs the migrator as its own process, as a pipeline does: the same classes, a new JVM, the environment it is given, and what it prints. */
-    private suspend fun run(connectionString: String?, vararg arguments: String): Result =
+    private suspend fun run(database: DatabaseSettings?, vararg arguments: String): Result =
         withContext(Dispatchers.IO) {
             val java = File(System.getProperty("java.home"), "bin/java").path
             val builder =
                 ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), "app.bookaspace.migrator.MainKt", *arguments).redirectErrorStream(true)
-            builder.environment().remove("ConnectionStrings__db")
-            if (connectionString != null) builder.environment()["ConnectionStrings__db"] = connectionString
+            for (variable in listOf("DATABASE_URL", "DATABASE_USER", "DATABASE_PASSWORD")) builder.environment().remove(variable)
+            if (database != null) {
+                builder.environment()["DATABASE_URL"] = database.url
+                database.user?.let { builder.environment()["DATABASE_USER"] = it }
+                database.password?.let { builder.environment()["DATABASE_PASSWORD"] = it }
+            }
 
             val process = builder.start()
             val output = process.inputStream.bufferedReader().readText()

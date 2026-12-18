@@ -1,6 +1,5 @@
 package app.bookaspace.notifications
 
-import app.bookaspace.config.Configuration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -12,8 +11,7 @@ import kotlinx.coroutines.sync.withLock
  * A token bucket: a full bucket to begin with, which is filled up again by the whole limit once a second,
  * and those waiting for a token are given one in the order they asked.
  */
-class TelegramThrottle(config: Configuration) {
-    private val perSecond = maxOf(1, config.getInt("Telegram:MessagesPerSecond", 25))
+class TelegramThrottle(private val perSecond: Int = 25) {
     private val period = 1_000_000_000L
 
     // Waiting for the mutex is waiting in line, and it is first come first served

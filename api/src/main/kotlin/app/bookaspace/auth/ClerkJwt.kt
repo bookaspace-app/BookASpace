@@ -55,17 +55,16 @@ data class BookASpaceSession(val claims: List<List<String>>, val issuedAt: Long)
  * Authentication, as Ktor does it:
  *
  * - `jwt("clerk")`: a Clerk session token, which is RS256 only, signed with a key in Clerk's JWKS (found by its `kid`, kept for a while and fetched again at most
- *   so often), issued by `Clerk:Issuer`, not expired (30 seconds of leeway), with a `sub`, and issued to one of `Clerk:AuthorizedParties` (`azp`). Only there when Clerk is
+ *   so often), issued by `CLERK_ISSUER`, not expired (30 seconds of leeway), with a `sub`, and issued to one of `CLERK_AUTHORIZED_PARTIES` (`azp`). Only there when Clerk is
  *   turned on. The principal is a [Principal] with the token's claims.
- * - `session`: the cookie of the phone number sign-in, a Ktor session whose cookie is encrypted and signed with the key in `DataProtection:KeysPath`
+ * - `session`: the cookie of the phone number sign-in, a Ktor session whose cookie is encrypted and signed with the key in `COOKIE_KEYS_PATH`
  *   ([CookieKey]). A test can put its own provider in its place.
  *
  * A request that is not signed in is a 401, and a route that is only for admins is a 403 (see `adminOnly`).
  */
 fun Application.installAuthentication(core: CoreServices) {
-    val options = core.clerkOptions
-    val secure = core.config.isProduction
-    val domain = if (secure) ".bookaspace.app" else null
+    val options = core.settings.clerk
+    val cookieSettings = core.settings.cookie
     val encryptKey = core.cookieKey.bytes
     val signKey = MessageDigest.getInstance("SHA-256").digest(encryptKey + "sign".toByteArray())
 
@@ -74,8 +73,8 @@ fun Application.installAuthentication(core: CoreServices) {
             cookie.path = "/"
             cookie.maxAgeInSeconds = SESSION_LIFETIME
             cookie.httpOnly = true
-            cookie.secure = secure
-            cookie.domain = domain
+            cookie.secure = cookieSettings.secure
+            cookie.domain = cookieSettings.domain
             cookie.extensions["SameSite"] = "lax"
             transform(SessionTransportTransformerEncrypt(encryptKey, signKey))
         }
@@ -103,7 +102,7 @@ const val SESSION_COOKIE = "bookaspace_session"
 private const val SESSION_LIFETIME = 24 * 3600L
 
 private fun AuthenticationConfig.clerk(core: CoreServices) {
-    val options = core.clerkOptions
+    val options = core.settings.clerk
     val issuer = options.issuer!!.trimEnd('/')
     val jwks = JwkProviderBuilder(URI(options.jwksUrl ?: "$issuer/.well-known/jwks.json").toURL()).cached(10, 24, TimeUnit.HOURS).rateLimited(10, 1, TimeUnit.MINUTES).build()
     jwt(AuthProviders.CLERK) {
@@ -115,7 +114,7 @@ private fun AuthenticationConfig.clerk(core: CoreServices) {
         validate { credential ->
             val payload = credential.payload
             when {
-                payload.getClaim("azp").asString()?.let { it in options.authorizedParties } != true -> refuse("azp")
+                payload.getClaim("azp").asString()?.let { it in options.authorizedPartyList } != true -> refuse("azp")
                 payload.subject.isNullOrEmpty() -> refuse("subject")
                 else -> Principal(Principal.CLERK, claimsOf(payload))
             }

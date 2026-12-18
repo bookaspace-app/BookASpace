@@ -58,7 +58,7 @@ The last thing that can be undone by deploying the old build. Everything after i
 **The point of no return for going back by configuration.** Take a backup first, and do not do this in the same week as step 2.
 
 - Remove the Google implementations of the repositories, `BookingCache`, `BookingWriteLock`, `CacheRefreshService`, and `Storage:Provider` (the database is then
-  the only store, and needs `ConnectionStrings:db`).
+  the only store, and needs `DATABASE_URL`).
 - Remove `Legacy/` (the importer, verifier, exporter and the Sheets reference sync), and `import-legacy`, `verify-legacy` and `export-legacy` from the migrator.
   Keep what the outbound calendar sync uses of Google: only Sheets goes.
 - Remove `Google:` settings that are for Sheets (`Google__SpreadsheetId`, `Google__CalendarId`, `Google__CarbonCopyCalendarId`, and `Storage__Provider`,

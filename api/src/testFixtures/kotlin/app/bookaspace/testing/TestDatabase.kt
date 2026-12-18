@@ -1,6 +1,6 @@
 package app.bookaspace.testing
 
-import app.bookaspace.config.ConnectionString
+import app.bookaspace.config.DatabaseSettings
 import app.bookaspace.data.Database
 import app.bookaspace.data.Schema
 import app.bookaspace.telemetry.BookASpaceMetrics
@@ -18,8 +18,8 @@ import org.testcontainers.utility.DockerImageName
  * A database of its own for a test run, on a TiDB server that is either given or started in a container that is removed
  * when the tests end. Docker is all it needs.
  *
- * - If `BOOKASPACE_TEST_DB_SERVER` is set it is the server, as an ADO.NET connection string without a database, such as
- *   `Server=127.0.0.1;Port=4000;User ID=root`. Nothing is started or stopped.
+ * - If `BOOKASPACE_TEST_DB_URL` is set it is the server, as a JDBC URL without a database, such as `jdbc:mysql://127.0.0.1:4000`, with
+ *   `BOOKASPACE_TEST_DB_USER` (`root` if not set) and `BOOKASPACE_TEST_DB_PASSWORD`. Nothing is started or stopped.
  * - Otherwise `pingcap/tidb:v8.5.8` is started with Testcontainers, once for the JVM, and is ready when `:10080/status` answers.
  *
  * Tests run against TiDB rather than MySQL, as that is what production uses and the two differ in how transactions read
@@ -36,11 +36,11 @@ import org.testcontainers.utility.DockerImageName
  * that were not closed, and the container is stopped.
  */
 class TestDatabase private constructor(
-    private val server: ConnectionString,
+    private val server: DatabaseSettings,
     val name: String,
 ) : AutoCloseable {
-    /** The connection string of the database made for this run, to give to what connects to it. */
-    val connectionString: ConnectionString = server.withDatabase(name)
+    /** The settings of the database made for this run, to give to what connects to it. */
+    val settings: DatabaseSettings = server.inDatabase(name)
 
     private val opened = mutableListOf<Database>()
     private var dropped = false
@@ -50,14 +50,14 @@ class TestDatabase private constructor(
      * [metrics] of the application it is for, if what it counts is to be read.
      */
     fun connect(metrics: BookASpaceMetrics = BookASpaceMetrics.noop()): Database {
-        val db = Database(connectionString, metrics, poolName = "test-$name")
+        val db = Database(settings, metrics, poolName = "test-$name")
         synchronized(opened) { opened += db }
         return db
     }
 
     /** Runs the migrations, if that was not asked for when this was made: the same ones the migrator runs. */
     fun applySchema() {
-        Schema.migrate(connectionString)
+        Schema.migrate(settings)
     }
 
     /** Drops the database, and closes the pools that were opened on it. */
@@ -77,27 +77,29 @@ class TestDatabase private constructor(
     override fun toString(): String = "TestDatabase($name)"
 
     companion object {
-        private const val SERVER_VARIABLE = "BOOKASPACE_TEST_DB_SERVER"
+        private const val SERVER_VARIABLE = "BOOKASPACE_TEST_DB_URL"
         private const val IMAGE = "pingcap/tidb:v8.5.8"
 
         private val registry = mutableSetOf<TestDatabase>()
         private val lock = Any()
         private var container: GenericContainer<*>? = null
-        private var serverString: ConnectionString? = null
+        private var serverSettings: DatabaseSettings? = null
         private var sharedDatabase: TestDatabase? = null
         private val sharedLock = Mutex()
 
         /**
-         * The TiDB server, without a database, as a connection string. It is started the first time it is asked for. Starting
+         * The TiDB server, without a database. It is started the first time it is asked for. Starting
          * sometimes fails before anything has run, so it is tried again a couple of times rather than failing every test that needs it.
          */
-        fun server(): ConnectionString =
+        fun server(): DatabaseSettings =
             synchronized(lock) {
-                serverString ?: start().also { serverString = it }
+                serverSettings ?: start().also { serverSettings = it }
             }
 
-        private fun start(): ConnectionString {
-            System.getenv(SERVER_VARIABLE)?.takeIf { it.isNotBlank() }?.let { return ConnectionString.parse(it).withDatabase(null) }
+        private fun start(): DatabaseSettings {
+            System.getenv(SERVER_VARIABLE)?.takeIf { it.isNotBlank() }?.let { url ->
+                return DatabaseSettings(url, System.getenv("BOOKASPACE_TEST_DB_USER") ?: "root", System.getenv("BOOKASPACE_TEST_DB_PASSWORD")).inDatabase(null)
+            }
 
             var failure: Throwable? = null
             for (attempt in 1..3) {
@@ -108,7 +110,7 @@ class TestDatabase private constructor(
                             .waitingFor(Wait.forHttp("/status").forPort(10080).forStatusCode(200))
                     tidb.start()
                     container = tidb
-                    return ConnectionString(server = tidb.host, port = tidb.getMappedPort(4000), user = "root")
+                    return DatabaseSettings("jdbc:mysql://${tidb.host}:${tidb.getMappedPort(4000)}", "root")
                 } catch (e: Throwable) {
                     failure = e
                     Thread.sleep(2000)
@@ -144,7 +146,7 @@ class TestDatabase private constructor(
                 sharedDatabase = null
                 container?.let { quietly { it.stop() } }
                 container = null
-                serverString = null
+                serverSettings = null
             }
         }
 
@@ -156,8 +158,8 @@ class TestDatabase private constructor(
             }
         }
 
-        private fun executeOnServer(server: ConnectionString, sql: String) {
-            DriverManager.getConnection(server.jdbcUrl, server.user, server.password).use { connection ->
+        private fun executeOnServer(server: DatabaseSettings, sql: String) {
+            DriverManager.getConnection(server.url, server.user, server.password).use { connection ->
                 connection.createStatement().use { it.execute(sql) }
             }
         }

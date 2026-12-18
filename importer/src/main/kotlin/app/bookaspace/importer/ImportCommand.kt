@@ -1,7 +1,6 @@
 package app.bookaspace.importer
 
-import app.bookaspace.config.Configuration
-import app.bookaspace.config.ConnectionString
+import app.bookaspace.config.DatabaseSettings
 import app.bookaspace.data.Database
 import app.bookaspace.data.Repositories
 import app.bookaspace.data.Schema
@@ -12,13 +11,12 @@ import com.github.ajalt.clikt.core.UsageError
 import com.github.ajalt.clikt.core.parse
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
-import com.github.ajalt.clikt.parameters.options.required
 import java.sql.SQLException
 import kotlinx.coroutines.runBlocking
 
 /**
- * The command line. The old database is `--source` (or `Import__Source`), the new one is `ConnectionStrings__db`, both in the ADO.NET form the API reads. The
- * connection strings, which have passwords in them, are never printed.
+ * The command line. The old database is `IMPORT_SOURCE_URL`, `IMPORT_SOURCE_USER` and `IMPORT_SOURCE_PASSWORD`, and the new one is the API's `DATABASE_URL`,
+ * `DATABASE_USER` and `DATABASE_PASSWORD`; each can also be an option. The passwords are never printed.
  */
 class ImportCommand(private val env: Map<String, String>, private val out: (String) -> Unit, private val err: (String) -> Unit) : CliktCommand("bookaspace-import") {
     var exitCode = 0
@@ -28,11 +26,16 @@ class ImportCommand(private val env: Map<String, String>, private val out: (Stri
         configureContext { envvarReader = { env[it] } }
     }
 
-    private val source by option("--source", envvar = "Import__Source", help = "The old (.NET version) database, as a connection string. Only ever read. Prefer the variable: arguments can be seen by other users of the machine.").required()
+    private val sourceUrl by option("--source-url", envvar = "IMPORT_SOURCE_URL", help = "The JDBC URL of the old database, which names it. Only ever read.")
+    private val sourceUser by option("--source-user", envvar = "IMPORT_SOURCE_USER", help = "Its user: one that can only read it.")
+    private val sourcePassword by option("--source-password", envvar = "IMPORT_SOURCE_PASSWORD", help = "Its password. Prefer the variable: arguments can be seen by other users of the machine.")
+    private val databaseUrl by option("--database-url", envvar = "DATABASE_URL", help = "The JDBC URL of the new database, which names it.")
+    private val databaseUser by option("--database-user", envvar = "DATABASE_USER", help = "Its user.")
+    private val databasePassword by option("--database-password", envvar = "DATABASE_PASSWORD", help = "Its password. Prefer the variable.")
     private val dryRun by option("--dry-run", help = "Read, map and compare, and write nothing. Prints the same report.").flag()
 
     override fun help(context: Context): String =
-        "Copies the database of the .NET version into the new database, which `ConnectionStrings__db` names and which has to have been migrated. " +
+        "Copies the database of the old version into the new database, which `DATABASE_URL` names and which has to have been migrated. " +
             "Safe to run again: unchanged rows are skipped, changed rows are updated, new rows are added. Exit code: 0 all imported, 2 some rows failed, 1 stopped, 64 bad arguments."
 
     override fun run() {
@@ -40,24 +43,24 @@ class ImportCommand(private val env: Map<String, String>, private val out: (Stri
     }
 
     private suspend fun execute(): Int {
-        val oldString = connectionString(source, "--source") ?: return USAGE
-        val newString = connectionString(Configuration.load(env)["ConnectionStrings:db"].orEmpty(), "ConnectionStrings__db") ?: return USAGE
-        if (oldString.server.equals(newString.server, ignoreCase = true) && oldString.port == newString.port && oldString.database == newString.database) {
+        val old = settings(sourceUrl, sourceUser, sourcePassword, "IMPORT_SOURCE_URL") ?: return USAGE
+        val new = settings(databaseUrl, databaseUser, databasePassword, "DATABASE_URL") ?: return USAGE
+        if (old.url.substringBefore('?') == new.url.substringBefore('?')) {
             err("The old and the new database are the same one. The importer would copy a database onto itself.")
             return USAGE
         }
 
         return try {
-            Database(newString, BookASpaceMetrics.noop(), poolName = "bookaspace-importer").use { db ->
-                val problems = Schema.problems(newString, db)
+            Database(new, BookASpaceMetrics.noop(), poolName = "bookaspace-importer").use { db ->
+                val problems = Schema.problems(new, db)
                 if (problems.isNotEmpty()) {
                     err("The new database does not have the schema this version needs: ${problems.joinToString("; ")}. Run `migrator apply` on it first.")
                     return@use STOPPED
                 }
 
-                OldDatabase(oldString).use { old ->
+                OldDatabase(old).use { source ->
                     out(if (dryRun) "Dry run: nothing will be written." else "Importing.")
-                    val report = Importer(old, Repositories(db), dryRun, out).run()
+                    val report = Importer(source, Repositories(db), dryRun, out).run()
                     out(report.render(if (dryRun) "Dry run (nothing was written):" else "Import:"))
                     if (report.failed == 0) 0 else FAILED_ROWS
                 }
@@ -68,10 +71,10 @@ class ImportCommand(private val env: Map<String, String>, private val out: (Stri
         }
     }
 
-    private fun connectionString(text: String, name: String): ConnectionString? {
-        val parsed = if (text.isBlank()) null else runCatching { ConnectionString.parse(text) }.getOrNull()
-        if (parsed?.database == null) err("$name has to be a connection string that names a database, such as Server=host;Port=4000;User ID=name;Password=...;Database=name.")
-        return parsed?.takeIf { it.database != null }
+    private fun settings(url: String?, user: String?, password: String?, name: String): DatabaseSettings? {
+        val parsed = if (url.isNullOrBlank()) null else runCatching { DatabaseSettings(url, user, password) }.getOrNull()
+        if (parsed?.name == null) err("$name has to be a JDBC URL that names a database, such as jdbc:mysql://host:4000/name.")
+        return parsed?.takeIf { it.name != null }
     }
 
     companion object {

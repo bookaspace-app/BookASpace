@@ -32,7 +32,7 @@ import org.junit.jupiter.api.TestInstance
 /** The API while the data is being moved: everything can be read, and nothing can be changed. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MaintenanceTests {
-    private val factory = DatabaseApiFactory().also { it.useSetting("Maintenance:ReadOnly", "true") }
+    private val factory = DatabaseApiFactory().also { it.useSetting("bookaspace.readOnly", "true") }
 
     @AfterAll
     fun close() = factory.close()

@@ -2,13 +2,13 @@ package app.bookaspace.testing
 
 import app.bookaspace.app.AppOverrides
 import app.bookaspace.app.BookASpaceApp
-import app.bookaspace.config.Configuration
 import app.bookaspace.telemetry.BookASpaceMetrics
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
+import io.ktor.server.config.MapApplicationConfig
 import java.time.Clock
 import kotlinx.coroutines.runBlocking
 
@@ -24,9 +24,6 @@ import kotlinx.coroutines.runBlocking
  * @param clock The time the app takes "now" from.
  */
 open class ApiFactory(private val metrics: BookASpaceMetrics? = null, private val clock: Clock? = null) : AutoCloseable {
-    /** The hosting environment the API runs in. */
-    protected open val environmentName: String get() = "Development"
-
     val google = FakeGoogle()
     val telegram = FakeTelegram()
 
@@ -40,7 +37,7 @@ open class ApiFactory(private val metrics: BookASpaceMetrics? = null, private va
     @Volatile
     private var started: BookASpaceApp? = null
 
-    /** `UseSetting`: a configuration value for the app, before it starts. */
+    /** A setting for the app, by its key in `application.yaml` (`bookaspace.limits.maxTeams`), before it starts. */
     fun useSetting(key: String, value: String) {
         check(started == null) { "The app has started: settings have to be made before the first client is made." }
         settings[key] = value
@@ -48,12 +45,13 @@ open class ApiFactory(private val metrics: BookASpaceMetrics? = null, private va
 
     /** The settings this factory gives the app, in the order of the layers: the base's, then those of a subclass (`ConfigureWebHost`). Override and call `super`. */
     protected open fun configure() {
-        useSetting("Google:ServiceAccountJsonCredential", "unused")
-        useSetting("Telegram:Token", "123456:test-token")
-        useSetting("Telegram:WebhookUrl", "https://bookaspace.test/Bot")
-        useSetting("Telegram:WebhookSecret", TELEGRAM_WEBHOOK_SECRET)
+        useSetting("bookaspace.google.serviceAccountJsonBase64", "unused")
+        useSetting("bookaspace.telegram.token", "123456:test-token")
+        useSetting("bookaspace.telegram.webhookUrl", "https://bookaspace.test/Bot")
+        useSetting("bookaspace.telegram.webhookSecret", TELEGRAM_WEBHOOK_SECRET)
         // A port the system picks, so that any number of apps run side by side
-        useSetting("Urls", "http://127.0.0.1:0")
+        useSetting("ktor.deployment.host", "127.0.0.1")
+        useSetting("ktor.deployment.port", "0")
     }
 
     /** Whether requests are signed in by the `X-Test-Phone` header. A subclass can turn it off to run with the real cookie. */
@@ -65,7 +63,7 @@ open class ApiFactory(private val metrics: BookASpaceMetrics? = null, private va
         get() {
             started?.let { return it }
             configure()
-            val configuration = Configuration.load(environment = emptyMap(), overrides = settings, environmentName = environmentName)
+            val configuration = MapApplicationConfig(*settings.map { it.key to it.value }.toTypedArray())
             val overrides = AppOverrides(
                 telegramEngine = telegram.engine,
                 googleEngine = google.engine,
@@ -128,9 +126,4 @@ open class ApiFactory(private val metrics: BookASpaceMetrics? = null, private va
         /** The secret the API registers with Telegram and expects on bot updates. */
         const val TELEGRAM_WEBHOOK_SECRET = "test-webhook-secret-0123456789"
     }
-}
-
-/** The same API running as it does when deployed, for things that only differ in production. */
-class ProductionApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? = null) : DatabaseApiFactory(metrics, clock) {
-    override val environmentName: String get() = "Production"
 }

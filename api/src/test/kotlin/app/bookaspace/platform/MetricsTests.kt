@@ -1,7 +1,7 @@
 package app.bookaspace.platform
 
 import app.bookaspace.data.Repositories
-import app.bookaspace.config.ConnectionString
+import app.bookaspace.config.DatabaseSettings
 import app.bookaspace.data.Database
 import app.bookaspace.outbox.OutboxMessage
 import app.bookaspace.tenants.CalendarConnection
@@ -60,13 +60,8 @@ import org.junit.jupiter.api.TestInstance
 class MetricsTests {
     private val metrics = MetricsRecorder()
 
-    /** One team an organisation, and one organisation an hour each. */
-    private val factory =
-        ClerkApiFactory(metrics.metrics).also {
-            it.useSetting("Limits:MaxTeams", "1")
-            it.useSetting("RateLimits:Limits:create-organization:PermitLimit", "1")
-            it.useSetting("RateLimits:Limits:create-organization:WindowSeconds", "3600")
-        }
+    /** One team an organisation. */
+    private val factory = ClerkApiFactory(metrics.metrics).also { it.useSetting("bookaspace.limits.maxTeams", "1") }
 
     @AfterAll
     fun close() {
@@ -294,8 +289,8 @@ class MetricsTests {
         val person = factory.clientFor(ClerkApiFactory.newUserId())
         metrics.mark()
 
-        // Bad, so nothing is made, but it is a go
-        person.postJson("/Tenants", """{"name":"x","slug":"!"}""")
+        // Bad, so nothing is made, but each is a go
+        repeat(10) { person.postJson("/Tenants", """{"name":"x","slug":"!"}""") }
         assertEquals(0.0, sum("bookaspace.rate_limit.rejections"))
 
         val refused = person.postJson("/Tenants", """{"name":"x","slug":"!"}""")
@@ -381,7 +376,7 @@ class MetricsTests {
         gauges.refresh(factory.repos)
         val before = metrics.observe("bookaspace.tenants", "status")
 
-        Database(ConnectionString.parse("Server=127.0.0.1;Port=1;Database=none;User=none;Password=none;Connection Timeout=1"), BookASpaceMetrics.noop()).use { unreachable ->
+        Database(DatabaseSettings("jdbc:mysql://127.0.0.1:1/none", "none", "none", connectionTimeout = java.time.Duration.ofSeconds(1)), BookASpaceMetrics.noop()).use { unreachable ->
             assertFails { gauges.refresh(Repositories(unreachable)) }
         }
 

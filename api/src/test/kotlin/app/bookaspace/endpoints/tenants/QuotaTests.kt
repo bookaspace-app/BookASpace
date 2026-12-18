@@ -28,10 +28,10 @@ class QuotaTests {
     /** Two teams and two facilities, four people, and three bookings in a day. */
     private val factory =
         ClerkApiFactory().also {
-            it.useSetting("Limits:MaxTeams", "2")
-            it.useSetting("Limits:MaxFacilities", "2")
-            it.useSetting("Limits:MaxMembers", "4")
-            it.useSetting("Limits:MaxBookingsPerDay", "3")
+            it.useSetting("bookaspace.limits.maxTeams", "2")
+            it.useSetting("bookaspace.limits.maxFacilities", "2")
+            it.useSetting("bookaspace.limits.maxMembers", "4")
+            it.useSetting("bookaspace.limits.maxBookingsPerDay", "3")
         }
 
     @AfterAll

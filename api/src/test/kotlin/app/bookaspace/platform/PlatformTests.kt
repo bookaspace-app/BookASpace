@@ -1,7 +1,6 @@
 package app.bookaspace.platform
 
 import app.bookaspace.testing.DatabaseApiFactory
-import app.bookaspace.testing.ProductionApiFactory
 import app.bookaspace.testing.assertStatus
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -30,8 +29,8 @@ import org.junit.jupiter.api.TestInstance
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PlatformTests {
-    private val development = DatabaseApiFactory()
-    private val production = ProductionApiFactory()
+    private val development = DatabaseApiFactory().also { it.useSetting("bookaspace.corsOrigins", "http://localhost:3000,https://*.asse.devtunnels.ms") }
+    private val production = DatabaseApiFactory().also { it.useSetting("bookaspace.corsOrigins", "https://*.3sib-bookaspace.pages.dev,https://bookaspace.app") }
 
     @AfterAll
     fun close() {
@@ -57,7 +56,7 @@ class PlatformTests {
     }
 
     @Test
-    fun `The health checks say not to keep the answer and alive is there in development only`() = runBlocking {
+    fun `The health check says not to keep the answer`() = runBlocking {
         val health = client.get("/health")
 
         health.assertStatus(HttpStatusCode.OK)
@@ -66,13 +65,6 @@ class PlatformTests {
         assertEquals("Thu, 01 Jan 1970 00:00:00 GMT", health.headers[HttpHeaders.Expires])
         assertEquals("no-cache", health.headers[HttpHeaders.Pragma])
         assertEquals("Healthy", health.bodyAsText())
-
-        val alive = client.get("/alive")
-        alive.assertStatus(HttpStatusCode.OK)
-        assertEquals("Healthy", alive.bodyAsText())
-        production.createClient().get("/alive").assertStatus(HttpStatusCode.NotFound)
-        // Paths are matched as they are written (Ktor routing is case sensitive: the .NET router was not, and the web app and the hosts use the exact path)
-        production.createClient().get("/health").assertStatus(HttpStatusCode.OK)
     }
 
     @Test
@@ -91,7 +83,7 @@ class PlatformTests {
             assertNull(refused.headers[HttpHeaders.AccessControlAllowCredentials], origin)
         }
 
-        // Production has the origins of the web app, and not the development ones
+        // The origins are the ones that are set
         val site = production.createClient().get("/health") { header(HttpHeaders.Origin, "https://preview.3sib-bookaspace.pages.dev") }
         assertEquals("https://preview.3sib-bookaspace.pages.dev", site.headers[HttpHeaders.AccessControlAllowOrigin])
         val local = production.createClient().get("/health") { header(HttpHeaders.Origin, "http://localhost:3000") }

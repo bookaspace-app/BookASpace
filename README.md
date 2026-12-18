@@ -45,20 +45,20 @@ cp .env.example .env
 ```
 
 ```
-Telegram__Token=<YOUR_TOKEN_HERE>
-Telegram__WebhookUrl=<YOUR_DEVTUNNEL_HERE>/Bot
-Telegram__WebhookSecret=<A_RANDOM_STRING>
+TELEGRAM_TOKEN=<YOUR_TOKEN_HERE>
+TELEGRAM_WEBHOOK_URL=<YOUR_DEVTUNNEL_HERE>/Bot
+TELEGRAM_WEBHOOK_SECRET=<A_RANDOM_STRING>
 ```
 
-A setting is its key with `__` where the key has a `:`, so `Telegram:Token` is `Telegram__Token`. Anything set in the environment of the shell the API is
-started from is used over the file.
+Every setting is an environment variable. [`api/src/main/resources/application.yaml`](api/src/main/resources/application.yaml) lists them all, and this README says what each
+is for. Anything set in the environment of the shell the API is started from is used over the file.
 
-`Telegram:WebhookSecret` is registered with Telegram and checked on every update to `/Bot`, so that only
+`TELEGRAM_WEBHOOK_SECRET` is registered with Telegram and checked on every update to `/Bot`, so that only
 Telegram can talk to the bot. Use 16 to 256 characters of `A-Z`, `a-z`, `0-9`, `_` or `-`, for example the
 output of `openssl rand -hex 32`. The API will not start without it.
 
 Bookings are copied to an organization's Google Calendar, once it connects one, as a service account. Set its JSON key, in
-base64, with `Google__ServiceAccountJsonCredential=<THE_KEY_IN_BASE64>` in `.env` (see
+base64, with `GOOGLE_SERVICE_ACCOUNT_JSON_BASE64=<THE_KEY_IN_BASE64>` in `.env` (see
 [Google Calendar](#google-calendar)). The API will not start without it, or without the Telegram settings above.
 
 Start everything, which is the database (TiDB), the migrator that applies its schema, the API (on http://localhost:5204) and the web app
@@ -79,9 +79,9 @@ pnpm install
 pnpm --filter bookaspace-web dev
 ```
 
-`./gradlew :api:run` runs the API in Development, on http://localhost:5204 and against the TiDB at `127.0.0.1:4000`, as `docker compose` does. Another
-address or database is `Urls` or `ConnectionStrings__db`, in `.env` or the environment. The migrator is given the same database, and
-`ConnectionStrings__db` changes it.
+`./gradlew :api:run` runs the API on http://localhost:5204 and against the TiDB at `127.0.0.1:4000`, as `docker compose` does, and lets the web app at
+http://localhost:3000 in. Another port or database is `PORT` or `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD`, in `.env` or the environment. The migrator
+takes the same database variables.
 
 The web app is built to sign people in with a phone number and a code on Telegram (what is deployed until the switch to accounts), or with Clerk, which
 gives it the pages for accounts and organizations, `/t/{slug}`, for bookings, the timeline, and the admins of an organization. Which is decided when it
@@ -114,13 +114,15 @@ enums are stored by name (`Active`, `Pending`, `Unclaimed`), not by number.
 The schema is applied with the migrator, which the API never does itself:
 
 ```bash
-export ConnectionStrings__db="Server=<host>;Port=4000;User ID=<user>;Password=<password>;Database=bookaspace;SslMode=VerifyFull"
+export DATABASE_URL="jdbc:mysql://<host>:4000/bookaspace?sslMode=VERIFY_IDENTITY"
+export DATABASE_USER=<user>
+export DATABASE_PASSWORD=<password>
 ./gradlew :migrator:run --args="apply"                       # run the migrations that have not been run
 ./gradlew :migrator:run --args="apply --create-database"     # the same, on a fresh server: it makes the database first
 ./gradlew :migrator:run --args="diff"                        # what the table objects have that the database lacks
 ```
 
-(In PowerShell, `$env:ConnectionStrings__db = "..."` and `gradlew.bat`.) `diff` needs the database to be there already.
+(In PowerShell, `$env:DATABASE_URL = "..."` and `gradlew.bat`.) `diff` needs the database to be there already.
 
 `diff` prints the SQL statements that would make the database match the table objects. It changes nothing. It exits 2 if there are any, but Gradle shows any exit code
 other than 0 as a failed build. To see the 2, build the migrator once, and run it as it is run in the image (`/app/bin/migrator`, see [Deploying](#deploying)):
@@ -136,11 +138,12 @@ To change the schema, change the table objects. Run `migrator diff` against a da
 `api/src/main/resources/db/migration/V<n>__<what>.sql`, and read them before you commit. A migration is SQL that a person has read, so there is no option that drops
 columns by itself.
 
-The API needs `ConnectionStrings:db`, and refuses to start without it. At startup it checks that no migration is waiting or has failed, and that the schema is what the
+The API needs `DATABASE_URL`, which is a JDBC URL that names the database, and refuses to start without it (`DATABASE_USER` and `DATABASE_PASSWORD` are its login, and
+`DATABASE_MAX_POOL_SIZE` is how many connections it keeps, 20 if not set). At startup it checks that no migration is waiting or has failed, and that the schema is what the
 table objects describe. It refuses to start if not, so a version deployed before its schema was applied never takes traffic. Turn the check off with
-`Startup:ValidateDatabaseSchema=false`.
+`VALIDATE_DATABASE_SCHEMA=false`.
 
-What is booked with the phone number sign-in, and its users, facilities, roster and login codes, belong to the organization named by `Storage:TenantSlug` (`3sib` if it is
+What is booked with the phone number sign-in, and its users, facilities, roster and login codes, belong to the organization named by `PHONE_TENANT_SLUG` (`3sib` if it is
 not set), which has to exist.
 
 A facility is never booked twice, including by requests at the same moment: booking, or moving a booking onto a
@@ -279,7 +282,7 @@ An admin of an organization can delete it, in two steps so that a mistake can be
 (typing its address, to say they mean it) makes it **pending deletion**: nobody in it can use it (a 403 with the code `pending-deletion`, and its invite
 links look as if they were never there), nothing is deleted, and `GET /Me` tells the people in it, in `tenantStatus` and `deleteAfter`, that it is to be deleted and
 when. Any admin of it can take it back with `DELETE /Tenants/{slug}/Deletion` until it has been deleted for good, even after the time is up, and it is as it was.
-`Limits__DeletionGraceDays` (30) is how long from asking until it can be deleted for good. Only an organization that is active can be asked to be deleted (not one that
+`TENANT_DELETION_GRACE_DAYS` (30) is how long from asking until it can be deleted for good. Only an organization that is active can be asked to be deleted (not one that
 is suspended, or that is to be already), and one that is to be deleted cannot be suspended: `suspend` says so and exits with 1. Both are written in its history.
 
 Nothing is deleted for good until `purge-tenants` is run, which deletes the organizations that are due, and everything of them (accounts stay), by
@@ -403,12 +406,12 @@ What is worth being told about:
   Along with **`bookaspace.db.query.errors`** and the 99th percentile of **`bookaspace.db.query.duration`** (over a second), this is TiDB not coping.
 - **`bookaspace.calendar.connections{status="Failed"}` going up**: an organization's calendar was refused, and stays that way until somebody puts it right.
 - **`bookaspace.telegram.messages{result="failed"}` as a share of what is sent**. `blocked` is people who left, and is not a problem.
-- **`bookaspace.auth.failures{reason="unknown_key"}` or `{reason="azp"}`**: Clerk's keys are not being fetched, or the web app is at an address `Clerk:AuthorizedParties` does not have. `expired` is
-  normal, as people leave tabs open. **`bookaspace.webhooks.received{result="invalid_signature"}`** is the wrong `Clerk:WebhookSecret`, or someone trying.
+- **`bookaspace.auth.failures{reason="unknown_key"}` or `{reason="azp"}`**: Clerk's keys are not being fetched, or the web app is at an address `CLERK_AUTHORIZED_PARTIES` does not have. `expired` is
+  normal, as people leave tabs open. **`bookaspace.webhooks.received{result="invalid_signature"}`** is the wrong `CLERK_WEBHOOK_SECRET`, or someone trying.
 - **`bookaspace.rate_limit.rejections` and `bookaspace.quota.refusals`** suddenly high: somebody is trying to fill the system, or a limit is too low for what people do.
 - For whether it is being used: the rate of **`bookaspace.bookings.made`**, **`bookaspace.tenants.created`** and **`bookaspace.accounts.created`**, and **`bookaspace.tenants{status="Suspended"}`**.
 
-The gauges are read from the database every `Metrics__DatabaseGauges__Interval` (30 seconds, and `00:00:00` turns it off), not when they are scraped, so a scrape is not a
+The gauges are read from the database every `DATABASE_GAUGES_INTERVAL` (`PT30S`, 30 seconds, and `PT0S` turns it off), not when they are scraped, so a scrape is not a
 query, and they are the same for every instance, so with more than one, take the largest of them and not the sum. The counters are for one instance each, so add them up.
 A gauge says nothing until the first look, and keeps the last one when the database cannot be reached, which is what the health check is for.
 
@@ -425,11 +428,11 @@ and every run creates, and drops, a database of its own on it.
 
 That runs the tests of `api/`, `migrator/` and `importer/`. Run one project with `./gradlew :importer:test`.
 
-To use a TiDB that is running already, such as the one of `docker compose up -d tidb`, name its server (without a database) in `BOOKASPACE_TEST_DB_SERVER`, and Docker
-is not needed:
+To use a TiDB that is running already, such as the one of `docker compose up -d tidb`, name its server (a JDBC URL without a database) in `BOOKASPACE_TEST_DB_URL`, and Docker
+is not needed. `BOOKASPACE_TEST_DB_USER` is the user (`root` if not set) and `BOOKASPACE_TEST_DB_PASSWORD` the password, if it has one:
 
 ```bash
-BOOKASPACE_TEST_DB_SERVER='Server=127.0.0.1;Port=4000;User ID=root' ./gradlew test
+BOOKASPACE_TEST_DB_URL=jdbc:mysql://127.0.0.1:4000 ./gradlew test
 ```
 
 JUnit does not run a `@Test` method that returns a value, and a Kotlin `fun x() = runBlocking { ... }` returns whatever its last expression is, so there is a test in
@@ -457,26 +460,25 @@ two proxies in front, such as Cloudflare and then Coolify's.
 Some things are limited, so that being reachable by anyone does not make them a way to fill the database or to guess: making an
 organization (10 an hour, for each person), looking at and using links to join or to claim a place (30 in 10 minutes, for each person), making links for
 connecting Telegram (20 in 10 minutes, for each person), downloading a copy of data (5 in 10 minutes, for each person) and Clerk's webhooks (120 a minute, for each address). More than that is a 429 with `Retry-After`.
-Change one with `RateLimits__Limits__join__PermitLimit` and `RateLimits__Limits__join__WindowSeconds` (the names are
-`create-organization`, `join`, `link-telegram`, `export` and `webhook`), or turn them all off with `RateLimits__Enabled=false`. People at one address, such as a whole office
+Turn them all off with `RATE_LIMITS_ENABLED=false`. People at one address, such as a whole office
 on one network, are not one person: what is for a person is counted for their account.
 
-What an organization can have, and make in a day, is limited too, so that one cannot use up what all of them share: `Limits__MaxTeams` (50),
-`Limits__MaxFacilities` (100), `Limits__MaxMembers` (500, counting those waiting to be let in and those added by phone number, and not those removed) and
-`Limits__MaxBookingsPerDay` (1000 made in the last 24 hours, counting those cancelled, and counting each slot of a batch). Going over is a 403 whose error code says
+What an organization can have, and make in a day, is limited too, so that one cannot use up what all of them share: `LIMIT_TEAMS` (50),
+`LIMIT_FACILITIES` (100), `LIMIT_MEMBERS` (500, counting those waiting to be let in and those added by phone number, and not those removed) and
+`LIMIT_BOOKINGS_PER_DAY` (1000 made in the last 24 hours, counting those cancelled, and counting each slot of a batch). Going over is a 403 whose error code says
 which (`team-limit`, `facility-limit`, `member-limit` or `booking-limit`), and a batch is made whole or not at all. Somebody who is refused joining with a link,
 or letting somebody back in, does not use up the link. They are looked at just before something is made, so a number made at the same moment can go a little over.
 
-`Maintenance__ReadOnly=true` makes the API read only: everything can be read and anything that changes something answers 503,
+`READ_ONLY=true` makes the API read only: everything can be read and anything that changes something answers 503,
 for while the data is being moved.
 
-Set `Telegram__WebhookSecret` (see above) in the environment before deploying. The API registers it with
+Set `TELEGRAM_WEBHOOK_SECRET` (see above) in the environment before deploying. The API registers it with
 Telegram on startup and rejects bot updates that do not carry it.
 
-Login cookies are encrypted with a key kept in the directory `DataProtection__KeysPath` names, as the file `bookaspace-cookie-key.txt`. The Docker image keeps it in `/app/keys`, so
+Login cookies are encrypted with a key kept in the directory `COOKIE_KEYS_PATH` names, as the file `bookaspace-cookie-key.txt`. The Docker image keeps it in `/app/keys`, so
 mount a persistent volume at that path or every redeploy generates a new key and logs everyone out. The volume has to be writable by the user the image runs as (1654).
 
-The image starts the API with `/app/bin/api`, which is its entrypoint, and has the migrator as `/app/bin/migrator` and the importer as `/app/bin/bookaspace-import`. The API serves HTTP on port 8080 (`ASPNETCORE_HTTP_PORTS`), and has
+The image starts the API with `/app/bin/api`, which is its entrypoint, and has the migrator as `/app/bin/migrator` and the importer as `/app/bin/bookaspace-import`. The API serves HTTP on port 8080 (`PORT`), and has
 no HTTPS: that is for the proxy in front of it. It reads its settings from the environment alone. The Java heap is 75% of the container's memory (`JAVA_OPTS` changes the options
 of the JVM).
 
@@ -490,21 +492,25 @@ The new API does not run on the database of the .NET version. The schema is new:
 
 You need the old database (still in use), a new empty database on a TiDB server, and the new image.
 
-1. Create the new database and its schema. Set `ConnectionStrings__db` to the new database, and run `/app/bin/migrator apply --create-database`. The new database must not be the old one: the importer refuses to run when both connection strings name the same database.
+1. Create the new database and its schema. Set `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD` to the new database, and run `/app/bin/migrator apply --create-database`. The new database must not be the old one: the importer refuses to run when both URLs name the same database.
 2. Make a login for the old database that can only read (`SELECT`), and use it for the importer. The importer sends only `SELECT` statements. On MySQL it also asks the server for a read-only transaction. TiDB cannot enforce a read-only transaction, so on TiDB the login is the only safeguard that the server enforces.
 3. Do a dry run. It reads the old database, maps every row, and compares it with the new database. It writes nothing:
 
    ```bash
-   export Import__Source='Server=<old host>;Port=4000;User ID=<read-only user>;Password=<password>;Database=<old database>'
-   export ConnectionStrings__db='Server=<new host>;Port=4000;User ID=<user>;Password=<password>;Database=bookaspace'
+   export IMPORT_SOURCE_URL='jdbc:mysql://<old host>:4000/<old database>'
+   export IMPORT_SOURCE_USER=<read-only user>
+   export IMPORT_SOURCE_PASSWORD=<password>
+   export DATABASE_URL='jdbc:mysql://<new host>:4000/bookaspace'
+   export DATABASE_USER=<user>
+   export DATABASE_PASSWORD=<password>
    /app/bin/bookaspace-import --dry-run
    ```
 
-   In a container of the image, run the command as shown. In the repository, run `./gradlew :importer:run --args="--dry-run"` with the same variables. To try it on your own machine, put `Import__Source` in `.env` or the shell, and run `docker compose --profile import run --rm importer --dry-run`. That command starts the `tidb` and `migrator` services of `compose.yaml` and imports into the database there. The `importer` service is not started by `docker compose up`.
+   In a container of the image, run the command as shown. In the repository, run `./gradlew :importer:run --args="--dry-run"` with the same variables. To try it on your own machine, put the `IMPORT_SOURCE_*` variables in `.env` or the shell, and run `docker compose --profile import run --rm importer --dry-run`. That command starts the `tidb` and `migrator` services of `compose.yaml` and imports into the database there. The `importer` service is not started by `docker compose up`.
 4. Read the report. It lists failed rows with the reason for each, and notes on what the importer decided. A failed row is not copied, and its children fail with it. Fix the old data, or decide that you accept the loss. The exit code is 0 when every row was imported, 2 when some rows failed, 1 when the run stopped, and 64 when the arguments are wrong.
 5. Run the import without `--dry-run`: `/app/bin/bookaspace-import`. Read the report again.
 6. Stop the old API, so that nobody changes the old database and it sends no more Telegram messages or calendar updates. If you want people to keep reading meanwhile, first set `Maintenance__ReadOnly=true` on it and redeploy it. Then run the import again. It skips rows that are the same, updates rows that differ, and creates rows that are new. A message can go out twice if both systems run, because the importer copies the messages that the old system has not sent yet.
-7. Switch the API and the web app to the new system. Deploy the new API with the new `ConnectionStrings__db` and the settings in the next section. Deploy the web app from `web/`. Check `GET /health` and sign in.
+7. Switch the API and the web app to the new system. Deploy the new API with the new `DATABASE_*` variables and the settings in the next section. Deploy the web app from `web/`. Check `GET /health` and sign in.
 
 Do not run the import again after people started to use the new system. The importer compares each row with the old one, so it can overwrite what they changed.
 
@@ -515,10 +521,10 @@ People who sign in with a phone number keep their member rows, bookings and Tele
 Settings and files:
 
 - **Database.** The default database name is `bookaspace`. It was `fbs`. The old database is not changed, so keep it as a backup until you are sure.
-- **Setting.** `Limits__MaxUnits` is now `Limits__MaxTeams` (`Limits:MaxTeams`). The other settings keep their names: `ConnectionStrings__db` (ADO.NET form, as before), `Telegram__*`, `Clerk__*`, `Google__*`, `Limits__*`, `RateLimits__*`, `Outbox__*`, `OTEL_*`, `ASPNETCORE_ENVIRONMENT` and `ASPNETCORE_HTTP_PORTS`. `Telegram__BaseUrl` is new and optional. It sets where the Telegram Bot API is (`https://api.telegram.org` if it is not set), for pointing a run at a stand-in for Telegram, as the tests do.
-- **Sessions.** The session cookie is now `bookaspace_session`. The cookies that the .NET version gave people were encrypted with ASP.NET Data Protection, and the new API cannot read them. Everybody who signs in with a phone number and a Telegram code signs in once more. Clerk sessions are not affected. The new key is the file `bookaspace-cookie-key.txt` in `DataProtection__KeysPath` (`/app/keys` in the image). The API does not read what the .NET version left there. Keep the volume, or everybody signs in again at every deploy.
+- **Settings.** Every setting has a new name, in the table below. The database is a JDBC URL now, and not an ADO.NET connection string. Durations are ISO 8601 (`PT30S`, `PT5M`, `P1D`), and not `00:00:30`. The `OTEL_*` variables are as they were.
+- **Sessions.** The session cookie is now `bookaspace_session`. The cookies that the .NET version gave people were encrypted with ASP.NET Data Protection, and the new API cannot read them. Everybody who signs in with a phone number and a Telegram code signs in once more. Clerk sessions are not affected. The new key is the file `bookaspace-cookie-key.txt` in `COOKIE_KEYS_PATH` (`/app/keys` in the image). The API does not read what the .NET version left there. Keep the volume, or everybody signs in again at every deploy.
 - **Container.** The entrypoint is `/app/bin/api`, and not `dotnet Fbs.WebApi.dll`. The migrator is `/app/bin/migrator`, and not `dotnet Fbs.DbMigrator.dll`. The importer is `/app/bin/bookaspace-import`. Change every deploy hook or scheduled task that runs them. The image is named `bookaspace`, still runs as user 1654, and listens on port 8080.
-- **Tests and CI.** The test variable is `BOOKASPACE_TEST_DB_SERVER`, and not `FBS_TEST_DB_SERVER`.
+- **Tests and CI.** The test variable is `BOOKASPACE_TEST_DB_URL` (a JDBC URL without a database), with `BOOKASPACE_TEST_DB_USER`. It was `FBS_TEST_DB_SERVER`, and then `BOOKASPACE_TEST_DB_SERVER` as an ADO.NET string.
 
 For monitoring and for other clients of the API:
 
@@ -539,12 +545,60 @@ Google Calendar: existing events keep their IDs. The event ID is the booking's I
 
 What did not change: the routes other than the ones above, status codes, error codes, the shape of problem details, and the rules for who can do what.
 
+### The names of the settings
+
+Every setting of the .NET version has a new name. Durations are ISO 8601 now (`PT30S`, `PT2M`, `PT12H`, `P7D`), and not `00:00:30`. A setting that is not in the table has no
+new name: it was removed, and the last column says what replaced it.
+
+| Old | New | Notes |
+| --- | --- | --- |
+| `ConnectionStrings__db` | `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD` | A JDBC URL, such as `jdbc:mysql://host:4000/bookaspace?sslMode=VERIFY_IDENTITY`, and not `Server=...;Port=...`. Its `SslMode` is `sslMode` in the URL, with the values of MySQL Connector/J (`DISABLED`, `PREFERRED`, `REQUIRED`, `VERIFY_CA`, `VERIFY_IDENTITY`). `Maximum Pool Size` is `DATABASE_MAX_POOL_SIZE`, and `Connection Timeout` is `DATABASE_CONNECTION_TIMEOUT` |
+| `ASPNETCORE_URLS`, `Urls`, `ASPNETCORE_HTTP_PORTS`, `HTTP_PORTS` | `PORT` (8080), `HOST` (`0.0.0.0`) | HTTP only |
+| `ASPNETCORE_ENVIRONMENT`, `DOTNET_ENVIRONMENT` | `CORS_ORIGINS`, `COOKIE_SECURE`, `COOKIE_DOMAIN` | The environment decided the origins of the web app and the login cookie. Now they are settings. `CORS_ORIGINS` is the origins of the web app, separated by commas (`https://bookaspace.app` if not set, and `*.` in front of a host is any subdomain). `COOKIE_SECURE` is `true` if not set, and `false` allows signing in over http. `COOKIE_DOMAIN` is the domain of the cookie, such as `.bookaspace.app`, and without it the cookie is for the host that set it. Set the three to what the .NET version had in Production before the switch |
+| `DataProtection__KeysPath` | `COOKIE_KEYS_PATH` | |
+| `Telegram__Token` | `TELEGRAM_TOKEN` | |
+| `Telegram__WebhookUrl` | `TELEGRAM_WEBHOOK_URL` | |
+| `Telegram__WebhookSecret` | `TELEGRAM_WEBHOOK_SECRET` | |
+| `Telegram__BotUsername` | `TELEGRAM_BOT_USERNAME` | |
+| `Telegram__MessagesPerSecond` | `TELEGRAM_MESSAGES_PER_SECOND` | |
+| `Telegram__BaseUrl` | | Removed |
+| `Google__ServiceAccountJsonCredential` | `GOOGLE_SERVICE_ACCOUNT_JSON_BASE64` | |
+| `Clerk__Issuer` | `CLERK_ISSUER` | |
+| `Clerk__AuthorizedParties__0`, `__1`, ... | `CLERK_AUTHORIZED_PARTIES` | The origins, separated by commas |
+| `Clerk__JwksUrl` | `CLERK_JWKS_URL` | |
+| `Clerk__WebhookSecret` | `CLERK_WEBHOOK_SECRET` | |
+| `Limits__MaxTenantsPerUser` | `LIMIT_TENANTS_PER_USER` | |
+| `Limits__MaxActiveInvites` | `LIMIT_ACTIVE_INVITES` | |
+| `Limits__MaxUnits`, `Limits__MaxTeams` | `LIMIT_TEAMS` | |
+| `Limits__MaxFacilities` | `LIMIT_FACILITIES` | |
+| `Limits__MaxMembers` | `LIMIT_MEMBERS` | |
+| `Limits__MaxBookingsPerDay` | `LIMIT_BOOKINGS_PER_DAY` | |
+| `Limits__DeletionGraceDays` | `TENANT_DELETION_GRACE_DAYS` | |
+| `Outbox__PollInterval` | `OUTBOX_POLL_INTERVAL` | `PT10S` |
+| `Outbox__LeaseDuration` | `OUTBOX_LEASE_DURATION` | `PT2M` |
+| `Outbox__BatchSize` | `OUTBOX_BATCH_SIZE` | |
+| `Outbox__MaxAttempts` | `OUTBOX_MAX_ATTEMPTS` | |
+| `Outbox__Retention` | `OUTBOX_RETENTION` | `P7D` |
+| `Outbox__TenantId` | `OUTBOX_TENANT_ID` | |
+| `CalendarSync__InitialDelay` | `CALENDAR_SYNC_INITIAL_DELAY` | `PT2M` |
+| `CalendarSync__Interval` | `CALENDAR_SYNC_INTERVAL` | `P1D` |
+| `RateLimits__Enabled` | `RATE_LIMITS_ENABLED` | |
+| `RateLimits__Limits__<policy>__PermitLimit`, `__WindowSeconds` | | Removed: the limits are the ones in [Deploying](#deploying) |
+| `ForwardedHeaders__TrustedNetworks__0`, `ForwardedHeaders__ForwardLimit` | `TRUST_PROXY_HEADERS` | One switch, off if not set. See [Deploying](#deploying) |
+| `Maintenance__ReadOnly` | `READ_ONLY` | |
+| `Startup__ValidateDatabaseSchema` | `VALIDATE_DATABASE_SCHEMA` | |
+| `Storage__TenantSlug` | `PHONE_TENANT_SLUG` | |
+| `Metrics__DatabaseGauges__Interval` | `DATABASE_GAUGES_INTERVAL` | `PT30S` |
+| `Import__Source` | `IMPORT_SOURCE_URL`, `IMPORT_SOURCE_USER`, `IMPORT_SOURCE_PASSWORD` | |
+| `BOOKASPACE_TEST_DB_SERVER` | `BOOKASPACE_TEST_DB_URL`, `BOOKASPACE_TEST_DB_USER`, `BOOKASPACE_TEST_DB_PASSWORD` | |
+| `OTEL_*` | `OTEL_*` | As they were |
+
 ### Behavior that differs from the .NET version
 
 - **The OpenAPI document is a file**, `api/src/main/resources/openapi/v1.json`. The API serves it as it is, and nothing generates it. When an endpoint is added, removed or changed, change the file by hand, and then run `pnpm codegen` in `web/`. The test `OpenApiTests` fails when a route is registered and is not in the file, or is in the file and is not registered. It does not check the shapes of what is sent and received.
-- **Settings are read from the environment alone.** `appsettings.json` files next to the application and user secrets are not read, and `Logging__LogLevel__*` has no effect. Logback writes logs to the standard output in its own format, at `INFO` (`api/src/main/resources/logback.xml`). Logs are not exported with OpenTelemetry (no OTLP log export). Metrics and traces are.
+- **Settings are read from the environment alone.** `appsettings.json` files next to the application and user secrets are not read, `ASPNETCORE_*` variables have no effect, and `Logging__LogLevel__*` has no effect. Logback writes logs to the standard output in its own format, at `INFO` (`api/src/main/resources/logback.xml`). Logs are not exported with OpenTelemetry (no OTLP log export). Metrics and traces are.
 - **Telemetry** has the requests (`http.server.request.duration` and a span for each) and the metrics of this system. It does not have the metrics that .NET collected for the runtime (garbage collection, the thread pool) and for the HTTP clients.
-- **HTTP only.** There is no HTTPS listener, so no port 7172 as in the old launch profile. An HTTPS address in `Urls` or `ASPNETCORE_URLS` is ignored with a warning in the log. Locally, the API is at `http://localhost:5204`.
-- **`/health`** answers `GET`, `POST`, `PUT` and `DELETE`. Any other method is a 405, where the .NET version answered those too. Point a health check at it with `GET`, such as `curl --fail http://127.0.0.1:8080/health`. `/alive` is still only there in Development.
+- **HTTP only.** There is no HTTPS listener, so no port 7172 as in the old launch profile. The port is `PORT`, and `Urls` and `ASPNETCORE_URLS` have no effect. Locally, the API is at `http://localhost:5204`.
+- **`/health`** answers `GET`, `POST`, `PUT` and `DELETE`. Any other method is a 405, where the .NET version answered those too. Point a health check at it with `GET`, such as `curl --fail http://127.0.0.1:8080/health`. There is no `/alive`.
 - **Stopping.** On SIGTERM the API stops taking requests and gives requests under way up to five seconds to finish (the default of .NET is thirty seconds). The process exits with 143, as a JVM does when a signal stops it. The .NET version exited with 0.
 - **Details of responses** that a client does not use: the order of headers differs, and there is no `Server: Kestrel` header.

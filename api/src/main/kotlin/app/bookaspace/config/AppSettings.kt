@@ -1,0 +1,98 @@
+@file:UseSerializers(IsoDuration::class)
+
+package app.bookaspace.config
+
+import app.bookaspace.auth.clerk.ClerkOptions
+import app.bookaspace.calendarsync.CalendarSyncOptions
+import app.bookaspace.calendarsync.GoogleOptions
+import app.bookaspace.telegram.TelegramOptions
+import app.bookaspace.outbox.OutboxOptions
+import app.bookaspace.tenancy.TenantLimits
+import io.ktor.server.config.ApplicationConfig
+import io.ktor.server.config.getAs
+import java.time.Duration
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+
+/**
+ * Everything the API is set up with, read from the `bookaspace` section of `application.yaml`, where each value takes its default or an environment variable
+ * (`DATABASE_URL`, `TELEGRAM_TOKEN`, ...). A value that is left out of the file takes the default written here.
+ */
+@Serializable
+class AppSettings(
+    val database: DatabaseSettings,
+    val telegram: TelegramOptions,
+    val google: GoogleOptions,
+    val clerk: ClerkOptions = ClerkOptions(),
+    val limits: TenantLimits = TenantLimits(),
+    val outbox: OutboxOptions = OutboxOptions(),
+    val calendarSync: CalendarSyncOptions = CalendarSyncOptions(),
+    val cookie: CookieSettings = CookieSettings(),
+    /** The origins of the web app, separated by commas. A `*.` in front of a host is any subdomain of it. */
+    val corsOrigins: String = "https://bookaspace.app",
+    /** Whether a database that doesn't match what this version needs stops it from starting. */
+    val validateDatabaseSchema: Boolean = true,
+    /** Everything can be read and nothing changed, so that the data can be moved. */
+    val readOnly: Boolean = false,
+    /** Whether the rate limits are applied. */
+    val rateLimits: Boolean = true,
+    /** How often the gauges that count rows in the database are refreshed. Zero or less turns them off. */
+    val databaseGaugesInterval: Duration = Duration.ofSeconds(30),
+    /** The organisation the phone number sign-in is for. */
+    val phoneTenantSlug: String = "3sib",
+) {
+    val corsOriginList: List<String> get() = corsOrigins.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+
+    companion object {
+        /** Reads [config] and checks it, with the problem in the message of what is thrown. */
+        fun from(config: ApplicationConfig): AppSettings =
+            try {
+                config.property("bookaspace").getAs<AppSettings>()
+            } catch (e: SerializationException) {
+                throw IllegalStateException("A setting is missing or wrong: ${e.message} Application.yaml has the environment variable of each setting.", e)
+            }
+    }
+}
+
+/**
+ * The database, by a JDBC URL for MySQL or TiDB such as `jdbc:mysql://127.0.0.1:4000/bookaspace?sslMode=VERIFY_IDENTITY`.
+ * The migrator and the importer take the same values from the same variables.
+ */
+@Serializable
+class DatabaseSettings(
+    val url: String,
+    val user: String? = null,
+    val password: String? = null,
+    val maxPoolSize: Int = 20,
+    /** How long to wait for a connection before giving up. */
+    val connectionTimeout: Duration = Duration.ofSeconds(30),
+) {
+    init {
+        require(url.startsWith("jdbc:mysql:")) { "DATABASE_URL has to be a JDBC URL for MySQL, such as jdbc:mysql://127.0.0.1:4000/bookaspace" }
+    }
+
+    /** The name of the database in [url], or null if it names none. */
+    val name: String? get() = parts.groupValues[2].ifEmpty { null }
+
+    /** The same server and login, in the database [name], or in none if it is null. */
+    fun inDatabase(name: String?): DatabaseSettings = DatabaseSettings(parts.groupValues[1] + (name?.let { "/$it" } ?: "") + parts.groupValues[3], user, password, maxPoolSize, connectionTimeout)
+
+    override fun toString(): String = "DatabaseSettings($url)"
+
+    private val parts get() = URL_PARTS.matchEntire(url) ?: throw IllegalArgumentException("DATABASE_URL is not a JDBC URL: $url")
+}
+
+/** The hosts, the database, and the properties of a JDBC URL. */
+private val URL_PARTS = Regex("""(jdbc:mysql://[^/?]*)(?:/([^?]*))?(\?.*)?""")
+
+/** The cookie of the phone number sign-in. */
+@Serializable
+class CookieSettings(
+    /** Whether the cookie is only sent over https. Turn it off to sign in over http. */
+    val secure: Boolean = true,
+    /** The domain the cookie is for, such as `.bookaspace.app` to share it with the subdomains. Without it, only the host that set it. */
+    val domain: String? = null,
+    /** Where its key is kept. Keep it on a volume to keep people signed in through a deploy. Without it, a new key is made every time it starts. */
+    val keysPath: String? = null,
+)

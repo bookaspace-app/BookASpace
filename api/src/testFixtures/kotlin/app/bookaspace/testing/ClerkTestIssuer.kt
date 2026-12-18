@@ -29,7 +29,7 @@ class ClerkTestIssuer : AutoCloseable {
 
     val keyId: String = "test-key-1"
 
-    /** Clerk's keys are served on a port of this machine, as they are by Clerk's Frontend API: `Clerk:JwksUrl` is set to this. */
+    /** Clerk's keys are served on a port of this machine, as they are by Clerk's Frontend API: `bookaspace.clerk.jwksUrl` is set to this. */
     private val server: HttpServer =
         HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
             createContext("/jwks.json") { exchange ->

@@ -3,6 +3,7 @@ package app.bookaspace.data
 import app.bookaspace.accounts.Account
 import app.bookaspace.accounts.AccountRepository
 import app.bookaspace.accounts.Accounts
+import app.bookaspace.config.DatabaseSettings
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.testing.MetricsRecorder
 import app.bookaspace.testing.TestDatabase
@@ -36,7 +37,7 @@ class TransactionTests {
 
     private suspend fun withDatabase(maxPool: Int? = null, block: suspend (Database, TestDatabase) -> Unit) {
         TestDatabase.create(withSchema = true).use { database ->
-            val db = Database(database.connectionString.copy(maxPoolSize = maxPool, connectionTimeoutSeconds = 5), BookASpaceMetrics.noop())
+            val db = Database(database.settings.let { DatabaseSettings(it.url, it.user, it.password, maxPool ?: 20, java.time.Duration.ofSeconds(5)) }, BookASpaceMetrics.noop())
             db.use { block(it, database) }
         }
     }

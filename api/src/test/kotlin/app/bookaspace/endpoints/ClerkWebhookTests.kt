@@ -211,10 +211,10 @@ class ClerkWebhookTests {
 
         override fun configure() {
             super.configure()
-            useSetting("Clerk:Issuer", ClerkTestIssuer.ISSUER)
-            useSetting("Clerk:AuthorizedParties:0", ClerkTestIssuer.APP)
-            useSetting("Clerk:JwksUrl", clerk.jwksUrl)
-            useSetting("Clerk:WebhookSecret", "")
+            useSetting("bookaspace.clerk.issuer", ClerkTestIssuer.ISSUER)
+            useSetting("bookaspace.clerk.authorizedParties", ClerkTestIssuer.APP)
+            useSetting("bookaspace.clerk.jwksUrl", clerk.jwksUrl)
+            useSetting("bookaspace.clerk.webhookSecret", "")
         }
 
         override fun onClose() {

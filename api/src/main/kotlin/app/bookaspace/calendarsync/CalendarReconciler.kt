@@ -1,6 +1,8 @@
+@file:UseSerializers(IsoDuration::class)
+
 package app.bookaspace.calendarsync
 
-import app.bookaspace.config.Configuration
+import app.bookaspace.config.IsoDuration
 import app.bookaspace.data.Repositories
 import app.bookaspace.outbox.OutboxOptions
 import app.bookaspace.outbox.OutboxSignal
@@ -10,24 +12,19 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import org.slf4j.LoggerFactory
 import kotlin.coroutines.coroutineContext
 
 /**
- * The `CalendarSync` section of the configuration.
+ * The `calendarSync` section of the settings.
  *
  * @property initialDelay How long after starting it first checks, so a deploy isn't also a burst of calendar traffic.
  * @property interval How often it checks that every booking is in the calendar as it is now.
  */
-class CalendarSyncOptions(val initialDelay: Duration = Duration.ofMinutes(2), val interval: Duration = Duration.ofHours(24)) {
-    companion object {
-        fun from(config: Configuration): CalendarSyncOptions {
-            val s = config.section("CalendarSync")
-            val d = CalendarSyncOptions()
-            return CalendarSyncOptions(s.getDuration("InitialDelay", d.initialDelay), s.getDuration("Interval", d.interval))
-        }
-    }
-}
+@Serializable
+class CalendarSyncOptions(val initialDelay: Duration = Duration.ofMinutes(2), val interval: Duration = Duration.ofHours(24))
 
 /**
  * Now and then checks that each tenant's calendar has every booking as it is now, and sends those that it

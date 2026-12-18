@@ -35,8 +35,9 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "512m"
-    // The tests run on the TiDB that BOOKASPACE_TEST_DB_SERVER names, or on one they start in Docker. A different server is a different run.
-    inputs.property("bookaspaceTestDbServer", providers.environmentVariable("BOOKASPACE_TEST_DB_SERVER").orElse(""))
+    // The tests run on the TiDB that BOOKASPACE_TEST_DB_URL names (a JDBC URL without a database), or on one they start in Docker. A different server is a different run.
+    inputs.property("bookaspaceTestDbUrl", providers.environmentVariable("BOOKASPACE_TEST_DB_URL").orElse(""))
+    inputs.property("bookaspaceTestDbUser", providers.environmentVariable("BOOKASPACE_TEST_DB_USER").orElse(""))
     testLogging {
         events("failed", "skipped")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

@@ -1,7 +1,6 @@
 package app.bookaspace.telemetry
 
 import app.bookaspace.data.Repositories
-import app.bookaspace.config.Configuration
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.tenants.CalendarConnectionStatus
 import app.bookaspace.tenants.TenantStatus
@@ -105,11 +104,9 @@ class DatabaseGauges(meter: Meter, private val clock: Clock = Clock.systemUTC())
         private val log = LoggerFactory.getLogger(DatabaseGauges::class.java)
 
         /**
-         * Keeps [gauges] up to date, until cancelled: a look straight away, and then one every `Metrics:DatabaseGauges:Interval` (30 seconds unless it says
-         * otherwise). Zero or less turns it off, which is what the tests do so that they don't overwrite each other's.
+         * Keeps [gauges] up to date, until cancelled: a look straight away, and then one every [interval]. Zero or less turns it off, which is what the tests do so that they don't overwrite each other's.
          */
-        suspend fun keepUpToDate(gauges: DatabaseGauges, repos: Repositories, config: Configuration) {
-            val interval = config.getDuration("Metrics:DatabaseGauges:Interval", Duration.ofSeconds(30))
+        suspend fun keepUpToDate(gauges: DatabaseGauges, repos: Repositories, interval: Duration) {
             if (interval <= Duration.ZERO) return
 
             while (true) {

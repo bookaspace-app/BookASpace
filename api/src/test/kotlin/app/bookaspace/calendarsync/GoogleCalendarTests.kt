@@ -1,6 +1,6 @@
 package app.bookaspace.calendarsync
 
-import app.bookaspace.options.GoogleOptions
+import app.bookaspace.calendarsync.GoogleOptions
 import app.bookaspace.testing.FakeGoogle
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpMethod

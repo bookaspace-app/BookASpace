@@ -1,9 +1,9 @@
 package app.bookaspace.tenancy
 
-import app.bookaspace.config.Configuration
+import kotlinx.serialization.Serializable
 
 /**
- * The `Limits` section of the configuration.
+ * What an organisation or a person can make, read from the `limits` section of the settings.
  *
  * @property maxTenantsPerUser How many organisations one person can make, so signing up isn't a way to fill the database.
  * @property maxActiveInvites How many invite links an organisation can have going at once, so a link that is shared further than it should be can be seen and stopped.
@@ -15,6 +15,7 @@ import app.bookaspace.config.Configuration
  * several slots is that many. It is a limit on how fast the database can be filled, not on how many an organisation can have.
  * @property deletionGraceDays How many days an organisation that an admin has deleted can be restored for, before it is deleted for good.
  */
+@Serializable
 class TenantLimits(
     val maxTenantsPerUser: Int = 3,
     val maxActiveInvites: Int = 20,
@@ -23,20 +24,4 @@ class TenantLimits(
     val maxMembers: Int = 500,
     val maxBookingsPerDay: Int = 1000,
     val deletionGraceDays: Int = 30,
-) {
-    companion object {
-        fun from(config: Configuration): TenantLimits {
-            val s = config.section("Limits")
-            val d = TenantLimits()
-            return TenantLimits(
-                s.getInt("MaxTenantsPerUser", d.maxTenantsPerUser),
-                s.getInt("MaxActiveInvites", d.maxActiveInvites),
-                s.getInt("MaxTeams", d.maxTeams),
-                s.getInt("MaxFacilities", d.maxFacilities),
-                s.getInt("MaxMembers", d.maxMembers),
-                s.getInt("MaxBookingsPerDay", d.maxBookingsPerDay),
-                s.getInt("DeletionGraceDays", d.deletionGraceDays),
-            )
-        }
-    }
-}
+)

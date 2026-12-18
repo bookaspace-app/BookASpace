@@ -1,6 +1,6 @@
 package app.bookaspace.importer
 
-import app.bookaspace.config.ConnectionString
+import app.bookaspace.config.DatabaseSettings
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.SQLException
@@ -8,6 +8,7 @@ import java.sql.Timestamp
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import java.util.Properties
 import java.util.UUID
 
 /** Why one row can not be imported: it goes in the report, and the run goes on. */
@@ -52,8 +53,18 @@ class SourceRow(private val values: Map<String, Any?>) {
  * Where the server can (MySQL) the transaction is also read-only, so the server refuses a write. TiDB can not: it accepts `SET TRANSACTION READ ONLY` only as
  * a no-op, and so [serverEnforcesReadOnly] is false there, and what keeps the old database safe is the SELECT-only code and a login that can only read.
  */
-class OldDatabase(connectionString: ConnectionString) : AutoCloseable {
-    private val connection: Connection = DriverManager.getConnection(connectionString.jdbcUrl, connectionString.user, connectionString.password)
+class OldDatabase(source: DatabaseSettings) : AutoCloseable {
+    // Times are read as the UTC they were written in, whatever time zone this JVM has
+    private val connection: Connection =
+        DriverManager.getConnection(
+            source.url,
+            Properties().apply {
+                source.user?.let { setProperty("user", it) }
+                source.password?.let { setProperty("password", it) }
+                setProperty("connectionTimeZone", "UTC")
+                setProperty("forceConnectionTimeZoneToSession", "true")
+            },
+        )
 
     val serverEnforcesReadOnly: Boolean
 

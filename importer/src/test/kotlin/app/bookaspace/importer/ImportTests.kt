@@ -49,11 +49,18 @@ class ImportTests {
         }
     }
 
+    private fun environment(old: TestDatabase, new: TestDatabase): Map<String, String> = source(old) + target(new)
+
+    private fun source(old: TestDatabase) =
+        listOfNotNull("IMPORT_SOURCE_URL" to old.settings.url, old.settings.user?.let { "IMPORT_SOURCE_USER" to it }, old.settings.password?.let { "IMPORT_SOURCE_PASSWORD" to it }).toMap()
+
+    private fun target(new: TestDatabase) =
+        listOfNotNull("DATABASE_URL" to new.settings.url, new.settings.user?.let { "DATABASE_USER" to it }, new.settings.password?.let { "DATABASE_PASSWORD" to it }).toMap()
+
     private fun run(old: TestDatabase, new: TestDatabase, vararg arguments: String): Result {
         val out = mutableListOf<String>()
         val err = mutableListOf<String>()
-        val env = mapOf("ConnectionStrings__db" to new.connectionString.toAdoNetString(), "Import__Source" to old.connectionString.toAdoNetString())
-        val exitCode = ImportCommand.run(arguments.toList(), env, { out += it }, { err += it })
+        val exitCode = ImportCommand.run(arguments.toList(), environment(old, new), { out += it }, { err += it })
         return Result(exitCode, out.joinToString("\n"), err.joinToString("\n"))
     }
 
@@ -301,7 +308,7 @@ class ImportTests {
             )
 
         fun fingerprint(): List<String> =
-            DriverManager.getConnection(old.connectionString.jdbcUrl, old.connectionString.user, old.connectionString.password).use { connection ->
+            DriverManager.getConnection(old.settings.url, old.settings.user, old.settings.password).use { connection ->
                 tables.map { (table, columns) ->
                     connection.createStatement().use { s ->
                         s.executeQuery("SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('|', $columns))), 0) FROM `$table`").use { r ->
@@ -318,7 +325,7 @@ class ImportTests {
         run(old, new, "--dry-run")
 
         assertEquals(before, fingerprint())
-        OldDatabase(old.connectionString).use { source ->
+        OldDatabase(old.settings).use { source ->
             // The test server is TiDB, which cannot enforce a read-only transaction (see OldDatabase), so what is checked is that the importer has no way to send a write
             assertFailsWith<IllegalArgumentException> { source.rows("DELETE FROM Booking") }
             assertFailsWith<IllegalArgumentException> { source.rows("UPDATE Tenant SET Name = 'x'") }
@@ -405,17 +412,18 @@ class ImportTests {
     }
 
     @Test
-    fun `Wrong arguments are 64, and no connection string is printed`() = runBlocking {
+    fun `Wrong arguments are 64, and no password is printed`() = runBlocking {
         TestDatabase.create(withSchema = true).use { new ->
-            val db = new.connectionString.toAdoNetString()
+            val target = target(new)
+            val sourceOnly = mapOf("IMPORT_SOURCE_URL" to new.settings.url)
 
-            val noSource = ImportCommand.run(emptyList(), mapOf("ConnectionStrings__db" to db), {}, {})
+            val noSource = ImportCommand.run(emptyList(), target, {}, {})
             val sameDatabase = mutableListOf<String>()
-            val same = ImportCommand.run(listOf("--source", db), mapOf("ConnectionStrings__db" to db), {}, { sameDatabase += it })
-            val noTarget = ImportCommand.run(listOf("--source", db), emptyMap(), {}, {})
+            val same = ImportCommand.run(emptyList(), target + sourceOnly, {}, { sameDatabase += it })
+            val noTarget = ImportCommand.run(emptyList(), sourceOnly, {}, {})
             val broken = mutableListOf<String>()
-            val unreadable = ImportCommand.run(listOf("--source", "Server=a;Password=hunter2;oops"), mapOf("ConnectionStrings__db" to db), {}, { broken += it })
-            val unknown = ImportCommand.run(listOf("--source", db, "--nonsense"), mapOf("ConnectionStrings__db" to db), {}, {})
+            val unreadable = ImportCommand.run(emptyList(), target + mapOf("IMPORT_SOURCE_URL" to "mysql://hunter2", "IMPORT_SOURCE_PASSWORD" to "hunter2"), {}, { broken += it })
+            val unknown = ImportCommand.run(listOf("--nonsense"), target + sourceOnly, {}, {})
 
             assertEquals(listOf(64, 64, 64, 64, 64), listOf(noSource, same, noTarget, unreadable, unknown))
             assertContains(sameDatabase.joinToString(), "same one")
@@ -427,9 +435,8 @@ class ImportTests {
     fun `A password is never printed, not even when the connection fails`() = runBlocking {
         OldDatabaseFixture.create().use { old ->
             TestDatabase.create(withSchema = true).use { new ->
-                val withPassword = old.connectionString.copy(password = "hunter2-secret")
                 val out = mutableListOf<String>()
-                val env = mapOf("ConnectionStrings__db" to new.connectionString.toAdoNetString(), "Import__Source" to withPassword.toAdoNetString())
+                val env = target(new) + mapOf("IMPORT_SOURCE_URL" to old.settings.url, "IMPORT_SOURCE_USER" to "nobody", "IMPORT_SOURCE_PASSWORD" to "hunter2-secret")
 
                 val exit = ImportCommand.run(emptyList(), env, { out += it }, { out += it })
 
@@ -440,10 +447,10 @@ class ImportTests {
     }
 
     @Test
-    fun `The source can be given as an argument instead of a variable`() = runBlocking {
+    fun `The source can be given as arguments instead of variables`() = runBlocking {
         OldDatabaseFixture.create().use { old ->
             TestDatabase.create(withSchema = true).use { new ->
-                val exit = ImportCommand.run(listOf("--source", old.connectionString.toAdoNetString(), "--dry-run"), mapOf("ConnectionStrings__db" to new.connectionString.toAdoNetString()), {}, {})
+                val exit = ImportCommand.run(listOf("--source-url", old.settings.url, "--dry-run") + listOfNotNull(old.settings.user?.let { "--source-user=$it" }), target(new), {}, {})
 
                 assertEquals(0, exit)
             }

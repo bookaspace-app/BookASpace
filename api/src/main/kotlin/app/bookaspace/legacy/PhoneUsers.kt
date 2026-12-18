@@ -1,7 +1,6 @@
 package app.bookaspace.legacy
 
 import app.bookaspace.auth.Principal
-import app.bookaspace.config.Configuration
 import app.bookaspace.data.PhoneNumbers
 import app.bookaspace.data.Repositories
 import app.bookaspace.members.Member
@@ -44,20 +43,18 @@ class PhoneUser(
 }
 
 /**
- * The people the phone number sign-in knows: the members of the organisation named by `Storage:TenantSlug`, found by their phone number in the form the API
+ * The people the phone number sign-in knows: the members of the organisation named by [slug], found by their phone number in the form the API
  * uses (`6591234567`). Somebody who has left is not one of them.
  */
-class PhoneUsers(private val repos: Repositories, private val config: Configuration) {
+class PhoneUsers(private val repos: Repositories, val slug: String) {
     @Volatile
     private var tenantId: UUID? = null
-
-    val slug: String get() = config["Storage:TenantSlug"] ?: "3sib"
 
     /** The organisation the phone number sign-in is for, as it is now: its settings can change. */
     suspend fun tenant(): Tenant {
         tenantId?.let { id -> repos.tenants.find(id)?.let { return it } }
         val tenant = repos.tenants.findBySlug(slug)
-            ?: throw IllegalStateException("There is no tenant with the slug '$slug'. Set Storage:TenantSlug to the organisation the phone number sign-in is for.")
+            ?: throw IllegalStateException("There is no tenant with the slug '$slug'. Set PHONE_TENANT_SLUG to the organisation the phone number sign-in is for.")
         return tenant.also { tenantId = it.id }
     }
 

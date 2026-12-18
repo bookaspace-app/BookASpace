@@ -29,17 +29,9 @@ class RateLimitTests {
     @AfterAll
     fun close() = factories.forEach { it.close() }
 
-    /**
-     * Three of each, in a minute, and the address of the connection a request came over is the one in the `X-Test-Remote-Ip` header, as a test client
-     * can't choose it (the C# `RemoteAddressFilter`).
-     */
+    /** The address of the connection a request came over is the one in the `X-Test-Remote-Ip` header, as a test client can't choose it. */
     private fun limited(configure: ClerkApiFactory.() -> Unit = {}) =
         ClerkApiFactory().also { factory ->
-            for (policy in listOf("create-organization", "join", "link-telegram", "webhook")) {
-                factory.useSetting("RateLimits:Limits:$policy:PermitLimit", "3")
-                factory.useSetting("RateLimits:Limits:$policy:WindowSeconds", "60")
-            }
-
             factory.remoteAddress = { call -> call.request.headers["X-Test-Remote-Ip"] }
             factory.configure()
         }
@@ -59,7 +51,7 @@ class RateLimitTests {
         val busy = factory.clientFor(ClerkApiFactory.newUserId())
         val other = factory.clientFor(ClerkApiFactory.newUserId())
 
-        repeat(3) {
+        repeat(10) {
             tryToMakeAnOrganization(busy).assertStatus(HttpStatusCode.BadRequest)
         }
 
@@ -78,9 +70,11 @@ class RateLimitTests {
         val person = factory.clientFor(ClerkApiFactory.newUserId())
         val other = factory.clientFor(ClerkApiFactory.newUserId())
 
-        person.get("/Invites/${"a".repeat(43)}").assertStatus(HttpStatusCode.NotFound)
-        person.postJson("/Invites/${"a".repeat(43)}/Accept", "{}").assertStatus(HttpStatusCode.NotFound)
-        person.get("/Claims/no-such-organization").assertStatus(HttpStatusCode.NotFound)
+        repeat(10) {
+            person.get("/Invites/${"a".repeat(43)}").assertStatus(HttpStatusCode.NotFound)
+            person.postJson("/Invites/${"a".repeat(43)}/Accept", "{}").assertStatus(HttpStatusCode.NotFound)
+            person.get("/Claims/no-such-organization").assertStatus(HttpStatusCode.NotFound)
+        }
 
         person.post("/Claims/no-such-organization/Start").assertStatus(HttpStatusCode.TooManyRequests)
         person.get("/Invites/${"b".repeat(43)}").assertStatus(HttpStatusCode.TooManyRequests)
@@ -91,7 +85,7 @@ class RateLimitTests {
     fun `Making links for telegram is limited for each person`() = runBlocking {
         val person = factory.clientFor(ClerkApiFactory.newUserId())
 
-        repeat(3) {
+        repeat(20) {
             person.post("/Me/Telegram/Link").assertStatus(HttpStatusCode.OK)
         }
 
@@ -101,7 +95,7 @@ class RateLimitTests {
 
     @Test
     fun `Behind a proxy in a private range each client it forwards is counted on its own`() = runBlocking {
-        repeat(3) {
+        repeat(120) {
             webhook("10.0.0.5", "203.0.113.9").assertStatus(HttpStatusCode.Unauthorized)
         }
 
@@ -115,7 +109,7 @@ class RateLimitTests {
     @Test
     fun `Somebody who reaches the api directly cannot say who they are with a header`() = runBlocking {
         // Each says they are somebody else, and they are all the same address
-        for (i in 0 until 3) {
+        for (i in 0 until 120) {
             webhook("198.51.100.7", "203.0.113.${i + 20}").assertStatus(HttpStatusCode.Unauthorized)
         }
 
@@ -125,28 +119,11 @@ class RateLimitTests {
 
     @Test
     fun `Nothing is limited when limits are turned off`() = runBlocking {
-        val unlimited = limited { useSetting("RateLimits:Enabled", "false") }.also { factories += it }
+        val unlimited = limited { useSetting("bookaspace.rateLimits", "false") }.also { factories += it }
         val person = unlimited.clientFor(ClerkApiFactory.newUserId())
 
         repeat(15) {
             tryToMakeAnOrganization(person).assertStatus(HttpStatusCode.BadRequest)
-        }
-    }
-
-    @Test
-    fun `The limits that are set without being configured are ones that normal use does not reach`() = runBlocking {
-        ClerkApiFactory().use { normal ->
-            val person = normal.clientFor(ClerkApiFactory.newUserId())
-
-            // Ten organisations an hour, and a lot of looking at links, which is far more than anybody needs
-            repeat(10) {
-                tryToMakeAnOrganization(person).assertStatus(HttpStatusCode.BadRequest)
-            }
-
-            tryToMakeAnOrganization(person).assertStatus(HttpStatusCode.TooManyRequests)
-            repeat(25) {
-                person.get("/Claims/none").assertStatus(HttpStatusCode.NotFound)
-            }
         }
     }
 }

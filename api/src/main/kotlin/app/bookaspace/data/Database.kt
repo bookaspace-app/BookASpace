@@ -1,6 +1,6 @@
 package app.bookaspace.data
 
-import app.bookaspace.config.ConnectionString
+import app.bookaspace.config.DatabaseSettings
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
 import com.zaxxer.hikari.HikariConfig
@@ -52,7 +52,7 @@ import org.jetbrains.exposed.v1.jdbc.Database as ExposedDatabase
  * A [Database] is made explicitly for an application and closed when it stops: several run side by side in one JVM in the tests.
  */
 class Database(
-    connectionString: ConnectionString,
+    settings: DatabaseSettings,
     private val metrics: BookASpaceMetrics,
     poolName: String = "bookaspace-db",
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -69,13 +69,17 @@ class Database(
     init {
         val config = HikariConfig()
         config.poolName = "$poolName-${poolNumber.incrementAndGet()}"
-        config.jdbcUrl = connectionString.jdbcUrl
-        connectionString.user?.let { config.username = it }
-        connectionString.password?.let { config.password = it }
-        val max = connectionString.maxPoolSize ?: DEFAULT_MAX_POOL_SIZE
-        config.maximumPoolSize = max
-        config.minimumIdle = minOf(2, max)
-        connectionString.connectionTimeoutSeconds?.let { config.connectionTimeout = it * 1000L }
+        config.jdbcUrl = settings.url
+        settings.user?.let { config.username = it }
+        settings.password?.let { config.password = it }
+        config.maximumPoolSize = settings.maxPoolSize
+        config.minimumIdle = minOf(2, settings.maxPoolSize)
+        config.connectionTimeout = settings.connectionTimeout.toMillis()
+        // What the code relies on, whatever the URL says: no time zone conversion is ever asked of the driver (see `JdbcTypes`), and batches are sent as one statement
+        config.addDataSourceProperty("connectionTimeZone", "UTC")
+        config.addDataSourceProperty("forceConnectionTimeZoneToSession", "true")
+        config.addDataSourceProperty("rewriteBatchedStatements", "true")
+        config.addDataSourceProperty("characterEncoding", "UTF-8")
         // Connecting is not done until it is needed, so that making the pool can't fail, and what can't connect says so where it is used
         config.initializationFailTimeout = -1
         pool = HikariDataSource(config)
@@ -144,7 +148,6 @@ class Database(
     }
 
     companion object {
-        private const val DEFAULT_MAX_POOL_SIZE = 20
         private val poolNumber = AtomicInteger()
     }
 }

@@ -20,14 +20,13 @@ import io.ktor.server.routing.route
  *
  * They answer for GET, POST, PUT and DELETE, and say not to keep the answer. Any other method is a 405.
  */
-fun Route.healthRoutes(database: DatabaseHealthCheck, development: Boolean) {
+fun Route.healthRoutes(database: DatabaseHealthCheck) {
     val methods = setOf(HttpMethod.Get, HttpMethod.Post, HttpMethod.Put, HttpMethod.Delete)
-    for (path in listOf("/health") + if (development) listOf("/alive") else emptyList()) {
-        val ready = path == "/health"
-        route(path) {
+    run {
+        route("/health") {
             handle {
                 if (call.request.local.method !in methods) return@handle call.respond(HttpStatusCode.MethodNotAllowed)
-                val healthy = !ready || database.isHealthy()
+                val healthy = database.isHealthy()
                 call.response.header(HttpHeaders.CacheControl, "no-store, no-cache")
                 call.response.header(HttpHeaders.Expires, "Thu, 01 Jan 1970 00:00:00 GMT")
                 call.response.header(HttpHeaders.Pragma, "no-cache")

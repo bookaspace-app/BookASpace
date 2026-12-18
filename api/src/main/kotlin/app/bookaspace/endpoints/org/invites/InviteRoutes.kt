@@ -45,7 +45,7 @@ fun Route.orgInviteRoutes(core: CoreServices) {
                 val now = core.clock.instant()
                 core.repos.tenants.requireTeams(tenantId, listOfNotNull(request.teamId), "teamId")
 
-                val limit = core.limits.maxActiveInvites
+                val limit = core.settings.limits.maxActiveInvites
                 if (members.countUsableInvites(tenantId, now) >= limit) {
                     throw Refusal(403, "invite-limit", "There can be $limit invite links at a time. Revoke one that isn't needed.")
                 }

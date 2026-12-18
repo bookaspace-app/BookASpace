@@ -37,7 +37,7 @@ class DeletionPostResponse(
  * after `Limits:DeletionGraceDays`, unless an admin takes that back.
  */
 fun Route.tenantsDeletionRoutes(core: CoreServices) {
-    val deletions = TenantDeletions(core.repos, core.limits, core.clock)
+    val deletions = TenantDeletions(core.repos, core.settings.limits, core.clock)
 
     clerkRoutes(core) {
         postJson<DeletionPostRequest>("/Tenants/{slug}/Deletion") { request ->

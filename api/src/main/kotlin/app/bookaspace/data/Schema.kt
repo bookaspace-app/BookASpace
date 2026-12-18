@@ -4,7 +4,7 @@ import app.bookaspace.accounts.Accounts
 import app.bookaspace.audit.AuditEntries
 import app.bookaspace.bookings.BookingCalendarEvents
 import app.bookaspace.bookings.Bookings
-import app.bookaspace.config.ConnectionString
+import app.bookaspace.config.DatabaseSettings
 import app.bookaspace.facilities.Facilities
 import app.bookaspace.facilities.FacilityTeams
 import app.bookaspace.legacy.LoginCodes
@@ -37,20 +37,20 @@ object Schema {
             TelegramLinkTokens, OutboxMessages, AuditEntries, LoginCodes, RosterEntries,
         )
 
-    private fun flyway(connectionString: ConnectionString): Flyway =
+    private fun flyway(database: DatabaseSettings): Flyway =
         Flyway.configure()
-            .dataSource(connectionString.jdbcUrl, connectionString.user, connectionString.password)
+            .dataSource(database.url, database.user, database.password)
             .locations("classpath:db/migration")
             .validateMigrationNaming(true)
             .load()
 
     /** Runs the migrations that have not been run. Returns how many it ran. The database has to exist. */
-    fun migrate(connectionString: ConnectionString): Int = flyway(connectionString).migrate().migrationsExecuted
+    fun migrate(database: DatabaseSettings): Int = flyway(database).migrate().migrationsExecuted
 
     /** What is wrong with the database for this version of the code: migrations not run, or a schema that is not what the table objects describe. Empty if nothing. */
-    suspend fun problems(connectionString: ConnectionString, db: Database): List<String> {
+    suspend fun problems(settings: DatabaseSettings, db: Database): List<String> {
         val problems = mutableListOf<String>()
-        val info = flyway(connectionString).info()
+        val info = flyway(settings).info()
         val pending = info.pending().map { it.version?.toString() ?: it.description }
         if (pending.isNotEmpty()) {
             problems += "Migrations not run: " + pending.joinToString(", ")

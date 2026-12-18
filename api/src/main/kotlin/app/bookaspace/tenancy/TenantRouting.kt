@@ -99,7 +99,7 @@ private class TransparentSelector(private val label: String) : RouteSelector() {
  * registered otherwise, so the paths are a 404).
  */
 fun Route.clerkRoutes(core: CoreServices, build: Route.() -> Unit) {
-    if (core.clerkOptions.enabled) authenticate(AuthProviders.CLERK, build = build)
+    if (core.settings.clerk.enabled) authenticate(AuthProviders.CLERK, build = build)
 }
 
 /**
