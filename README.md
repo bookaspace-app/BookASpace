@@ -364,8 +364,8 @@ The API sends metrics with OpenTelemetry to wherever `OTEL_EXPORTER_OTLP_ENDPOIN
 `OTEL_SERVICE_NAME` as usual, for a hosted collector). Locally, nothing is sent until you point it at a collector of your own. There are those for requests (rate, duration,
 how many failed), and the ones of this system, in the meter `BookASpace`, which are the ones below. Nothing is collected about the JVM (memory, garbage collection, threads)
 or the HTTP clients unless it is added to the process, such as with the [OpenTelemetry Java agent](https://opentelemetry.io/docs/zero-code/java/agent/). In Prometheus
-a name has its dots as underscores, a unit on the end and `_total` on counters: `bookaspace.outbox.messages` is `bookaspace_outbox_messages_total`, and `bookaspace.db.query.duration`
-is `bookaspace_db_query_duration_seconds`.
+a name has its dots as underscores, a unit on the end and `_total` on counters: `bookaspace.outbox.messages` is `bookaspace_outbox_messages_total`, and `bookaspace.db.transaction.duration`
+is `bookaspace_db_transaction_duration_seconds`.
 
 None is for one organization, so the number of lines does not grow as they do, and the tags are ours (a type of message, an outcome), never what somebody typed. To find out
 which organization it is, look in the audit log, at the `outbox_messages` table, or at `list-tenants`.
@@ -382,8 +382,7 @@ which organization it is, look in the audit log, at the `outbox_messages` table,
 | `bookaspace.telegram.send.duration` (seconds) | | How long Telegram took to take a message, not counting waiting to keep to its limit |
 | `bookaspace.calendar.connections.failed` | | Calendars Google refused, which stopped being sent to |
 | `bookaspace.calendar.connections` (gauge) | `status` | Calendars by status: `Active`, `Failed`, `Disabled` or `Pending` |
-| `bookaspace.db.query.duration` (seconds) | `operation` | How long a statement took: `select`, `insert`, `update`, `delete`, `begin`, `commit`, `rollback` or `other` |
-| `bookaspace.db.query.errors` | `operation` | Statements that failed |
+| `bookaspace.db.transaction.duration` (seconds) | `outcome` | How long a transaction took, from taking a connection to the commit or the rollback: `committed` or `failed` |
 | `bookaspace.db.transaction.retries` | `reason` | A transaction run again because the database turned it away: `lock_retry_limit`, `deadlock`, `lock_wait_timeout` or `write_conflict` |
 | `bookaspace.db.transaction.given_up` | `reason` | The same, still turned away after the last go, which is somebody who got an error |
 | `bookaspace.bookings.made`, `.changed`, `.cancelled` | | Bookings, one for each slot |
@@ -403,7 +402,7 @@ What is worth being told about:
 - **`bookaspace.outbox.dead` above 0**, or **`bookaspace.outbox.oldest_due.age` over five minutes**, which is Telegram or Google being down, or the API not running its dispatcher. Sending is
   the part nobody sees fail.
 - **`bookaspace.db.transaction.given_up` going up at all** is somebody who got an error, and **`bookaspace.db.transaction.retries` going up a lot** is the database being fought over.
-  Along with **`bookaspace.db.query.errors`** and the 99th percentile of **`bookaspace.db.query.duration`** (over a second), this is TiDB not coping.
+  Along with transactions that are `failed` in **`bookaspace.db.transaction.duration`**, and its 99th percentile (over a second), this is TiDB not coping.
 - **`bookaspace.calendar.connections{status="Failed"}` going up**: an organization's calendar was refused, and stays that way until somebody puts it right.
 - **`bookaspace.telegram.messages{result="failed"}` as a share of what is sent**. `blocked` is people who left, and is not a problem.
 - **`bookaspace.auth.failures{reason="unknown_key"}` or `{reason="azp"}`**: Clerk's keys are not being fetched, or the web app is at an address `CLERK_AUTHORIZED_PARTIES` does not have. `expired` is

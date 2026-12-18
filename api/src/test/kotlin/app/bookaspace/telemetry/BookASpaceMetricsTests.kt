@@ -13,8 +13,7 @@ class BookASpaceMetricsTests {
         listOf(
             Triple("bookaspace.db.transaction.retries", "{retry}", "Transactions run again after the database turned them away"),
             Triple("bookaspace.db.transaction.given_up", "{transaction}", "Transactions that failed after being run again as often as they are"),
-            Triple("bookaspace.db.query.duration", "s", "How long a database statement took"),
-            Triple("bookaspace.db.query.errors", "{error}", "Database statements that failed"),
+            Triple("bookaspace.db.transaction.duration", "s", "How long a database transaction took"),
             Triple("bookaspace.bookings.made", "{booking}", "Bookings made, one for each slot"),
             Triple("bookaspace.bookings.changed", "{booking}", "Bookings changed"),
             Triple("bookaspace.bookings.cancelled", "{booking}", "Bookings cancelled"),
@@ -42,7 +41,7 @@ class BookASpaceMetricsTests {
         val provider = SdkMeterProvider.builder().registerMetricReader(reader).build()
         val metrics = BookASpaceMetrics(provider.get(BookASpaceMetrics.METER_NAME))
         val all = listOf(
-            metrics.transactionRetries, metrics.transactionsGivenUp, metrics.queryDuration, metrics.queryErrors, metrics.bookingsMade, metrics.bookingsChanged,
+            metrics.transactionRetries, metrics.transactionsGivenUp, metrics.transactionDuration, metrics.bookingsMade, metrics.bookingsChanged,
             metrics.bookingsCancelled, metrics.bookingClashes, metrics.quotaRefusals, metrics.outboxMessages, metrics.outboxHandleDuration, metrics.telegramMessages,
             metrics.telegramSendDuration, metrics.calendarsFailed, metrics.authFailures, metrics.webhooks, metrics.rateLimitRejections, metrics.tenantsCreated,
             metrics.accountsCreated, metrics.accountsErased, metrics.invitesUsed, metrics.placesClaimed, metrics.telegramLinked,
@@ -70,10 +69,10 @@ class BookASpaceMetricsTests {
     @Test
     fun `Histograms of seconds have the buckets for milliseconds up to half a minute`() {
         val recorder = MetricsRecorder()
-        recorder.metrics.queryDuration.record(0.003, tags("operation" to "select"))
-        recorder.metrics.queryDuration.record(12.0, tags("operation" to "select"))
+        recorder.metrics.transactionDuration.record(0.003, tags("outcome" to "committed"))
+        recorder.metrics.transactionDuration.record(12.0, tags("outcome" to "committed"))
 
-        val measurement = recorder.of("bookaspace.db.query.duration").single()
+        val measurement = recorder.of("bookaspace.db.transaction.duration").single()
 
         assertEquals(2, measurement.count)
         assertEquals(0.003, measurement.min)
@@ -96,7 +95,7 @@ class BookASpaceMetricsTests {
         a.metrics.outboxMessages.add(1, tags("type" to "telegram.booking", "outcome" to "done", "ignored" to null))
         assertEquals(1.0, a.sum("bookaspace.outbox.messages", "outcome" to "done", "type" to "telegram.booking"))
         assertEquals(setOf("telegram.booking", "done"), a.tagValues("bookaspace.outbox.messages"))
-        assertNull(a.range("bookaspace.db.query.duration"))
+        assertNull(a.range("bookaspace.db.transaction.duration"))
         a.close()
         b.close()
     }

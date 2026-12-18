@@ -129,9 +129,9 @@ class TransactionTests {
             // Without its job, which has finished and would cancel what runs under it before the check that is being tested
             db.transaction { kept = currentCoroutineContext().minusKey(Job) }
 
-            val failure = assertFailsWith<IllegalStateException> { withContext(kept!!) { db.accountCount() } }
-            assertTrue(failure.message!!.contains("ended"))
-            assertFailsWith<IllegalStateException> { withContext(kept!!) { db.transaction { 1 } } }
+            // Exposed's own transaction is in the context, and its connection is closed: it fails, and does not go on with a connection somebody else has
+            val failure = assertFailsWith<java.sql.SQLException> { withContext(kept!!) { db.accountCount() } }
+            assertTrue(failure.message!!.contains("closed"))
         }
     }
 
@@ -220,28 +220,23 @@ class TransactionTests {
     }
 
     @Test
-    fun `Statements are timed by what kind they are and the ones that fail are counted, without what they say`() = runBlocking {
+    fun `Transactions are timed by whether they committed or failed, without what they say`() = runBlocking {
         val recorder = MetricsRecorder()
         TestDatabase.create(withSchema = true).use { database ->
             database.connect(recorder.metrics).use { db ->
                 db.addAccount()
                 db.accountCount()
-                db.transaction { exec("UPDATE accounts SET created_at = created_at") }
+                // Inside another, it is a part of it and not timed again
+                db.transaction { db.transaction { exec("UPDATE accounts SET created_at = created_at") } }
 
-                assertTrue(recorder.recorded("bookaspace.db.query.duration", "operation" to "select") > 0)
-                assertTrue(recorder.recorded("bookaspace.db.query.duration", "operation" to "insert") > 0)
-                assertTrue(recorder.recorded("bookaspace.db.query.duration", "operation" to "update") > 0)
-                assertTrue(recorder.recorded("bookaspace.db.query.duration", "operation" to "commit") > 0)
-                val range = recorder.range("bookaspace.db.query.duration")!!
+                assertEquals(3, recorder.recorded("bookaspace.db.transaction.duration", "outcome" to "committed").toInt())
+                val range = recorder.range("bookaspace.db.transaction.duration")!!
                 assertTrue(range.start >= 0 && range.endInclusive < 60, "$range")
-                assertEquals(0.0, recorder.sum("bookaspace.db.query.errors"))
+                assertEquals(0, recorder.recorded("bookaspace.db.transaction.duration", "outcome" to "failed").toInt())
 
-                // What the table is called is not in what is counted
                 assertFailsWith<java.sql.SQLException> { db.transaction { exec("SELECT * FROM ThereIsNoSuchTable") } }
-                assertEquals(1.0, recorder.sum("bookaspace.db.query.errors", "operation" to "select"))
-                assertFailsWith<java.sql.SQLException> { db.transaction { exec("DROP TABLE ThereIsNoSuchTable") } }
-                assertEquals(1.0, recorder.sum("bookaspace.db.query.errors", "operation" to "other"))
-                assertFalse(recorder.tagValues("bookaspace.db.query.errors").any { it.contains("ThereIsNoSuchTable") })
+                assertEquals(1, recorder.recorded("bookaspace.db.transaction.duration", "outcome" to "failed").toInt())
+                assertFalse(recorder.tagValues("bookaspace.db.transaction.duration").any { it.contains("ThereIsNoSuchTable") })
             }
         }
     }

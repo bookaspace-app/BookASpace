@@ -39,9 +39,8 @@ class BookASpaceMetrics(val meter: Meter) {
     val transactionsGivenUp: LongCounter =
         counter("bookaspace.db.transaction.given_up", "{transaction}", "Transactions that failed after being run again as often as they are")
 
-    val queryDuration: DoubleHistogram = histogram("bookaspace.db.query.duration", "How long a database statement took")
-
-    val queryErrors: LongCounter = counter("bookaspace.db.query.errors", "{error}", "Database statements that failed")
+    /** How long a transaction took, from taking a connection to the commit or the rollback, labelled by `outcome`: `committed` or `failed`. */
+    val transactionDuration: DoubleHistogram = histogram("bookaspace.db.transaction.duration", "How long a database transaction took")
 
     // Bookings
 

@@ -300,24 +300,19 @@ class MetricsTests {
     }
 
     @Test
-    fun `Database statements are timed by what kind they are and the ones that fail are counted`() = runBlocking {
+    fun `Database transactions are timed and the ones that fail are told apart`() = runBlocking {
         metrics.mark()
         val db = TestDatabase.shared().connect(metrics.metrics)
 
         factory.createOrg()
 
-        assertTrue(metrics.recorded("bookaspace.db.query.duration", "operation" to "select") > 0)
-        assertTrue(metrics.recorded("bookaspace.db.query.duration", "operation" to "insert") > 0)
-        val range = assertNotNull(metrics.range("bookaspace.db.query.duration"))
+        assertTrue(metrics.recorded("bookaspace.db.transaction.duration", "outcome" to "committed") > 0)
+        val range = assertNotNull(metrics.range("bookaspace.db.transaction.duration"))
         assertTrue(range.start >= 0 && range.endInclusive < 60, "Timed at $range seconds")
-        assertEquals(0.0, sum("bookaspace.db.query.errors"))
+        assertEquals(0L, metrics.recorded("bookaspace.db.transaction.duration", "outcome" to "failed"))
 
-        // What the table is called is not in what is counted
         assertFails { db.transaction { exec("SELECT * FROM ThereIsNoSuchTable") { } } }
-        assertEquals(1.0, sum("bookaspace.db.query.errors", "operation" to "select"))
-        assertFails { db.transaction { exec("DROP TABLE ThereIsNoSuchTable") } }
-        assertEquals(1.0, sum("bookaspace.db.query.errors", "operation" to "other"))
-        assertFalse(metrics.tagValues("bookaspace.db.query.errors").any { it.contains("ThereIsNoSuchTable") })
+        assertEquals(1L, metrics.recorded("bookaspace.db.transaction.duration", "outcome" to "failed"))
     }
 
     @Test
