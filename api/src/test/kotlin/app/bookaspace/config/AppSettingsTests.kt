@@ -38,6 +38,19 @@ class AppSettingsTests {
     }
 
     @Test
+    fun `A setting of the yaml file that is not set is left out, so that what is missing is what is said to be`() {
+        // Only what is in the yaml file, as the application reads it: the variables of the test run are not set
+        val failure = assertFailsWith<IllegalStateException> { AppSettings.from(ApplicationConfig("application.yaml")) }
+
+        assertTrue(failure.message!!.startsWith("A setting is missing or wrong"), failure.message)
+        assertTrue(!failure.message!!.contains("maxPoolSize"), failure.message)
+
+        // With the database address only, what is said to be missing is the next one that is needed and not a setting that has a default
+        val partial = assertFailsWith<IllegalStateException> { AppSettings.from(ApplicationConfig("application.yaml").mergeWith(MapApplicationConfig("bookaspace.database.url" to "jdbc:mysql://db/app"))) }
+        assertTrue(!partial.message!!.contains("maxPoolSize"), partial.message)
+    }
+
+    @Test
     fun `settings are typed, and durations are ISO 8601`() {
         val id = UUID.randomUUID()
         val read =
