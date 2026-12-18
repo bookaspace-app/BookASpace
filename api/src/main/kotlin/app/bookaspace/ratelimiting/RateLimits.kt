@@ -3,12 +3,12 @@ package app.bookaspace.ratelimiting
 import app.bookaspace.app.CoreServices
 import app.bookaspace.auth.Principal
 import app.bookaspace.http.RateLimitPolicies
-import app.bookaspace.http.clientAddress
 import app.bookaspace.telemetry.tags
 import io.ktor.http.HttpHeaders
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.auth.principal
+import io.ktor.server.plugins.origin
 import io.ktor.server.plugins.ratelimit.RateLimit
 import io.ktor.server.plugins.ratelimit.RateLimitName
 import io.ktor.server.plugins.ratelimit.RateLimiter
@@ -35,8 +35,8 @@ fun Application.installRateLimits(core: CoreServices) {
                 val (permits, window) = limit
                 if (core.settings.rateLimits) rateLimiter(permits, window) else rateLimiter { _, _ -> RateLimiter.Unlimited }
                 requestKey { call ->
-                    if (policy == RateLimitPolicies.WEBHOOK) call.clientAddress
-                    else call.principal<Principal>()?.claim("sub")?.takeIf { it.isNotEmpty() }?.let { "user:$it" } ?: "ip:${call.clientAddress}"
+                    if (policy == RateLimitPolicies.WEBHOOK) call.request.origin.remoteAddress
+                    else call.principal<Principal>()?.claim("sub")?.takeIf { it.isNotEmpty() }?.let { "user:$it" } ?: "ip:${call.request.origin.remoteAddress}"
                 }
                 modifyResponse { call, state ->
                     if (state is RateLimiter.State.Exhausted) {

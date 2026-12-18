@@ -3,7 +3,6 @@ package app.bookaspace.http
 import app.bookaspace.app.CoreServices
 import app.bookaspace.app.OpenTelemetrySetup
 import app.bookaspace.json.AppJson
-import app.bookaspace.ratelimiting.TrustedForwardedHeaders
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -11,7 +10,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
-import io.ktor.server.application.ApplicationCallPipeline
+import io.ktor.server.plugins.forwardedheaders.XForwardedHeaders
 import io.ktor.server.application.call
 import io.ktor.server.application.createApplicationPlugin
 import io.ktor.server.application.install
@@ -44,7 +43,7 @@ private val log = LoggerFactory.getLogger("app.bookaspace.http.Plugins")
 /**
  * The plugins that are around every endpoint, in the order a request goes through them:
  *
- * 1. The client's address and scheme behind a proxy, believed only from a proxy in a private range ([TrustedForwardedHeaders]).
+ * 1. The client's address and scheme behind a proxy, when `TRUST_PROXY_HEADERS` is on (`XForwardedHeaders`).
  * 2. OpenTelemetry's Ktor instrumentation (a span and `http.server.request.duration`), when the metrics are OpenTelemetry's.
  * 3. [CallId]: the id of the request's trace in the `X-BookASpace-Trace-Id` header of every response, which is also the `traceId` of the problem details.
  * 4. The read-only mode of a move: nothing can be changed.
@@ -55,8 +54,8 @@ private val log = LoggerFactory.getLogger("app.bookaspace.http.Plugins")
  */
 fun Application.installPlatformPlugins(core: CoreServices) {
     val settings = core.settings
-    val forwarded = TrustedForwardedHeaders.from(core.overrides.remoteAddress)
-    intercept(ApplicationCallPipeline.Setup) { forwarded.apply(call) }
+    // The proxy adds the address it saw to the end of `X-Forwarded-For`; what is before it is what the client said
+    if (settings.trustProxyHeaders) install(XForwardedHeaders) { useLastProxy() }
 
     OpenTelemetrySetup.openTelemetryOf(core.metrics)?.let { telemetry -> install(KtorServerTelemetry) { setOpenTelemetry(telemetry) } }
 

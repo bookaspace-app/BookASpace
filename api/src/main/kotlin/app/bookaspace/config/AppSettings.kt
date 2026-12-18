@@ -37,6 +37,8 @@ class AppSettings(
     val readOnly: Boolean = false,
     /** Whether the rate limits are applied. */
     val rateLimits: Boolean = true,
+    /** Believe `X-Forwarded-For` and `X-Forwarded-Proto`. Only for an API that can be reached through a reverse proxy alone, as the proxy is what makes them true. */
+    val trustProxyHeaders: Boolean = false,
     /** How often the gauges that count rows in the database are refreshed. Zero or less turns them off. */
     val databaseGaugesInterval: Duration = Duration.ofSeconds(30),
     /** The organisation the phone number sign-in is for. */

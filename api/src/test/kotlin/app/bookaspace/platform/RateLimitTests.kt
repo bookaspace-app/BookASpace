@@ -20,7 +20,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 
-/** How often each thing can be done, and whose address is believed when the API is behind a proxy. */
+/** How often each thing can be done, and whose address is believed when the API is behind a proxy: only when `TRUST_PROXY_HEADERS` is on. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class RateLimitTests {
     private val factory = limited()
@@ -29,20 +29,14 @@ class RateLimitTests {
     @AfterAll
     fun close() = factories.forEach { it.close() }
 
-    /** The address of the connection a request came over is the one in the `X-Test-Remote-Ip` header, as a test client can't choose it. */
-    private fun limited(configure: ClerkApiFactory.() -> Unit = {}) =
-        ClerkApiFactory().also { factory ->
-            factory.remoteAddress = { call -> call.request.headers["X-Test-Remote-Ip"] }
-            factory.configure()
-        }
+    private fun limited(configure: ClerkApiFactory.() -> Unit = {}) = ClerkApiFactory().also { it.configure() }
 
     private suspend fun tryToMakeAnOrganization(client: HttpClient): HttpResponse = client.postJson("/Tenants", """{"name":"x","slug":"!"}""")
 
-    private suspend fun webhook(remote: String, forwardedFor: String?): HttpResponse =
-        factory.createClient().post("/webhooks/clerk") {
+    private suspend fun webhook(from: ClerkApiFactory, forwardedFor: String?): HttpResponse =
+        from.createClient().post("/webhooks/clerk") {
             contentType(ContentType.Application.Json)
             setBody("{}")
-            header("X-Test-Remote-Ip", remote)
             if (forwardedFor != null) header("X-Forwarded-For", forwardedFor)
         }
 
@@ -94,27 +88,27 @@ class RateLimitTests {
     }
 
     @Test
-    fun `Behind a proxy in a private range each client it forwards is counted on its own`() = runBlocking {
+    fun `Behind a proxy that is trusted each client it forwards is counted on its own`() = runBlocking {
+        val behindProxy = limited { useSetting("bookaspace.trustProxyHeaders", "true") }.also { factories += it }
+
         repeat(120) {
-            webhook("10.0.0.5", "203.0.113.9").assertStatus(HttpStatusCode.Unauthorized)
+            // What is before the last address is what the client said, and is not believed
+            webhook(behindProxy, "198.51.100.${it + 1}, 203.0.113.9").assertStatus(HttpStatusCode.Unauthorized)
         }
 
-        webhook("10.0.0.5", "203.0.113.9").assertStatus(HttpStatusCode.TooManyRequests)
-        // Another client through the same proxy, who is not affected by the first, and the proxy itself, who has not been counted
-        webhook("10.0.0.5", "203.0.113.10").assertStatus(HttpStatusCode.Unauthorized)
-        webhook("10.0.0.5", null).assertStatus(HttpStatusCode.Unauthorized)
-        webhook("172.20.1.1", "203.0.113.9").assertStatus(HttpStatusCode.TooManyRequests)
+        webhook(behindProxy, "203.0.113.9").assertStatus(HttpStatusCode.TooManyRequests)
+        // Another client through the same proxy is not affected by the first
+        webhook(behindProxy, "203.0.113.10").assertStatus(HttpStatusCode.Unauthorized)
     }
 
     @Test
-    fun `Somebody who reaches the api directly cannot say who they are with a header`() = runBlocking {
+    fun `Without the setting a header cannot say who somebody is`() = runBlocking {
         // Each says they are somebody else, and they are all the same address
         for (i in 0 until 120) {
-            webhook("198.51.100.7", "203.0.113.${i + 20}").assertStatus(HttpStatusCode.Unauthorized)
+            webhook(factory, "203.0.113.${i + 20}").assertStatus(HttpStatusCode.Unauthorized)
         }
 
-        webhook("198.51.100.7", "203.0.113.99").assertStatus(HttpStatusCode.TooManyRequests)
-        webhook("198.51.100.8", "203.0.113.99").assertStatus(HttpStatusCode.Unauthorized)
+        webhook(factory, "203.0.113.99").assertStatus(HttpStatusCode.TooManyRequests)
     }
 
     @Test

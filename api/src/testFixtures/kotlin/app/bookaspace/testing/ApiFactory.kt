@@ -27,10 +27,6 @@ open class ApiFactory(private val metrics: BookASpaceMetrics? = null, private va
     val google = FakeGoogle()
     val telegram = FakeTelegram()
 
-    /** Stands in for the address of the connection a request came over (see `AppOverrides.remoteAddress`); set before the first client is made. */
-    @Volatile
-    var remoteAddress: ((io.ktor.server.application.ApplicationCall) -> String?)? = null
-
     private val settings = linkedMapOf<String, String>()
     private val clients = mutableListOf<HttpClient>()
 
@@ -70,7 +66,6 @@ open class ApiFactory(private val metrics: BookASpaceMetrics? = null, private va
                 sessionAuthentication = if (headerSignIn) ({ testPhoneSession() }) else null,
                 metrics = metrics,
                 clock = clock,
-                remoteAddress = remoteAddress,
             )
             return runBlocking { BookASpaceApp.start(configuration, overrides) }.also { started = it }
         }

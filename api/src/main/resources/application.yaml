@@ -51,5 +51,6 @@ bookaspace:
   validateDatabaseSchema: "$?VALIDATE_DATABASE_SCHEMA"
   readOnly: "$?READ_ONLY"
   rateLimits: "$?RATE_LIMITS_ENABLED"
+  trustProxyHeaders: "$?TRUST_PROXY_HEADERS"
   databaseGaugesInterval: "$?DATABASE_GAUGES_INTERVAL"
   phoneTenantSlug: "$?PHONE_TENANT_SLUG"

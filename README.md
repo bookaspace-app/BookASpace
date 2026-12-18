@@ -451,11 +451,9 @@ runs in the container can apply the schema before the version starts: `/app/bin/
 Nothing is sent anywhere until `OTEL_EXPORTER_OTLP_ENDPOINT` is set to a collector, such as Grafana Cloud's or one of your own, with `OTEL_EXPORTER_OTLP_HEADERS` for
 whatever it needs to let it in. Then the metrics in [Metrics](#metrics) are sent, and are worth putting alerts on before the first organization other than the ones that came from the .NET version is let in.
 
-Behind a proxy such as Coolify's, the client's address and scheme come in `X-Forwarded-For` and `X-Forwarded-Proto`, which are only
-believed from a proxy in a private range (`10/8`, `172.16/12`, `192.168/16`, loopback and `fc00::/7`), and only the last hop of them
-(`ForwardedHeaders__ForwardLimit`, 1). Somebody who reaches the API directly cannot say they are somebody else with a header. Change the
-ranges with `ForwardedHeaders__TrustedNetworks__0`, `__1`, and so on, for example when a proxy is somewhere else, and raise the limit to 2 if there are
-two proxies in front, such as Cloudflare and then Coolify's.
+Behind a proxy such as Coolify's, the client's address and scheme come in `X-Forwarded-For` and `X-Forwarded-Proto`. Set `TRUST_PROXY_HEADERS=true` to
+believe them, and the API takes the last address in `X-Forwarded-For`, the one the proxy saw. Enable it only when the API is reachable solely through
+your reverse proxy: otherwise anybody can say they are somebody else with a header, and escape the per-address rate limit. It is off by default, and the address of the connection is used.
 
 Some things are limited, so that being reachable by anyone does not make them a way to fill the database or to guess: making an
 organization (10 an hour, for each person), looking at and using links to join or to claim a place (30 in 10 minutes, for each person), making links for
