@@ -70,36 +70,6 @@ class PostRequest(
     val endDateTime: OffsetDateTime = NO_TIME,
 )
 
-@Serializable
-class BatchRequest(
-    val title: String? = null,
-    val description: String? = null,
-    val contactName: String? = null,
-    val contactPhone: String? = null,
-    val slots: List<BookingSlot> = emptyList(),
-)
-
-@Serializable
-class UpdateRequest(
-    val title: String? = null,
-    val description: String? = null,
-    val contactName: String? = null,
-    val contactPhone: String? = null,
-    /** New start of the booking. Leave both times out to keep the current time slot. */
-    val startDateTime: OffsetDateTime? = null,
-    /** New end of the booking. Leave both times out to keep the current time slot. */
-    val endDateTime: OffsetDateTime? = null,
-)
-
-/** What an admin changes about a booking. */
-@Serializable
-class AdminEditRequest(
-    val title: String? = null,
-    val description: String? = null,
-    val contactName: String? = null,
-    val contactPhone: String? = null,
-)
-
 /**
  * The organisation that the phone number sign-in is for, with what is needed to show its bookings by name: [facilities], [members] and [teams]. It is read
  * once for a request.

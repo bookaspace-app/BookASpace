@@ -5,6 +5,8 @@ import app.bookaspace.bookings.BookingDetails
 import app.bookaspace.bookings.BookingRules
 import app.bookaspace.bookings.NewSlot
 import app.bookaspace.data.TenantTimeZone
+import app.bookaspace.endpoints.BookingPostRequest
+import app.bookaspace.endpoints.BookingPutRequest
 import app.bookaspace.http.Invalid
 import app.bookaspace.http.Refusal
 import app.bookaspace.http.ValidationFailure
@@ -67,7 +69,7 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
         }
 
         // Books one or several slots as the caller
-        postJson<BookingPostRequest>("/Bookings", bookingPostValidator) { request ->
+        postJson<BookingPostRequest<Slot>>("/Bookings", bookingPostValidator) { request ->
             val context = call.tenantContext
             val tenant = context.tenant
             val member = context.member
