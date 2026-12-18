@@ -2,7 +2,11 @@
 
 package app.bookaspace.endpoints.org.bookings
 
+import app.bookaspace.bookings.CONTACT_NAME_LENGTH
+import app.bookaspace.bookings.CONTACT_PHONE_LENGTH
+import app.bookaspace.bookings.DESCRIPTION_LENGTH
 import app.bookaspace.bookings.MAX_SLOTS
+import app.bookaspace.bookings.TITLE_LENGTH
 import app.bookaspace.bookings.NO_TIME
 import app.bookaspace.http.validator
 import app.bookaspace.json.OffsetDateTimeSerializer
@@ -40,19 +44,19 @@ class Slot(val facilityId: UUID = UUID(0, 0), val startDateTime: OffsetDateTime 
 
 internal val bookingPostValidator =
     validator<BookingPostRequest> {
-        ruleFor(BookingPostRequest::title) { notEmpty().maximumLength(100) }
-        ruleFor(BookingPostRequest::description) { maximumLength(2000) }
-        ruleFor(BookingPostRequest::contactName) { maximumLength(200) }
-        ruleFor(BookingPostRequest::contactPhone) { maximumLength(32) }
+        ruleFor(BookingPostRequest::title) { notEmpty().maximumLength(TITLE_LENGTH) }
+        ruleFor(BookingPostRequest::description) { maximumLength(DESCRIPTION_LENGTH) }
+        ruleFor(BookingPostRequest::contactName) { maximumLength(CONTACT_NAME_LENGTH) }
+        ruleFor(BookingPostRequest::contactPhone) { maximumLength(CONTACT_PHONE_LENGTH) }
         ruleFor(BookingPostRequest::slots) { notEmpty().withMessage("Select at least one time slot").must { it.size <= MAX_SLOTS }.withMessage("At most $MAX_SLOTS can be booked together") }
     }
 
 internal val bookingPutValidator =
     validator<BookingPutRequest> {
-        ruleFor(BookingPutRequest::title) { notEmpty().maximumLength(100) }
-        ruleFor(BookingPutRequest::description) { maximumLength(2000) }
-        ruleFor(BookingPutRequest::contactName) { maximumLength(200) }
-        ruleFor(BookingPutRequest::contactPhone) { maximumLength(32) }
+        ruleFor(BookingPutRequest::title) { notEmpty().maximumLength(TITLE_LENGTH) }
+        ruleFor(BookingPutRequest::description) { maximumLength(DESCRIPTION_LENGTH) }
+        ruleFor(BookingPutRequest::contactName) { maximumLength(CONTACT_NAME_LENGTH) }
+        ruleFor(BookingPutRequest::contactPhone) { maximumLength(CONTACT_PHONE_LENGTH) }
         ruleFor(BookingPutRequest::endDateTime) { notNull().whenever { it.startDateTime != null }.withMessage("The end is needed when changing the time.") }
         ruleFor(BookingPutRequest::startDateTime) { notNull().whenever { it.endDateTime != null }.withMessage("The start is needed when changing the time.") }
     }

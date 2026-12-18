@@ -130,7 +130,7 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
 
             val start = request.startDateTime?.toInstant()
             val end = request.endDateTime?.toInstant()
-            if ((start ?: row.startsAt) != row.startsAt || (end ?: row.endsAt) != row.endsAt) {
+            if (BookingRules.timeChanged(row, start, end)) {
                 val failures = timeChangeFailures(row.startsAt, row.endsAt, start!!, end!!, core.clock.instant(), TenantTimeZone.of(tenant), tenant.slotMinutes)
                 if (failures.isNotEmpty()) throw Invalid(failures)
             }

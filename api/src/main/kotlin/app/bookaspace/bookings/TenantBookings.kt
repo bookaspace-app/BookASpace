@@ -14,7 +14,11 @@ import java.time.Instant
 import java.util.UUID
 
 /** What is written on a booking, apart from when and where. */
-data class BookingDetails(val title: String, val description: String?, val contactName: String?, val contactPhone: String?)
+data class BookingDetails(val title: String, val description: String?, val contactName: String?, val contactPhone: String?) {
+    /** Whether the texts are short enough to be kept. */
+    fun fits(): Boolean =
+        (description?.length ?: 0) <= DESCRIPTION_LENGTH && (contactName?.length ?: 0) <= CONTACT_NAME_LENGTH && (contactPhone?.length ?: 0) <= CONTACT_PHONE_LENGTH
+}
 
 data class NewSlot(val facilityId: UUID, val start: Instant, val end: Instant)
 
@@ -132,7 +136,7 @@ class TenantBookings(
                 val newEnd = end ?: row.endsAt
 
                 // Work out here whether the time moved. The caller's copy can be stale.
-                val timeChanged = row.startsAt != newStart || row.endsAt != newEnd
+                val timeChanged = BookingRules.timeChanged(row, start, end)
                 if (timeChanged) {
                     val clash = bookings.overlapping(tenantId, row.facilityId, newStart, newEnd, excluding = bookingId, forUpdate = true).firstOrNull()
                     if (clash != null) return@transaction TenantUpdateResult(null, clash.id)
