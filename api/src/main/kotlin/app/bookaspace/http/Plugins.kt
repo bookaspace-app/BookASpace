@@ -19,6 +19,7 @@ import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.CannotTransformContentToTypeException
 import io.ktor.server.plugins.UnsupportedMediaTypeException
 import io.ktor.server.plugins.callid.CallId
+import io.ktor.server.plugins.callid.generate
 import io.ktor.server.plugins.compression.Compression
 import io.ktor.server.plugins.compression.deflate
 import io.ktor.server.plugins.compression.gzip
@@ -28,14 +29,12 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.plugins.requestvalidation.RequestValidationException
 import io.ktor.server.plugins.statuspages.StatusPages
-import io.ktor.server.response.ApplicationSendPipeline
 import io.ktor.server.routing.IgnoreTrailingSlash
+import io.ktor.server.response.ApplicationSendPipeline
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.opentelemetry.api.trace.Span
 import io.opentelemetry.instrumentation.ktor.v3_0.KtorServerTelemetry
-import java.security.SecureRandom
-import java.util.HexFormat
 import java.util.concurrent.CancellationException
 import kotlinx.serialization.SerializationException
 import org.slf4j.LoggerFactory
@@ -62,8 +61,9 @@ fun Application.installPlatformPlugins(core: CoreServices) {
     OpenTelemetrySetup.openTelemetryOf(core.metrics)?.let { telemetry -> install(KtorServerTelemetry) { setOpenTelemetry(telemetry) } }
 
     install(CallId) {
-        generate { newTraceId() }
-        retrieve { call -> call.request.headers["traceparent"]?.let(::traceIdOf) ?: Span.current().spanContext.takeIf { it.isValid }?.traceId }
+        // The trace of the span when OpenTelemetry's plugin made one, which carries on the caller's `traceparent`
+        retrieve { Span.current().spanContext.takeIf { it.isValid }?.traceId }
+        generate(32, "0123456789abcdef")
         replyToHeader(TRACE_ID_HEADER)
     }
 
@@ -82,13 +82,11 @@ fun Application.installPlatformPlugins(core: CoreServices) {
             minimumSize(0)
         }
     }
-    // Whether or not it was compressed, what it is depends on what was asked for: caches have to know
+    // Compression only says `Vary: Accept-Encoding` on what it compresses, and what is sent to a client that doesn't ask for it depends on the header just as much
     sendPipeline.intercept(ApplicationSendPipeline.After) { content ->
-        val type = (content as? OutgoingContent)?.contentType
-        if (type != null && type.match(ContentType.Application.Json) || type?.match("application/problem+json") == true) {
-            if (context.response.headers.values(HttpHeaders.Vary).none { it.contains(HttpHeaders.AcceptEncoding, ignoreCase = true) }) {
-                context.response.headers.append(HttpHeaders.Vary, HttpHeaders.AcceptEncoding)
-            }
+        val vary = context.response.headers.values(HttpHeaders.Vary)
+        if ((content as? OutgoingContent)?.contentType?.match(ContentType.Application.Any) == true && vary.none { it.contains(HttpHeaders.AcceptEncoding, ignoreCase = true) }) {
+            context.response.headers.append(HttpHeaders.Vary, HttpHeaders.AcceptEncoding)
         }
     }
 
@@ -109,20 +107,6 @@ fun Application.installPlatformPlugins(core: CoreServices) {
 }
 
 const val TRACE_ID_HEADER = "X-BookASpace-Trace-Id"
-
-private val random = SecureRandom()
-private val traceparent = Regex("""^00-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}$""")
-
-private fun newTraceId(): String {
-    val bytes = ByteArray(16)
-    do {
-        random.nextBytes(bytes)
-    } while (bytes.all { it == 0.toByte() })
-    return HexFormat.of().formatHex(bytes)
-}
-
-/** The trace of a valid W3C `traceparent` header, or null. */
-private fun traceIdOf(header: String): String? = traceparent.matchEntire(header.trim())?.groupValues?.get(1)?.takeIf { id -> id.any { it != '0' } }
 
 /**
  * With `READ_ONLY=true`, everything can be read and nothing can be changed, so the data can be moved without anything being made in the old place after

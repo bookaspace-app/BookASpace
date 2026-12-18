@@ -3,7 +3,6 @@
 package app.bookaspace.endpoints.me.export.get
 
 import app.bookaspace.accounts.Account
-import app.bookaspace.data.CultureOrder
 import app.bookaspace.data.Repositories
 import app.bookaspace.json.InstantSerializer
 import app.bookaspace.json.UuidSerializer
@@ -97,7 +96,7 @@ suspend fun exportOf(repos: Repositories, account: Account, generatedAt: Instant
                         val tenant = tenants.getValue(m.tenantId)
                         MembershipData(tenant.slug, tenant.name, m.id, m.displayName, m.phone, m.teamId?.let { teams[it] }, m.role, m.status, m.notificationScope, m.createdAt)
                     }
-                    .sortedWith(compareBy(CultureOrder.comparator) { it.organizationName }),
+                    .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.organizationName }),
             bookings =
                 repos.bookings.bookedBy(memberIds).map { b ->
                     BookingData(

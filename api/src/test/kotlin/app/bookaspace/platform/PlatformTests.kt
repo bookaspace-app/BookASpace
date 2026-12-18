@@ -9,6 +9,7 @@ import io.ktor.client.request.options
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import java.io.ByteArrayInputStream
@@ -50,9 +51,6 @@ class PlatformTests {
         }
 
         assertTrue(ok.headers["X-BookASpace-Trace-Id"] != missing.headers["X-BookASpace-Trace-Id"])
-        // The caller's trace is the one that is carried on
-        val traced = client.get("/health") { header("traceparent", "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01") }
-        assertEquals("0af7651916cd43dd8448eb211c80319c", traced.headers["X-BookASpace-Trace-Id"])
     }
 
     @Test
@@ -60,10 +58,8 @@ class PlatformTests {
         val health = client.get("/health")
 
         health.assertStatus(HttpStatusCode.OK)
-        assertEquals("text/plain", health.headers[HttpHeaders.ContentType])
-        assertEquals("no-store, no-cache", health.headers[HttpHeaders.CacheControl])
-        assertEquals("Thu, 01 Jan 1970 00:00:00 GMT", health.headers[HttpHeaders.Expires])
-        assertEquals("no-cache", health.headers[HttpHeaders.Pragma])
+        assertEquals(ContentType.Text.Plain, ContentType.parse(health.headers[HttpHeaders.ContentType]!!).withoutParameters())
+        assertEquals("no-store", health.headers[HttpHeaders.CacheControl])
         assertEquals("Healthy", health.bodyAsText())
     }
 

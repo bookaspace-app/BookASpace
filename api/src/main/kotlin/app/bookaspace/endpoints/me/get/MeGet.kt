@@ -2,7 +2,6 @@
 
 package app.bookaspace.endpoints.me.get
 
-import app.bookaspace.data.CultureOrder
 import app.bookaspace.app.CoreServices
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
@@ -70,7 +69,7 @@ fun Route.meRoutes(core: CoreServices) {
                                 if (tenant.status == TenantStatus.PendingDeletion) tenant.deleteAfter else null,
                             )
                         }
-                        .sortedWith(compareBy(CultureOrder.comparator) { it.tenantName }),
+                        .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.tenantName }),
                 ),
             )
         }

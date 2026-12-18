@@ -8,7 +8,6 @@ import app.bookaspace.calendarsync.CalendarReconciler
 import app.bookaspace.calendarsync.GoogleCalendar
 import app.bookaspace.calendarsync.ServiceAccountTokens
 import app.bookaspace.claims.MemberClaims
-import app.bookaspace.health.DatabaseHealthCheck
 import app.bookaspace.notifications.TelegramBookingNotifier
 import app.bookaspace.notifications.TelegramThrottle
 import app.bookaspace.outbox.OutboxDispatcher
@@ -78,7 +77,6 @@ class CoreServices internal constructor(
 
     val databaseGauges: DatabaseGauges = DatabaseGauges(metrics.meter, clock)
 
-    val health: DatabaseHealthCheck = DatabaseHealthCheck(db)
 
     /** Connects accounts to Telegram chats: for `/Me/Telegram`, the bot, and claiming a place. */
     val linker: TelegramLinker = TelegramLinker(repos, telegramIdentity, metrics, clock)
@@ -117,7 +115,6 @@ class CoreServices internal constructor(
 
     override fun close() {
         scope.cancel("The application is stopping.")
-        health.close()
         databaseGauges.close()
         telegramHttp.close()
         googleHttp.close()

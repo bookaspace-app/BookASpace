@@ -1,37 +1,38 @@
 package app.bookaspace.health
 
-import io.ktor.http.ContentType
+import app.bookaspace.data.Database
 import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.header
-import io.ktor.server.response.respond
-import io.ktor.server.response.respondBytes
+import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
-import io.ktor.server.routing.route
+import io.ktor.server.routing.get
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration.Companion.seconds
+import org.slf4j.LoggerFactory
+
+private val log = LoggerFactory.getLogger("app.bookaspace.health")
 
 /**
- * The health endpoints.
- *
- * `/health` is for hosts such as Coolify, which call it from inside the container to decide when a new version can replace the old one. All health
- * checks must pass (the API is responsive, and [DatabaseHealthCheck]: the database answers), and it only answers `Healthy` or `Unhealthy` (a 503), with no
- * details, so it is safe to expose, and it is there in production, without signing in. Adding more health checks endpoints to applications in
- * non-development environments has security implications, so `/alive`, for which only the liveness check (the API is responsive) has to pass, is only there in development.
- *
- * They answer for GET, POST, PUT and DELETE, and say not to keep the answer. Any other method is a 405.
+ * `GET /health`, which hosts such as Coolify call from inside the container to decide when a new version can replace the old one. It is open, so it says only
+ * `Healthy` (200) or `Unhealthy` (503, when the database does not answer `SELECT 1` within five seconds) and not why.
  */
-fun Route.healthRoutes(database: DatabaseHealthCheck) {
-    val methods = setOf(HttpMethod.Get, HttpMethod.Post, HttpMethod.Put, HttpMethod.Delete)
-    run {
-        route("/health") {
-            handle {
-                if (call.request.local.method !in methods) return@handle call.respond(HttpStatusCode.MethodNotAllowed)
-                val healthy = database.isHealthy()
-                call.response.header(HttpHeaders.CacheControl, "no-store, no-cache")
-                call.response.header(HttpHeaders.Expires, "Thu, 01 Jan 1970 00:00:00 GMT")
-                call.response.header(HttpHeaders.Pragma, "no-cache")
-                call.respondBytes((if (healthy) "Healthy" else "Unhealthy").toByteArray(), ContentType.Text.Plain, if (healthy) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable)
-            }
+fun Route.healthRoutes(db: Database) {
+    get("/health") {
+        val healthy = try {
+            withTimeout(5.seconds) { db.ping() }
+            true
+        } catch (e: CancellationException) {
+            if (e !is TimeoutCancellationException) throw e
+            log.error("The database did not answer")
+            false
+        } catch (e: Exception) {
+            log.error("The database did not answer", e)
+            false
         }
+        call.response.header(HttpHeaders.CacheControl, "no-store")
+        call.respondText(if (healthy) "Healthy" else "Unhealthy", status = if (healthy) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable)
     }
 }
