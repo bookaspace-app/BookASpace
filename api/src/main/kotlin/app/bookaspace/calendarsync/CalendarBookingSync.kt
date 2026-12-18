@@ -18,6 +18,10 @@ import java.time.Clock
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
+import java.time.temporal.ChronoField
+import java.util.Locale
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -150,12 +154,12 @@ class CalendarBookingSync(
             }
 
         /** A time as the Google client writes it: RFC 3339 with the offset, and milliseconds when there are any. */
-        fun rfc3339(value: OffsetDateTime): String {
-            val millis = value.nano / 1_000_000
-            val fraction = if (millis == 0) "" else "." + millis.toString().padStart(3, '0').trimEnd('0')
-            val local = value.toLocalDateTime().withNano(0).toString().let { if (it.length == 16) "$it:00" else it }
-            val offset = value.offset.id.let { if (it == "Z") "+00:00" else it }
-            return "$local$fraction$offset"
-        }
+        fun rfc3339(value: OffsetDateTime): String = RFC3339.format(value)
+
+        private val RFC3339: DateTimeFormatter = DateTimeFormatterBuilder()
+            .appendPattern("uuuu-MM-dd'T'HH:mm:ss")
+            .appendFraction(ChronoField.NANO_OF_SECOND, 0, 3, true)
+            .appendOffset("+HH:MM", "+00:00")
+            .toFormatter(Locale.ROOT)
     }
 }

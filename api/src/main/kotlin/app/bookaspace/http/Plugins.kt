@@ -40,6 +40,7 @@ import io.ktor.utils.io.readRemaining
 import io.opentelemetry.api.trace.Span
 import io.opentelemetry.instrumentation.ktor.v3_0.KtorServerTelemetry
 import java.security.SecureRandom
+import java.util.HexFormat
 import java.util.concurrent.CancellationException
 import kotlinx.io.readString
 import kotlinx.serialization.SerializationException
@@ -132,7 +133,7 @@ private fun newTraceId(): String {
     do {
         random.nextBytes(bytes)
     } while (bytes.all { it == 0.toByte() })
-    return bytes.joinToString("") { "%02x".format(it) }
+    return HexFormat.of().formatHex(bytes)
 }
 
 /** The trace of a valid W3C `traceparent` header, or null. */

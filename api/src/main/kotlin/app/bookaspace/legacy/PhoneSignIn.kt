@@ -7,6 +7,7 @@ import app.bookaspace.tenants.Tenants
 import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
+import java.util.HexFormat
 import java.util.UUID
 import org.bouncycastle.crypto.generators.SCrypt
 import org.jetbrains.exposed.v1.core.ReferenceOption
@@ -59,9 +60,8 @@ data class LoginCode(val phone: String, val codeHash: String, val createdAt: Ins
         val LIFETIME: Duration = Duration.ofMinutes(5)
         private val REISSUE_AFTER: Duration = Duration.ofSeconds(60)
 
-        @OptIn(ExperimentalStdlibApi::class)
         private fun hash(code: String, phone: String): String =
-            SCrypt.generate(code.toByteArray(), PhoneNumbers.toApi(phone)!!.toByteArray(), 16384, 8, 1, 64).toHexString(HexFormat { upperCase = true })
+            HexFormat.of().withUpperCase().formatHex(SCrypt.generate(code.toByteArray(), PhoneNumbers.toApi(phone)!!.toByteArray(), 16384, 8, 1, 64))
 
         fun issue(code: String, phone: String, at: Instant) = LoginCode(phone, hash(code, phone), at)
     }
