@@ -1,10 +1,18 @@
-# Facility Booking System
+# BookASpace
+
+BookASpace is a facility booking system. People in an organization book the rooms, courts and other facilities that the organization shares. This repository has five parts:
+
+* `api/`: the API, written in Kotlin with Ktor and Exposed.
+* `migrator/`: a command line tool that makes the database schema, and runs the commands that operators need.
+* `importer/`: a command line tool, `bookaspace-import`, that copies a database of the .NET version into a new one (see [Moving from the .NET version](#moving-from-the-net-version)).
+* `web/`: the web app, written with Nuxt, which people see as "Book A Space".
+* `docs/`: the decision record and the runbooks.
 
 ## Get started
 
 You need:
 
-* .NET 10
+* JDK 21 (Gradle itself comes with the repository, as `./gradlew`. On Windows it is `gradlew.bat`)
 * Node.js and pnpm
 * Docker, for the database
 * DevTunnel
@@ -13,82 +21,134 @@ You need:
 Create a tunnel:
 
 ```powershell
-devtunnel create fbs -a -d "Facility Booking System";
-devtunnel port create fbs -p 5204 --protocol http;
-devtunnel port create fbs -p 7172 --protocol https;
-devtunnel host fbs;
+devtunnel create bookaspace -a -d "BookASpace";
+devtunnel port create bookaspace -p 5204 --protocol http;
+devtunnel host bookaspace;
 ```
+
+The API only serves HTTP, on port 5204 (what Telegram calls goes through the tunnel, which does the HTTPS).
 
 Visit the URL provided and grant access.
 
 In future runs, you only need to start the tunnel:
 
 ```powershell
-devtunnel host fbs;
+devtunnel host bookaspace;
 ```
 
-Take note of the URL provided and set it as environment variables as show below.
+Take note of the URL provided and set it as environment variables as show below. They go in a file called `.env` at the root of the repository,
+which git ignores: copy [`.env.example`](.env.example), which lists everything that can be set, and fill in what you have. `docker compose` passes
+the file to the API and to the web app, and so does `./gradlew :api:run` to the API.
 
-```powershell
-cd ./Fbs.WebApi;
-dotnet user-secrets set "Telegram:Token" "<YOUR_TOKEN_HERE>";
-dotnet user-secrets set "Telegram:WebhookUrl" "<YOUR_DEVTUNNEL_HERE>/Bot";
-dotnet user-secrets set "Telegram:WebhookSecret" "<A_RANDOM_STRING>";
+```bash
+cp .env.example .env
 ```
 
-`Telegram:WebhookSecret` is registered with Telegram and checked on every update to `/Bot`, so that only
+```
+TELEGRAM_TOKEN=<YOUR_TOKEN_HERE>
+TELEGRAM_WEBHOOK_URL=<YOUR_DEVTUNNEL_HERE>/bot
+TELEGRAM_WEBHOOK_SECRET=<A_RANDOM_STRING>
+```
+
+Every setting is an environment variable. [`api/src/main/resources/application.yaml`](api/src/main/resources/application.yaml) lists them all, and this README says what each
+is for. Anything set in the environment of the shell the API is started from is used over the file.
+
+`TELEGRAM_WEBHOOK_SECRET` is registered with Telegram and checked on every update to `/bot`, so that only
 Telegram can talk to the bot. Use 16 to 256 characters of `A-Z`, `a-z`, `0-9`, `_` or `-`, for example the
-output of `openssl rand -hex 32`. The API won't start without it.
+output of `openssl rand -hex 32`. The API will not start without it.
 
-Bookings are copied to an organisation's Google Calendar, once it connects one, as a service account. Set its JSON key, in
-base64, with `dotnet user-secrets set "Google:ServiceAccountJsonCredential" "<THE_KEY_IN_BASE64>";` (see
-[Google Calendar](#google-calendar)).
+Bookings are copied to an organization's Google Calendar, once it connects one, as a service account. Set its JSON key, in
+base64, with `GOOGLE_SERVICE_ACCOUNT_JSON_BASE64=<THE_KEY_IN_BASE64>` in `.env` (see
+[Google Calendar](#google-calendar)). The API will not start without it, or without the Telegram settings above.
 
-Start the AppHost project, which runs the API and the web app (on http://localhost:3000) and prints a link to the
-Aspire dashboard:
+Start everything, which is the database (TiDB), the migrator that applies its schema, the API (on http://localhost:5204) and the web app
+(on http://localhost:3000):
 
-```powershell
-dotnet run --project ./Fbs.AppHost/Fbs.AppHost.csproj;
+```bash
+docker compose up --build
 ```
 
-Or, with the [Aspire CLI](https://aspire.dev):
+Or run the API and the web app yourself, and only the database in a container. The schema has to be applied before the API will start (see
+[Database](#database)):
 
-```powershell
-aspire run;
+```bash
+docker compose up -d tidb
+./gradlew :migrator:run --args="apply --create-database"
+./gradlew :api:run
+pnpm install
+pnpm --filter bookaspace-web dev
 ```
+
+`./gradlew :api:run` runs the API on http://localhost:5204 and against the TiDB at `127.0.0.1:4000`, as `docker compose` does, and lets the web app at
+http://localhost:3000 in. Another port or database is `PORT` or `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD`, in `.env` or the environment. The migrator
+takes the same database variables.
 
 The web app is built to sign people in with a phone number and a code on Telegram (what is deployed until the switch to accounts), or with Clerk, which
 gives it the pages for accounts and organizations, `/t/{slug}`, for bookings, the timeline, and the admins of an organization. Which is decided when it
-is built: see [`Fbs.WebApp/README.md`](Fbs.WebApp/README.md), which also says how its pages are checked in a browser.
+is built: see [`web/README.md`](web/README.md), which also says how its pages are checked in a browser.
 
 ## Database
 
-Everything is kept in the database, on [TiDB](https://www.pingcap.com/tidb/) through SqlSugar (see `docs/adr/`). Its schema is
-applied with the migrator, which the API never does itself:
+Everything is kept in a database on [TiDB](https://www.pingcap.com/tidb/). The API reaches it with [Exposed](https://github.com/JetBrains/Exposed) over JDBC (see `docs/adr/`
+for why TiDB). The table objects in the code, under `api/src/main/kotlin/app/bookaspace/`, describe the schema. The SQL files in
+`api/src/main/resources/db/migration` make it on a database, with [Flyway](https://documentation.red-gate.com/flyway). `V1__initial_schema.sql` is the first. A test makes sure that
+the migrations produce exactly what the table objects describe.
 
-```powershell
-$env:ConnectionStrings__db = "Server=<host>;Port=4000;User ID=<user>;Password=<password>;Database=fbs;SslMode=VerifyFull";
-dotnet run --project ./Fbs.DbMigrator -- diff;                        # what would change; exits 2 if anything would
-dotnet run --project ./Fbs.DbMigrator -- apply;                       # make the tables match the entities
-dotnet run --project ./Fbs.DbMigrator -- apply --create-database;     # the same, on a fresh server
-dotnet run --project ./Fbs.DbMigrator -- apply --allow-destructive;   # also drop columns that are no longer used
+The tables have plural snake_case names. Foreign keys are declared, and each one says what happens on delete. Ids are UUIDs (`BINARY(16)`), times are UTC (`DATETIME(6)`), and
+enums are stored by name (`Active`, `Pending`, `Unclaimed`), not by number.
+
+| Table | What it holds |
+| --- | --- |
+| `accounts` | People who signed in with Clerk (`clerk_user_id`, `name`, `email`) |
+| `tenants` | Organizations: `slug`, time zone, `slot_minutes`, `status`, `requires_approval`, `is_claiming_enabled` |
+| `teams`, `members`, `invites` | What an organization is made of, and how people join it |
+| `calendar_connections`, `booking_calendar_events` | The Google Calendar of an organization, and which version of each booking was sent to it |
+| `facilities`, `facility_teams` | What people book, and which teams can book it |
+| `bookings` | One row for each booking: `starts_at`, `ends_at`, `title`, `contact_name`, `contact_phone`, `revision`, `cancelled_at` |
+| `member_claim_tokens` | One-time tokens for claiming a place from before accounts |
+| `telegram_links`, `telegram_link_tokens` | The Telegram chat of an account, and the one-time token that makes one |
+| `outbox_messages` | Work that follows a change (see [Outbox](#outbox)), with a JSON `payload` |
+| `audit_entries` | What was done to an organization (see [What admins have done](#what-admins-have-done)) |
+| `login_codes`, `roster_entries` | The phone number sign-in: Telegram codes, and the roster of people with their phone numbers |
+
+The schema is applied with the migrator, which the API never does itself:
+
+```bash
+export DATABASE_URL="jdbc:mysql://<host>:4000/bookaspace?sslMode=VERIFY_IDENTITY"
+export DATABASE_USER=<user>
+export DATABASE_PASSWORD=<password>
+./gradlew :migrator:run --args="apply"                       # run the migrations that have not been run
+./gradlew :migrator:run --args="apply --create-database"     # the same, on a fresh server: it makes the database first
+./gradlew :migrator:run --args="diff"                        # what the table objects have that the database lacks
 ```
 
-`apply` stops before dropping a column unless `--allow-destructive` is given, so read the `diff` first. Applying
-also puts back a declared index that has gone missing, which SqlSugar's own comparison doesn't notice.
+(In PowerShell, `$env:DATABASE_URL = "..."` and `gradlew.bat`.) `diff` needs the database to be there already.
 
-The API needs `ConnectionStrings:db`, and refuses to start without it. At startup it checks that the database has every
-table, column and index it needs, and refuses to start if not, so a version deployed before its schema was applied never
-takes traffic. Extra columns and indexes are fine, so the previous version keeps working after the next one has been
-applied. Turn the check off with `Startup:ValidateDatabaseSchema=false`.
+`diff` prints the SQL statements that would make the database match the table objects. It changes nothing. It exits 2 if there are any, but Gradle shows any exit code
+other than 0 as a failed build. To see the 2, build the migrator once, and run it as it is run in the image (`/app/bin/migrator`, see [Deploying](#deploying)):
 
-What is booked with the phone number sign-in, and its users, facilities, roster and login codes, belong to the tenant
-named by `Storage:TenantSlug` (`3sib` by default), which has to exist.
+```bash
+./gradlew :migrator:installDist
+migrator/build/install/migrator/bin/migrator diff; echo $?
+```
+
+`migrator --help` lists the other commands, and `migrator <command> --help` their options.
+
+To change the schema, change the table objects. Run `migrator diff` against a database that has the migrations so far. Copy the statements it prints into the next file,
+`api/src/main/resources/db/migration/V<n>__<what>.sql`, and read them before you commit. A migration is SQL that a person has read, so there is no option that drops
+columns by itself.
+
+The API needs `DATABASE_URL`, which is a JDBC URL that names the database, and refuses to start without it (`DATABASE_USER` and `DATABASE_PASSWORD` are its login, and
+`DATABASE_MAX_POOL_SIZE` is how many connections it keeps, 20 if not set). At startup it checks that no migration is waiting or has failed, and that the schema is what the
+table objects describe. It refuses to start if not, so a version deployed before its schema was applied never takes traffic. Turn the check off with
+`VALIDATE_DATABASE_SCHEMA=false`.
+
+What is booked with the phone number sign-in, and its users, facilities, roster and login codes, belong to the organization named by `PHONE_TENANT_SLUG` (`3sib` if it is
+not set), which has to exist.
 
 A facility is never booked twice, including by requests at the same moment: booking, or moving a booking onto a
 facility, first locks the facility's row, then looks for a clash with a locking read. Cancelling keeps the booking,
-marked as cancelled. Whoever made a booking never changes; changing one records who did, and the point of contact is
-stored with the booking.
+marked as cancelled. Whoever made a booking never changes. Changing one records who did. The contact is stored with the booking.
 
 ### Signing in with Clerk
 
@@ -96,62 +156,62 @@ With `Clerk:Issuer` (Clerk's Frontend API, such as `https://example.clerk.accoun
 API also accepts Clerk session tokens as `Authorization: Bearer` tokens, alongside the Telegram code and cookie the app uses
 today. `Clerk:AuthorizedParties` lists the origins of the apps that may use one, checked against the token's `azp` (it is
 required), so a token issued to another app on the same Clerk instance is refused. The keys come from
-`{Issuer}/.well-known/jwks.json` and are kept for an hour (`Clerk:JwksUrl` if they are elsewhere). Only RS256 is accepted, and a
+`{Issuer}/.well-known/jwks.json` and are kept for 24 hours and fetched at most 10 times a minute (`Clerk:JwksUrl` if they are elsewhere). Only RS256 is accepted, and a
 token has to be signed, unexpired, from that issuer, and for someone.
 
-Whoever signs in gets an account (`UserAccount`), made the first time they are seen from their token's `sub`, `email` and `name`
+Whoever signs in gets an account (a row in `accounts`), made the first time they are seen from their token's `sub`, `email` and `name`
 (add `email` and `name` as custom claims in Clerk's session token settings), kept up to date from it, and belonging to no
-organisation until they are a member of one. `GET /Me` says who is signed in and which organisations they belong to. Enums are
+organization until they are a member of one. `GET /me` says who is signed in and which organizations they belong to. Enums are
 written in words in JSON.
 
-### Organisations
+### Organizations
 
-Anyone signed in with Clerk can make an organisation with `POST /Tenants` (`name`, `slug`, and optionally `timeZone`, an IANA
+Anyone signed in with Clerk can make an organization with `POST /tenants` (`name`, `slug`, and optionally `timeZone`, an IANA
 name that is UTC if left out, and `defaultCountryCode`), and becomes its admin. The slug is its address, `/t/{slug}`: lower case
 letters, digits and hyphens, 3 to 63 of them, starting and ending with a letter or digit. Some words, such as `api` and `admin`,
 are kept back. Nobody can make more than `Limits:MaxTenantsPerUser` (3) themselves, and a slug that is taken is a 409.
 
-Everything that belongs to an organisation is under `/t/{slug}`, and the organisation is found from the address, never from what
-is sent. Only an active member gets in. Someone who isn't a member, or has left, is told there is no such organisation, the same as
-for an address that isn't one, so addresses can't be tried to find which exist; someone waiting to be let in gets a 403 saying so,
-and so does anyone in an organisation that has been suspended. `GET /t/{slug}` says what the organisation is and who the caller is
-in it, and `PUT /t/{slug}/Me` changes what they are called in it (`displayName`). `GET` and `PUT /t/{slug}/Settings` are for
+Everything that belongs to an organization is under `/t/{slug}`, and the organization is found from the address, never from what
+is sent. Only an active member gets in. Someone who is not a member, or has left, is told there is no such organization, the same as
+for an address that is not one, so addresses cannot be tried to find which exist. Someone waiting to be let in gets a 403 saying so,
+and so does anyone in an organization that has been suspended. `GET /t/{slug}` says what the organization is and who the caller is
+in it, and `PUT /t/{slug}/me` changes what they are called in it (`displayName`). `GET` and `PUT /t/{slug}/settings` are for
 admins: name, time zone, calling code, the length of a slot (15, 30 or 60 minutes) and whether people who join with an invite wait
-to be approved (they do unless it's turned off).
+to be approved (they do unless it is turned off).
 
-What somebody is called in an organisation, which is what everyone in it sees, is the organisation's own. It starts as the name
+What somebody is called in an organization, which is what everyone in it sees, is the organization's own. It starts as the name
 on their account (its email if it has none) when they make or join it, unless they give another when they join, and they or an
 admin can change it. While it is still the name on their account it follows that name: one changed with Clerk is changed in
-every organisation where they are called by the old one, apart from those they have left, and each of those writes down that
+every organization where they are called by the old one, apart from those they have left, and each of those writes down that
 they did (`member.renamed`). A name made different, such as a rank in front, stays as it is.
 
-Admins manage what the organisation is made of, all under `/t/{slug}`:
+Admins manage what the organization is made of, all under `/t/{slug}`:
 
-- Units: `GET /Units` (every member, as it is what people pick from), and `POST /Units`, `PUT /Units/{id}`, `DELETE /Units/{id}`
-  for admins. A unit can't be deleted while people are in it or bookings were made for it; one that goes takes the access it
+- Teams: `GET /teams` (every member, as it is what people pick from), and `POST /teams`, `PUT /teams/{id}`, `DELETE /teams/{id}`
+  for admins. A team cannot be deleted while people are in it or bookings were made for it. One that goes takes the access it
   gave to facilities with it.
-- Facilities: `GET /Facilities`, `POST /Facilities`, `PUT /Facilities/{id}` (which replaces who can book it), `DELETE
-  /Facilities/{id}`. A facility is available to everyone, or to the units listed, which have to be the organisation's own. One
-  that anything was booked on (cancelled or not) can't be deleted.
-- Members: `GET /Members` (`?includeRemoved=true` for those who have left), `POST /Members` and `PUT /Members/{id}`.
+- Facilities: `GET /facilities`, `POST /facilities`, `PUT /facilities/{id}` (which replaces who can book it), `DELETE
+  /facilities/{id}`. A facility is available to everyone, or to the teams listed, which have to be the organization's own. One
+  that anything was booked on (cancelled or not) cannot be deleted.
+- Members: `GET /members` (`?includeRemoved=true` for those who have left), `POST /members` and `PUT /members/{id}`.
   Adding someone is by phone number, and they are unclaimed until they sign in. A phone number with a plus (or 00) is taken
-  as it is, and one without is in the organisation's country. `PUT` sets their name, phone, unit, role (`Member` or `Admin`),
-  whose bookings they hear about (`None`, `Unit`, `All`), and `membership`: `In` lets them in (or lets someone waiting in),
-  `Removed` takes them out. The organisation always keeps an admin: the change that would take the last one is a 409.
+  as it is, and one without is in the organization's country. `PUT` sets their name, phone, team, role (`Member` or `Admin`),
+  whose bookings they hear about (`None`, `Team`, `All`), and `membership`: `In` lets them in (or lets someone waiting in),
+  `Removed` takes them out. The organization always keeps an admin: the change that would take the last one is a 409.
 
 Members book under `/t/{slug}` too:
 
-- `GET /Facilities/Bookable` is what the caller can book: what is available to everyone, and what their unit has been given
+- `GET /facilities/bookable` is what the caller can book: what is available to everyone, and what their team has been given
   (admins can book anything).
-- `POST /Bookings` books one or more `slots` (`facilityId`, `startDateTime`, `endDateTime`; up to 50) with the same
-  `conduct`, `description` and point of contact (`pocName`, `pocPhone`, written on the booking as they are). All of them, or
-  none if any clashes (a 409 that says which slot, and with what). Times have to be in the future and on the organisation's
+- `POST /bookings` books one or more `slots` (`facilityId`, `startDateTime`, `endDateTime`, up to 50 of them) with the same
+  `title`, `description` and contact (`contactName`, `contactPhone`, written on the booking as they are). All of them, or
+  none if any clashes (a 409 that says which slot, and with what). Times have to be in the future and on the organization's
   slot length (15, 30 or 60 minutes) in its time zone, whichever offset they are sent in.
-- `GET /Bookings` lists bookings, earliest first, cancelled ones left out. With no `from` and no `to`, every one of
-  them. With a window (`from` and `to`; if only one is given the other is 31 days away; at most 93 days), those that
-  share any time with it. Also `facilityId`, `bookedBy`, and `mine=true`. `GET /Bookings/{id}` reads one.
-- `PUT /Bookings/{id}` changes what it says and, if both are given, its time; `DELETE /Bookings/{id}` cancels it, and the
-  booking is kept. Their booker, anyone in the booker's unit, and admins can. A booking that is over can't be moved, and one
+- `GET /bookings` lists bookings, earliest first, cancelled ones left out. With no `from` and no `to`, every one of
+  them. With a window (`from` and `to`; if only one is given the other is 31 days away, and at most 93 days), those that
+  share any time with it. Also `facilityId`, `bookedBy`, and `mine=true`. `GET /bookings/{id}` reads one.
+- `PUT /bookings/{id}` changes what it says and, if both are given, its time. `DELETE /bookings/{id}` cancels it, and the
+  booking is kept. Their booker, anyone in the booker's team, and admins can. A booking that is over cannot be moved, and one
   that has started can only have its end changed. Whoever made a booking never changes.
 
 A facility is never booked twice at once, whichever way it is booked: booking, and moving a booking, lock the facility's row
@@ -160,114 +220,114 @@ one away ("pessimistic lock retry limit reached", or a deadlock), so a booking t
 
 People join with a link an admin shares in a chat, as there is no email:
 
-- `POST /t/{slug}/Invites` makes one (`role`, `unitId`, `expiresInDays` from 1 to 30, `maxUses` from 1 to 100), and returns its
-  `token` **once**: only a SHA-256 of it is kept, so it can't be shown again. `GET /t/{slug}/Invites` lists the latest 100 and
-  whether each is still `Active`, `Expired`, `Revoked` or `UsedUp`, and `DELETE /t/{slug}/Invites/{id}` stops one. An
-  organisation can have `Limits:MaxActiveInvites` (20) going at once.
-- Whoever has the token signs in and `GET /Invites/{token}` says where it leads. A link that doesn't work, for any reason, is a
-  404, so the reasons can't be told apart. `POST /Invites/{token}/Accept` joins (`displayName` if they want another than
+- `POST /t/{slug}/invites` makes one (`role`, `teamId`, `expiresInDays` from 1 to 30, `maxUses` from 1 to 100), and returns its
+  `token` **once**: only a SHA-256 of it is kept, so it cannot be shown again. `GET /t/{slug}/invites` lists the latest 100 and
+  whether each is still `Active`, `Expired`, `Revoked` or `UsedUp`, and `DELETE /t/{slug}/invites/{id}` stops one. An
+  organization can have `Limits:MaxActiveInvites` (20) going at once.
+- Whoever has the token signs in and `GET /invites/{token}` says where it leads. A link that does not work, for any reason, is a
+  404, so the reasons cannot be told apart. `POST /invites/{token}/Accept` joins (`displayName` if they want another than
   their name with Clerk). With `requireApproval` (the default) they are `Pending` and get a 403 from `/t/{slug}` until an admin lets
-  them in (`PUT /t/{slug}/Members/{id}` with `membership: In`); otherwise they are `Active` at once. A use is taken in the
+  them in (`PUT /t/{slug}/members/{id}` with `membership: In`). Otherwise they are `Active` at once. A use is taken in the
   statement that checks there is one left, so a link lets in no more than `maxUses` however many join together. Joining again
-  changes nothing, and somebody an admin removed can't come back with a link, only be let back in by an admin.
+  changes nothing, and somebody an admin removed cannot come back with a link, only be let back in by an admin.
 
 Telegram is where a person is told about bookings, connected to their account from the app:
 
-- `POST /Me/Telegram/Link` makes a link to open in Telegram (`https://t.me/<bot>?start=<token>`), which works once, for ten
-  minutes; a new one replaces it, and the chat that is connected stays until the new one is opened. Opening it starts the bot, which is
-  told whose account it is by the token, and the chat is then theirs. `GET /Me/Telegram` says whether one is connected, and
-  `DELETE /Me/Telegram` disconnects it. The bot only takes a token in a private chat. A chat belongs to one account: connecting it
-  to another takes it from the first. `Telegram:BotUsername` names the bot in the link, and is asked of Telegram if it isn't set.
+- `POST /me/telegram/link` makes a link to open in Telegram (`https://t.me/<bot>?start=<token>`), which works once, for ten
+  minutes. A new one replaces it, and the chat that is connected stays until the new one is opened. Opening it starts the bot, which is
+  told whose account it is by the token, and the chat is then theirs. `GET /me/telegram` says whether one is connected, and
+  `DELETE /me/telegram` disconnects it. The bot only takes a token in a private chat. A chat belongs to one account: connecting it
+  to another takes it from the first. `Telegram:BotUsername` names the bot in the link, and is asked of Telegram if it is not set.
 - A member is told in the chat their account connected, and otherwise in the one their phone number was linked to before, so
   people carried over from before are told as they were. Somebody waiting to be let in, or who has left, is told nothing.
-  Somebody who is in more than one organisation is told which one a booking is in.
+  Somebody who is in more than one organization is told which one a booking is in.
 
 **Claiming** moves people from the old sign-in (phone number and a Telegram code) to Clerk accounts. The import from the
 previous version made them `Unclaimed` members with no account, and kept the Telegram chat the old version sent their codes
-to (`LegacyChatId`). A signed-in user claims their member row like this:
+to (`legacy_telegram_chat_id` in `members`). A signed-in user claims their member row like this:
 
-1. `GET /Claims/{slug}` checks they can (404 if claiming is off, or they are a member already).
-2. `POST /Claims/{slug}/Start` returns `https://t.me/<bot>?start=claim_<token>`, valid once for ten minutes.
-3. They open it in Telegram. The bot gives their account the unclaimed member whose `LegacyChatId` is the chat it came from,
+1. `GET /claims/{slug}` checks they can (404 if claiming is off, or they are a member already).
+2. `POST /claims/{slug}/start` returns `https://t.me/<bot>?start=claim_<token>`, valid once for ten minutes.
+3. They open it in Telegram. The bot gives their account the unclaimed member whose `legacy_telegram_chat_id` is the chat it came from,
    and connects that chat for notifications.
 
-The member keeps its phone, unit and notification scope, but its role is always **member**, even for old admins: the old bot
+The member keeps its phone, team and notification scope, but its role is always **member**, even for old admins: the old bot
 let anyone link their chat to another person's number, so the chat is not trusted with admin rights. Make the admins with
-`dotnet Fbs.DbMigrator.dll promote-admin --tenant 3sib --phone +6591234567` once they have claimed.
-`Tenant.LegacyClaimEnabled` is on for organisations the importer made, and can be turned off but not back on. See
+`/app/bin/migrator promote-admin --tenant acme --phone +6591234567` once they have claimed.
+Claiming is on (`is_claiming_enabled` in `tenants`, `claimingEnabled` in the settings) for an organization whose old row had it on, and an admin can turn it off but not back on. See
 [Cutover 2](docs/runbooks/cutover-2-accounts.md).
 
 When somebody deletes their Clerk account, Clerk tells `POST /webhooks/clerk` (subscribe it to `user.deleted`, and set the
 endpoint's signing secret as `Clerk:WebhookSecret`, the `whsec_...` value). Webhooks are signed with Svix: one without a valid signature
 over its ID, time and body, or older than five minutes, is a 401, and none are accepted without the secret (503). The account is
 erased: its name and email are cleared, its places are made former members (no name, phone or chat, not an admin, not told
-anything), and its Telegram link is removed. Bookings stay, with who made them shown as "Former member". The point of contact
+anything), and its Telegram link is removed. Bookings stay, with who made them shown as "Former member". The contact
 typed on a booking is part of the booking and stays. Being told twice, or about someone who never signed in, changes nothing. If it
-was the only admin of an organisation, the API logs a warning, and `promote-admin` makes another.
+was the only admin of an organization, the API logs a warning, and `promote-admin` makes another.
 
 ### What admins have done
 
-`GET /t/{slug}/Audit` (admins only) says what has been done to an organisation, the latest first: its settings changed, units and facilities added, changed
-and deleted, invite links made and stopped, people added by phone number, joining with a link, being let in or turned away, changed (name, phone number, unit,
+`GET /t/{slug}/audit` (admins only) says what has been done to an organization, the latest first: its settings changed, teams and facilities added, changed
+and deleted, invite links made and stopped, people added by phone number, joining with a link, being let in or turned away, changed (name, phone number, team,
 role, whose bookings they are told about), removed and let back in, or taking over their places from before accounts, and it being made, and suspended or made
 available again by whoever runs the system. Each says who did it, what was done in words, and what it was done to. `limit` (50, at most 200) and `before` (the `at` of the last one seen) page back through it. Nothing is written for
 a change that was refused or that changed nothing.
 
-An entry has no name of a person in it: who did it, and who it was done to, are kept as who they are in the organisation, and turned into names when it is
+An entry has no name of a person in it: who did it, and who it was done to, are kept as who they are in the organization, and turned into names when it is
 read, so that when somebody's account is erased they are a former member here too, and what they did stays.
 
-### Deleting an organisation
+### Deleting an organization
 
-An admin of an organisation can delete it, in two steps so that a mistake can be undone. `POST /Tenants/{slug}/Deletion` with `{ "confirm": "<the slug>" }`
+An admin of an organization can delete it, in two steps so that a mistake can be undone. `POST /tenants/{slug}/deletion` with `{ "confirm": "<the slug>" }`
 (typing its address, to say they mean it) makes it **pending deletion**: nobody in it can use it (a 403 with the code `pending-deletion`, and its invite
-links look as if they were never there), nothing is deleted, and `GET /Me` tells the people in it, in `tenantStatus` and `deleteAfter`, that it is to be deleted and
-when. Any admin of it can take it back with `DELETE /Tenants/{slug}/Deletion` until it has been deleted for good, even after the time is up, and it is as it was.
-`Limits__DeletionGraceDays` (30) is how long from asking until it can be deleted for good. Only an organisation that is active can be asked to be deleted (not one that
-is suspended, or that is to be already), and one that is to be deleted can't be suspended: `suspend` says so and exits with 1. Both are written in its history.
+links look as if they were never there), nothing is deleted, and `GET /me` tells the people in it, in `tenantStatus` and `deleteAfter`, that it is to be deleted and
+when. Any admin of it can take it back with `DELETE /tenants/{slug}/deletion` until it has been deleted for good, even after the time is up, and it is as it was.
+`TENANT_DELETION_GRACE_DAYS` (30) is how long from asking until it can be deleted for good. Only an organization that is active can be asked to be deleted (not one that
+is suspended, or that is to be already), and one that is to be deleted cannot be suspended: `suspend` says so and exits with 1. Both are written in its history.
 
-Nothing is deleted for good until `purge-tenants` is run, which deletes the organisations that are due, and everything of them (accounts stay), by
-their ID, in a transaction for each; run it on a schedule. `--dry-run` says what it would delete, `--tenant <slug>` is for one, and `--early` with it deletes one
+Nothing is deleted for good until `purge-tenants` is run, which deletes the organizations that are due, and everything of them (accounts stay), by
+their ID, in a transaction for each. Run it on a schedule. `--dry-run` says what it would delete, `--tenant <slug>` is for one, and `--early` with it deletes one
 that an admin has asked to be deleted before the time is up, for when somebody has to be erased sooner. See [the runbook](docs/runbooks/offboarding.md).
 
 ### Getting a copy of the data
 
-Anybody signed in can download what is kept about them, `GET /Me/Export`, as a JSON file: their account (name, email), the Telegram chat they connected, every
-organisation they are, or were, or asked to be in (with the name, phone number and unit they have there), and every booking they made, cancelled ones and
-the point of contact written on each included. What they changed or cancelled of somebody else's booking is only said to have been, and when: what it was for
+Anybody signed in can download what is kept about them, `GET /me/export`, as a JSON file: their account (name, email), the Telegram chat they connected, every
+organization they are, or were, or asked to be in (with the name, phone number and team they have there), and every booking they made, cancelled ones and
+the contact written on each included. What they changed or cancelled of somebody else's booking is only said to have been, and when: what it was for
 is not theirs. Nothing about anybody else is in it.
 
-An admin can download everything of their organisation, `GET /t/{slug}/Export`: its settings, units, facilities, everybody in it (removed ones and phone numbers
+An admin can download everything of their organization, `GET /t/{slug}/export`: its settings, teams, facilities, everybody in it (removed ones and phone numbers
 included), every booking (cancelled ones, and who to contact, included), the invite links that were made (never the links, only a hash of each is kept),
 and its history. As it has everybody's phone number, taking a copy is written in its history. Both are limited (`export`, above), and neither deletes anything:
 deleting is [offboarding](docs/runbooks/offboarding.md).
 
-### Running the system: looking at and suspending organisations
+### Running the system: looking at and suspending organizations
 
-Anybody can make an organisation, so whoever runs the system can stop one being used. From the migrator, which is in the image:
+Anybody can make an organization, so whoever runs the system can stop one being used. From the migrator, which is in the image:
 
 ```bash
-dotnet Fbs.DbMigrator.dll list-tenants            # slug, name, status, how many people, how many bookings in the last day
-dotnet Fbs.DbMigrator.dll suspend --tenant some-org
-dotnet Fbs.DbMigrator.dll unsuspend --tenant some-org
+/app/bin/migrator list-tenants            # slug, name, status, how many people, how many bookings in the last day
+/app/bin/migrator suspend --tenant some-org
+/app/bin/migrator unsuspend --tenant some-org
 ```
 
-Nobody in a suspended organisation can use it, its admins included: everything under `/t/{slug}` is a 403 with the code `unavailable` (the web app says it
+Nobody in a suspended organization can use it, its admins included: everything under `/t/{slug}` is a 403 with the code `unavailable` (the web app says it
 has been paused, and to ask its admins), and it looks as if its invite links were never there, so nobody can join. Nothing is deleted, and `unsuspend`
-puts it back as it was. Doing either twice changes nothing. Both exit with 1 if there is no such organisation.
+puts it back as it was. Doing either twice changes nothing. Both exit with 1 if there is no such organization.
 
-**Nothing is sent for it either**, and the same goes for an organisation that is to be deleted. The outbox doesn't take messages of an organisation that isn't
+**Nothing is sent for it either**, and the same goes for an organization that is to be deleted. The outbox does not take messages of an organization that is not
 active: Telegram notifications about it are skipped (marked `Skipped`, and not sent later if it is made active again, as they are about what happened then), and
 calendar messages wait, untried, and go when it is active again, so its calendar catches up. Nothing is added to its calendar by the daily check either. A message
 that the dispatcher had taken at the moment it was suspended is still stopped before Telegram is asked. (Replies to somebody who asks the bot something, such as
-connecting Telegram, are not about an organisation, and are still answered.)
+connecting Telegram, are not about an organization, and are still answered.)
 
 ### Outbox
 
-Work that follows a change, such as telling people about it, is written to the `OutboxMessage` table in the same
-transaction as the change, so it is neither lost when the change is kept nor left behind when it isn't. A background
+Work that follows a change, such as telling people about it, is written to the `outbox_messages` table in the same
+transaction as the change, so it is neither lost when the change is kept nor left behind when it is not. A background
 dispatcher (`OutboxDispatcher`) takes the messages that are due, has the handler for their type do them, and puts back the
 ones that fail, 5 seconds later the first time and twice as long each time up to 15 minutes, until they have been tried
-`Outbox:MaxAttempts` times (8), when they are kept as `Dead`, with the error, rather than tried again. Handlers have to be
+`Outbox:MaxAttempts` times (8), when they are kept as `Dead`, with the error (`last_error`), rather than tried again. Handlers have to be
 safe to repeat.
 
 TiDB has no `SKIP LOCKED`, so messages are taken with a lease, in a single statement: any number of API instances can run
@@ -277,93 +337,105 @@ that are done are removed after `Outbox:Retention` (7 days). `Outbox:PollInterva
 dispatcher waits before looking, for messages written by another instance, and `Outbox:TenantId` limits it to one tenant.
 
 Telling people about bookings on Telegram goes through the outbox: whoever made the booking,
-plus those who asked to hear about everyone's bookings or their unit's, once each. Bookings made together are one message
-that lists them, not one for each. People with no Telegram are left out, and so are those who have blocked the bot; a
+plus those who asked to hear about everyone's bookings or their team's, once each. Bookings made together are one message
+that lists them, not one for each. People with no Telegram are left out, and so are those who have blocked the bot. A
 Telegram outage is tried again later without telling twice the people who were told already. Times are in the tenant's
 time zone. Sending is kept to `Telegram:MessagesPerSecond` (25) across everything, as Telegram allows a bot about 30.
 
 ### Google Calendar
 
 A tenant can have a Google Calendar its bookings are copied to, one way: what is in the calendar is never read back. The
-`CalendarConnection` table says which (`CalendarId`, which the service account in `Google:ServiceAccountJsonCredential`
-must have been given access to). While its `Status` is `Active`, every booking made, changed or cancelled writes an
+`calendar_connections` table says which (`calendar_id`, which the service account in `Google:ServiceAccountJsonCredential`
+must have been given access to). While its `status` is `Active`, every booking made, changed or cancelled writes an
 outbox message, and `CalendarBookingSync` sends the booking as it is when the message is handled, so retries and messages
-handled out of order can't send old news. The event's ID is the booking's ID without dashes, as it was when bookings
+handled out of order cannot send old news. The event's ID is the booking's ID without dashes, as it was when bookings
 were kept in the calendar, so events already there are updated rather than added again, and cancelling removes them.
 
 Google refusing the calendar (401, 404, or 403 for anything but the rate limit) marks the connection `Failed`, with the
-error in `LastError`, and stops sending to it until someone puts it right and sets it `Active` again. Anything else, such
-as a rate limit or a problem at Google, is tried again like any outbox message. `BookingCalendarEvent` records which
-version of each booking was sent. `CalendarReconciler` finds bookings that aren't in the calendar as they are now, and
+error in `last_error`, and stops sending to it until someone puts it right and sets it `Active` again. Anything else, such
+as a rate limit or a problem at Google, is tried again like any outbox message. `booking_calendar_events` records which
+version of each booking was sent. `CalendarReconciler` finds bookings that are not in the calendar as they are now, and
 sends them, every `CalendarSync:Interval` (24 hours), which is also how a calendar connected after bookings were made gets
 them. Bookings that ended over a week ago are left alone.
 
 ### Metrics
 
 The API sends metrics with OpenTelemetry to wherever `OTEL_EXPORTER_OTLP_ENDPOINT` points (with `OTEL_EXPORTER_OTLP_HEADERS` and
-`OTEL_SERVICE_NAME` as usual, for a hosted collector); locally, the Aspire dashboard has them. There are those for requests (rate, duration, how many failed), the
-HTTP clients and the runtime (garbage collection, the thread pool), and the ones of this system, in the meter `Fbs.WebApi`, which are the ones below. In Prometheus
-a name has its dots as underscores, a unit on the end and `_total` on counters: `fbs.outbox.messages` is `fbs_outbox_messages_total`, and `fbs.db.query.duration`
-is `fbs_db_query_duration_seconds`.
+`OTEL_SERVICE_NAME` as usual, for a hosted collector). Locally, nothing is sent until you point it at a collector of your own. There are those for requests (rate, duration,
+how many failed), and the ones of this system, in the meter `BookASpace`, which are the ones below. Nothing is collected about the JVM (memory, garbage collection, threads)
+or the HTTP clients unless it is added to the process, such as with the [OpenTelemetry Java agent](https://opentelemetry.io/docs/zero-code/java/agent/). In Prometheus
+a name has its dots as underscores, a unit on the end and `_total` on counters: `bookaspace.outbox.messages` is `bookaspace_outbox_messages_total`, and `bookaspace.db.transaction.duration`
+is `bookaspace_db_transaction_duration_seconds`.
 
-None is for one organisation, so the number of lines doesn't grow as they do, and the tags are ours (a type of message, an outcome), never what somebody typed. To find out
-which organisation it is, look in the audit log, at the `OutboxMessage` table, or at `list-tenants`.
+None is for one organization, so the number of lines does not grow as they do, and the tags are ours (a type of message, an outcome), never what somebody typed. To find out
+which organization it is, look in the audit log, at the `outbox_messages` table, or at `list-tenants`.
 
 | Metric | Tags | What it says |
 | --- | --- | --- |
-| `fbs.outbox.pending` (gauge) | `type` | Messages due and not handled yet |
-| `fbs.outbox.oldest_due.age` (gauge, seconds) | `type` | How long ago the oldest of them should have been handled. Growing means what is sent isn't getting there |
-| `fbs.outbox.dead` (gauge) | `type` | Messages given up on and kept to see what failed (`LastError`). Anything but 0 needs looking at |
-| `fbs.outbox.held` (gauge) | | Messages waiting because their organisation is suspended, or is to be deleted |
-| `fbs.outbox.messages` | `type`, `outcome` | What became of each message: `done`, `retry`, `dead` (`type` is `unknown` for one given up on because its dispatcher kept stopping) or `skipped` |
-| `fbs.outbox.handle.duration` (seconds) | `type` | How long a message took to handle, whether or not it worked |
-| `fbs.telegram.messages` | `result` | One for each person: `sent`, `blocked` (they stopped the bot, which is normal) or `failed` (tried again later) |
-| `fbs.telegram.send.duration` (seconds) | | How long Telegram took to take a message, not counting waiting to keep to its limit |
-| `fbs.calendar.connections.failed` | | Calendars Google refused, which stopped being sent to |
-| `fbs.calendar.connections` (gauge) | `status` | Calendars by status: `Active`, `Failed`, `Disabled` |
-| `fbs.db.query.duration` (seconds) | `operation` | How long a statement took: `select`, `insert`, `update`, `delete`, `begin`, `commit`, `rollback` or `other` |
-| `fbs.db.query.errors` | `operation` | Statements that failed |
-| `fbs.db.transaction.retries` | `reason` | A transaction run again because the database turned it away: `lock_retry_limit`, `deadlock`, `lock_wait_timeout` or `write_conflict` |
-| `fbs.db.transaction.given_up` | `reason` | The same, still turned away after the last go, which is somebody who got an error |
-| `fbs.bookings.made`, `.changed`, `.cancelled` | | Bookings, one for each slot |
-| `fbs.bookings.clashes` | | Requests to book or move refused because somebody else has the time |
-| `fbs.quota.refusals` | `limit` | An organisation at a limit: `unit-limit`, `facility-limit`, `member-limit` or `booking-limit` |
-| `fbs.auth.failures` | `reason` | Session tokens that were sent and refused: `expired`, `not_yet_valid`, `signature`, `unknown_key`, `issuer`, `azp`, `subject` or `invalid`. Having none isn't a failure |
-| `fbs.webhooks.received` | `type`, `result` | Clerk's webhooks: `accepted`, `invalid_signature` or `not_configured`. A type that isn't one of Clerk's is `other`, and one that wasn't signed is `unknown` |
-| `fbs.rate_limit.rejections` | `policy` | Requests refused for being too many, by which limit |
-| `fbs.tenants` (gauge) | `status` | Organisations: `Active`, `Suspended`, `PendingDeletion` |
-| `fbs.members` (gauge) | `status` | People in organisations, by status |
-| `fbs.tenants.created`, `fbs.accounts.created`, `fbs.accounts.erased` | | Organisations made, people who signed in for the first time, and accounts erased after Clerk said they were deleted |
-| `fbs.invites.used` | `outcome` | Joining with a link: `joined`, `waiting` (for an admin), `already_in`, `full`, `unusable` (ended, revoked or used up) or `not_found` |
-| `fbs.claims.completed`, `fbs.telegram.linked` | | People who took over their place from before accounts, and Telegram chats connected to an account |
+| `bookaspace.outbox.pending` (gauge) | `type` | Messages due and not handled yet |
+| `bookaspace.outbox.oldest_due.age` (gauge, seconds) | `type` | How long ago the oldest of them should have been handled. Growing means what is sent is not getting there |
+| `bookaspace.outbox.dead` (gauge) | `type` | Messages given up on and kept to see what failed (`last_error`). Anything but 0 needs looking at |
+| `bookaspace.outbox.held` (gauge) | | Messages waiting because their organization is suspended, or is to be deleted |
+| `bookaspace.outbox.messages` | `type`, `outcome` | What became of each message: `done`, `retry`, `dead` (`type` is `unknown` for one given up on because its dispatcher kept stopping) or `skipped` |
+| `bookaspace.outbox.handle.duration` (seconds) | `type` | How long a message took to handle, whether or not it worked |
+| `bookaspace.telegram.messages` | `result` | One for each person: `sent`, `blocked` (they stopped the bot, which is normal) or `failed` (tried again later) |
+| `bookaspace.telegram.send.duration` (seconds) | | How long Telegram took to take a message, not counting waiting to keep to its limit |
+| `bookaspace.calendar.connections.failed` | | Calendars Google refused, which stopped being sent to |
+| `bookaspace.calendar.connections` (gauge) | `status` | Calendars by status: `Active`, `Failed`, `Disabled` or `Pending` |
+| `bookaspace.db.transaction.duration` (seconds) | `outcome` | How long a transaction took, from taking a connection to the commit or the rollback: `committed` or `failed` |
+| `bookaspace.db.transaction.retries` | `reason` | A transaction run again because the database turned it away: `lock_retry_limit`, `deadlock`, `lock_wait_timeout` or `write_conflict` |
+| `bookaspace.db.transaction.given_up` | `reason` | The same, still turned away after the last go, which is somebody who got an error |
+| `bookaspace.bookings.made`, `.changed`, `.cancelled` | | Bookings, one for each slot |
+| `bookaspace.bookings.clashes` | | Requests to book or move refused because somebody else has the time |
+| `bookaspace.quota.refusals` | `limit` | An organization at a limit: `team-limit`, `facility-limit`, `member-limit` or `booking-limit` |
+| `bookaspace.auth.failures` | `reason` | Session tokens that were sent and refused: `azp` (not issued to one of `CLERK_AUTHORIZED_PARTIES`), `subject` or `invalid` (expired, wrongly signed, from an unknown key or issuer, or not a token). Having none is not a failure |
+| `bookaspace.webhooks.received` | `type`, `result` | Clerk's webhooks: `accepted`, `invalid_signature` or `not_configured`. A type that is not one of Clerk's is `other`, and one that was not signed is `unknown` |
+| `bookaspace.rate_limit.rejections` | `policy` | Requests refused for being too many, by which limit |
+| `bookaspace.tenants` (gauge) | `status` | Organizations: `Active`, `Suspended`, `PendingDeletion` |
+| `bookaspace.members` (gauge) | `status` | People in organizations, by status |
+| `bookaspace.tenants.created`, `bookaspace.accounts.created`, `bookaspace.accounts.erased` | | Organizations made, people who signed in for the first time, and accounts erased after Clerk said they were deleted |
+| `bookaspace.invites.used` | `outcome` | Joining with a link: `joined`, `waiting` (for an admin), `already_in`, `full`, `unusable` (ended, revoked or used up) or `not_found` |
+| `bookaspace.claims.completed`, `bookaspace.telegram.linked` | | People who took over their place from before accounts, and Telegram chats connected to an account |
 
 What is worth being told about:
 
-- **`fbs.outbox.dead` above 0**, or **`fbs.outbox.oldest_due.age` over five minutes**, which is Telegram or Google being down, or the API not running its dispatcher. Sending is
+- **`bookaspace.outbox.dead` above 0**, or **`bookaspace.outbox.oldest_due.age` over five minutes**, which is Telegram or Google being down, or the API not running its dispatcher. Sending is
   the part nobody sees fail.
-- **`fbs.db.transaction.given_up` going up at all** is somebody who got an error, and **`fbs.db.transaction.retries` going up a lot** is the database being fought over.
-  Along with **`fbs.db.query.errors`** and the 99th percentile of **`fbs.db.query.duration`** (over a second), this is TiDB not coping.
-- **`fbs.calendar.connections{status="Failed"}` going up**: an organisation's calendar was refused, and stays that way until somebody puts it right.
-- **`fbs.telegram.messages{result="failed"}` as a share of what is sent**. `blocked` is people who left, and isn't a problem.
-- **`fbs.auth.failures{reason="unknown_key"}` or `{reason="azp"}`**: Clerk's keys aren't being fetched, or the web app is at an address `Clerk:AuthorizedParties` doesn't have. `expired` is
-  normal, as people leave tabs open. **`fbs.webhooks.received{result="invalid_signature"}`** is the wrong `Clerk:WebhookSecret`, or someone trying.
-- **`fbs.rate_limit.rejections` and `fbs.quota.refusals`** suddenly high: somebody is trying to fill the system, or a limit is too low for what people do.
-- For whether it is being used: the rate of **`fbs.bookings.made`**, **`fbs.tenants.created`** and **`fbs.accounts.created`**, and **`fbs.tenants{status="Suspended"}`**.
+- **`bookaspace.db.transaction.given_up` going up at all** is somebody who got an error, and **`bookaspace.db.transaction.retries` going up a lot** is the database being fought over.
+  Along with transactions that are `failed` in **`bookaspace.db.transaction.duration`**, and its 99th percentile (over a second), this is TiDB not coping.
+- **`bookaspace.calendar.connections{status="Failed"}` going up**: an organization's calendar was refused, and stays that way until somebody puts it right.
+- **`bookaspace.telegram.messages{result="failed"}` as a share of what is sent**. `blocked` is people who left, and is not a problem.
+- **`bookaspace.auth.failures{reason="azp"}`**: the web app is at an address `CLERK_AUTHORIZED_PARTIES` does not have. A lot of `invalid` is Clerk's keys not being fetched, or tokens that ran out, which is
+  normal in small numbers, as people leave tabs open. **`bookaspace.webhooks.received{result="invalid_signature"}`** is the wrong `CLERK_WEBHOOK_SECRET`, or someone trying.
+- **`bookaspace.rate_limit.rejections` and `bookaspace.quota.refusals`** suddenly high: somebody is trying to fill the system, or a limit is too low for what people do.
+- For whether it is being used: the rate of **`bookaspace.bookings.made`**, **`bookaspace.tenants.created`** and **`bookaspace.accounts.created`**, and **`bookaspace.tenants{status="Suspended"}`**.
 
-The gauges are read from the database every `Metrics__DatabaseGauges__Interval` (30 seconds, and `00:00:00` turns it off), not when they are scraped, so a scrape isn't a
+The gauges are read from the database every `DATABASE_GAUGES_INTERVAL` (`PT30S`, 30 seconds, and `PT0S` turns it off), not when they are scraped, so a scrape is not a
 query, and they are the same for every instance, so with more than one, take the largest of them and not the sum. The counters are for one instance each, so add them up.
-A gauge says nothing until the first look, and keeps the last one when the database can't be reached, which is what the health check is for.
+A gauge says nothing until the first look, and keeps the last one when the database cannot be reached, which is what the health check is for.
 
 ## Testing
 
-The API tests use [TUnit](https://tunit.dev) and run the API in memory, with Google Calendar and Telegram faked, so they
+The tests use JUnit 5 and run the API for real, on a server of its own on a random port, with Google Calendar and Telegram faked, so they
 need no secrets. The database they use is [TiDB](https://www.pingcap.com/tidb/), as production's is, because it reads
-inside transactions differently to MySQL. The AppHost starts it in a container, so all they need is Docker,
+inside transactions differently to MySQL. They start it in a container (with Testcontainers), so all they need is Docker,
 and every run creates, and drops, a database of its own on it.
 
-```powershell
-dotnet test;
+```bash
+./gradlew test
 ```
+
+That runs the tests of `api/`, `migrator/` and `importer/`. Run one project with `./gradlew :importer:test`.
+
+To use a TiDB that is running already, such as the one of `docker compose up -d tidb`, name its server (a JDBC URL without a database) in `BOOKASPACE_TEST_DB_URL`, and Docker
+is not needed. `BOOKASPACE_TEST_DB_USER` is the user (`root` if not set) and `BOOKASPACE_TEST_DB_PASSWORD` the password, if it has one:
+
+```bash
+BOOKASPACE_TEST_DB_URL=jdbc:mysql://127.0.0.1:4000 ./gradlew test
+```
+
+JUnit does not run a `@Test` method that returns a value, and a Kotlin `fun x() = runBlocking { ... }` returns whatever its last expression is, so there is a test in
+each project that fails, naming the method, if there is one.
 
 ## Deploying
 
@@ -371,37 +443,161 @@ The API answers `GET /health` with `Healthy` in every environment. Point the hos
 8080). The image includes `curl` because hosts like Coolify run the health check inside the container, and Coolify
 only replaces the old container once it passes.
 
-`/health` also checks that the database answers, so a version that can't reach it is not put in place of the one that is
+`/health` also checks that the database answers, so a version that cannot reach it is not put in place of the one that is
 running, and says nothing more than `Healthy` or `Unhealthy`. The image carries the migrator too, so a hook that
-runs in the container can apply the schema before the version starts: `dotnet Fbs.DbMigrator.dll apply`.
+runs in the container can apply the schema before the version starts: `/app/bin/migrator apply`.
 
 Nothing is sent anywhere until `OTEL_EXPORTER_OTLP_ENDPOINT` is set to a collector, such as Grafana Cloud's or one of your own, with `OTEL_EXPORTER_OTLP_HEADERS` for
-whatever it needs to let it in. Then the metrics in [Metrics](#metrics) are sent, and are worth putting alerts on before the first organisation other than 3SIB is let in.
+whatever it needs to let it in. Then the metrics in [Metrics](#metrics) are sent, and are worth putting alerts on before the first organization other than the ones that came from the .NET version is let in.
 
-Behind a proxy such as Coolify's, the client's address and scheme come in `X-Forwarded-For` and `X-Forwarded-Proto`, which are only
-believed from a proxy in a private range (`10/8`, `172.16/12`, `192.168/16`, loopback and `fc00::/7`), and only the last hop of them
-(`ForwardedHeaders__ForwardLimit`, 1). Somebody who reaches the API directly can't say they are somebody else with a header. Change the
-ranges with `ForwardedHeaders__TrustedNetworks__0`, `__1`, and so on, for example when a proxy is somewhere else, and raise the limit to 2 if there are
-two proxies in front, such as Cloudflare and then Coolify's.
+Behind a proxy such as Coolify's, the client's address and scheme come in `X-Forwarded-For` and `X-Forwarded-Proto`. Set `TRUST_PROXY_HEADERS=true` to
+believe them, and the API takes the last address in `X-Forwarded-For`, the one the proxy saw. Enable it only when the API is reachable solely through
+your reverse proxy: otherwise anybody can say they are somebody else with a header, and escape the per-address rate limit. It is off by default, and the address of the connection is used.
 
-Some things are limited, so that being reachable by anyone doesn't make them a way to fill the database or to guess: making an
-organisation (10 an hour, for each person), looking at and using links to join or to claim a place (30 in 10 minutes, for each person), making links for
+Some things are limited, so that being reachable by anyone does not make them a way to fill the database or to guess: making an
+organization (10 an hour, for each person), looking at and using links to join or to claim a place (30 in 10 minutes, for each person), making links for
 connecting Telegram (20 in 10 minutes, for each person), downloading a copy of data (5 in 10 minutes, for each person) and Clerk's webhooks (120 a minute, for each address). More than that is a 429 with `Retry-After`.
-Change one with `RateLimits__Limits__join__PermitLimit` and `RateLimits__Limits__join__WindowSeconds` (the names are
-`create-organization`, `join`, `link-telegram`, `export` and `webhook`), or turn them all off with `RateLimits__Enabled=false`. People at one address, such as a whole unit
+Turn them all off with `RATE_LIMITS_ENABLED=false`. People at one address, such as a whole office
 on one network, are not one person: what is for a person is counted for their account.
 
-What an organisation can have, and make in a day, is limited too, so that one can't use up what all of them share: `Limits__MaxUnits` (50),
-`Limits__MaxFacilities` (100), `Limits__MaxMembers` (500, counting those waiting to be let in and those added by phone number, and not those removed) and
-`Limits__MaxBookingsPerDay` (1000 made in the last 24 hours, counting those cancelled, and counting each slot of a batch). Going over is a 403 whose error code says
-which (`unit-limit`, `facility-limit`, `member-limit` or `booking-limit`), and a batch is made whole or not at all. Somebody who is refused joining with a link,
-or letting somebody back in, doesn't use up the link. They are looked at just before something is made, so a number made at the same moment can go a little over.
+What an organization can have, and make in a day, is limited too, so that one cannot use up what all of them share: `LIMIT_TEAMS` (50),
+`LIMIT_FACILITIES` (100), `LIMIT_MEMBERS` (500, counting those waiting to be let in and those added by phone number, and not those removed) and
+`LIMIT_BOOKINGS_PER_DAY` (1000 made in the last 24 hours, counting those cancelled, and counting each slot of a batch). Going over is a 403 whose error code says
+which (`team-limit`, `facility-limit`, `member-limit` or `booking-limit`), and a batch is made whole or not at all. Somebody who is refused joining with a link,
+or letting somebody back in, does not use up the link. They are looked at just before something is made, so a number made at the same moment can go a little over.
 
-`Maintenance__ReadOnly=true` makes the API read only: everything can be read and anything that changes something answers 503,
+`READ_ONLY=true` makes the API read only: everything can be read and anything that changes something answers 503,
 for while the data is being moved.
 
-Set `Telegram__WebhookSecret` (see above) in the environment before deploying. The API registers it with
-Telegram on startup and rejects bot updates that don't carry it.
+Set `TELEGRAM_WEBHOOK_SECRET` (see above) in the environment before deploying. The API registers it with
+Telegram on startup and rejects bot updates that do not carry it.
 
-Login cookies are encrypted with ASP.NET Core Data Protection keys. The Docker image keeps them in `/app/keys`, so
-mount a persistent volume at that path or every redeploy generates new keys and logs everyone out.
+Login cookies are encrypted with a key kept in the directory `COOKIE_KEYS_PATH` names, as the file `bookaspace-cookie-key.txt`. The Docker image keeps it in `/app/keys`, so
+mount a persistent volume at that path or every redeploy generates a new key and logs everyone out. The volume has to be writable by the user the image runs as (1654).
+
+The image starts the API with `/app/bin/api`, which is its entrypoint, and has the migrator as `/app/bin/migrator` and the importer as `/app/bin/bookaspace-import`. The API serves HTTP on port 8080 (`PORT`), and has
+no HTTPS: that is for the proxy in front of it. It reads its settings from the environment alone. The Java heap is 75% of the container's memory (`JAVA_OPTS` changes the options
+of the JVM).
+
+## Moving from the .NET version
+
+The API was written in .NET (ASP.NET Core with FastEndpoints and SqlSugar). It is now written in Kotlin, in `api/`, with the migrator in `migrator/` and the importer in `importer/`.
+
+The new API does not run on the database of the .NET version. The schema is new: plural snake_case table names, foreign keys, and enums stored by name. The importer, `bookaspace-import`, copies the old database into a new one. Every row keeps its ID, because IDs are in links, in Google Calendar event IDs, in outbox payloads and in Telegram deep links. See [`importer/README.md`](importer/README.md) for what the importer maps, how it reports, and what it does not carry over.
+
+### The cutover, in order
+
+You need the old database (still in use), a new empty database on a TiDB server, and the new image.
+
+1. Create the new database and its schema. Set `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD` to the new database, and run `/app/bin/migrator apply --create-database`. The new database must not be the old one: the importer refuses to run when both URLs name the same database.
+2. Make a login for the old database that can only read (`SELECT`), and use it for the importer. The importer sends only `SELECT` statements. On MySQL it also asks the server for a read-only transaction. TiDB cannot enforce a read-only transaction, so on TiDB the login is the only safeguard that the server enforces.
+3. Do a dry run. It reads the old database, maps every row, and compares it with the new database. It writes nothing:
+
+   ```bash
+   export IMPORT_SOURCE_URL='jdbc:mysql://<old host>:4000/<old database>'
+   export IMPORT_SOURCE_USER=<read-only user>
+   export IMPORT_SOURCE_PASSWORD=<password>
+   export DATABASE_URL='jdbc:mysql://<new host>:4000/bookaspace'
+   export DATABASE_USER=<user>
+   export DATABASE_PASSWORD=<password>
+   /app/bin/bookaspace-import --dry-run
+   ```
+
+   In a container of the image, run the command as shown. In the repository, run `./gradlew :importer:run --args="--dry-run"` with the same variables. To try it on your own machine, put the `IMPORT_SOURCE_*` variables in `.env` or the shell, and run `docker compose --profile import run --rm importer --dry-run`. That command starts the `tidb` and `migrator` services of `compose.yaml` and imports into the database there. The `importer` service is not started by `docker compose up`.
+4. Read the report. It lists failed rows with the reason for each, and notes on what the importer decided. A failed row is not copied, and its children fail with it. Fix the old data, or decide that you accept the loss. The exit code is 0 when every row was imported, 2 when some rows failed, 1 when the run stopped, and 64 when the arguments are wrong.
+5. Run the import without `--dry-run`: `/app/bin/bookaspace-import`. Read the report again.
+6. Stop the old API, so that nobody changes the old database and it sends no more Telegram messages or calendar updates. If you want people to keep reading meanwhile, first set `Maintenance__ReadOnly=true` on it and redeploy it. Then run the import again. It skips rows that are the same, updates rows that differ, and creates rows that are new. A message can go out twice if both systems run, because the importer copies the messages that the old system has not sent yet.
+7. Switch the API and the web app to the new system. Deploy the new API with the new `DATABASE_*` variables and the settings in the next section. Deploy the web app from `web/`. Check `GET /health` and sign in.
+
+Do not run the import again after people started to use the new system. The importer compares each row with the old one, so it can overwrite what they changed.
+
+People who sign in with a phone number keep their member rows, bookings and Telegram chats. Their sessions do not carry over (see the next section).
+
+### What an operator must change
+
+Settings and files:
+
+- **Database.** The default database name is `bookaspace`. It was `fbs`. The old database is not changed, so keep it as a backup until you are sure.
+- **Settings.** Every setting has a new name, in the table below. The database is a JDBC URL now, and not an ADO.NET connection string. Durations are ISO 8601 (`PT30S`, `PT5M`, `P1D`), and not `00:00:30`. The `OTEL_*` variables are as they were.
+- **Sessions.** The session cookie is now `bookaspace_session`. The cookies that the .NET version gave people were encrypted with ASP.NET Data Protection, and the new API cannot read them. Everybody who signs in with a phone number and a Telegram code signs in once more. Clerk sessions are not affected. The new key is the file `bookaspace-cookie-key.txt` in `COOKIE_KEYS_PATH` (`/app/keys` in the image). The API does not read what the .NET version left there. Keep the volume, or everybody signs in again at every deploy.
+- **Container.** The entrypoint is `/app/bin/api`, and not `dotnet Fbs.WebApi.dll`. The migrator is `/app/bin/migrator`, and not `dotnet Fbs.DbMigrator.dll`. The importer is `/app/bin/bookaspace-import`. Change every deploy hook or scheduled task that runs them. The image is named `bookaspace`, still runs as user 1654, and listens on port 8080.
+- **Tests and CI.** The test variable is `BOOKASPACE_TEST_DB_URL` (a JDBC URL without a database), with `BOOKASPACE_TEST_DB_USER`. It was `FBS_TEST_DB_SERVER`, and then `BOOKASPACE_TEST_DB_SERVER` as an ADO.NET string.
+
+For monitoring and for other clients of the API:
+
+- **Metrics and traces.** Every metric starts with `bookaspace.`, and not `fbs.`. The meter is `BookASpace`. The OpenTelemetry service name is `BookASpace`. Change dashboards and alerts. The response header with the trace ID is `X-BookASpace-Trace-Id`, and not `X-Fbs-Trace-Id`. See [Metrics](#metrics).
+- **Routes.** `/t/{slug}/Units` and `/t/{slug}/Units/{id}` are now `/t/{slug}/teams` and `/t/{slug}/teams/{id}`. `/NominalRoll` is now `/roster`. Every API path is now lower case (`/Me/Telegram` is `/me/telegram`, and `/Facility/{name}/TimeSlots` is `/facility/{name}/time-slots`). Change `TELEGRAM_WEBHOOK_URL` to end in `/bot`, and any other client or monitor that calls the API. The Clerk webhook, `/webhooks/clerk`, was lower case already, so the endpoint in the Clerk dashboard stays as it is.
+- **JSON fields.** The old names on the left, the new names on the right: `conduct` is `title`, `pocName` and `pocPhone` are `contactName` and `contactPhone`, `unitId`, `unitIds` and `units` are `teamId`, `teamIds` and `teams`, `group` (of a facility) is `category`, and `legacyClaimEnabled` (in the settings) is `claimingEnabled`. In the copy of a person's data (`GET /me/export`), a membership's `unit` is now `teamName`. The value `Unit` of a member's notification scope is now `Team`. The names in `errors[].name` of a validation error follow the field names.
+- **Error codes.** The quota code `unit-limit` is now `team-limit`.
+- **Problem details.** An error body is `{ title, status, detail?, code?, traceId, errors: [{ name, reason, code? }] }`, with the content type `application/problem+json`. The fields `type` and `instance` are gone. The `code` of a single error is also at the top. The codes of the generic rules (`NotEmptyValidator`, `PredicateValidator`, and the like) are gone: a rule has no code unless it has its own, such as `slug-taken`. The OpenAPI schemas are `Problem` and `ProblemError`.
+- **JSON formats.** Times are ISO 8601 as Java writes them (`2026-01-02T03:04:05Z` for an instant, and the offset a time was sent with for a booking time), with the fraction only when there is one. IDs are the usual 36 characters, in lower case. Input is read strictly in these formats. The outbox payloads are camelCase.
+- **OpenAPI document.** The schema names lost their `FbsWebApi` prefix, so a client generated from it has new type names. Generate it again.
+- **Telegram messages.** The line `POC: <name>, <phone>` of a booking message is now `Contact: <name>, <phone>`. The booking's title is the line under the facility name, where the conduct was.
+
+For the web app:
+
+- **Directory.** The web app moved from `Fbs.WebApp/` to `web/`. In Cloudflare Pages, change the root directory setting to `web`. Check that the build command and the output directory still match what the project needs. The pnpm package is `bookaspace-web`, so `pnpm --filter bookaspace-web build` builds it.
+- **Route.** The admin page for teams is `/t/:slug/admin/teams`. It was `/t/:slug/admin/units`.
+- **Browser storage.** The app copies the keys it saved under earlier names (`fbs:*`, `custom-pocs`) to the new ones the first time it runs, so people keep their saved contacts and do not see the tour again.
+
+Google Calendar: existing events keep their IDs. The event ID is the booking's ID without dashes, and the importer keeps every booking ID. A booking that is changed or cancelled after the switch updates or removes its event. The importer also copies `booking_calendar_events`, which says which version of each booking was sent.
+
+What did not change: the routes other than the ones above, status codes, error codes with a meaning of their own, and the rules for who can do what.
+
+### The names of the settings
+
+Every setting of the .NET version has a new name. Durations are ISO 8601 now (`PT30S`, `PT2M`, `PT12H`, `P7D`), and not `00:00:30`. A setting that is not in the table has no
+new name: it was removed, and the last column says what replaced it.
+
+| Old | New | Notes |
+| --- | --- | --- |
+| `ConnectionStrings__db` | `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD` | A JDBC URL, such as `jdbc:mysql://host:4000/bookaspace?sslMode=VERIFY_IDENTITY`, and not `Server=...;Port=...`. Its `SslMode` is `sslMode` in the URL, with the values of MySQL Connector/J (`DISABLED`, `PREFERRED`, `REQUIRED`, `VERIFY_CA`, `VERIFY_IDENTITY`). `Maximum Pool Size` is `DATABASE_MAX_POOL_SIZE`, and `Connection Timeout` is `DATABASE_CONNECTION_TIMEOUT` |
+| `ASPNETCORE_URLS`, `Urls`, `ASPNETCORE_HTTP_PORTS`, `HTTP_PORTS` | `PORT` (8080), `HOST` (`0.0.0.0`) | HTTP only |
+| `ASPNETCORE_ENVIRONMENT`, `DOTNET_ENVIRONMENT` | `CORS_ORIGINS`, `COOKIE_SECURE`, `COOKIE_DOMAIN` | The environment decided the origins of the web app and the login cookie. Now they are settings. `CORS_ORIGINS` is the origins of the web app, separated by commas (`https://bookaspace.app` if not set, and `*.` in front of a host is any subdomain). `COOKIE_SECURE` is `true` if not set, and `false` allows signing in over http. `COOKIE_DOMAIN` is the domain of the cookie, such as `.bookaspace.app`, and without it the cookie is for the host that set it. Set the three to what the .NET version had in Production before the switch |
+| `DataProtection__KeysPath` | `COOKIE_KEYS_PATH` | |
+| `Telegram__Token` | `TELEGRAM_TOKEN` | |
+| `Telegram__WebhookUrl` | `TELEGRAM_WEBHOOK_URL` | |
+| `Telegram__WebhookSecret` | `TELEGRAM_WEBHOOK_SECRET` | |
+| `Telegram__BotUsername` | `TELEGRAM_BOT_USERNAME` | |
+| `Telegram__MessagesPerSecond` | `TELEGRAM_MESSAGES_PER_SECOND` | |
+| `Telegram__BaseUrl` | | Removed |
+| `Google__ServiceAccountJsonCredential` | `GOOGLE_SERVICE_ACCOUNT_JSON_BASE64` | |
+| `Clerk__Issuer` | `CLERK_ISSUER` | |
+| `Clerk__AuthorizedParties__0`, `__1`, ... | `CLERK_AUTHORIZED_PARTIES` | The origins, separated by commas |
+| `Clerk__JwksUrl` | `CLERK_JWKS_URL` | |
+| `Clerk__WebhookSecret` | `CLERK_WEBHOOK_SECRET` | |
+| `Limits__MaxTenantsPerUser` | `LIMIT_TENANTS_PER_USER` | |
+| `Limits__MaxActiveInvites` | `LIMIT_ACTIVE_INVITES` | |
+| `Limits__MaxUnits`, `Limits__MaxTeams` | `LIMIT_TEAMS` | |
+| `Limits__MaxFacilities` | `LIMIT_FACILITIES` | |
+| `Limits__MaxMembers` | `LIMIT_MEMBERS` | |
+| `Limits__MaxBookingsPerDay` | `LIMIT_BOOKINGS_PER_DAY` | |
+| `Limits__DeletionGraceDays` | `TENANT_DELETION_GRACE_DAYS` | |
+| `Outbox__PollInterval` | `OUTBOX_POLL_INTERVAL` | `PT10S` |
+| `Outbox__LeaseDuration` | `OUTBOX_LEASE_DURATION` | `PT2M` |
+| `Outbox__BatchSize` | `OUTBOX_BATCH_SIZE` | |
+| `Outbox__MaxAttempts` | `OUTBOX_MAX_ATTEMPTS` | |
+| `Outbox__Retention` | `OUTBOX_RETENTION` | `P7D` |
+| `Outbox__TenantId` | `OUTBOX_TENANT_ID` | |
+| `CalendarSync__InitialDelay` | `CALENDAR_SYNC_INITIAL_DELAY` | `PT2M` |
+| `CalendarSync__Interval` | `CALENDAR_SYNC_INTERVAL` | `P1D` |
+| `RateLimits__Enabled` | `RATE_LIMITS_ENABLED` | |
+| `RateLimits__Limits__<policy>__PermitLimit`, `__WindowSeconds` | | Removed: the limits are the ones in [Deploying](#deploying) |
+| `ForwardedHeaders__TrustedNetworks__0`, `ForwardedHeaders__ForwardLimit` | `TRUST_PROXY_HEADERS` | One switch, off if not set. See [Deploying](#deploying) |
+| `Maintenance__ReadOnly` | `READ_ONLY` | |
+| `Startup__ValidateDatabaseSchema` | `VALIDATE_DATABASE_SCHEMA` | |
+| `Storage__TenantSlug` | `PHONE_TENANT_SLUG` | |
+| `Metrics__DatabaseGauges__Interval` | `DATABASE_GAUGES_INTERVAL` | `PT30S` |
+| `Import__Source` | `IMPORT_SOURCE_URL`, `IMPORT_SOURCE_USER`, `IMPORT_SOURCE_PASSWORD` | |
+| `BOOKASPACE_TEST_DB_SERVER` | `BOOKASPACE_TEST_DB_URL`, `BOOKASPACE_TEST_DB_USER`, `BOOKASPACE_TEST_DB_PASSWORD` | |
+| `OTEL_*` | `OTEL_*` | As they were |
+
+### Behavior that differs from the .NET version
+
+- **The OpenAPI document is a file**, `api/src/main/resources/openapi/v1.json`. The API serves it as it is, and nothing generates it. When an endpoint is added, removed or changed, change the file by hand, and then run `pnpm codegen` in `web/`. The test `OpenApiTests` fails when a route is registered and is not in the file, or is in the file and is not registered. It does not check the shapes of what is sent and received.
+- **Settings are read from the environment alone.** `appsettings.json` files next to the application and user secrets are not read, `ASPNETCORE_*` variables have no effect, and `Logging__LogLevel__*` has no effect. Logback writes logs to the standard output in its own format, at `INFO` (`api/src/main/resources/logback.xml`). Logs are not exported with OpenTelemetry (no OTLP log export). Metrics and traces are.
+- **Telemetry** has the requests (`http.server.request.duration` and a span for each) and the metrics of this system. It does not have the metrics that .NET collected for the runtime (garbage collection, the thread pool) and for the HTTP clients.
+- **HTTP only.** There is no HTTPS listener, so no port 7172 as in the old launch profile. The port is `PORT`, and `Urls` and `ASPNETCORE_URLS` have no effect. Locally, the API is at `http://localhost:5204`.
+- **`/health`** answers `GET` only. Point a health check at it with `GET`, such as `curl --fail http://127.0.0.1:8080/health`. There is no `/alive`.
+- **Stopping.** On SIGTERM the API stops taking requests and gives requests under way up to five seconds to finish (the default of .NET is thirty seconds). The process exits with 143, as a JVM does when a signal stops it. The .NET version exited with 0.
+- **Details of responses** that a client does not use: the order of headers differs, and there is no `Server: Kestrel` header.

@@ -1,0 +1,143 @@
+// Deleting an organization, being told that it is to be deleted and taking that back, and downloading copies of data. The API is kept by
+// the test, so what is shown after a change is what the change made.
+import { readFile } from 'node:fs/promises'
+import { expect, json, noContent, problem, test } from './support'
+import type { Reply, Table } from './support'
+
+const org = (role: string) => ({
+  slug: 'acme',
+  name: 'Acme Studio',
+  timeZone: 'Asia/Singapore',
+  defaultCountryCode: '65',
+  slotMinutes: 30,
+  me: { memberId: 'm1', displayName: 'Sam Lee', role, notificationScope: 'None', phone: null },
+})
+const settings = { name: 'Acme Studio', timeZone: 'Asia/Singapore', defaultCountryCode: '65', slotMinutes: 30, requireApproval: false, claimingEnabled: false }
+const deleteAfter = () => new Date(Date.now() + 30 * 86_400_000).toISOString()
+
+/** An organization that is kept, and answered from as the API does: usable, then to be deleted, then usable again. */
+function organization({ role = 'Admin', tenantStatus = 'Active', exportLimited = false } = {}) {
+  const state = { tenantStatus, deleteAfter: tenantStatus === 'PendingDeletion' ? deleteAfter() : null as string | null, asked: [] as { confirm: string }[] }
+  const refusal = (code: string): Reply => ({ ...json({ title: 'Not available', status: 403, detail: 'This organisation is not available.', code }, 403), contentType: 'application/problem+json' })
+  const usable = (answer: () => Reply) => () => state.tenantStatus === 'PendingDeletion' ? refusal('pending-deletion') : state.tenantStatus === 'Suspended' ? refusal('unavailable') : answer()
+  const limited = () => problem(429, [{ name: 'x', reason: 'slow down', code: 'rate-limited' }])
+  const table: Table = {
+    'GET /me': () => json({
+      id: 'a',
+      name: 'Sam Lee',
+      email: 'sam@example.com',
+      memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role, status: 'Active', displayName: 'Sam Lee', tenantStatus: state.tenantStatus, deleteAfter: state.deleteAfter }],
+    }),
+    'GET /t/acme': usable(() => json(org(role))),
+    'GET /t/acme/settings': usable(() => json(settings)),
+    'GET /t/acme/calendar': usable(() => json({ status: 'None', calendarId: null, lastError: null, verificationExpiresAt: null, serviceAccountEmail: null })),
+    'GET /t/acme/bookings': usable(() => json([])),
+    'GET /t/acme/facilities/bookable': usable(() => json([])),
+    'GET /t/acme/facilities': usable(() => json([])),
+    'GET /t/acme/teams': usable(() => json([])),
+    'GET /t/acme/invites': usable(() => json([])),
+    'GET /t/acme/members': usable(() => json([])),
+    'GET /t/acme/export': () => exportLimited ? limited() : json({ organization: { slug: 'acme', name: 'Acme Studio' }, members: [{ displayName: 'Sam Lee', phone: '+6591234567' }], bookings: [] }),
+    'GET /me/export': () => exportLimited ? limited() : json({ account: { name: 'Sam Lee', email: 'sam@example.com' }, memberships: [], bookings: [] }),
+    'POST /tenants/acme/deletion': (request) => {
+      const body = request.postDataJSON()
+      state.asked.push(body)
+      if (body.confirm !== 'acme') {
+        return problem(400, [{ name: 'confirm', reason: 'Type the address of the organisation to say that you mean it.', code: 'invalid' }])
+      }
+
+      state.tenantStatus = 'PendingDeletion'
+      state.deleteAfter = deleteAfter()
+      return json({ deleteAfter: state.deleteAfter })
+    },
+    'DELETE /tenants/acme/deletion': () => {
+      state.tenantStatus = 'Active'
+      state.deleteAfter = null
+      return noContent()
+    },
+  }
+  return { state, table }
+}
+
+test('deleting it needs its address typed, says it is to be deleted, and an admin can take that back', async ({ page, goto, api }) => {
+  const { state, table } = organization()
+  const calls = await api(table)
+  await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
+
+  await page.getByRole('button', { name: 'Delete this organization' }).click()
+  const dialog = page.getByRole('dialog')
+  const confirm = dialog.getByRole('button', { name: 'Delete the organization' })
+  await expect(confirm).toBeDisabled()
+  await dialog.getByLabel('The address of the organization').fill('alph')
+  await expect(confirm).toBeDisabled()
+  await dialog.getByLabel('The address of the organization').fill('acme')
+  await expect(confirm).toBeEnabled()
+  await confirm.click()
+
+  await expect(page).toHaveURL(/\/orgs$/)
+  // What is sent is the address that was typed
+  expect(state.asked).toEqual([{ confirm: 'acme' }])
+  // The list of organizations says it is to be deleted, and until when
+  await expect(page.getByText(/To be deleted, on .* at the earliest/)).toHaveCount(1)
+
+  // The whole card is the link, to where they are told why it can't be used. What is clicked is the card, not the link in it, so the test goes
+  // to where it leads.
+  await expect(page.getByRole('link', { name: /Acme Studio/ })).toHaveAttribute('href', '/t/acme')
+  await goto('/t/acme', { waitUntil: 'hydration' })
+  await expect(page.getByText('This organization is to be deleted')).toBeVisible()
+  await expect(page.getByText('but you can restore it')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Restore it' }).click()
+
+  // Restored, it is used as it was
+  await expect(page.getByPlaceholder('Keyword search')).toBeVisible()
+  expect(state.tenantStatus).toBe('Active')
+  expect(calls.map(c => c.key)).toContain('DELETE /tenants/acme/deletion')
+})
+
+test('a refusal of the API is said in the modal, which stays', async ({ page, goto, api }) => {
+  const { table } = organization()
+  table['POST /tenants/acme/deletion'] = () => problem(409, [{ name: 'generalErrors', reason: 'It can\'t be deleted now: it is to be deleted already, or has been suspended.', code: 'not-active' }])
+  await api(table)
+  await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
+
+  await page.getByRole('button', { name: 'Delete this organization' }).click()
+  await page.getByRole('dialog').getByLabel('The address of the organization').fill('acme')
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete the organization' }).click()
+
+  await expect(page.getByRole('dialog').getByText('It can\'t be deleted now')).toBeVisible()
+  await expect(page).toHaveURL(/\/admin\/settings$/)
+})
+
+test('a member can\'t restore it, and the organization is not asked for over and over', async ({ page, goto, api }) => {
+  const calls = await api(organization({ role: 'Member', tenantStatus: 'PendingDeletion' }).table)
+
+  await goto('/t/acme', { waitUntil: 'hydration' })
+
+  await expect(page.getByText('This organization is to be deleted')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Restore it' })).toHaveCount(0)
+  // It once asked for the organization again each time it was shown, and it is shown because it can't be had: so it never stopped
+  await page.waitForTimeout(1500)
+  expect(calls.filter(c => c.key === 'GET /t/acme').length).toBeLessThanOrEqual(2)
+})
+
+test.describe('downloading copies', () => {
+  test('a person gets their data as a file', async ({ page, goto, api }) => {
+    await api(organization().table)
+    await goto('/account', { waitUntil: 'hydration' })
+
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download my data' }).click()])
+
+    expect(download.suggestedFilename()).toBe('my-data.json')
+    expect(JSON.parse(await readFile(await download.path(), 'utf8')).account.name).toBe('Sam Lee')
+  })
+
+  test('an admin gets the organization\'s as a file named for it', async ({ page, goto, api }) => {
+    await api(organization().table)
+    await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
+
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download a copy' }).click()])
+
+    expect(download.suggestedFilename()).toBe('acme-data.json')
+    expect(JSON.parse(await readFile(await download.path(), 'utf8')).members[0].phone).toBe('+6591234567')
+  })
+})
