@@ -10,10 +10,10 @@ import { putAdminBookings } from '../clients/putAdminBookings'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const putAdminBookingsMutationKey = () => [{ url: '/Admin/Bookings/:id' }] as const
+export const putAdminBookingsMutationKey = () => [{ url: '/admin/bookings/:id' }] as const
 
 /**
- * {@link /Admin/Bookings/:id}
+ * {@link /admin/bookings/:id}
  */
 export function usePutAdminBookings<TContext>(options: {
   mutation?: MutationObserverOptions<PutAdminBookingsStatus200, ResponseErrorConfig<Error>, PutAdminBookingsOptions, TContext> & { client?: QueryClient },

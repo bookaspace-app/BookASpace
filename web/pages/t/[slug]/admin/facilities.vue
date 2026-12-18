@@ -42,7 +42,7 @@ function whoCanBook(facility: Facility) {
   return names.length ? names.join(', ') : 'Admins only'
 }
 
-const refresh = () => invalidateUnder(queryClient, slug.value, 'Facilities')
+const refresh = () => invalidateUnder(queryClient, slug.value, 'facilities')
 
 // Adding and changing, in the same form
 const { mutateAsync: create, isPending: creating } = usePostOrgFacilities()

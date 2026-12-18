@@ -8,10 +8,10 @@ import type { GetAdminUsersOptions, GetAdminUsersResponses } from '../types/GetA
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Admin/Users}
+ * {@link /admin/users}
  */
 export function getAdminUsers<ThrowOnError extends boolean = true>(options: Options<GetAdminUsersOptions, ThrowOnError> = {}): Unwrappable<RequestResult<GetAdminUsersResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/Admin/Users', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetAdminUsersResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/admin/users', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetAdminUsersResponses, ThrowOnError>>)
 }

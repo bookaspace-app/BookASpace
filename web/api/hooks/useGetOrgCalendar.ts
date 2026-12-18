@@ -11,7 +11,7 @@ import { getOrgCalendar } from '../clients/getOrgCalendar'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getOrgCalendarQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetOrgCalendarOptions, 'headers'>['path']> }) => [{ url: '/t/:slug/Calendar', params: path }] as const
+export const getOrgCalendarQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetOrgCalendarOptions, 'headers'>['path']> }) => [{ url: '/t/:slug/calendar', params: path }] as const
 
 export type GetOrgCalendarQueryKey = ReturnType<typeof getOrgCalendarQueryKey>
 
@@ -26,7 +26,7 @@ export function getOrgCalendarQueryOptions({ path }: { path: MaybeRefOrGetter<Ge
 }
 
 /**
- * {@link /t/:slug/Calendar}
+ * {@link /t/:slug/calendar}
  */
 export function useGetOrgCalendar<TData = GetOrgCalendarStatus200, TQueryData = GetOrgCalendarStatus200, TQueryKey extends QueryKey = GetOrgCalendarQueryKey>({ path }: { path: MaybeRefOrGetter<GetOrgCalendarOptions['path']> }, options: {
   query?: Partial<UseQueryOptions<GetOrgCalendarStatus200, ResponseErrorConfig<GetOrgCalendarStatus401 | GetOrgCalendarStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

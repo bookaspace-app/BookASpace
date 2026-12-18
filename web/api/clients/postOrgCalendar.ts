@@ -8,10 +8,10 @@ import type { PostOrgCalendarOptions, PostOrgCalendarResponses } from '../types/
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Calendar}
+ * {@link /t/:slug/calendar}
  */
 export function postOrgCalendar<ThrowOnError extends boolean = true>(options: Options<PostOrgCalendarOptions, ThrowOnError>): Unwrappable<RequestResult<PostOrgCalendarResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/t/{slug}/Calendar', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostOrgCalendarResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/t/{slug}/calendar', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostOrgCalendarResponses, ThrowOnError>>)
 }

@@ -8,10 +8,10 @@ import type { GetOrgSettingsOptions, GetOrgSettingsResponses } from '../types/Ge
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Settings}
+ * {@link /t/:slug/settings}
  */
 export function getOrgSettings<ThrowOnError extends boolean = true>(options: Options<GetOrgSettingsOptions, ThrowOnError>): Unwrappable<RequestResult<GetOrgSettingsResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/Settings', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgSettingsResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/settings', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgSettingsResponses, ThrowOnError>>)
 }

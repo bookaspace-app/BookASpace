@@ -52,7 +52,7 @@ const statusHint: Record<Member['status'], string> = {
   Removed: 'Removed',
 }
 
-const refresh = () => invalidateUnder(queryClient, slug.value, 'Members', 'Teams')
+const refresh = () => invalidateUnder(queryClient, slug.value, 'members', 'teams')
 
 // What is sent to change somebody is all of it, and this is what it is now with some of it changed
 const bodyOf = (m: Member, changes: { membership?: 'In' | 'Removed' } = {}) => ({

@@ -1,6 +1,6 @@
 import { client } from '~/api'
 
-/** The organization's Google Calendar, as `GET /t/:slug/Calendar` describes it. */
+/** The organization's Google Calendar, as `GET /t/:slug/calendar` describes it. */
 export interface OrgCalendar {
   status: 'None' | 'Pending' | 'Active' | 'Failed' | 'Disabled'
   calendarId?: string | null
@@ -21,17 +21,17 @@ async function send<T>(method: 'GET' | 'POST' | 'DELETE', url: string, slug: str
 }
 
 export function getOrgCalendar(slug: string) {
-  return send<OrgCalendar>('GET', '/t/{slug}/Calendar', slug)
+  return send<OrgCalendar>('GET', '/t/{slug}/calendar', slug)
 }
 
 export function startOrgCalendar(slug: string, calendarId: string) {
-  return send<OrgCalendar>('POST', '/t/{slug}/Calendar', slug, { calendarId })
+  return send<OrgCalendar>('POST', '/t/{slug}/calendar', slug, { calendarId })
 }
 
 export function confirmOrgCalendar(slug: string, code: string) {
-  return send<OrgCalendar>('POST', '/t/{slug}/Calendar/Confirm', slug, { code })
+  return send<OrgCalendar>('POST', '/t/{slug}/calendar/confirm', slug, { code })
 }
 
 export function deleteOrgCalendar(slug: string) {
-  return send<undefined>('DELETE', '/t/{slug}/Calendar', slug)
+  return send<undefined>('DELETE', '/t/{slug}/calendar', slug)
 }

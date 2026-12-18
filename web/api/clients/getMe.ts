@@ -8,10 +8,10 @@ import type { GetMeOptions, GetMeResponses } from '../types/GetMe'
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Me}
+ * {@link /me}
  */
 export function getMe<ThrowOnError extends boolean = true>(options: Options<GetMeOptions, ThrowOnError> = {}): Unwrappable<RequestResult<GetMeResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/Me', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetMeResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/me', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetMeResponses, ThrowOnError>>)
 }

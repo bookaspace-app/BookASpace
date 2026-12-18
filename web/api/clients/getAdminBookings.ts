@@ -8,10 +8,10 @@ import type { GetAdminBookingsOptions, GetAdminBookingsResponses } from '../type
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Admin/Bookings}
+ * {@link /admin/bookings}
  */
 export function getAdminBookings<ThrowOnError extends boolean = true>(options: Options<GetAdminBookingsOptions, ThrowOnError> = {}): Unwrappable<RequestResult<GetAdminBookingsResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/Admin/Bookings', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetAdminBookingsResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/admin/bookings', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetAdminBookingsResponses, ThrowOnError>>)
 }

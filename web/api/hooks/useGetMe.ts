@@ -10,7 +10,7 @@ import { getMe } from '../clients/getMe'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getMeQueryKey = () => [{ url: '/Me' }] as const
+export const getMeQueryKey = () => [{ url: '/me' }] as const
 
 export type GetMeQueryKey = ReturnType<typeof getMeQueryKey>
 
@@ -25,7 +25,7 @@ export function getMeQueryOptions(config: Partial<Omit<RequestConfig, 'path' | '
 }
 
 /**
- * {@link /Me}
+ * {@link /me}
  */
 export function useGetMe<TData = GetMeStatus200, TQueryData = GetMeStatus200, TQueryKey extends QueryKey = GetMeQueryKey>(options: {
   query?: Partial<UseQueryOptions<GetMeStatus200, ResponseErrorConfig<GetMeStatus401 | GetMeStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

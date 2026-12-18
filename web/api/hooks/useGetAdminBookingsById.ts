@@ -11,7 +11,7 @@ import { getAdminBookingsById } from '../clients/getAdminBookingsById'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getAdminBookingsByIdQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetAdminBookingsByIdOptions, 'headers'>['path']> }) => [{ url: '/Admin/Bookings/:id', params: path }] as const
+export const getAdminBookingsByIdQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetAdminBookingsByIdOptions, 'headers'>['path']> }) => [{ url: '/admin/bookings/:id', params: path }] as const
 
 export type GetAdminBookingsByIdQueryKey = ReturnType<typeof getAdminBookingsByIdQueryKey>
 
@@ -26,7 +26,7 @@ export function getAdminBookingsByIdQueryOptions({ path }: { path: MaybeRefOrGet
 }
 
 /**
- * {@link /Admin/Bookings/:id}
+ * {@link /admin/bookings/:id}
  */
 export function useGetAdminBookingsById<TData = GetAdminBookingsByIdStatus200, TQueryData = GetAdminBookingsByIdStatus200, TQueryKey extends QueryKey = GetAdminBookingsByIdQueryKey>({ path }: { path: MaybeRefOrGetter<GetAdminBookingsByIdOptions['path']> }, options: {
   query?: Partial<UseQueryOptions<GetAdminBookingsByIdStatus200, ResponseErrorConfig<Error>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

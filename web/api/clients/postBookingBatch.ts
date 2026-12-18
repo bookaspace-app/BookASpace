@@ -8,10 +8,10 @@ import type { PostBookingBatchOptions, PostBookingBatchResponses } from '../type
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Booking/Batch}
+ * {@link /booking/batch}
  */
 export function postBookingBatch<ThrowOnError extends boolean = true>(options: Options<PostBookingBatchOptions, ThrowOnError>): Unwrappable<RequestResult<PostBookingBatchResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/Booking/Batch', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostBookingBatchResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/booking/batch', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostBookingBatchResponses, ThrowOnError>>)
 }

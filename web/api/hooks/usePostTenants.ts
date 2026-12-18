@@ -10,10 +10,10 @@ import { postTenants } from '../clients/postTenants'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const postTenantsMutationKey = () => [{ url: '/Tenants' }] as const
+export const postTenantsMutationKey = () => [{ url: '/tenants' }] as const
 
 /**
- * {@link /Tenants}
+ * {@link /tenants}
  */
 export function usePostTenants<TContext>(options: {
   mutation?: MutationObserverOptions<PostTenantsStatus200, ResponseErrorConfig<PostTenantsStatus400 | PostTenantsStatus401 | PostTenantsStatus403>, PostTenantsOptions, TContext> & { client?: QueryClient },

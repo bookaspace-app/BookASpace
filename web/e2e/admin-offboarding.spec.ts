@@ -22,24 +22,24 @@ function organization({ role = 'Admin', tenantStatus = 'Active', exportLimited =
   const usable = (answer: () => Reply) => () => state.tenantStatus === 'PendingDeletion' ? refusal('pending-deletion') : state.tenantStatus === 'Suspended' ? refusal('unavailable') : answer()
   const limited = () => problem(429, [{ name: 'x', reason: 'slow down', code: 'rate-limited' }])
   const table: Table = {
-    'GET /Me': () => json({
+    'GET /me': () => json({
       id: 'a',
       name: 'Sam Lee',
       email: 'sam@example.com',
       memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role, status: 'Active', displayName: 'Sam Lee', tenantStatus: state.tenantStatus, deleteAfter: state.deleteAfter }],
     }),
     'GET /t/acme': usable(() => json(org(role))),
-    'GET /t/acme/Settings': usable(() => json(settings)),
-    'GET /t/acme/Calendar': usable(() => json({ status: 'None', calendarId: null, lastError: null, verificationExpiresAt: null, serviceAccountEmail: null })),
-    'GET /t/acme/Bookings': usable(() => json([])),
-    'GET /t/acme/Facilities/Bookable': usable(() => json([])),
-    'GET /t/acme/Facilities': usable(() => json([])),
-    'GET /t/acme/Teams': usable(() => json([])),
-    'GET /t/acme/Invites': usable(() => json([])),
-    'GET /t/acme/Members': usable(() => json([])),
-    'GET /t/acme/Export': () => exportLimited ? limited() : json({ organization: { slug: 'acme', name: 'Acme Studio' }, members: [{ displayName: 'Sam Lee', phone: '+6591234567' }], bookings: [] }),
-    'GET /Me/Export': () => exportLimited ? limited() : json({ account: { name: 'Sam Lee', email: 'sam@example.com' }, memberships: [], bookings: [] }),
-    'POST /Tenants/acme/Deletion': (request) => {
+    'GET /t/acme/settings': usable(() => json(settings)),
+    'GET /t/acme/calendar': usable(() => json({ status: 'None', calendarId: null, lastError: null, verificationExpiresAt: null, serviceAccountEmail: null })),
+    'GET /t/acme/bookings': usable(() => json([])),
+    'GET /t/acme/facilities/bookable': usable(() => json([])),
+    'GET /t/acme/facilities': usable(() => json([])),
+    'GET /t/acme/teams': usable(() => json([])),
+    'GET /t/acme/invites': usable(() => json([])),
+    'GET /t/acme/members': usable(() => json([])),
+    'GET /t/acme/export': () => exportLimited ? limited() : json({ organization: { slug: 'acme', name: 'Acme Studio' }, members: [{ displayName: 'Sam Lee', phone: '+6591234567' }], bookings: [] }),
+    'GET /me/export': () => exportLimited ? limited() : json({ account: { name: 'Sam Lee', email: 'sam@example.com' }, memberships: [], bookings: [] }),
+    'POST /tenants/acme/deletion': (request) => {
       const body = request.postDataJSON()
       state.asked.push(body)
       if (body.confirm !== 'acme') {
@@ -50,7 +50,7 @@ function organization({ role = 'Admin', tenantStatus = 'Active', exportLimited =
       state.deleteAfter = deleteAfter()
       return json({ deleteAfter: state.deleteAfter })
     },
-    'DELETE /Tenants/acme/Deletion': () => {
+    'DELETE /tenants/acme/deletion': () => {
       state.tenantStatus = 'Active'
       state.deleteAfter = null
       return noContent()
@@ -91,12 +91,12 @@ test('deleting it needs its address typed, says it is to be deleted, and an admi
   // Restored, it is used as it was
   await expect(page.getByPlaceholder('Keyword search')).toBeVisible()
   expect(state.tenantStatus).toBe('Active')
-  expect(calls.map(c => c.key)).toContain('DELETE /Tenants/acme/Deletion')
+  expect(calls.map(c => c.key)).toContain('DELETE /tenants/acme/deletion')
 })
 
 test('a refusal of the API is said in the modal, which stays', async ({ page, goto, api }) => {
   const { table } = organization()
-  table['POST /Tenants/acme/Deletion'] = () => problem(409, [{ name: 'generalErrors', reason: 'It can\'t be deleted now: it is to be deleted already, or has been suspended.', code: 'not-active' }])
+  table['POST /tenants/acme/deletion'] = () => problem(409, [{ name: 'generalErrors', reason: 'It can\'t be deleted now: it is to be deleted already, or has been suspended.', code: 'not-active' }])
   await api(table)
   await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
 

@@ -8,10 +8,10 @@ import type { PostBookingByIdOptions, PostBookingByIdResponses } from '../types/
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Booking/:id}
+ * {@link /booking/:id}
  */
 export function postBookingById<ThrowOnError extends boolean = true>(options: Options<PostBookingByIdOptions, ThrowOnError>): Unwrappable<RequestResult<PostBookingByIdResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/Booking/{id}', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostBookingByIdResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/booking/{id}', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostBookingByIdResponses, ThrowOnError>>)
 }

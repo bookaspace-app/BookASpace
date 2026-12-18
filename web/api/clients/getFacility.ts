@@ -8,10 +8,10 @@ import type { GetFacilityOptions, GetFacilityResponses } from '../types/GetFacil
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Facility}
+ * {@link /facility}
  */
 export function getFacility<ThrowOnError extends boolean = true>(options: Options<GetFacilityOptions, ThrowOnError> = {}): Unwrappable<RequestResult<GetFacilityResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/Facility', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetFacilityResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/facility', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetFacilityResponses, ThrowOnError>>)
 }

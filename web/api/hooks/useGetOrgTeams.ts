@@ -11,7 +11,7 @@ import { getOrgTeams } from '../clients/getOrgTeams'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getOrgTeamsQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetOrgTeamsOptions, 'headers'>['path']> }) => [{ url: '/t/:slug/Teams', params: path }] as const
+export const getOrgTeamsQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetOrgTeamsOptions, 'headers'>['path']> }) => [{ url: '/t/:slug/teams', params: path }] as const
 
 export type GetOrgTeamsQueryKey = ReturnType<typeof getOrgTeamsQueryKey>
 
@@ -26,7 +26,7 @@ export function getOrgTeamsQueryOptions({ path }: { path: MaybeRefOrGetter<GetOr
 }
 
 /**
- * {@link /t/:slug/Teams}
+ * {@link /t/:slug/teams}
  */
 export function useGetOrgTeams<TData = GetOrgTeamsStatus200, TQueryData = GetOrgTeamsStatus200, TQueryKey extends QueryKey = GetOrgTeamsQueryKey>({ path }: { path: MaybeRefOrGetter<GetOrgTeamsOptions['path']> }, options: {
   query?: Partial<UseQueryOptions<GetOrgTeamsStatus200, ResponseErrorConfig<GetOrgTeamsStatus401 | GetOrgTeamsStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

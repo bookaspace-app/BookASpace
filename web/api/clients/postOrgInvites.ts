@@ -8,10 +8,10 @@ import type { PostOrgInvitesOptions, PostOrgInvitesResponses } from '../types/Po
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Invites}
+ * {@link /t/:slug/invites}
  */
 export function postOrgInvites<ThrowOnError extends boolean = true>(options: Options<PostOrgInvitesOptions, ThrowOnError>): Unwrappable<RequestResult<PostOrgInvitesResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/t/{slug}/Invites', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostOrgInvitesResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/t/{slug}/invites', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostOrgInvitesResponses, ThrowOnError>>)
 }

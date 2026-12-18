@@ -10,7 +10,7 @@ import { getMeExport } from '../clients/getMeExport'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getMeExportQueryKey = () => [{ url: '/Me/Export' }] as const
+export const getMeExportQueryKey = () => [{ url: '/me/export' }] as const
 
 export type GetMeExportQueryKey = ReturnType<typeof getMeExportQueryKey>
 
@@ -25,7 +25,7 @@ export function getMeExportQueryOptions(config: Partial<Omit<RequestConfig, 'pat
 }
 
 /**
- * {@link /Me/Export}
+ * {@link /me/export}
  */
 export function useGetMeExport<TData = GetMeExportStatus200, TQueryData = GetMeExportStatus200, TQueryKey extends QueryKey = GetMeExportQueryKey>(options: {
   query?: Partial<UseQueryOptions<GetMeExportStatus200, ResponseErrorConfig<GetMeExportStatus401 | GetMeExportStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

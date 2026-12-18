@@ -8,10 +8,10 @@ import type { DeleteOrgInvitesByIdOptions, DeleteOrgInvitesByIdResponses } from 
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Invites/:id}
+ * {@link /t/:slug/invites/:id}
  */
 export function deleteOrgInvitesById<ThrowOnError extends boolean = true>(options: Options<DeleteOrgInvitesByIdOptions, ThrowOnError>): Unwrappable<RequestResult<DeleteOrgInvitesByIdResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'DELETE', url: '/t/{slug}/Invites/{id}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteOrgInvitesByIdResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'DELETE', url: '/t/{slug}/invites/{id}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteOrgInvitesByIdResponses, ThrowOnError>>)
 }

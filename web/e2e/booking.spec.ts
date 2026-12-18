@@ -31,11 +31,11 @@ const created = (slots: Slot[], title: string) => slots.map((s, i) => ({
 }))
 
 const table = (extra: Table = {}): Table => ({
-  'GET /Me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role: 'Member', status: 'Active', displayName: 'Sam Lee' }] }),
+  'GET /me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role: 'Member', status: 'Active', displayName: 'Sam Lee' }] }),
   'GET /t/acme': () => json(org),
-  'GET /t/acme/Facilities/Bookable': () => json(facilities),
-  'GET /t/acme/Bookings': () => json([]),
-  'POST /t/acme/Bookings': (request) => {
+  'GET /t/acme/facilities/bookable': () => json(facilities),
+  'GET /t/acme/bookings': () => json([]),
+  'POST /t/acme/bookings': (request) => {
     const body = request.postDataJSON()
     return json(created(body.slots, body.title), 201)
   },
@@ -82,7 +82,7 @@ test('a slot dragged on the calendar is described, and sent, in the organization
   await page.getByRole('button', { name: 'Confirm', exact: true }).click()
 
   await expect(page).toHaveURL(/\/t\/acme\/bookings\/new-0$/)
-  const sent = calls.filter(c => c.key === 'POST /t/acme/Bookings').at(-1)!.body
+  const sent = calls.filter(c => c.key === 'POST /t/acme/bookings').at(-1)!.body
   expect(sent).toMatchObject({ title: 'Circuit training', contactName: 'Sam Lee', contactPhone: '91234567' })
   expect(sent.slots[0].facilityId).toBe('f-hall')
   // Ten in the morning in Singapore is 02:00 UTC, and the end is an hour or half hour on
@@ -128,7 +128,7 @@ test('two facilities on two days with the builder are four bookings, all day fro
   await page.getByRole('button', { name: 'Confirm 4 bookings' }).click()
 
   await expect(page.getByText('4 bookings created').first()).toBeVisible()
-  const sent = calls.filter(c => c.key === 'POST /t/acme/Bookings').at(-1)!.body as { slots: Slot[] }
+  const sent = calls.filter(c => c.key === 'POST /t/acme/bookings').at(-1)!.body as { slots: Slot[] }
   expect(sent.slots).toHaveLength(4)
   expect(new Set(sent.slots.map(s => s.facilityId)).size).toBe(2)
   // Midnight in Singapore is 16:00 UTC the day before
@@ -139,7 +139,7 @@ test('two facilities on two days with the builder are four bookings, all day fro
 
 test('a slot the API says can\'t be booked is shown as such, and nothing is confirmed', async ({ page, goto, api }) => {
   await api(table({
-    'POST /t/acme/Bookings': () => problem(409, [{ name: 'slots[0]', reason: 'Overlaps with booking abc.', code: 'clash' }]),
+    'POST /t/acme/bookings': () => problem(409, [{ name: 'slots[0]', reason: 'Overlaps with booking abc.', code: 'clash' }]),
   }))
   // A slot picked earlier, three days from now at ten in the morning in Singapore
   await page.addInitScript(() => {

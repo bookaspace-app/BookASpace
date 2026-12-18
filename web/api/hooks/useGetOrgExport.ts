@@ -11,7 +11,7 @@ import { getOrgExport } from '../clients/getOrgExport'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getOrgExportQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetOrgExportOptions, 'headers'>['path']> }) => [{ url: '/t/:slug/Export', params: path }] as const
+export const getOrgExportQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetOrgExportOptions, 'headers'>['path']> }) => [{ url: '/t/:slug/export', params: path }] as const
 
 export type GetOrgExportQueryKey = ReturnType<typeof getOrgExportQueryKey>
 
@@ -26,7 +26,7 @@ export function getOrgExportQueryOptions({ path }: { path: MaybeRefOrGetter<GetO
 }
 
 /**
- * {@link /t/:slug/Export}
+ * {@link /t/:slug/export}
  */
 export function useGetOrgExport<TData = GetOrgExportStatus200, TQueryData = GetOrgExportStatus200, TQueryKey extends QueryKey = GetOrgExportQueryKey>({ path }: { path: MaybeRefOrGetter<GetOrgExportOptions['path']> }, options: {
   query?: Partial<UseQueryOptions<GetOrgExportStatus200, ResponseErrorConfig<GetOrgExportStatus401 | GetOrgExportStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

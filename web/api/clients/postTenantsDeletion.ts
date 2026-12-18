@@ -8,10 +8,10 @@ import type { PostTenantsDeletionOptions, PostTenantsDeletionResponses } from '.
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Tenants/:slug/Deletion}
+ * {@link /tenants/:slug/deletion}
  */
 export function postTenantsDeletion<ThrowOnError extends boolean = true>(options: Options<PostTenantsDeletionOptions, ThrowOnError>): Unwrappable<RequestResult<PostTenantsDeletionResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/Tenants/{slug}/Deletion', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostTenantsDeletionResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/tenants/{slug}/deletion', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostTenantsDeletionResponses, ThrowOnError>>)
 }

@@ -8,10 +8,10 @@ import type { GetRosterOptions, GetRosterResponses } from '../types/GetRoster'
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Roster}
+ * {@link /roster}
  */
 export function getRoster<ThrowOnError extends boolean = true>(options: Options<GetRosterOptions, ThrowOnError> = {}): Unwrappable<RequestResult<GetRosterResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/Roster', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetRosterResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/roster', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetRosterResponses, ThrowOnError>>)
 }

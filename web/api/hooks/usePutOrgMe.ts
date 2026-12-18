@@ -10,10 +10,10 @@ import { putOrgMe } from '../clients/putOrgMe'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const putOrgMeMutationKey = () => [{ url: '/t/:slug/Me' }] as const
+export const putOrgMeMutationKey = () => [{ url: '/t/:slug/me' }] as const
 
 /**
- * {@link /t/:slug/Me}
+ * {@link /t/:slug/me}
  */
 export function usePutOrgMe<TContext>(options: {
   mutation?: MutationObserverOptions<PutOrgMeStatus200, ResponseErrorConfig<PutOrgMeStatus400 | PutOrgMeStatus401 | PutOrgMeStatus403>, PutOrgMeOptions, TContext> & { client?: QueryClient },

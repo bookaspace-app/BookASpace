@@ -14,21 +14,21 @@ const settings = (extra = {}) => ({ name: 'Acme Studio', timeZone: 'Asia/Singapo
 const calendar = (extra = {}) => ({ status: 'None', calendarId: null, lastError: null, verificationExpiresAt: null, serviceAccountEmail: 'sync@example.iam.gserviceaccount.com', ...extra })
 
 const table = (role = 'Admin', extra: Table = {}): Table => ({
-  'GET /Me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role, status: 'Active', displayName: 'Sam Lee' }] }),
+  'GET /me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role, status: 'Active', displayName: 'Sam Lee' }] }),
   'GET /t/acme': () => json(org(role)),
-  'GET /t/acme/Settings': () => json(settings()),
-  'GET /t/acme/Calendar': () => json(calendar()),
+  'GET /t/acme/settings': () => json(settings()),
+  'GET /t/acme/calendar': () => json(calendar()),
   ...extra,
 })
 /** Saving answers with what was sent, and claiming as it was when it was left out */
 const saving: Table = {
-  'PUT /t/acme/Settings': (request) => {
+  'PUT /t/acme/settings': (request) => {
     const body = request.postDataJSON()
     return json(settings({ ...body, claimingEnabled: body.claimingEnabled ?? true }))
   },
 }
 
-const puts = (calls: Call[]) => calls.filter(c => c.key === 'PUT /t/acme/Settings')
+const puts = (calls: Call[]) => calls.filter(c => c.key === 'PUT /t/acme/settings')
 
 test('the settings are shown, and there is nothing to save until something is changed', async ({ page, goto, api }) => {
   await api(table())
@@ -85,7 +85,7 @@ test.describe('claiming a place from the previous version', () => {
   })
 
   test('once it is off, it can\'t be turned on again', async ({ page, goto, api }) => {
-    await api(table('Admin', { 'GET /t/acme/Settings': () => json(settings({ claimingEnabled: false })) }))
+    await api(table('Admin', { 'GET /t/acme/settings': () => json(settings({ claimingEnabled: false })) }))
 
     await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
 
@@ -96,7 +96,7 @@ test.describe('claiming a place from the previous version', () => {
 
 test('what is wrong is said before anything is sent, and what the API says after it is, by the field', async ({ page, goto, api }) => {
   const calls = await api(table('Admin', {
-    'PUT /t/acme/Settings': () => problem(400, [{ name: 'timeZone', reason: 'That is not a time zone this server knows.', code: 'invalid' }]),
+    'PUT /t/acme/settings': () => problem(400, [{ name: 'timeZone', reason: 'That is not a time zone this server knows.', code: 'invalid' }]),
   }))
   await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
 
@@ -114,15 +114,15 @@ test('what is wrong is said before anything is sent, and what the API says after
 
 test('a calendar is asked for with its id, and the code is then what is sent', async ({ page, goto, api }) => {
   const calls = await api(table('Admin', {
-    'POST /t/acme/Calendar': request => json(calendar({ status: 'Pending', calendarId: request.postDataJSON().calendarId, verificationExpiresAt: new Date(Date.now() + 15 * 60_000).toISOString() })),
-    'POST /t/acme/Calendar/Confirm': () => json(calendar({ status: 'Active', calendarId: 'team@group.calendar.google.com' })),
+    'POST /t/acme/calendar': request => json(calendar({ status: 'Pending', calendarId: request.postDataJSON().calendarId, verificationExpiresAt: new Date(Date.now() + 15 * 60_000).toISOString() })),
+    'POST /t/acme/calendar/confirm': () => json(calendar({ status: 'Active', calendarId: 'team@group.calendar.google.com' })),
   }))
   await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
 
   await expect(page.getByText('sync@example.iam.gserviceaccount.com')).toBeVisible()
   await page.getByRole('button', { name: 'Connect the calendar' }).click()
   await expect(page.getByText('The calendar id is the address of the calendar')).toBeVisible()
-  expect(calls.filter(c => c.key === 'POST /t/acme/Calendar')).toHaveLength(0)
+  expect(calls.filter(c => c.key === 'POST /t/acme/calendar')).toHaveLength(0)
 
   await page.getByLabel('Calendar id').fill('team@group.calendar.google.com')
   // The form looks at the field again once it is left, and is not pressed on until it has
@@ -130,19 +130,19 @@ test('a calendar is asked for with its id, and the code is then what is sent', a
   await expect(page.getByText('The calendar id is the address of the calendar')).toHaveCount(0)
   await page.getByRole('button', { name: 'Connect the calendar' }).click()
   await expect(page.getByText('Look on the calendar for the code', { exact: true }).first()).toBeVisible()
-  expect(calls.filter(c => c.key === 'POST /t/acme/Calendar').at(-1)!.body).toEqual({ calendarId: 'team@group.calendar.google.com' })
+  expect(calls.filter(c => c.key === 'POST /t/acme/calendar').at(-1)!.body).toEqual({ calendarId: 'team@group.calendar.google.com' })
 
   await page.getByLabel('Code', { exact: true }).fill('ab23cdef')
   await page.getByRole('button', { name: 'Confirm the code' }).click()
   await expect(page.getByText('The calendar is connected', { exact: true }).first()).toBeVisible()
-  expect(calls.filter(c => c.key === 'POST /t/acme/Calendar/Confirm').at(-1)!.body).toEqual({ code: 'ab23cdef' })
+  expect(calls.filter(c => c.key === 'POST /t/acme/calendar/confirm').at(-1)!.body).toEqual({ code: 'ab23cdef' })
   await expect(page.getByRole('button', { name: 'Stop copying' })).toBeVisible()
 })
 
 test('copying to a calendar can be stopped', async ({ page, goto, api }) => {
   const calls = await api(table('Admin', {
-    'GET /t/acme/Calendar': () => json(calendar({ status: 'Active', calendarId: 'team@group.calendar.google.com' })),
-    'DELETE /t/acme/Calendar': () => ({ status: 204, body: '' }),
+    'GET /t/acme/calendar': () => json(calendar({ status: 'Active', calendarId: 'team@group.calendar.google.com' })),
+    'DELETE /t/acme/calendar': () => ({ status: 204, body: '' }),
   }))
   await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
 
@@ -150,7 +150,7 @@ test('copying to a calendar can be stopped', async ({ page, goto, api }) => {
   await page.getByRole('button', { name: 'Stop copying' }).click()
 
   await expect(page.getByText('Stopped copying to the calendar', { exact: true }).first()).toBeVisible()
-  expect(calls.map(c => c.key)).toContain('DELETE /t/acme/Calendar')
+  expect(calls.map(c => c.key)).toContain('DELETE /t/acme/calendar')
   await expect(page.getByRole('button', { name: 'Connect the calendar' })).toBeVisible()
 })
 
@@ -160,7 +160,7 @@ test('a member is told it is for admins, and nothing of the settings is asked fo
   await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
 
   await expect(page.getByText('Only admins can do this')).toBeVisible()
-  expect(calls.map(c => c.key)).not.toContain('GET /t/acme/Settings')
+  expect(calls.map(c => c.key)).not.toContain('GET /t/acme/settings')
   // No admin links in the sidebar
   await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0)
 })

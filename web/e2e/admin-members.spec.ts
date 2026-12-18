@@ -41,11 +41,11 @@ function organization(members: Member[] = people()) {
   }
   const lastAdmin = 'The organisation needs an admin, so the last one can\'t be made a member or removed.'
   const routes: Routes = [
-    [/^GET \/Me$/, () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role: 'Admin', status: 'Active', displayName: 'Sam Lee' }] })],
+    [/^GET \/me$/, () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role: 'Admin', status: 'Active', displayName: 'Sam Lee' }] })],
     [/^GET \/t\/acme$/, () => json(org)],
-    [/^GET \/t\/acme\/Teams$/, () => json(teams)],
-    [/^GET \/t\/acme\/Members$/, (_request, url) => json(state.members.filter(m => url.searchParams.get('includeRemoved') === 'true' || m.status !== 'Removed'))],
-    [/^POST \/t\/acme\/Members$/, (request) => {
+    [/^GET \/t\/acme\/teams$/, () => json(teams)],
+    [/^GET \/t\/acme\/members$/, (_request, url) => json(state.members.filter(m => url.searchParams.get('includeRemoved') === 'true' || m.status !== 'Removed'))],
+    [/^POST \/t\/acme\/members$/, (request) => {
       const body = request.postDataJSON()
       const phone = phoneOf(body.phone ?? '')
       if (!phone) {
@@ -60,7 +60,7 @@ function organization(members: Member[] = people()) {
       state.members.push(added)
       return json(added, 201)
     }],
-    [/^PUT \/t\/acme\/Members\/(.+)$/, (request, _url, id) => {
+    [/^PUT \/t\/acme\/members\/(.+)$/, (request, _url, id) => {
       const body = request.postDataJSON()
       const who = state.members.find(m => m.id === id)!
       const status = body.membership === 'Removed' ? 'Removed' : who.hasAccount ? 'Active' : 'Unclaimed'
@@ -90,7 +90,7 @@ function organization(members: Member[] = people()) {
 }
 
 /** What was sent to add somebody, or to change `id` */
-const sent = (calls: Call[], method: 'POST' | 'PUT', id?: string) => calls.filter(c => c.key === `${method} /t/acme/Members${id ? `/${id}` : ''}`).map(c => c.body)
+const sent = (calls: Call[], method: 'POST' | 'PUT', id?: string) => calls.filter(c => c.key === `${method} /t/acme/members${id ? `/${id}` : ''}`).map(c => c.body)
 // The list, and not the name of the admin in the sidebar
 const row = (page: Page, name: string) => page.locator('li[data-status]', { has: page.getByText(name, { exact: true }) })
 
@@ -125,7 +125,7 @@ test.describe('who is there', () => {
     await page.getByRole('switch', { name: 'Show removed' }).click()
 
     await expect(row(page, 'REC Goh')).toBeVisible()
-    expect(calls.filter(c => c.key === 'GET /t/acme/Members').at(-1)!.query.includeRemoved).toBe('true')
+    expect(calls.filter(c => c.key === 'GET /t/acme/members').at(-1)!.query.includeRemoved).toBe('true')
     await expect(page.getByRole('button', { name: 'Let REC Goh back in' })).toHaveCount(1)
   })
 

@@ -8,10 +8,10 @@ import type { PostAuthLogoutOptions, PostAuthLogoutResponses } from '../types/Po
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Auth/Logout}
+ * {@link /auth/logout}
  */
 export function postAuthLogout<ThrowOnError extends boolean = true>(options: Options<PostAuthLogoutOptions, ThrowOnError> = {}): Unwrappable<RequestResult<PostAuthLogoutResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/Auth/Logout', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostAuthLogoutResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/auth/logout', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostAuthLogoutResponses, ThrowOnError>>)
 }

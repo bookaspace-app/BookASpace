@@ -31,12 +31,12 @@ const bookings = [
 ]
 
 const table = (extra: Table = {}): Table => ({
-  'GET /Me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role: 'Member', status: 'Active', displayName: 'Sam Lee' }] }),
+  'GET /me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role: 'Member', status: 'Active', displayName: 'Sam Lee' }] }),
   'GET /t/acme': () => json(org),
-  'GET /t/acme/Facilities/Bookable': () => json([{ id: 'f-Hall', name: 'Hall', category: 'Indoor' }, { id: 'f-Gym', name: 'Gym', category: 'Indoor' }]),
-  'GET /t/acme/Bookings': (_request, url) => json(url.searchParams.get('mine') === 'true' ? bookings.filter(b => b.canManage) : bookings),
-  'GET /t/acme/Bookings/b1': () => json(bookings[0]),
-  'GET /t/acme/Bookings/b2': () => json(bookings[1]),
+  'GET /t/acme/facilities/bookable': () => json([{ id: 'f-Hall', name: 'Hall', category: 'Indoor' }, { id: 'f-Gym', name: 'Gym', category: 'Indoor' }]),
+  'GET /t/acme/bookings': (_request, url) => json(url.searchParams.get('mine') === 'true' ? bookings.filter(b => b.canManage) : bookings),
+  'GET /t/acme/bookings/b1': () => json(bookings[0]),
+  'GET /t/acme/bookings/b2': () => json(bookings[1]),
   ...extra,
 })
 
@@ -52,7 +52,7 @@ test.describe('the list', () => {
     await expect(page.getByText('Robin Park').first()).toBeVisible()
     await expect(page.getByLabel('Which bookings')).toHaveCount(0)
     await expect(page).toHaveTitle(/Acme Studio/)
-    const asked = calls.filter(c => c.key === 'GET /t/acme/Bookings').at(-1)!.query
+    const asked = calls.filter(c => c.key === 'GET /t/acme/bookings').at(-1)!.query
     expect(asked.from).toBeUndefined()
     expect(asked.to).toBeUndefined()
     expect(asked.mine).toBe('false')
@@ -77,13 +77,13 @@ test.describe('the list', () => {
     await page.getByRole('switch', { name: 'Only mine' }).click()
 
     await expect(page.getByText('Circuit')).toHaveCount(0)
-    expect(calls.filter(c => c.key === 'GET /t/acme/Bookings').at(-1)?.query.mine).toBe('true')
+    expect(calls.filter(c => c.key === 'GET /t/acme/bookings').at(-1)?.query.mine).toBe('true')
   })
 
   test('an organization with nothing booked, and nothing to book, says what to do', async ({ page, goto, api }) => {
     await api(table({
-      'GET /t/acme/Bookings': () => json([]),
-      'GET /t/acme/Facilities/Bookable': () => json([]),
+      'GET /t/acme/bookings': () => json([]),
+      'GET /t/acme/facilities/bookable': () => json([]),
     }))
 
     await goto('/t/acme', { waitUntil: 'hydration' })
@@ -114,14 +114,14 @@ test.describe('a booking', () => {
 
   test('changing one says when it clashes, leaves the time out when it didn\'t move, and sends a new end in the organization\'s time zone', async ({ page, goto, api }) => {
     const calls = await api(table({
-      'PUT /t/acme/Bookings/b1': (request) => {
+      'PUT /t/acme/bookings/b1': (request) => {
         const body = request.postDataJSON()
         return body.title === 'Clash'
           ? problem(409, [{ name: 'endDateTime', reason: 'Overlaps with booking b2.', code: 'clash' }])
           : json({ ...bookings[0], title: body.title })
       },
     }))
-    const lastPut = () => calls.filter(c => c.key === 'PUT /t/acme/Bookings/b1').at(-1)?.body
+    const lastPut = () => calls.filter(c => c.key === 'PUT /t/acme/bookings/b1').at(-1)?.body
     await goto('/t/acme/bookings/b1', { waitUntil: 'hydration' })
 
     await page.getByRole('button', { name: 'Edit' }).click()
@@ -146,7 +146,7 @@ test.describe('a booking', () => {
   })
 
   test('cancelling one goes back to the list', async ({ page, goto, api }) => {
-    const calls = await api(table({ 'DELETE /t/acme/Bookings/b1': () => noContent() }))
+    const calls = await api(table({ 'DELETE /t/acme/bookings/b1': () => noContent() }))
     await goto('/t/acme/bookings/b1', { waitUntil: 'hydration' })
 
     await page.getByRole('button', { name: 'Cancel booking' }).click()
@@ -154,14 +154,14 @@ test.describe('a booking', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel booking' }).click()
 
     await expect(page).toHaveURL(/\/t\/acme$/)
-    expect(calls.map(c => c.key)).toContain('DELETE /t/acme/Bookings/b1')
+    expect(calls.map(c => c.key)).toContain('DELETE /t/acme/bookings/b1')
   })
 })
 
 test.describe('somebody who can\'t see the organization', () => {
   test('one they are not in is not found', async ({ page, goto, api }) => {
     await api({
-      'GET /Me': () => json({ id: 'a', name: 'S', email: null, memberships: [] }),
+      'GET /me': () => json({ id: 'a', name: 'S', email: null, memberships: [] }),
       'GET /t/acme': () => ({ status: 404, body: '' }),
     })
 
@@ -172,7 +172,7 @@ test.describe('somebody who can\'t see the organization', () => {
 
   test('one they are waiting to be let in to says so, and doesn\'t send them to sign in', async ({ page, goto, api }) => {
     await api({
-      'GET /Me': () => json({ id: 'a', name: 'S', email: null, memberships: [] }),
+      'GET /me': () => json({ id: 'a', name: 'S', email: null, memberships: [] }),
       'GET /t/acme': () => ({ status: 403, contentType: 'application/problem+json', body: JSON.stringify({ title: 'Waiting for approval', status: 403, code: 'pending' }) }),
     })
 

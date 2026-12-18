@@ -10,10 +10,10 @@ import { postBookingBatch } from '../clients/postBookingBatch'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const postBookingBatchMutationKey = () => [{ url: '/Booking/Batch' }] as const
+export const postBookingBatchMutationKey = () => [{ url: '/booking/batch' }] as const
 
 /**
- * {@link /Booking/Batch}
+ * {@link /booking/batch}
  */
 export function usePostBookingBatch<TContext>(options: {
   mutation?: MutationObserverOptions<PostBookingBatchStatus200, ResponseErrorConfig<PostBookingBatchStatus400 | PostBookingBatchStatus401 | PostBookingBatchStatus403>, PostBookingBatchOptions, TContext> & { client?: QueryClient },

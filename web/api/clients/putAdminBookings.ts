@@ -8,10 +8,10 @@ import type { PutAdminBookingsOptions, PutAdminBookingsResponses } from '../type
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Admin/Bookings/:id}
+ * {@link /admin/bookings/:id}
  */
 export function putAdminBookings<ThrowOnError extends boolean = true>(options: Options<PutAdminBookingsOptions, ThrowOnError>): Unwrappable<RequestResult<PutAdminBookingsResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'PUT', url: '/Admin/Bookings/{id}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PutAdminBookingsResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'PUT', url: '/admin/bookings/{id}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PutAdminBookingsResponses, ThrowOnError>>)
 }

@@ -10,10 +10,10 @@ import { putOrgSettings } from '../clients/putOrgSettings'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const putOrgSettingsMutationKey = () => [{ url: '/t/:slug/Settings' }] as const
+export const putOrgSettingsMutationKey = () => [{ url: '/t/:slug/settings' }] as const
 
 /**
- * {@link /t/:slug/Settings}
+ * {@link /t/:slug/settings}
  */
 export function usePutOrgSettings<TContext>(options: {
   mutation?: MutationObserverOptions<PutOrgSettingsStatus200, ResponseErrorConfig<PutOrgSettingsStatus400 | PutOrgSettingsStatus401 | PutOrgSettingsStatus403>, PutOrgSettingsOptions, TContext> & { client?: QueryClient },

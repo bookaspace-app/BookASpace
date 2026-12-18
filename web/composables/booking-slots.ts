@@ -1,7 +1,7 @@
 import type { DateFormatter } from '@internationalized/date'
 import type { BookingWithUser } from '~/api'
 
-// Keep in sync with the API's batch limit (Endpoints/Booking/Batch/Post/Validator.cs)
+// Keep in sync with the API's batch limit (MAX_SLOTS in api/.../bookings/BookingRules.kt)
 export const MAX_BATCH_SLOTS = 50
 
 export interface BookingSlot {

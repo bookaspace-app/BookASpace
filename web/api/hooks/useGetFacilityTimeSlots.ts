@@ -11,7 +11,7 @@ import { getFacilityTimeSlots } from '../clients/getFacilityTimeSlots'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getFacilityTimeSlotsQueryKey = ({ path, query }: { path: MaybeRefOrGetter<Omit<GetFacilityTimeSlotsOptions, 'headers'>['path']>; query: MaybeRefOrGetter<Omit<GetFacilityTimeSlotsOptions, 'headers'>['query']> }) => [{ url: '/Facility/:name/TimeSlots', params: path }, ...(query ? [query] : [])] as const
+export const getFacilityTimeSlotsQueryKey = ({ path, query }: { path: MaybeRefOrGetter<Omit<GetFacilityTimeSlotsOptions, 'headers'>['path']>; query: MaybeRefOrGetter<Omit<GetFacilityTimeSlotsOptions, 'headers'>['query']> }) => [{ url: '/facility/:name/time-slots', params: path }, ...(query ? [query] : [])] as const
 
 export type GetFacilityTimeSlotsQueryKey = ReturnType<typeof getFacilityTimeSlotsQueryKey>
 
@@ -26,7 +26,7 @@ export function getFacilityTimeSlotsQueryOptions({ path, query }: { path: MaybeR
 }
 
 /**
- * {@link /Facility/:name/TimeSlots}
+ * {@link /facility/:name/time-slots}
  */
 export function useGetFacilityTimeSlots<TData = GetFacilityTimeSlotsStatus200, TQueryData = GetFacilityTimeSlotsStatus200, TQueryKey extends QueryKey = GetFacilityTimeSlotsQueryKey>({ path, query }: { path: MaybeRefOrGetter<GetFacilityTimeSlotsOptions['path']>; query: MaybeRefOrGetter<GetFacilityTimeSlotsOptions['query']> }, options: {
   query?: Partial<UseQueryOptions<GetFacilityTimeSlotsStatus200, ResponseErrorConfig<GetFacilityTimeSlotsStatus401>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

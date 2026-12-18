@@ -11,7 +11,7 @@ import { getInvitesByToken } from '../clients/getInvitesByToken'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getInvitesByTokenQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetInvitesByTokenOptions, 'headers'>['path']> }) => [{ url: '/Invites/:token', params: path }] as const
+export const getInvitesByTokenQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetInvitesByTokenOptions, 'headers'>['path']> }) => [{ url: '/invites/:token', params: path }] as const
 
 export type GetInvitesByTokenQueryKey = ReturnType<typeof getInvitesByTokenQueryKey>
 
@@ -26,7 +26,7 @@ export function getInvitesByTokenQueryOptions({ path }: { path: MaybeRefOrGetter
 }
 
 /**
- * {@link /Invites/:token}
+ * {@link /invites/:token}
  */
 export function useGetInvitesByToken<TData = GetInvitesByTokenStatus200, TQueryData = GetInvitesByTokenStatus200, TQueryKey extends QueryKey = GetInvitesByTokenQueryKey>({ path }: { path: MaybeRefOrGetter<GetInvitesByTokenOptions['path']> }, options: {
   query?: Partial<UseQueryOptions<GetInvitesByTokenStatus200, ResponseErrorConfig<GetInvitesByTokenStatus401 | GetInvitesByTokenStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

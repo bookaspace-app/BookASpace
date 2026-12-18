@@ -8,10 +8,10 @@ import type { PostTenantsOptions, PostTenantsResponses } from '../types/PostTena
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Tenants}
+ * {@link /tenants}
  */
 export function postTenants<ThrowOnError extends boolean = true>(options: Options<PostTenantsOptions, ThrowOnError>): Unwrappable<RequestResult<PostTenantsResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/Tenants', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostTenantsResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/tenants', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostTenantsResponses, ThrowOnError>>)
 }

@@ -10,10 +10,10 @@ import { deleteOrgCalendar } from '../clients/deleteOrgCalendar'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const deleteOrgCalendarMutationKey = () => [{ url: '/t/:slug/Calendar' }] as const
+export const deleteOrgCalendarMutationKey = () => [{ url: '/t/:slug/calendar' }] as const
 
 /**
- * {@link /t/:slug/Calendar}
+ * {@link /t/:slug/calendar}
  */
 export function useDeleteOrgCalendar<TContext>(options: {
   mutation?: MutationObserverOptions<DeleteOrgCalendarStatus204, ResponseErrorConfig<DeleteOrgCalendarStatus401 | DeleteOrgCalendarStatus403>, DeleteOrgCalendarOptions, TContext> & { client?: QueryClient },

@@ -8,10 +8,10 @@ import type { GetOrgAuditOptions, GetOrgAuditResponses } from '../types/GetOrgAu
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Audit}
+ * {@link /t/:slug/audit}
  */
 export function getOrgAudit<ThrowOnError extends boolean = true>(options: Options<GetOrgAuditOptions, ThrowOnError>): Unwrappable<RequestResult<GetOrgAuditResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/Audit', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgAuditResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/audit', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgAuditResponses, ThrowOnError>>)
 }

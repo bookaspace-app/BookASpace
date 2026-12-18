@@ -8,10 +8,10 @@ import type { DeleteOrgCalendarOptions, DeleteOrgCalendarResponses } from '../ty
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Calendar}
+ * {@link /t/:slug/calendar}
  */
 export function deleteOrgCalendar<ThrowOnError extends boolean = true>(options: Options<DeleteOrgCalendarOptions, ThrowOnError>): Unwrappable<RequestResult<DeleteOrgCalendarResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'DELETE', url: '/t/{slug}/Calendar', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteOrgCalendarResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'DELETE', url: '/t/{slug}/calendar', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteOrgCalendarResponses, ThrowOnError>>)
 }

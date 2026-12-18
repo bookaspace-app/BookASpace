@@ -8,10 +8,10 @@ import type { GetInvitesByTokenOptions, GetInvitesByTokenResponses } from '../ty
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Invites/:token}
+ * {@link /invites/:token}
  */
 export function getInvitesByToken<ThrowOnError extends boolean = true>(options: Options<GetInvitesByTokenOptions, ThrowOnError>): Unwrappable<RequestResult<GetInvitesByTokenResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/Invites/{token}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetInvitesByTokenResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/invites/{token}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetInvitesByTokenResponses, ThrowOnError>>)
 }

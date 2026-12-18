@@ -10,7 +10,7 @@ import { getBooking } from '../clients/getBooking'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getBookingQueryKey = () => [{ url: '/Booking' }] as const
+export const getBookingQueryKey = () => [{ url: '/booking' }] as const
 
 export type GetBookingQueryKey = ReturnType<typeof getBookingQueryKey>
 
@@ -25,7 +25,7 @@ export function getBookingQueryOptions(config: Partial<Omit<RequestConfig, 'path
 }
 
 /**
- * {@link /Booking}
+ * {@link /booking}
  */
 export function useGetBooking<TData = GetBookingStatus200, TQueryData = GetBookingStatus200, TQueryKey extends QueryKey = GetBookingQueryKey>(options: {
   query?: Partial<UseQueryOptions<GetBookingStatus200, ResponseErrorConfig<GetBookingStatus401>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

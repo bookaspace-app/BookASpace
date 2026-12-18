@@ -8,10 +8,10 @@ import type { DeleteMeTelegramOptions, DeleteMeTelegramResponses } from '../type
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Me/Telegram}
+ * {@link /me/telegram}
  */
 export function deleteMeTelegram<ThrowOnError extends boolean = true>(options: Options<DeleteMeTelegramOptions, ThrowOnError> = {}): Unwrappable<RequestResult<DeleteMeTelegramResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'DELETE', url: '/Me/Telegram', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteMeTelegramResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'DELETE', url: '/me/telegram', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteMeTelegramResponses, ThrowOnError>>)
 }

@@ -8,10 +8,10 @@ import type { GetOrgExportOptions, GetOrgExportResponses } from '../types/GetOrg
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Export}
+ * {@link /t/:slug/export}
  */
 export function getOrgExport<ThrowOnError extends boolean = true>(options: Options<GetOrgExportOptions, ThrowOnError>): Unwrappable<RequestResult<GetOrgExportResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/Export', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgExportResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/export', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgExportResponses, ThrowOnError>>)
 }

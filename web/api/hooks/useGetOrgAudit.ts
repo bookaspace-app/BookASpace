@@ -11,7 +11,7 @@ import { getOrgAudit } from '../clients/getOrgAudit'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getOrgAuditQueryKey = ({ path, query }: { path: MaybeRefOrGetter<Omit<GetOrgAuditOptions, 'headers'>['path']>; query?: MaybeRefOrGetter<Omit<GetOrgAuditOptions, 'headers'>['query']> }) => [{ url: '/t/:slug/Audit', params: path }, ...(query ? [query] : [])] as const
+export const getOrgAuditQueryKey = ({ path, query }: { path: MaybeRefOrGetter<Omit<GetOrgAuditOptions, 'headers'>['path']>; query?: MaybeRefOrGetter<Omit<GetOrgAuditOptions, 'headers'>['query']> }) => [{ url: '/t/:slug/audit', params: path }, ...(query ? [query] : [])] as const
 
 export type GetOrgAuditQueryKey = ReturnType<typeof getOrgAuditQueryKey>
 
@@ -26,7 +26,7 @@ export function getOrgAuditQueryOptions({ path, query }: { path: MaybeRefOrGette
 }
 
 /**
- * {@link /t/:slug/Audit}
+ * {@link /t/:slug/audit}
  */
 export function useGetOrgAudit<TData = GetOrgAuditStatus200, TQueryData = GetOrgAuditStatus200, TQueryKey extends QueryKey = GetOrgAuditQueryKey>({ path, query }: { path: MaybeRefOrGetter<GetOrgAuditOptions['path']>; query?: MaybeRefOrGetter<GetOrgAuditOptions['query']> }, options: {
   query?: Partial<UseQueryOptions<GetOrgAuditStatus200, ResponseErrorConfig<GetOrgAuditStatus401 | GetOrgAuditStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

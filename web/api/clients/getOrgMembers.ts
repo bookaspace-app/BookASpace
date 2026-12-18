@@ -8,10 +8,10 @@ import type { GetOrgMembersOptions, GetOrgMembersResponses } from '../types/GetO
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Members}
+ * {@link /t/:slug/members}
  */
 export function getOrgMembers<ThrowOnError extends boolean = true>(options: Options<GetOrgMembersOptions, ThrowOnError>): Unwrappable<RequestResult<GetOrgMembersResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/Members', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgMembersResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/members', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgMembersResponses, ThrowOnError>>)
 }

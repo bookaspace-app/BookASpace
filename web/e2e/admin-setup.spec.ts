@@ -17,17 +17,17 @@ const invite = { id: 'i1', role: 'Member', teamId: null, expiresAt: new Date(Dat
 
 /** An organization with what is in it given */
 const table = ({ role = 'Admin', facilities = [], teams = [], invites = [], members = [me] }: { role?: string, facilities?: object[], teams?: object[], invites?: object[], members?: object[] } = {}): Table => ({
-  'GET /Me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role, status: 'Active', displayName: 'Sam Lee' }] }),
+  'GET /me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role, status: 'Active', displayName: 'Sam Lee' }] }),
   'GET /t/acme': () => json(org(role)),
-  'GET /t/acme/Bookings': () => json([]),
-  'GET /t/acme/Facilities/Bookable': () => json(facilities),
-  'GET /t/acme/Facilities': () => json(facilities),
-  'GET /t/acme/Teams': () => json(teams),
-  'GET /t/acme/Invites': () => json(invites),
-  'GET /t/acme/Members': () => json(members),
+  'GET /t/acme/bookings': () => json([]),
+  'GET /t/acme/facilities/bookable': () => json(facilities),
+  'GET /t/acme/facilities': () => json(facilities),
+  'GET /t/acme/teams': () => json(teams),
+  'GET /t/acme/invites': () => json(invites),
+  'GET /t/acme/members': () => json(members),
 })
 /** What the list is worked out from, which is only for admins */
-const forAdmins = ['GET /t/acme/Facilities', 'GET /t/acme/Teams', 'GET /t/acme/Invites', 'GET /t/acme/Members']
+const forAdmins = ['GET /t/acme/facilities', 'GET /t/acme/teams', 'GET /t/acme/invites', 'GET /t/acme/members']
 
 const list = (page: Page) => page.getByTestId('setup-checklist')
 const step = (page: Page, id: string) => list(page).locator(`li[data-step="${id}"]`)
@@ -93,7 +93,7 @@ test('it can be hidden for the organization, and stays hidden', async ({ page, g
   await page.waitForTimeout(500)
   await expect(list(page)).toHaveCount(0)
   // And what it is worked out from isn't asked for again
-  expect(calls.filter(c => c.key === 'GET /t/acme/Invites')).toHaveLength(1)
+  expect(calls.filter(c => c.key === 'GET /t/acme/invites')).toHaveLength(1)
 })
 
 test('a member is told to ask an admin, and is not shown the list, or asked for what is only for admins', async ({ page, goto, api }) => {

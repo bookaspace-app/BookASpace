@@ -8,10 +8,10 @@ import type { GetMeTelegramOptions, GetMeTelegramResponses } from '../types/GetM
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Me/Telegram}
+ * {@link /me/telegram}
  */
 export function getMeTelegram<ThrowOnError extends boolean = true>(options: Options<GetMeTelegramOptions, ThrowOnError> = {}): Unwrappable<RequestResult<GetMeTelegramResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/Me/Telegram', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetMeTelegramResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/me/telegram', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetMeTelegramResponses, ThrowOnError>>)
 }

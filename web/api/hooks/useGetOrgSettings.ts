@@ -11,7 +11,7 @@ import { getOrgSettings } from '../clients/getOrgSettings'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getOrgSettingsQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetOrgSettingsOptions, 'headers'>['path']> }) => [{ url: '/t/:slug/Settings', params: path }] as const
+export const getOrgSettingsQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetOrgSettingsOptions, 'headers'>['path']> }) => [{ url: '/t/:slug/settings', params: path }] as const
 
 export type GetOrgSettingsQueryKey = ReturnType<typeof getOrgSettingsQueryKey>
 
@@ -26,7 +26,7 @@ export function getOrgSettingsQueryOptions({ path }: { path: MaybeRefOrGetter<Ge
 }
 
 /**
- * {@link /t/:slug/Settings}
+ * {@link /t/:slug/settings}
  */
 export function useGetOrgSettings<TData = GetOrgSettingsStatus200, TQueryData = GetOrgSettingsStatus200, TQueryKey extends QueryKey = GetOrgSettingsQueryKey>({ path }: { path: MaybeRefOrGetter<GetOrgSettingsOptions['path']> }, options: {
   query?: Partial<UseQueryOptions<GetOrgSettingsStatus200, ResponseErrorConfig<GetOrgSettingsStatus401 | GetOrgSettingsStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

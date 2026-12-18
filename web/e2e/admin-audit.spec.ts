@@ -24,16 +24,16 @@ const entry = (id: string, at: string, action: string, summary: string, actor: P
 type Entry = ReturnType<typeof entry>
 
 const table = ({ role = 'Admin', entries = [], audit }: { role?: string, entries?: Entry[], audit?: Handler } = {}): Table => ({
-  'GET /Me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role, status: 'Active', displayName: 'Sam Lee' }] }),
+  'GET /me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role, status: 'Active', displayName: 'Sam Lee' }] }),
   'GET /t/acme': () => json(org(role)),
-  'GET /t/acme/Audit': audit ?? ((_request, url) => {
+  'GET /t/acme/audit': audit ?? ((_request, url) => {
     const before = url.searchParams.get('before')
     const limit = Number(url.searchParams.get('limit') ?? 50)
     return json(entries.filter(e => !before || new Date(e.at) < new Date(before)).slice(0, limit))
   }),
 })
 
-const asked = (calls: Call[]) => calls.filter(c => c.key === 'GET /t/acme/Audit')
+const asked = (calls: Call[]) => calls.filter(c => c.key === 'GET /t/acme/audit')
 const rows = (page: Page) => page.locator('li[data-action]')
 
 test('each is listed with what was done, who did it and to whom, and when in the organization\'s time', async ({ page, goto, api }) => {

@@ -10,10 +10,10 @@ import { postAuthLogin } from '../clients/postAuthLogin'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const postAuthLoginMutationKey = () => [{ url: '/Auth/Login' }] as const
+export const postAuthLoginMutationKey = () => [{ url: '/auth/login' }] as const
 
 /**
- * {@link /Auth/Login}
+ * {@link /auth/login}
  */
 export function usePostAuthLogin<TContext>(options: {
   mutation?: MutationObserverOptions<PostAuthLoginStatus204, ResponseErrorConfig<PostAuthLoginStatus400>, PostAuthLoginOptions, TContext> & { client?: QueryClient },

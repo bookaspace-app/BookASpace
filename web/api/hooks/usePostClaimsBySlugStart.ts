@@ -10,10 +10,10 @@ import { postClaimsBySlugStart } from '../clients/postClaimsBySlugStart'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const postClaimsBySlugStartMutationKey = () => [{ url: '/Claims/:slug/Start' }] as const
+export const postClaimsBySlugStartMutationKey = () => [{ url: '/claims/:slug/start' }] as const
 
 /**
- * {@link /Claims/:slug/Start}
+ * {@link /claims/:slug/start}
  */
 export function usePostClaimsBySlugStart<TContext>(options: {
   mutation?: MutationObserverOptions<PostClaimsBySlugStartStatus200, ResponseErrorConfig<PostClaimsBySlugStartStatus401 | PostClaimsBySlugStartStatus403>, PostClaimsBySlugStartOptions, TContext> & { client?: QueryClient },

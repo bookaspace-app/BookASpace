@@ -8,10 +8,10 @@ import type { PostAdminUsersOptions, PostAdminUsersResponses } from '../types/Po
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Admin/Users/:phone/Admin}
+ * {@link /admin/users/:phone/admin}
  */
 export function postAdminUsers<ThrowOnError extends boolean = true>(options: Options<PostAdminUsersOptions, ThrowOnError>): Unwrappable<RequestResult<PostAdminUsersResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/Admin/Users/{phone}/Admin', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostAdminUsersResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/admin/users/{phone}/admin', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostAdminUsersResponses, ThrowOnError>>)
 }

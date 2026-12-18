@@ -6,16 +6,16 @@ const me = (memberships: ReturnType<typeof membership>[] = [], name = 'Sam Lee',
 
 test.describe('getting started', () => {
   test('somebody in no organization is sent to get started, and their token is sent as a bearer', async ({ page, goto, api }) => {
-    const calls = await api({ 'GET /Me': () => json(me()) })
+    const calls = await api({ 'GET /me': () => json(me()) })
 
     await goto('/', { waitUntil: 'hydration' })
 
     await expect(page).toHaveURL(/\/onboarding$/)
-    expect(calls).toContainEqual(expect.objectContaining({ key: 'GET /Me', auth: 'Bearer test-token' }))
+    expect(calls).toContainEqual(expect.objectContaining({ key: 'GET /me', auth: 'Bearer test-token' }))
   })
 
   test('the address follows the name', async ({ page, goto, api }) => {
-    await api({ 'GET /Me': () => json(me()) })
+    await api({ 'GET /me': () => json(me()) })
     await goto('/onboarding', { waitUntil: 'hydration' })
 
     await page.getByLabel('Name').first().fill('Acme Studio')
@@ -25,8 +25,8 @@ test.describe('getting started', () => {
 
   test('making an organization says when the address is taken, and goes into it once made', async ({ page, goto, api }) => {
     const calls = await api({
-      'GET /Me': () => json(me()),
-      'POST /Tenants': (request) => {
+      'GET /me': () => json(me()),
+      'POST /tenants': (request) => {
         const body = request.postDataJSON()
         return body.slug === 'taken'
           ? problem(409, [{ name: 'slug', reason: 'That address is taken.', code: 'slug-taken' }])
@@ -45,14 +45,14 @@ test.describe('getting started', () => {
     await page.getByPlaceholder('acme-studio').press('Enter')
 
     await expect(page).toHaveURL(/\/t\/harbour-company$/)
-    const sent = calls.filter(c => c.key === 'POST /Tenants').at(-1)?.body
+    const sent = calls.filter(c => c.key === 'POST /tenants').at(-1)?.body
     expect(sent).toMatchObject({ name: 'Taken One', slug: 'harbour-company', timeZone: expect.any(String), defaultCountryCode: expect.stringMatching(/^\d+$/) })
   })
 })
 
 test.describe('picking an organization', () => {
   test('somebody in one goes straight in', async ({ page, goto, api }) => {
-    await api({ 'GET /Me': () => json(me([membership('acme', 'Acme Studio', 'Admin')], 'Sam')) })
+    await api({ 'GET /me': () => json(me([membership('acme', 'Acme Studio', 'Admin')], 'Sam')) })
 
     await goto('/', { waitUntil: 'hydration' })
 
@@ -61,7 +61,7 @@ test.describe('picking an organization', () => {
 
   test('somebody in several picks one, and one they are waiting for is marked', async ({ page, goto, api }) => {
     await api({
-      'GET /Me': () => json(me([
+      'GET /me': () => json(me([
         membership('acme', 'Acme Studio', 'Admin'),
         membership('harbour', 'Harbour Club'),
         membership('ops', 'Ops Group', 'Member', 'Pending'),
@@ -80,9 +80,9 @@ test.describe('joining with a link', () => {
 
   test('asks to join with the name of the account, and says they are waiting for approval', async ({ page, goto, api }) => {
     const calls = await api({
-      'GET /Me': () => json(me()),
-      [`GET /Invites/${token}`]: () => json({ organizationName: 'Acme Studio', requiresApproval: true }),
-      [`POST /Invites/${token}/Accept`]: () => json({ slug: 'acme', organizationName: 'Acme Studio', status: 'Pending' }),
+      'GET /me': () => json(me()),
+      [`GET /invites/${token}`]: () => json({ organizationName: 'Acme Studio', requiresApproval: true }),
+      [`POST /invites/${token}/accept`]: () => json({ slug: 'acme', organizationName: 'Acme Studio', status: 'Pending' }),
     })
     await goto(`/join/${token}`, { waitUntil: 'hydration' })
 
@@ -91,14 +91,14 @@ test.describe('joining with a link', () => {
     await page.getByRole('button', { name: 'Ask to join' }).click()
 
     await expect(page.getByText('You asked to join Acme Studio')).toBeVisible()
-    expect(calls.find(c => c.key === `POST /Invites/${token}/Accept`)?.body).toMatchObject({ displayName: 'Sam Lee' })
+    expect(calls.find(c => c.key === `POST /invites/${token}/accept`)?.body).toMatchObject({ displayName: 'Sam Lee' })
   })
 
   test('an organization that has as many people as it can says why they are not in, and the link is still there to use', async ({ page, goto, api }) => {
     await api({
-      'GET /Me': () => json(me()),
-      [`GET /Invites/${token}`]: () => json({ organizationName: 'Acme Studio', requiresApproval: true }),
-      [`POST /Invites/${token}/Accept`]: () => problem(403, [{ name: 'generalErrors', reason: 'An organisation can have 500 people. Remove somebody who isn\'t needed.', code: 'member-limit' }]),
+      'GET /me': () => json(me()),
+      [`GET /invites/${token}`]: () => json({ organizationName: 'Acme Studio', requiresApproval: true }),
+      [`POST /invites/${token}/accept`]: () => problem(403, [{ name: 'generalErrors', reason: 'An organisation can have 500 people. Remove somebody who isn\'t needed.', code: 'member-limit' }]),
     })
     await goto(`/join/${token}`, { waitUntil: 'hydration' })
 
@@ -109,7 +109,7 @@ test.describe('joining with a link', () => {
   })
 
   test('a link that doesn\'t work says so', async ({ page, goto, api }) => {
-    await api({ 'GET /Me': () => json(me()) })
+    await api({ 'GET /me': () => json(me()) })
 
     await goto('/join/badtokenbadtokenbadtokenbad', { waitUntil: 'hydration' })
 
@@ -117,7 +117,7 @@ test.describe('joining with a link', () => {
   })
 
   test('a link pasted when getting started goes to it', async ({ page, goto, api }) => {
-    await api({ 'GET /Me': () => json(me()) })
+    await api({ 'GET /me': () => json(me()) })
     await goto('/onboarding', { waitUntil: 'hydration' })
 
     await page.getByLabel('Link to join with').fill(`https://app.example/join/${token}`)
@@ -131,9 +131,9 @@ test.describe('claiming a member imported from the old version', () => {
   test('shows the Telegram link to open, and goes in by itself once claimed', async ({ page, goto, api }) => {
     let claimed = false
     await api({
-      'GET /Me': () => json(me(claimed ? [membership('acme', 'Acme Studio')] : [], 'Sam')),
-      'GET /Claims/acme': () => json({ organizationName: 'Acme Studio' }),
-      'POST /Claims/acme/Start': () => json({ url: 'https://t.me/bookaspace_bot?start=claim_abc', expiresAt: new Date(Date.now() + 600_000).toISOString() }),
+      'GET /me': () => json(me(claimed ? [membership('acme', 'Acme Studio')] : [], 'Sam')),
+      'GET /claims/acme': () => json({ organizationName: 'Acme Studio' }),
+      'POST /claims/acme/start': () => json({ url: 'https://t.me/bookaspace_bot?start=claim_abc', expiresAt: new Date(Date.now() + 600_000).toISOString() }),
     })
     await goto('/claim/acme', { waitUntil: 'hydration' })
 
@@ -147,7 +147,7 @@ test.describe('claiming a member imported from the old version', () => {
   })
 
   test('says when there is nothing to claim', async ({ page, goto, api }) => {
-    await api({ 'GET /Me': () => json(me()) })
+    await api({ 'GET /me': () => json(me()) })
 
     await goto('/claim/other', { waitUntil: 'hydration' })
 
@@ -158,10 +158,10 @@ test.describe('claiming a member imported from the old version', () => {
 test('the account page connects and disconnects Telegram', async ({ page, goto, api }) => {
   let linked = false
   await api({
-    'GET /Me': () => json(me([], 'Sam Lee', 'sam@example.com')),
-    'GET /Me/Telegram': () => json({ linked, linkedAt: linked ? new Date().toISOString() : null }),
-    'POST /Me/Telegram/Link': () => json({ url: 'https://t.me/bookaspace_bot?start=abc', expiresAt: new Date(Date.now() + 600_000).toISOString() }),
-    'DELETE /Me/Telegram': () => {
+    'GET /me': () => json(me([], 'Sam Lee', 'sam@example.com')),
+    'GET /me/telegram': () => json({ linked, linkedAt: linked ? new Date().toISOString() : null }),
+    'POST /me/telegram/link': () => json({ url: 'https://t.me/bookaspace_bot?start=abc', expiresAt: new Date(Date.now() + 600_000).toISOString() }),
+    'DELETE /me/telegram': () => {
       linked = false
       return noContent()
     },
@@ -187,9 +187,9 @@ test('the account page shows what each organization calls them, and they change 
     { ...membership('ops', 'Ops Group', 'Member', 'Pending'), displayName: 'Sam Lee', tenantStatus: 'Active' },
   ]
   const calls = await api({
-    'GET /Me': () => json(me(places, 'Sam Lee', 'sam@example.com')),
-    'GET /Me/Telegram': () => json({ linked: false, linkedAt: null }),
-    'PUT /t/harbour/Me': (request) => {
+    'GET /me': () => json(me(places, 'Sam Lee', 'sam@example.com')),
+    'GET /me/telegram': () => json({ linked: false, linkedAt: null }),
+    'PUT /t/harbour/me': (request) => {
       places[1]!.displayName = request.postDataJSON().displayName
       return json({ memberId: 'm', displayName: places[1]!.displayName, role: 'Member', notificationScope: 'None', phone: null })
     },
@@ -212,11 +212,11 @@ test('the account page shows what each organization calls them, and they change 
 
   await expect(page.getByText('Harbour Club · only in this organization')).toBeVisible()
   await expect(page.getByText('Sam L.', { exact: true })).toBeVisible()
-  expect(calls).toContainEqual(expect.objectContaining({ key: 'PUT /t/harbour/Me', body: { displayName: 'Sam L.' } }))
+  expect(calls).toContainEqual(expect.objectContaining({ key: 'PUT /t/harbour/me', body: { displayName: 'Sam L.' } }))
 })
 
 test('the old phone number pages can\'t be reached', async ({ page, goto, api }) => {
-  await api({ 'GET /Me': () => json(me()) })
+  await api({ 'GET /me': () => json(me()) })
 
   await goto('/booking', { waitUntil: 'hydration' })
 

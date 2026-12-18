@@ -8,10 +8,10 @@ import type { PostMeTelegramLinkOptions, PostMeTelegramLinkResponses } from '../
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Me/Telegram/Link}
+ * {@link /me/telegram/link}
  */
 export function postMeTelegramLink<ThrowOnError extends boolean = true>(options: Options<PostMeTelegramLinkOptions, ThrowOnError> = {}): Unwrappable<RequestResult<PostMeTelegramLinkResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/Me/Telegram/Link', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostMeTelegramLinkResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/me/telegram/link', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostMeTelegramLinkResponses, ThrowOnError>>)
 }

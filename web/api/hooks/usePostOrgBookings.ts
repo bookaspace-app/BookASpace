@@ -10,10 +10,10 @@ import { postOrgBookings } from '../clients/postOrgBookings'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const postOrgBookingsMutationKey = () => [{ url: '/t/:slug/Bookings' }] as const
+export const postOrgBookingsMutationKey = () => [{ url: '/t/:slug/bookings' }] as const
 
 /**
- * {@link /t/:slug/Bookings}
+ * {@link /t/:slug/bookings}
  */
 export function usePostOrgBookings<TContext>(options: {
   mutation?: MutationObserverOptions<PostOrgBookingsStatus200, ResponseErrorConfig<PostOrgBookingsStatus400 | PostOrgBookingsStatus401 | PostOrgBookingsStatus403>, PostOrgBookingsOptions, TContext> & { client?: QueryClient },

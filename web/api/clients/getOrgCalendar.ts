@@ -8,10 +8,10 @@ import type { GetOrgCalendarOptions, GetOrgCalendarResponses } from '../types/Ge
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Calendar}
+ * {@link /t/:slug/calendar}
  */
 export function getOrgCalendar<ThrowOnError extends boolean = true>(options: Options<GetOrgCalendarOptions, ThrowOnError>): Unwrappable<RequestResult<GetOrgCalendarResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/Calendar', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgCalendarResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/calendar', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgCalendarResponses, ThrowOnError>>)
 }

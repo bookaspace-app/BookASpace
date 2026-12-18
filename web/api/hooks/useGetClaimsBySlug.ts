@@ -11,7 +11,7 @@ import { getClaimsBySlug } from '../clients/getClaimsBySlug'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getClaimsBySlugQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetClaimsBySlugOptions, 'headers'>['path']> }) => [{ url: '/Claims/:slug', params: path }] as const
+export const getClaimsBySlugQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetClaimsBySlugOptions, 'headers'>['path']> }) => [{ url: '/claims/:slug', params: path }] as const
 
 export type GetClaimsBySlugQueryKey = ReturnType<typeof getClaimsBySlugQueryKey>
 
@@ -26,7 +26,7 @@ export function getClaimsBySlugQueryOptions({ path }: { path: MaybeRefOrGetter<G
 }
 
 /**
- * {@link /Claims/:slug}
+ * {@link /claims/:slug}
  */
 export function useGetClaimsBySlug<TData = GetClaimsBySlugStatus200, TQueryData = GetClaimsBySlugStatus200, TQueryKey extends QueryKey = GetClaimsBySlugQueryKey>({ path }: { path: MaybeRefOrGetter<GetClaimsBySlugOptions['path']> }, options: {
   query?: Partial<UseQueryOptions<GetClaimsBySlugStatus200, ResponseErrorConfig<GetClaimsBySlugStatus401 | GetClaimsBySlugStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

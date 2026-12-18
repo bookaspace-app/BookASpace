@@ -8,10 +8,10 @@ import type { PutOrgFacilitiesByIdOptions, PutOrgFacilitiesByIdResponses } from 
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Facilities/:id}
+ * {@link /t/:slug/facilities/:id}
  */
 export function putOrgFacilitiesById<ThrowOnError extends boolean = true>(options: Options<PutOrgFacilitiesByIdOptions, ThrowOnError>): Unwrappable<RequestResult<PutOrgFacilitiesByIdResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'PUT', url: '/t/{slug}/Facilities/{id}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PutOrgFacilitiesByIdResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'PUT', url: '/t/{slug}/facilities/{id}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PutOrgFacilitiesByIdResponses, ThrowOnError>>)
 }

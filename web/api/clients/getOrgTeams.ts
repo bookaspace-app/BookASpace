@@ -8,10 +8,10 @@ import type { GetOrgTeamsOptions, GetOrgTeamsResponses } from '../types/GetOrgTe
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Teams}
+ * {@link /t/:slug/teams}
  */
 export function getOrgTeams<ThrowOnError extends boolean = true>(options: Options<GetOrgTeamsOptions, ThrowOnError>): Unwrappable<RequestResult<GetOrgTeamsResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/Teams', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgTeamsResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/teams', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgTeamsResponses, ThrowOnError>>)
 }

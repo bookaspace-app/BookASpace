@@ -9,10 +9,10 @@ import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { deleteMeTelegram } from '../clients/deleteMeTelegram'
 import { useMutation } from '@tanstack/vue-query'
 
-export const deleteMeTelegramMutationKey = () => [{ url: '/Me/Telegram' }] as const
+export const deleteMeTelegramMutationKey = () => [{ url: '/me/telegram' }] as const
 
 /**
- * {@link /Me/Telegram}
+ * {@link /me/telegram}
  */
 export function useDeleteMeTelegram<TContext>(options: {
   mutation?: MutationObserverOptions<DeleteMeTelegramStatus204, ResponseErrorConfig<DeleteMeTelegramStatus401 | DeleteMeTelegramStatus403>, undefined, TContext> & { client?: QueryClient },

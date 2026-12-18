@@ -9,10 +9,10 @@ import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { postAuthLogout } from '../clients/postAuthLogout'
 import { useMutation } from '@tanstack/vue-query'
 
-export const postAuthLogoutMutationKey = () => [{ url: '/Auth/Logout' }] as const
+export const postAuthLogoutMutationKey = () => [{ url: '/auth/logout' }] as const
 
 /**
- * {@link /Auth/Logout}
+ * {@link /auth/logout}
  */
 export function usePostAuthLogout<TContext>(options: {
   mutation?: MutationObserverOptions<PostAuthLogoutStatus204, ResponseErrorConfig<Error>, undefined, TContext> & { client?: QueryClient },

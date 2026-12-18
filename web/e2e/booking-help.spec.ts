@@ -10,15 +10,15 @@ const member = { memberId: 'm1', displayName: 'Sam Lee', role: 'Member', notific
 const org = (role = 'Member') => ({ slug: 'acme', name: 'Acme Studio', timeZone: 'Asia/Singapore', defaultCountryCode: '65', slotMinutes: 30, me: { ...member, role } })
 
 const table = (role = 'Member'): Table => ({
-  'GET /Me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role, status: 'Active', displayName: 'Sam Lee' }] }),
+  'GET /me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role, status: 'Active', displayName: 'Sam Lee' }] }),
   'GET /t/acme': () => json(org(role)),
-  'GET /t/acme/Facilities/Bookable': () => json([{ id: 'f-hall', name: 'Hall', category: 'Indoor' }, { id: 'f-gym', name: 'Gym', category: 'Indoor' }]),
-  'GET /t/acme/Bookings': () => json([]),
+  'GET /t/acme/facilities/bookable': () => json([{ id: 'f-hall', name: 'Hall', category: 'Indoor' }, { id: 'f-gym', name: 'Gym', category: 'Indoor' }]),
+  'GET /t/acme/bookings': () => json([]),
   // An admin's setup checklist asks for these, and the organization is set up
-  'GET /t/acme/Facilities': () => json([{ id: 'f-hall', name: 'Hall', category: 'Indoor', openToAll: true, teamIds: [] }]),
-  'GET /t/acme/Teams': () => json([]),
-  'GET /t/acme/Invites': () => json([{ id: 'i1' }]),
-  'GET /t/acme/Members': () => json([]),
+  'GET /t/acme/facilities': () => json([{ id: 'f-hall', name: 'Hall', category: 'Indoor', openToAll: true, teamIds: [] }]),
+  'GET /t/acme/teams': () => json([]),
+  'GET /t/acme/invites': () => json([{ id: 'i1' }]),
+  'GET /t/acme/members': () => json([]),
 })
 
 const remember = (page: Page, items: Record<string, string>) => page.addInitScript((items) => {

@@ -10,7 +10,7 @@ import { getRoster } from '../clients/getRoster'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getRosterQueryKey = () => [{ url: '/Roster' }] as const
+export const getRosterQueryKey = () => [{ url: '/roster' }] as const
 
 export type GetRosterQueryKey = ReturnType<typeof getRosterQueryKey>
 
@@ -25,7 +25,7 @@ export function getRosterQueryOptions(config: Partial<Omit<RequestConfig, 'path'
 }
 
 /**
- * {@link /Roster}
+ * {@link /roster}
  */
 export function useGetRoster<TData = GetRosterStatus200, TQueryData = GetRosterStatus200, TQueryKey extends QueryKey = GetRosterQueryKey>(options: {
   query?: Partial<UseQueryOptions<GetRosterStatus200, ResponseErrorConfig<GetRosterStatus401>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

@@ -8,10 +8,10 @@ import type { PostInvitesByTokenAcceptOptions, PostInvitesByTokenAcceptResponses
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Invites/:token/Accept}
+ * {@link /invites/:token/accept}
  */
 export function postInvitesByTokenAccept<ThrowOnError extends boolean = true>(options: Options<PostInvitesByTokenAcceptOptions, ThrowOnError>): Unwrappable<RequestResult<PostInvitesByTokenAcceptResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/Invites/{token}/Accept', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostInvitesByTokenAcceptResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/invites/{token}/accept', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostInvitesByTokenAcceptResponses, ThrowOnError>>)
 }

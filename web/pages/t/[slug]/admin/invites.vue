@@ -28,7 +28,7 @@ const NO_TEAM = 'none'
 const teamItems = computed(() => [{ label: 'No team', value: NO_TEAM }, ...[...(teams.value ?? [])].sort((a, b) => a.name.localeCompare(b.name)).map(u => ({ label: u.name, value: u.id }))])
 const roleItems: Array<{ label: string, value: Role }> = [{ label: 'Member', value: 'Member' }, { label: 'Admin', value: 'Admin' }]
 
-const refresh = () => invalidateUnder(queryClient, slug.value, 'Invites')
+const refresh = () => invalidateUnder(queryClient, slug.value, 'invites')
 
 const statusLabel = { Active: 'Works', Expired: 'Ran out of time', Revoked: 'Stopped', UsedUp: 'Used up' } as const
 const statusColor = { Active: 'success', Expired: 'neutral', Revoked: 'neutral', UsedUp: 'neutral' } as const

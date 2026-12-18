@@ -8,10 +8,10 @@ import type { GetBookingByIdOptions, GetBookingByIdResponses } from '../types/Ge
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Booking/:id}
+ * {@link /booking/:id}
  */
 export function getBookingById<ThrowOnError extends boolean = true>(options: Options<GetBookingByIdOptions, ThrowOnError>): Unwrappable<RequestResult<GetBookingByIdResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/Booking/{id}', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetBookingByIdResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/booking/{id}', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetBookingByIdResponses, ThrowOnError>>)
 }

@@ -8,10 +8,10 @@ import type { PutOrgMeOptions, PutOrgMeResponses } from '../types/PutOrgMe'
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Me}
+ * {@link /t/:slug/me}
  */
 export function putOrgMe<ThrowOnError extends boolean = true>(options: Options<PutOrgMeOptions, ThrowOnError>): Unwrappable<RequestResult<PutOrgMeResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'PUT', url: '/t/{slug}/Me', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PutOrgMeResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'PUT', url: '/t/{slug}/me', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PutOrgMeResponses, ThrowOnError>>)
 }

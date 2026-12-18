@@ -18,7 +18,7 @@ export interface Reply {
 /** Answers `request` as the API would; `url` is its address. */
 export type Handler = (request: Request, url: URL) => Reply | Promise<Reply>
 
-/** `METHOD /path` (such as `GET /Me`) to how it is answered. Anything not in it is a 404. */
+/** `METHOD /path` (such as `GET /me`) to how it is answered. Anything not in it is a 404. */
 export type Table = Record<string, Handler | undefined>
 
 /** For paths with an id in them: the first pattern that matches `METHOD /path` answers, and is given what the pattern captured. */

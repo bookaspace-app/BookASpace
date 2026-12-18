@@ -10,10 +10,10 @@ import { postAuthVerify } from '../clients/postAuthVerify'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const postAuthVerifyMutationKey = () => [{ url: '/Auth/Verify' }] as const
+export const postAuthVerifyMutationKey = () => [{ url: '/auth/verify' }] as const
 
 /**
- * {@link /Auth/Verify}
+ * {@link /auth/verify}
  */
 export function usePostAuthVerify<TContext>(options: {
   mutation?: MutationObserverOptions<PostAuthVerifyStatus204, ResponseErrorConfig<Error>, PostAuthVerifyOptions, TContext> & { client?: QueryClient },

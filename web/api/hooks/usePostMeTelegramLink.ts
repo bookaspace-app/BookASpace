@@ -9,10 +9,10 @@ import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { postMeTelegramLink } from '../clients/postMeTelegramLink'
 import { useMutation } from '@tanstack/vue-query'
 
-export const postMeTelegramLinkMutationKey = () => [{ url: '/Me/Telegram/Link' }] as const
+export const postMeTelegramLinkMutationKey = () => [{ url: '/me/telegram/link' }] as const
 
 /**
- * {@link /Me/Telegram/Link}
+ * {@link /me/telegram/link}
  */
 export function usePostMeTelegramLink<TContext>(options: {
   mutation?: MutationObserverOptions<PostMeTelegramLinkStatus200, ResponseErrorConfig<PostMeTelegramLinkStatus401 | PostMeTelegramLinkStatus403>, undefined, TContext> & { client?: QueryClient },

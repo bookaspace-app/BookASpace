@@ -10,7 +10,7 @@ import { getAdminBookings } from '../clients/getAdminBookings'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getAdminBookingsQueryKey = () => [{ url: '/Admin/Bookings' }] as const
+export const getAdminBookingsQueryKey = () => [{ url: '/admin/bookings' }] as const
 
 export type GetAdminBookingsQueryKey = ReturnType<typeof getAdminBookingsQueryKey>
 
@@ -25,7 +25,7 @@ export function getAdminBookingsQueryOptions(config: Partial<Omit<RequestConfig,
 }
 
 /**
- * {@link /Admin/Bookings}
+ * {@link /admin/bookings}
  */
 export function useGetAdminBookings<TData = GetAdminBookingsStatus200, TQueryData = GetAdminBookingsStatus200, TQueryKey extends QueryKey = GetAdminBookingsQueryKey>(options: {
   query?: Partial<UseQueryOptions<GetAdminBookingsStatus200, ResponseErrorConfig<Error>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

@@ -11,7 +11,7 @@ import { getOrgInvites } from '../clients/getOrgInvites'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getOrgInvitesQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetOrgInvitesOptions, 'headers'>['path']> }) => [{ url: '/t/:slug/Invites', params: path }] as const
+export const getOrgInvitesQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetOrgInvitesOptions, 'headers'>['path']> }) => [{ url: '/t/:slug/invites', params: path }] as const
 
 export type GetOrgInvitesQueryKey = ReturnType<typeof getOrgInvitesQueryKey>
 
@@ -26,7 +26,7 @@ export function getOrgInvitesQueryOptions({ path }: { path: MaybeRefOrGetter<Get
 }
 
 /**
- * {@link /t/:slug/Invites}
+ * {@link /t/:slug/invites}
  */
 export function useGetOrgInvites<TData = GetOrgInvitesStatus200, TQueryData = GetOrgInvitesStatus200, TQueryKey extends QueryKey = GetOrgInvitesQueryKey>({ path }: { path: MaybeRefOrGetter<GetOrgInvitesOptions['path']> }, options: {
   query?: Partial<UseQueryOptions<GetOrgInvitesStatus200, ResponseErrorConfig<GetOrgInvitesStatus401 | GetOrgInvitesStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

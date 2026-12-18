@@ -10,10 +10,10 @@ import { postOrgMembers } from '../clients/postOrgMembers'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const postOrgMembersMutationKey = () => [{ url: '/t/:slug/Members' }] as const
+export const postOrgMembersMutationKey = () => [{ url: '/t/:slug/members' }] as const
 
 /**
- * {@link /t/:slug/Members}
+ * {@link /t/:slug/members}
  */
 export function usePostOrgMembers<TContext>(options: {
   mutation?: MutationObserverOptions<PostOrgMembersStatus200, ResponseErrorConfig<PostOrgMembersStatus400 | PostOrgMembersStatus401 | PostOrgMembersStatus403>, PostOrgMembersOptions, TContext> & { client?: QueryClient },

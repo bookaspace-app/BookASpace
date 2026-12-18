@@ -11,7 +11,7 @@ import { getOrgFacilities } from '../clients/getOrgFacilities'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getOrgFacilitiesQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetOrgFacilitiesOptions, 'headers'>['path']> }) => [{ url: '/t/:slug/Facilities', params: path }] as const
+export const getOrgFacilitiesQueryKey = ({ path }: { path: MaybeRefOrGetter<Omit<GetOrgFacilitiesOptions, 'headers'>['path']> }) => [{ url: '/t/:slug/facilities', params: path }] as const
 
 export type GetOrgFacilitiesQueryKey = ReturnType<typeof getOrgFacilitiesQueryKey>
 
@@ -26,7 +26,7 @@ export function getOrgFacilitiesQueryOptions({ path }: { path: MaybeRefOrGetter<
 }
 
 /**
- * {@link /t/:slug/Facilities}
+ * {@link /t/:slug/facilities}
  */
 export function useGetOrgFacilities<TData = GetOrgFacilitiesStatus200, TQueryData = GetOrgFacilitiesStatus200, TQueryKey extends QueryKey = GetOrgFacilitiesQueryKey>({ path }: { path: MaybeRefOrGetter<GetOrgFacilitiesOptions['path']> }, options: {
   query?: Partial<UseQueryOptions<GetOrgFacilitiesStatus200, ResponseErrorConfig<GetOrgFacilitiesStatus401 | GetOrgFacilitiesStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

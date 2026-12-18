@@ -8,10 +8,10 @@ import type { GetOrgFacilitiesOptions, GetOrgFacilitiesResponses } from '../type
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Facilities}
+ * {@link /t/:slug/facilities}
  */
 export function getOrgFacilities<ThrowOnError extends boolean = true>(options: Options<GetOrgFacilitiesOptions, ThrowOnError>): Unwrappable<RequestResult<GetOrgFacilitiesResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/Facilities', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgFacilitiesResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/facilities', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgFacilitiesResponses, ThrowOnError>>)
 }

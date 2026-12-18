@@ -8,10 +8,10 @@ import type { PostAuthVerifyOptions, PostAuthVerifyResponses } from '../types/Po
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Auth/Verify}
+ * {@link /auth/verify}
  */
 export function postAuthVerify<ThrowOnError extends boolean = true>(options: Options<PostAuthVerifyOptions, ThrowOnError>): Unwrappable<RequestResult<PostAuthVerifyResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/Auth/Verify', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostAuthVerifyResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/auth/verify', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostAuthVerifyResponses, ThrowOnError>>)
 }

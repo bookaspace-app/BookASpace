@@ -10,7 +10,7 @@ import { getMeTelegram } from '../clients/getMeTelegram'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getMeTelegramQueryKey = () => [{ url: '/Me/Telegram' }] as const
+export const getMeTelegramQueryKey = () => [{ url: '/me/telegram' }] as const
 
 export type GetMeTelegramQueryKey = ReturnType<typeof getMeTelegramQueryKey>
 
@@ -25,7 +25,7 @@ export function getMeTelegramQueryOptions(config: Partial<Omit<RequestConfig, 'p
 }
 
 /**
- * {@link /Me/Telegram}
+ * {@link /me/telegram}
  */
 export function useGetMeTelegram<TData = GetMeTelegramStatus200, TQueryData = GetMeTelegramStatus200, TQueryKey extends QueryKey = GetMeTelegramQueryKey>(options: {
   query?: Partial<UseQueryOptions<GetMeTelegramStatus200, ResponseErrorConfig<GetMeTelegramStatus401 | GetMeTelegramStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

@@ -26,12 +26,12 @@ function organization({ invites = [], requireApproval = false, limit = 5 }: { in
   const state = { invites: [...invites], requireApproval }
   let made = 0
   const routes: Routes = [
-    [/^GET \/Me$/, () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role: 'Admin', status: 'Active', displayName: 'Sam Lee' }] })],
+    [/^GET \/me$/, () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role: 'Admin', status: 'Active', displayName: 'Sam Lee' }] })],
     [/^GET \/t\/acme$/, () => json(org)],
-    [/^GET \/t\/acme\/Teams$/, () => json(teams)],
-    [/^GET \/t\/acme\/Settings$/, () => json({ name: 'Acme Studio', timeZone: 'Asia/Singapore', defaultCountryCode: '65', slotMinutes: 30, requireApproval: state.requireApproval, claimingEnabled: false })],
-    [/^GET \/t\/acme\/Invites$/, () => json(state.invites)],
-    [/^POST \/t\/acme\/Invites$/, (request) => {
+    [/^GET \/t\/acme\/teams$/, () => json(teams)],
+    [/^GET \/t\/acme\/settings$/, () => json({ name: 'Acme Studio', timeZone: 'Asia/Singapore', defaultCountryCode: '65', slotMinutes: 30, requireApproval: state.requireApproval, claimingEnabled: false })],
+    [/^GET \/t\/acme\/invites$/, () => json(state.invites)],
+    [/^POST \/t\/acme\/invites$/, (request) => {
       const body = request.postDataJSON()
       if (state.invites.filter(i => i.status === 'Active').length >= limit) {
         return problem(403, [{ name: 'generalErrors', reason: `There can be ${limit} invite links at a time. Revoke one that isn't needed.`, code: 'invite-limit' }])
@@ -41,7 +41,7 @@ function organization({ invites = [], requireApproval = false, limit = 5 }: { in
       state.invites.unshift(added)
       return json({ ...added, token }, 201)
     }],
-    [/^DELETE \/t\/acme\/Invites\/(.+)$/, (_request, _url, id) => {
+    [/^DELETE \/t\/acme\/invites\/(.+)$/, (_request, _url, id) => {
       state.invites.find(i => i.id === id)!.status = 'Revoked'
       return noContent()
     }],
@@ -49,7 +49,7 @@ function organization({ invites = [], requireApproval = false, limit = 5 }: { in
   return { state, routes }
 }
 
-const made = (calls: Call[]) => calls.filter(c => c.key === 'POST /t/acme/Invites').map(c => c.body)
+const made = (calls: Call[]) => calls.filter(c => c.key === 'POST /t/acme/invites').map(c => c.body)
 const item = (page: Page, status: string) => page.locator(`li[data-status="${status}"]`)
 
 test.describe('what was made', () => {

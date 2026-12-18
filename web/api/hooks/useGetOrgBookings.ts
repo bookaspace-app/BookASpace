@@ -11,7 +11,7 @@ import { getOrgBookings } from '../clients/getOrgBookings'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getOrgBookingsQueryKey = ({ path, query }: { path: MaybeRefOrGetter<Omit<GetOrgBookingsOptions, 'headers'>['path']>; query: MaybeRefOrGetter<Omit<GetOrgBookingsOptions, 'headers'>['query']> }) => [{ url: '/t/:slug/Bookings', params: path }, ...(query ? [query] : [])] as const
+export const getOrgBookingsQueryKey = ({ path, query }: { path: MaybeRefOrGetter<Omit<GetOrgBookingsOptions, 'headers'>['path']>; query: MaybeRefOrGetter<Omit<GetOrgBookingsOptions, 'headers'>['query']> }) => [{ url: '/t/:slug/bookings', params: path }, ...(query ? [query] : [])] as const
 
 export type GetOrgBookingsQueryKey = ReturnType<typeof getOrgBookingsQueryKey>
 
@@ -26,7 +26,7 @@ export function getOrgBookingsQueryOptions({ path, query }: { path: MaybeRefOrGe
 }
 
 /**
- * {@link /t/:slug/Bookings}
+ * {@link /t/:slug/bookings}
  */
 export function useGetOrgBookings<TData = GetOrgBookingsStatus200, TQueryData = GetOrgBookingsStatus200, TQueryKey extends QueryKey = GetOrgBookingsQueryKey>({ path, query }: { path: MaybeRefOrGetter<GetOrgBookingsOptions['path']>; query: MaybeRefOrGetter<GetOrgBookingsOptions['query']> }, options: {
   query?: Partial<UseQueryOptions<GetOrgBookingsStatus200, ResponseErrorConfig<GetOrgBookingsStatus401 | GetOrgBookingsStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

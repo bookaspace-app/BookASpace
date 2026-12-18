@@ -8,10 +8,10 @@ import type { GetFacilityTimeSlotsOptions, GetFacilityTimeSlotsResponses } from 
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Facility/:name/TimeSlots}
+ * {@link /facility/:name/time-slots}
  */
 export function getFacilityTimeSlots<ThrowOnError extends boolean = true>(options: Options<GetFacilityTimeSlotsOptions, ThrowOnError>): Unwrappable<RequestResult<GetFacilityTimeSlotsResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/Facility/{name}/TimeSlots', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetFacilityTimeSlotsResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/facility/{name}/time-slots', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetFacilityTimeSlotsResponses, ThrowOnError>>)
 }

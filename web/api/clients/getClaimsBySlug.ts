@@ -8,10 +8,10 @@ import type { GetClaimsBySlugOptions, GetClaimsBySlugResponses } from '../types/
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Claims/:slug}
+ * {@link /claims/:slug}
  */
 export function getClaimsBySlug<ThrowOnError extends boolean = true>(options: Options<GetClaimsBySlugOptions, ThrowOnError>): Unwrappable<RequestResult<GetClaimsBySlugResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/Claims/{slug}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetClaimsBySlugResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/claims/{slug}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetClaimsBySlugResponses, ThrowOnError>>)
 }

@@ -10,10 +10,10 @@ import { deleteOrgFacilitiesById } from '../clients/deleteOrgFacilitiesById'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const deleteOrgFacilitiesByIdMutationKey = () => [{ url: '/t/:slug/Facilities/:id' }] as const
+export const deleteOrgFacilitiesByIdMutationKey = () => [{ url: '/t/:slug/facilities/:id' }] as const
 
 /**
- * {@link /t/:slug/Facilities/:id}
+ * {@link /t/:slug/facilities/:id}
  */
 export function useDeleteOrgFacilitiesById<TContext>(options: {
   mutation?: MutationObserverOptions<DeleteOrgFacilitiesByIdStatus204, ResponseErrorConfig<DeleteOrgFacilitiesByIdStatus401 | DeleteOrgFacilitiesByIdStatus403>, DeleteOrgFacilitiesByIdOptions, TContext> & { client?: QueryClient },

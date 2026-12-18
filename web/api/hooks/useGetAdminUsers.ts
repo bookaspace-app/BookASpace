@@ -10,7 +10,7 @@ import { getAdminUsers } from '../clients/getAdminUsers'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getAdminUsersQueryKey = () => [{ url: '/Admin/Users' }] as const
+export const getAdminUsersQueryKey = () => [{ url: '/admin/users' }] as const
 
 export type GetAdminUsersQueryKey = ReturnType<typeof getAdminUsersQueryKey>
 
@@ -25,7 +25,7 @@ export function getAdminUsersQueryOptions(config: Partial<Omit<RequestConfig, 'p
 }
 
 /**
- * {@link /Admin/Users}
+ * {@link /admin/users}
  */
 export function useGetAdminUsers<TData = GetAdminUsersStatus200, TQueryData = GetAdminUsersStatus200, TQueryKey extends QueryKey = GetAdminUsersQueryKey>(options: {
   query?: Partial<UseQueryOptions<GetAdminUsersStatus200, ResponseErrorConfig<Error>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

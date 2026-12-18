@@ -8,10 +8,10 @@ import type { PostClaimsBySlugStartOptions, PostClaimsBySlugStartResponses } fro
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Claims/:slug/Start}
+ * {@link /claims/:slug/start}
  */
 export function postClaimsBySlugStart<ThrowOnError extends boolean = true>(options: Options<PostClaimsBySlugStartOptions, ThrowOnError>): Unwrappable<RequestResult<PostClaimsBySlugStartResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/Claims/{slug}/Start', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostClaimsBySlugStartResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/claims/{slug}/start', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostClaimsBySlugStartResponses, ThrowOnError>>)
 }

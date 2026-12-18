@@ -10,10 +10,10 @@ import { postAdminUsers } from '../clients/postAdminUsers'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const postAdminUsersMutationKey = () => [{ url: '/Admin/Users/:phone/Admin' }] as const
+export const postAdminUsersMutationKey = () => [{ url: '/admin/users/:phone/admin' }] as const
 
 /**
- * {@link /Admin/Users/:phone/Admin}
+ * {@link /admin/users/:phone/admin}
  */
 export function usePostAdminUsers<TContext>(options: {
   mutation?: MutationObserverOptions<PostAdminUsersStatus200, ResponseErrorConfig<Error>, PostAdminUsersOptions, TContext> & { client?: QueryClient },

@@ -10,10 +10,10 @@ import { postOrgFacilities } from '../clients/postOrgFacilities'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const postOrgFacilitiesMutationKey = () => [{ url: '/t/:slug/Facilities' }] as const
+export const postOrgFacilitiesMutationKey = () => [{ url: '/t/:slug/facilities' }] as const
 
 /**
- * {@link /t/:slug/Facilities}
+ * {@link /t/:slug/facilities}
  */
 export function usePostOrgFacilities<TContext>(options: {
   mutation?: MutationObserverOptions<PostOrgFacilitiesStatus200, ResponseErrorConfig<PostOrgFacilitiesStatus400 | PostOrgFacilitiesStatus401 | PostOrgFacilitiesStatus403>, PostOrgFacilitiesOptions, TContext> & { client?: QueryClient },

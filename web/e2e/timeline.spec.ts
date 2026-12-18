@@ -45,16 +45,16 @@ const bookings = [
 ]
 
 const table = (extra: Table = {}, role = 'Member'): Table => ({
-  'GET /Me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role, status: 'Active', displayName: 'Sam Lee' }] }),
+  'GET /me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role, status: 'Active', displayName: 'Sam Lee' }] }),
   'GET /t/acme': () => json(org(role)),
-  'GET /t/acme/Facilities/Bookable': () => json(facilities),
-  'GET /t/acme/Bookings': () => json(bookings),
+  'GET /t/acme/facilities/bookable': () => json(facilities),
+  'GET /t/acme/bookings': () => json(bookings),
   ...extra,
 })
 
 /** How many days the last window asked for is */
 const daysAsked = (calls: Call[]) => {
-  const { from, to } = calls.filter(c => c.key === 'GET /t/acme/Bookings').at(-1)!.query
+  const { from, to } = calls.filter(c => c.key === 'GET /t/acme/bookings').at(-1)!.query
   return (new Date(to!).getTime() - new Date(from!).getTime()) / 86_400_000
 }
 const styleOf = (locator: Locator, property: 'left' | 'width') => locator.evaluate((el, p) => (el as HTMLElement).style[p], property)
@@ -66,7 +66,7 @@ test.describe('where things are drawn', () => {
     await goto('/t/acme/timeline', { waitUntil: 'hydration' })
 
     await expect(page.getByRole('button', { name: /Hall: Circuit training/ })).toBeVisible()
-    const { from } = calls.filter(c => c.key === 'GET /t/acme/Bookings').at(-1)!.query
+    const { from } = calls.filter(c => c.key === 'GET /t/acme/bookings').at(-1)!.query
     expect(new Date(from!).toISOString()).toMatch(/T16:00:00\.000Z$/)
     expect(daysAsked(calls)).toBe(7)
   })
@@ -169,7 +169,7 @@ test.describe('filtering', () => {
 
 test('a facility that has gone is drawn with its bookings', async ({ page, goto, api }) => {
   await api(table({
-    'GET /t/acme/Bookings': () => json([booking('b-gone', 'f-old', 'Old hall', at(1, 9), at(1, 10), 'Lesson')]),
+    'GET /t/acme/bookings': () => json([booking('b-gone', 'f-old', 'Old hall', at(1, 9), at(1, 10), 'Lesson')]),
   }))
 
   await goto('/t/acme/timeline', { waitUntil: 'hydration' })
@@ -179,7 +179,7 @@ test('a facility that has gone is drawn with its bookings', async ({ page, goto,
 })
 
 test.describe('no facilities', () => {
-  const empty: Table = { 'GET /t/acme/Facilities/Bookable': () => json([]), 'GET /t/acme/Bookings': () => json([]) }
+  const empty: Table = { 'GET /t/acme/facilities/bookable': () => json([]), 'GET /t/acme/bookings': () => json([]) }
 
   test('an admin is told where to add them', async ({ page, goto, api }) => {
     await api(table(empty, 'Admin'))
@@ -202,7 +202,7 @@ test.describe('no facilities', () => {
 
 test('when the API can\'t say what is booked, why is said', async ({ page, goto, api }) => {
   await api(table({
-    'GET /t/acme/Bookings': () => problem(400, [{ name: 'to', reason: 'There are too many bookings in that window to show at once, so ask for a shorter one.', code: 'window-too-large' }]),
+    'GET /t/acme/bookings': () => problem(400, [{ name: 'to', reason: 'There are too many bookings in that window to show at once, so ask for a shorter one.', code: 'window-too-large' }]),
   }))
 
   await goto('/t/acme/timeline', { waitUntil: 'hydration' })

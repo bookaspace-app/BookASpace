@@ -50,7 +50,7 @@ async function join() {
       full.value = true
     }
     else if (getErrorStatus(e) === 404) {
-      await queryClient.invalidateQueries({ queryKey: [{ url: '/Invites/:token' }] })
+      await queryClient.invalidateQueries({ queryKey: [{ url: '/invites/:token' }] })
     }
     else {
       toast.add({ title: 'Couldn\'t join', description: 'Something went wrong. Try again.', color: 'error' })

@@ -18,7 +18,7 @@ const path = computed(() => ({ slug: slug.value }))
 const { data: teams, isPending, error } = useGetOrgTeams({ path }, { query: { enabled: isAdmin } })
 const sorted = computed(() => [...(teams.value ?? [])].sort((a, b) => a.name.localeCompare(b.name)))
 
-const refresh = () => invalidateUnder(queryClient, slug.value, 'Teams', 'Facilities', 'Members')
+const refresh = () => invalidateUnder(queryClient, slug.value, 'teams', 'facilities', 'members')
 const nameProblem = (name: string) => (name.trim().length < 1 || name.trim().length > 100 ? 'The name has to be between 1 and 100 characters.' : undefined)
 
 // Adding

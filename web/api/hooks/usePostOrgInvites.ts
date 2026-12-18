@@ -10,10 +10,10 @@ import { postOrgInvites } from '../clients/postOrgInvites'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const postOrgInvitesMutationKey = () => [{ url: '/t/:slug/Invites' }] as const
+export const postOrgInvitesMutationKey = () => [{ url: '/t/:slug/invites' }] as const
 
 /**
- * {@link /t/:slug/Invites}
+ * {@link /t/:slug/invites}
  */
 export function usePostOrgInvites<TContext>(options: {
   mutation?: MutationObserverOptions<PostOrgInvitesStatus200, ResponseErrorConfig<PostOrgInvitesStatus400 | PostOrgInvitesStatus401 | PostOrgInvitesStatus403>, PostOrgInvitesOptions, TContext> & { client?: QueryClient },

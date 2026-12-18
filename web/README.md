@@ -16,7 +16,7 @@ This is decided when the app is **built**, from the environment (see `nuxt.confi
 | `test` | `NUXT_PUBLIC_AUTH_MODE=test` | none: always signed in, with a token the API would refuse | as `clerk`, for `pnpm test:e2e` |
 
 The old pages are still what is deployed until the switch to Clerk, and each build only reaches its own pages: the others go back to `/`. What decides
-where somebody goes once they are signed in is `GET /Me`: straight into their organization if they have one, to pick from if they have several, and to get started
+where somebody goes once they are signed in is `GET /me`: straight into their organization if they have one, to pick from if they have several, and to get started
 if they have none. Everything that belongs to an organization is under `/t/:slug`, so what is cached for one cannot be shown in another.
 
 `@clerk/nuxt` is only added to a build with a key, and the app reads what Clerk says through `composables/session.ts` and `plugins/clerk-session.client.ts`, so
@@ -102,7 +102,7 @@ The browser tests use [Nuxt's test utils with the Playwright test runner](https:
 
 ```ts
 test('somebody in one organization goes straight in', async ({ page, goto, api }) => {
-  const calls = await api({ 'GET /Me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [/* ... */] }) })
+  const calls = await api({ 'GET /me': () => json({ id: 'a', name: 'Sam', email: null, memberships: [/* ... */] }) })
   await goto('/', { waitUntil: 'hydration' })
   await expect(page).toHaveURL(/\/t\/acme$/)
 })

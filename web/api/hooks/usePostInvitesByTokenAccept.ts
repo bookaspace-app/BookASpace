@@ -10,10 +10,10 @@ import { postInvitesByTokenAccept } from '../clients/postInvitesByTokenAccept'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const postInvitesByTokenAcceptMutationKey = () => [{ url: '/Invites/:token/Accept' }] as const
+export const postInvitesByTokenAcceptMutationKey = () => [{ url: '/invites/:token/accept' }] as const
 
 /**
- * {@link /Invites/:token/Accept}
+ * {@link /invites/:token/accept}
  */
 export function usePostInvitesByTokenAccept<TContext>(options: {
   mutation?: MutationObserverOptions<PostInvitesByTokenAcceptStatus200, ResponseErrorConfig<PostInvitesByTokenAcceptStatus400 | PostInvitesByTokenAcceptStatus401 | PostInvitesByTokenAcceptStatus403>, PostInvitesByTokenAcceptOptions, TContext> & { client?: QueryClient },

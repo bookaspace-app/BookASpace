@@ -21,10 +21,10 @@ function organization({ teams = [], facilities = [], teamLimit = 50, facilityLim
   const state = { teams: [...teams], facilities: [...facilities], deleted: [] as string[] }
   let made = 0
   const routes: Routes = [
-    [/^GET \/Me$/, () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role: 'Admin', status: 'Active', displayName: 'Sam Lee' }] })],
+    [/^GET \/me$/, () => json({ id: 'a', name: 'Sam', email: null, memberships: [{ tenantSlug: 'acme', tenantName: 'Acme Studio', role: 'Admin', status: 'Active', displayName: 'Sam Lee' }] })],
     [/^GET \/t\/acme$/, () => json(org)],
-    [/^GET \/t\/acme\/Teams$/, () => json(state.teams)],
-    [/^POST \/t\/acme\/Teams$/, (request) => {
+    [/^GET \/t\/acme\/teams$/, () => json(state.teams)],
+    [/^POST \/t\/acme\/teams$/, (request) => {
       const { name } = request.postDataJSON()
       if (state.teams.length >= teamLimit) {
         return problem(403, [{ name: 'generalErrors', reason: `An organisation can have ${teamLimit} teams. Delete one that isn't needed.`, code: 'team-limit' }])
@@ -38,7 +38,7 @@ function organization({ teams = [], facilities = [], teamLimit = 50, facilityLim
       state.teams.push(team)
       return json(team, 201)
     }],
-    [/^PUT \/t\/acme\/Teams\/(.+)$/, (request, _url, id) => {
+    [/^PUT \/t\/acme\/teams\/(.+)$/, (request, _url, id) => {
       const { name } = request.postDataJSON()
       if (state.teams.some(u => u.name === name && u.id !== id)) {
         return problem(409, [{ name: 'name', reason: 'There is a team with that name already.', code: 'team-exists' }])
@@ -48,7 +48,7 @@ function organization({ teams = [], facilities = [], teamLimit = 50, facilityLim
       team.name = name
       return json(team)
     }],
-    [/^DELETE \/t\/acme\/Teams\/(.+)$/, (_request, _url, id) => {
+    [/^DELETE \/t\/acme\/teams\/(.+)$/, (_request, _url, id) => {
       if (id === 'u-busy') {
         return problem(409, [{ name: 'generalErrors', reason: 'Move the people in it to another team first, and a team that bookings were made for can\'t be deleted.', code: 'team-in-use' }])
       }
@@ -57,8 +57,8 @@ function organization({ teams = [], facilities = [], teamLimit = 50, facilityLim
       state.deleted.push(id!)
       return noContent()
     }],
-    [/^GET \/t\/acme\/Facilities$/, () => json(state.facilities)],
-    [/^POST \/t\/acme\/Facilities$/, (request) => {
+    [/^GET \/t\/acme\/facilities$/, () => json(state.facilities)],
+    [/^POST \/t\/acme\/facilities$/, (request) => {
       const body = request.postDataJSON()
       if (state.facilities.length >= facilityLimit) {
         return problem(403, [{ name: 'generalErrors', reason: `An organisation can have ${facilityLimit} facilities. Delete one that isn't needed.`, code: 'facility-limit' }])
@@ -72,7 +72,7 @@ function organization({ teams = [], facilities = [], teamLimit = 50, facilityLim
       state.facilities.push(facility)
       return json(facility, 201)
     }],
-    [/^PUT \/t\/acme\/Facilities\/(.+)$/, (request, _url, id) => {
+    [/^PUT \/t\/acme\/facilities\/(.+)$/, (request, _url, id) => {
       const body = request.postDataJSON()
       if (state.facilities.some(f => f.name === body.name && f.id !== id)) {
         return problem(409, [{ name: 'name', reason: 'There is a facility with that name already.', code: 'facility-exists' }])
@@ -82,7 +82,7 @@ function organization({ teams = [], facilities = [], teamLimit = 50, facilityLim
       Object.assign(facility, body)
       return json(facility)
     }],
-    [/^DELETE \/t\/acme\/Facilities\/(.+)$/, (_request, _url, id) => {
+    [/^DELETE \/t\/acme\/facilities\/(.+)$/, (_request, _url, id) => {
       if (id === 'f-busy') {
         return problem(409, [{ name: 'generalErrors', reason: 'Something has been booked on it, so it can\'t be deleted.', code: 'facility-in-use' }])
       }
@@ -118,7 +118,7 @@ test.describe('teams', () => {
     await page.getByRole('button', { name: 'Add', exact: true }).click()
 
     await expect(names(page)).toContainText(['Ops team'])
-    expect(sent(calls, 'POST /t/acme/Teams')).toEqual([{ name: 'Ops team' }])
+    expect(sent(calls, 'POST /t/acme/teams')).toEqual([{ name: 'Ops team' }])
     await expect(page.getByLabel('Name of the new team')).toHaveValue('')
   })
 
@@ -129,7 +129,7 @@ test.describe('teams', () => {
     await page.getByLabel('Name of the new team').fill('  ')
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     await expect(page.getByText('The name has to be between 1 and 100 characters.')).toBeVisible()
-    expect(sent(calls, 'POST /t/acme/Teams')).toHaveLength(0)
+    expect(sent(calls, 'POST /t/acme/teams')).toHaveLength(0)
 
     await page.getByLabel('Name of the new team').fill('Design team')
     await page.getByRole('button', { name: 'Add', exact: true }).click()
@@ -145,7 +145,7 @@ test.describe('teams', () => {
     await page.getByLabel('New name').fill('Customer support')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByText('Customer support', { exact: true })).toBeVisible()
-    expect(sent(calls, 'PUT /t/acme/Teams/u2')).toEqual([{ name: 'Customer support' }])
+    expect(sent(calls, 'PUT /t/acme/teams/u2')).toEqual([{ name: 'Customer support' }])
     expect(state.teams.find(u => u.id === 'u2')!.name).toBe('Customer support')
 
     await page.getByRole('button', { name: 'Rename Warehouse team' }).click()
@@ -214,7 +214,7 @@ test.describe('facilities', () => {
 
     // While it closes, the page behind it is hidden from what is looked for by role
     await expect(dialog).toHaveCount(0)
-    expect(sent(calls, 'POST /t/acme/Facilities')).toEqual([expect.objectContaining({ name: 'Field', category: 'Outdoor', availableToAll: false, teamIds: ['u1', 'u2'] })])
+    expect(sent(calls, 'POST /t/acme/facilities')).toEqual([expect.objectContaining({ name: 'Field', category: 'Outdoor', availableToAll: false, teamIds: ['u1', 'u2'] })])
     await expect(row(page, 'Field')).toContainText('Design team, Support team')
     await expect(page.getByRole('heading', { name: 'Outdoor' })).toHaveCount(1)
   })
@@ -231,7 +231,7 @@ test.describe('facilities', () => {
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()
 
     await expect(row(page, 'Gym').getByText('Everyone')).toBeVisible()
-    expect(sent(calls, 'PUT /t/acme/Facilities/f-gym')).toEqual([expect.objectContaining({ availableToAll: true, teamIds: [] })])
+    expect(sent(calls, 'PUT /t/acme/facilities/f-gym')).toEqual([expect.objectContaining({ availableToAll: true, teamIds: [] })])
   })
 
   test('a name that is taken is said by the name, and a category emptied is sent as none', async ({ page, goto, api }) => {
@@ -251,7 +251,7 @@ test.describe('facilities', () => {
     await dialog.getByLabel('Name', { exact: true }).press('Enter')
 
     await expect(page.getByText('Hall B', { exact: true })).toBeVisible()
-    expect(sent(calls, 'PUT /t/acme/Facilities/f-hall').at(-1)).toMatchObject({ name: 'Hall B', category: null })
+    expect(sent(calls, 'PUT /t/acme/facilities/f-hall').at(-1)).toMatchObject({ name: 'Hall B', category: null })
   })
 
   test('no name is said, and not sent', async ({ page, goto, api }) => {
@@ -263,7 +263,7 @@ test.describe('facilities', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
 
     await expect(page.getByText('The name has to be between 1 and 100 characters.')).toBeVisible()
-    expect(sent(calls, 'PUT /t/acme/Facilities/f-hall')).toHaveLength(0)
+    expect(sent(calls, 'PUT /t/acme/facilities/f-hall')).toHaveLength(0)
   })
 
   test('one that has been booked says why it stays, and one that hasn\'t is deleted', async ({ page, goto, api }) => {

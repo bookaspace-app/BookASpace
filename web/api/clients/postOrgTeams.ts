@@ -8,10 +8,10 @@ import type { PostOrgTeamsOptions, PostOrgTeamsResponses } from '../types/PostOr
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Teams}
+ * {@link /t/:slug/teams}
  */
 export function postOrgTeams<ThrowOnError extends boolean = true>(options: Options<PostOrgTeamsOptions, ThrowOnError>): Unwrappable<RequestResult<PostOrgTeamsResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/t/{slug}/Teams', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostOrgTeamsResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/t/{slug}/teams', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostOrgTeamsResponses, ThrowOnError>>)
 }

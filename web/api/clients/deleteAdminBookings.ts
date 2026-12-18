@@ -8,10 +8,10 @@ import type { DeleteAdminBookingsOptions, DeleteAdminBookingsResponses } from '.
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /Admin/Bookings/:id}
+ * {@link /admin/bookings/:id}
  */
 export function deleteAdminBookings<ThrowOnError extends boolean = true>(options: Options<DeleteAdminBookingsOptions, ThrowOnError>): Unwrappable<RequestResult<DeleteAdminBookingsResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'DELETE', url: '/Admin/Bookings/{id}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteAdminBookingsResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'DELETE', url: '/admin/bookings/{id}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteAdminBookingsResponses, ThrowOnError>>)
 }

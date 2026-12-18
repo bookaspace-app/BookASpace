@@ -8,10 +8,10 @@ import type { PostOrgFacilitiesOptions, PostOrgFacilitiesResponses } from '../ty
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Facilities}
+ * {@link /t/:slug/facilities}
  */
 export function postOrgFacilities<ThrowOnError extends boolean = true>(options: Options<PostOrgFacilitiesOptions, ThrowOnError>): Unwrappable<RequestResult<PostOrgFacilitiesResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/t/{slug}/Facilities', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostOrgFacilitiesResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/t/{slug}/facilities', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostOrgFacilitiesResponses, ThrowOnError>>)
 }

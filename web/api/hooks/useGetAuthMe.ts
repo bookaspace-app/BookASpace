@@ -10,7 +10,7 @@ import { getAuthMe } from '../clients/getAuthMe'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getAuthMeQueryKey = () => [{ url: '/Auth/Me' }] as const
+export const getAuthMeQueryKey = () => [{ url: '/auth/me' }] as const
 
 export type GetAuthMeQueryKey = ReturnType<typeof getAuthMeQueryKey>
 
@@ -25,7 +25,7 @@ export function getAuthMeQueryOptions(config: Partial<Omit<RequestConfig, 'path'
 }
 
 /**
- * {@link /Auth/Me}
+ * {@link /auth/me}
  */
 export function useGetAuthMe<TData = GetAuthMeStatus200, TQueryData = GetAuthMeStatus200, TQueryKey extends QueryKey = GetAuthMeQueryKey>(options: {
   query?: Partial<UseQueryOptions<GetAuthMeStatus200, ResponseErrorConfig<GetAuthMeStatus401>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

@@ -10,10 +10,10 @@ import { deleteTenantsDeletion } from '../clients/deleteTenantsDeletion'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const deleteTenantsDeletionMutationKey = () => [{ url: '/Tenants/:slug/Deletion' }] as const
+export const deleteTenantsDeletionMutationKey = () => [{ url: '/tenants/:slug/deletion' }] as const
 
 /**
- * {@link /Tenants/:slug/Deletion}
+ * {@link /tenants/:slug/deletion}
  */
 export function useDeleteTenantsDeletion<TContext>(options: {
   mutation?: MutationObserverOptions<DeleteTenantsDeletionStatus204, ResponseErrorConfig<DeleteTenantsDeletionStatus401 | DeleteTenantsDeletionStatus403>, DeleteTenantsDeletionOptions, TContext> & { client?: QueryClient },

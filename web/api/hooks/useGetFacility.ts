@@ -10,7 +10,7 @@ import { getFacility } from '../clients/getFacility'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getFacilityQueryKey = () => [{ url: '/Facility' }] as const
+export const getFacilityQueryKey = () => [{ url: '/facility' }] as const
 
 export type GetFacilityQueryKey = ReturnType<typeof getFacilityQueryKey>
 
@@ -25,7 +25,7 @@ export function getFacilityQueryOptions(config: Partial<Omit<RequestConfig, 'pat
 }
 
 /**
- * {@link /Facility}
+ * {@link /facility}
  */
 export function useGetFacility<TData = GetFacilityStatus200, TQueryData = GetFacilityStatus200, TQueryKey extends QueryKey = GetFacilityQueryKey>(options: {
   query?: Partial<UseQueryOptions<GetFacilityStatus200, ResponseErrorConfig<GetFacilityStatus401>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },

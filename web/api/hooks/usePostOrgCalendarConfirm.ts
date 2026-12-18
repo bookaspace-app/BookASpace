@@ -10,10 +10,10 @@ import { postOrgCalendarConfirm } from '../clients/postOrgCalendarConfirm'
 import { useMutation } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const postOrgCalendarConfirmMutationKey = () => [{ url: '/t/:slug/Calendar/Confirm' }] as const
+export const postOrgCalendarConfirmMutationKey = () => [{ url: '/t/:slug/calendar/confirm' }] as const
 
 /**
- * {@link /t/:slug/Calendar/Confirm}
+ * {@link /t/:slug/calendar/confirm}
  */
 export function usePostOrgCalendarConfirm<TContext>(options: {
   mutation?: MutationObserverOptions<PostOrgCalendarConfirmStatus200, ResponseErrorConfig<PostOrgCalendarConfirmStatus400 | PostOrgCalendarConfirmStatus401 | PostOrgCalendarConfirmStatus403>, PostOrgCalendarConfirmOptions, TContext> & { client?: QueryClient },

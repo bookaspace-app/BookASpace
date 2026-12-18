@@ -8,10 +8,10 @@ import type { PutOrgSettingsOptions, PutOrgSettingsResponses } from '../types/Pu
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * {@link /t/:slug/Settings}
+ * {@link /t/:slug/settings}
  */
 export function putOrgSettings<ThrowOnError extends boolean = true>(options: Options<PutOrgSettingsOptions, ThrowOnError>): Unwrappable<RequestResult<PutOrgSettingsResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'PUT', url: '/t/{slug}/Settings', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PutOrgSettingsResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'PUT', url: '/t/{slug}/settings', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PutOrgSettingsResponses, ThrowOnError>>)
 }
