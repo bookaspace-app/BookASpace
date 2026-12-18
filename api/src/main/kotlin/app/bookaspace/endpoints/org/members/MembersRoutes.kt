@@ -32,8 +32,8 @@ private val addRules: Rules<MemberRequest> = {
 }
 
 /**
- * The people of an organisation and how they join it: `/t/{slug}/Members` (its admins manage them), `/t/{slug}/Invites` (its admins make, see and stop invite
- * links), `/Invites/{token}` (looking at a link and joining with it) and `/Claims/{slug}` (taking over a place from before accounts).
+ * The people of an organisation and how they join it: `/t/{slug}/members` (its admins manage them), `/t/{slug}/invites` (its admins make, see and stop invite
+ * links), `/invites/{token}` (looking at a link and joining with it) and `/claims/{slug}` (taking over a place from before accounts).
  */
 fun Route.membersRoutes(core: CoreServices) {
     val members = core.repos.members
@@ -42,14 +42,14 @@ fun Route.membersRoutes(core: CoreServices) {
     tenantRoutes(core) {
         adminOnly {
             // Everyone in the organisation, including those waiting to be let in, and those who have left only when asked
-            get("/Members") {
+            get("/members") {
                 val includeRemoved = call.request.queryParameters["includeRemoved"].toBoolean()
                 call.respond(members.ofTenant(call.tenantContext.tenant.id, includeRemoved).map(MemberResponse::from))
             }
 
             // Adds someone by phone number who hasn't signed in, such as a person carried over from before. They belong to the organisation from the moment they
             // sign in and claim it.
-            postJson<MemberRequest>("/Members", addRules) { request ->
+            postJson<MemberRequest>("/members", addRules) { request ->
                 val context = call.tenantContext
                 val tenantId = context.tenant.id
                 val phone = MemberPhones.normalize(request.phone, context.tenant.defaultCountryCode) ?: throw Refusal(400, "phone-invalid", "That is not a phone number.", field = "phone")
@@ -84,7 +84,7 @@ fun Route.membersRoutes(core: CoreServices) {
             // Changes a member: who they are, their team, whether they are an admin, whose bookings they hear about, and whether they are let in or removed, which
             // is also how someone waiting for approval is approved or turned away. The organisation always keeps an admin: the change that would take the last one
             // is refused.
-            putJson<MemberRequest>("/Members/{id}", changeRules) { request ->
+            putJson<MemberRequest>("/members/{id}", changeRules) { request ->
                 val context = call.tenantContext
                 val tenantId = context.tenant.id
                 val id = call.uuid("id")

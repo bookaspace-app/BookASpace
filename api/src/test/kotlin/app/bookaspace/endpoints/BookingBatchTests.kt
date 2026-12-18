@@ -58,7 +58,7 @@ class BookingBatchTests {
 
     private suspend fun postBatch(vararg slots: String, who: HttpClient = client): HttpResponse =
         who.postJson(
-            "/Booking/Batch",
+            "/booking/batch",
             """{"title":"Design review","description":"Bring water","contactName":"Sam Lee","contactPhone":"6591234567","slots":[${slots.joinToString(",")}]}""",
         )
 
@@ -70,7 +70,7 @@ class BookingBatchTests {
             Error(e.getValue("name").jsonPrimitive.content, e.getValue("reason").jsonPrimitive.content, e["code"]?.jsonPrimitive?.content)
         }
 
-    private suspend fun listBookings(): List<JsonElement> = client.get("/Booking").json().jsonArray
+    private suspend fun listBookings(): List<JsonElement> = client.get("/booking").json().jsonArray
 
     @Test
     fun `Creates every slot`() = runBlocking {
@@ -93,7 +93,7 @@ class BookingBatchTests {
     }
 
     private suspend fun postBatchWith(fields: String): HttpResponse =
-        client.postJson("/Booking/Batch", """{"title":"Design review",$fields"slots":[${slot("Eiger", midnight(10), midnight(11))}]}""")
+        client.postJson("/booking/batch", """{"title":"Design review",$fields"slots":[${slot("Eiger", midnight(10), midnight(11))}]}""")
 
     @Test
     fun `What a booking holds is limited to what it can store`() = runBlocking {
@@ -114,7 +114,7 @@ class BookingBatchTests {
 
     @Test
     fun `A title of more than 100 characters is refused`() = runBlocking {
-        val response = client.postJson("/Booking/Batch", """{"title":"${"a".repeat(101)}","slots":[${slot("Eiger", midnight(10), midnight(11))}]}""")
+        val response = client.postJson("/booking/batch", """{"title":"${"a".repeat(101)}","slots":[${slot("Eiger", midnight(10), midnight(11))}]}""")
 
         response.assertStatus(HttpStatusCode.BadRequest)
         factory.assertStoredBookings(0)
@@ -263,7 +263,7 @@ class BookingBatchTests {
 
     @Test
     fun `Title is required`() = runBlocking {
-        val response = client.postJson("/Booking/Batch", """{"title":"","slots":[${slot("Eiger", midnight(10), midnight(11))}]}""")
+        val response = client.postJson("/booking/batch", """{"title":"","slots":[${slot("Eiger", midnight(10), midnight(11))}]}""")
 
         response.assertStatus(HttpStatusCode.BadRequest)
         factory.assertStoredBookings(0)
@@ -275,8 +275,8 @@ class BookingBatchTests {
         val body = """{"title":"Race","slots":[${slot("Eiger", midnight(10), midnight(11))},${slot("Field", midnight(10), midnight(11))}]}"""
 
         val responses = listOf(
-            async { client.postJson("/Booking/Batch", body) },
-            async { otherClient.postJson("/Booking/Batch", body) },
+            async { client.postJson("/booking/batch", body) },
+            async { otherClient.postJson("/booking/batch", body) },
         ).awaitAll()
 
         assertEquals(1, responses.count { it.status == HttpStatusCode.OK })
@@ -287,7 +287,7 @@ class BookingBatchTests {
     @Test
     fun `Requires a signed in user`() = runBlocking {
         val anonymous = factory.createClient()
-        val response = anonymous.postJson("/Booking/Batch", """{"title":"x","slots":[]}""")
+        val response = anonymous.postJson("/booking/batch", """{"title":"x","slots":[]}""")
 
         response.assertStatus(HttpStatusCode.Unauthorized)
     }
@@ -298,13 +298,13 @@ class BookingBatchTests {
         batch.assertStatus(HttpStatusCode.OK)
 
         val single = client.postJson(
-            "/Booking",
+            "/booking",
             """{"title":"Single","facilityName":"Field","startDateTime":"${json(midnight(10).plusHours(8))}","endDateTime":"${json(midnight(10).plusHours(9))}"}""",
         )
         single.assertStatus(HttpStatusCode.Created)
 
         val clash = client.postJson(
-            "/Booking",
+            "/booking",
             """{"title":"Clash","facilityName":"Eiger","startDateTime":"${json(midnight(10).plusHours(8))}","endDateTime":"${json(midnight(10).plusHours(9))}"}""",
         )
         clash.assertStatus(HttpStatusCode.BadRequest)

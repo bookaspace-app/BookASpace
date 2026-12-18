@@ -19,12 +19,12 @@ class MePutRequest(
 private val requestRules: Rules<MePutRequest> = { check(it.displayName.trim().length in 1..200, "displayName", "The name has to be between 1 and 200 characters.") }
 
 /**
- * `PUT /t/{slug}/Me`: changes what the caller is called in the organisation, which is what everyone in it sees. Calling themselves by the name on
+ * `PUT /t/{slug}/me`: changes what the caller is called in the organisation, which is what everyone in it sees. Calling themselves by the name on
  * their account again has it follow that name once more.
  */
 fun Route.orgMePutRoutes(core: CoreServices) {
     tenantRoutes(core) {
-        putJson<MePutRequest>("/Me", requestRules) { request ->
+        putJson<MePutRequest>("/me", requestRules) { request ->
             val context = call.tenantContext
             val displayName = request.displayName.trim()
             var member = context.member

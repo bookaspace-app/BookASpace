@@ -56,14 +56,14 @@ class OrgCalendarTests {
         val org = factory.createOrg()
         val (member, _) = org.addMember()
 
-        val body = org.admin.get("/t/${org.slug}/Calendar").json().jsonObject
+        val body = org.admin.get("/t/${org.slug}/calendar").json().jsonObject
         assertEquals("None", body.getValue("status").jsonPrimitive.content)
         assertEquals(JsonNull, body.getValue("calendarId"))
 
-        member.get("/t/${org.slug}/Calendar").assertStatus(HttpStatusCode.Forbidden)
-        member.postJson("/t/${org.slug}/Calendar", """{"calendarId":"${newCalendarId()}"}""").assertStatus(HttpStatusCode.Forbidden)
-        member.postJson("/t/${org.slug}/Calendar/Confirm", """{"code":"anything"}""").assertStatus(HttpStatusCode.Forbidden)
-        member.deleteIt("/t/${org.slug}/Calendar").assertStatus(HttpStatusCode.Forbidden)
+        member.get("/t/${org.slug}/calendar").assertStatus(HttpStatusCode.Forbidden)
+        member.postJson("/t/${org.slug}/calendar", """{"calendarId":"${newCalendarId()}"}""").assertStatus(HttpStatusCode.Forbidden)
+        member.postJson("/t/${org.slug}/calendar/confirm", """{"code":"anything"}""").assertStatus(HttpStatusCode.Forbidden)
+        member.deleteIt("/t/${org.slug}/calendar").assertStatus(HttpStatusCode.Forbidden)
         assertNull(connection(org.tenantId))
     }
 
@@ -72,7 +72,7 @@ class OrgCalendarTests {
         val org = factory.createOrg()
         val calendarId = newCalendarId()
 
-        val response = org.admin.postJson("/t/${org.slug}/Calendar", """{"calendarId":"$calendarId"}""")
+        val response = org.admin.postJson("/t/${org.slug}/calendar", """{"calendarId":"$calendarId"}""")
         response.assertStatus(HttpStatusCode.OK)
         val text = response.bodyAsText()
         val body = kotlinx.serialization.json.Json.parseToJsonElement(text).jsonObject
@@ -108,9 +108,9 @@ class OrgCalendarTests {
             ),
         )
 
-        org.admin.postJson("/t/${org.slug}/Calendar", """{"calendarId":"$calendarId"}""").assertStatus(HttpStatusCode.OK)
+        org.admin.postJson("/t/${org.slug}/calendar", """{"calendarId":"$calendarId"}""").assertStatus(HttpStatusCode.OK)
         val code = codeOn(calendarId)
-        val confirmed = org.admin.postJson("/t/${org.slug}/Calendar/Confirm", """{"code":"${code.uppercase()}"}""")
+        val confirmed = org.admin.postJson("/t/${org.slug}/calendar/confirm", """{"code":"${code.uppercase()}"}""")
         confirmed.assertStatus(HttpStatusCode.OK)
         assertEquals("Active", confirmed.json().jsonObject.getValue("status").jsonPrimitive.content)
 
@@ -121,7 +121,7 @@ class OrgCalendarTests {
         assertTrue(factory.repos.outbox.forTenant(org.tenantId).any { it.type == CalendarOutbox.MESSAGE_TYPE })
         assertTrue(audited(org.tenantId, "calendar.connected"))
 
-        val again = org.admin.postJson("/t/${org.slug}/Calendar", """{"calendarId":"${newCalendarId()}"}""")
+        val again = org.admin.postJson("/t/${org.slug}/calendar", """{"calendarId":"${newCalendarId()}"}""")
         again.assertStatus(HttpStatusCode.Conflict)
         assertContains(again.bodyAsText(), "calendar-connected")
     }
@@ -130,20 +130,20 @@ class OrgCalendarTests {
     fun `A wrong code or one that has run out does not connect it`() = runBlocking {
         val org = factory.createOrg()
         val calendarId = newCalendarId()
-        org.admin.postJson("/t/${org.slug}/Calendar", """{"calendarId":"$calendarId"}""").assertStatus(HttpStatusCode.OK)
+        org.admin.postJson("/t/${org.slug}/calendar", """{"calendarId":"$calendarId"}""").assertStatus(HttpStatusCode.OK)
 
-        val wrong = org.admin.postJson("/t/${org.slug}/Calendar/Confirm", """{"code":"not-the-code"}""")
+        val wrong = org.admin.postJson("/t/${org.slug}/calendar/confirm", """{"code":"not-the-code"}""")
         wrong.assertStatus(HttpStatusCode.BadRequest)
         assertContains(wrong.bodyAsText(), "code-wrong")
         assertEquals(CalendarConnectionStatus.Pending, connection(org.tenantId)!!.status)
 
         factory.repos.tenants.saveCalendarConnection(connection(org.tenantId)!!.copy(verificationExpiresAt = Instant.now().minus(1, ChronoUnit.MINUTES)))
-        val expired = org.admin.postJson("/t/${org.slug}/Calendar/Confirm", """{"code":"${codeOn(calendarId)}"}""")
+        val expired = org.admin.postJson("/t/${org.slug}/calendar/confirm", """{"code":"${codeOn(calendarId)}"}""")
         expired.assertStatus(HttpStatusCode.BadRequest)
         assertContains(expired.bodyAsText(), "code-wrong")
         assertEquals(CalendarConnectionStatus.Pending, connection(org.tenantId)!!.status)
 
-        val none = org.admin.postJson("/t/${org.slug}/Calendar/Confirm", """{"code":" "}""")
+        val none = org.admin.postJson("/t/${org.slug}/calendar/confirm", """{"code":" "}""")
         none.assertStatus(HttpStatusCode.BadRequest)
     }
 
@@ -152,18 +152,18 @@ class OrgCalendarTests {
         val first = factory.createOrg()
         val second = factory.createOrg()
         val calendarId = newCalendarId()
-        first.admin.postJson("/t/${first.slug}/Calendar", """{"calendarId":"$calendarId"}""").assertStatus(HttpStatusCode.OK)
+        first.admin.postJson("/t/${first.slug}/calendar", """{"calendarId":"$calendarId"}""").assertStatus(HttpStatusCode.OK)
 
-        val taken = second.admin.postJson("/t/${second.slug}/Calendar", """{"calendarId":"$calendarId"}""")
+        val taken = second.admin.postJson("/t/${second.slug}/calendar", """{"calendarId":"$calendarId"}""")
         taken.assertStatus(HttpStatusCode.Conflict)
         assertContains(taken.bodyAsText(), "calendar-taken")
         assertNull(connection(second.tenantId))
 
-        first.admin.deleteIt("/t/${first.slug}/Calendar").assertStatus(HttpStatusCode.NoContent)
-        assertEquals("None", first.admin.get("/t/${first.slug}/Calendar").json().jsonObject.getValue("status").jsonPrimitive.content)
+        first.admin.deleteIt("/t/${first.slug}/calendar").assertStatus(HttpStatusCode.NoContent)
+        assertEquals("None", first.admin.get("/t/${first.slug}/calendar").json().jsonObject.getValue("status").jsonPrimitive.content)
         assertTrue(factory.google.events(calendarId).isEmpty())
 
-        second.admin.postJson("/t/${second.slug}/Calendar", """{"calendarId":"$calendarId"}""").assertStatus(HttpStatusCode.OK)
+        second.admin.postJson("/t/${second.slug}/calendar", """{"calendarId":"$calendarId"}""").assertStatus(HttpStatusCode.OK)
         assertTrue(audited(first.tenantId, "calendar.disconnected"))
     }
 
@@ -171,11 +171,11 @@ class OrgCalendarTests {
     fun `What Google refuses or what is not a calendar id is not connected`() = runBlocking {
         val org = factory.createOrg()
         val calendarId = newCalendarId()
-        org.admin.postJson("/t/${org.slug}/Calendar", """{"calendarId":"primary"}""").assertStatus(HttpStatusCode.BadRequest)
+        org.admin.postJson("/t/${org.slug}/calendar", """{"calendarId":"primary"}""").assertStatus(HttpStatusCode.BadRequest)
 
         factory.google.forbiddenCalendars.add(calendarId)
         try {
-            val refused = org.admin.postJson("/t/${org.slug}/Calendar", """{"calendarId":"$calendarId"}""")
+            val refused = org.admin.postJson("/t/${org.slug}/calendar", """{"calendarId":"$calendarId"}""")
             refused.assertStatus(HttpStatusCode.BadRequest)
             assertContains(refused.bodyAsText(), "calendar-refused")
         } finally {
@@ -185,7 +185,7 @@ class OrgCalendarTests {
         val limitedId = newCalendarId()
         factory.google.rateLimitedCalendars.add(limitedId)
         try {
-            val limited = org.admin.postJson("/t/${org.slug}/Calendar", """{"calendarId":"$limitedId"}""")
+            val limited = org.admin.postJson("/t/${org.slug}/calendar", """{"calendarId":"$limitedId"}""")
             limited.assertStatus(HttpStatusCode.ServiceUnavailable)
             assertContains(limited.bodyAsText(), "calendar-unavailable")
         } finally {

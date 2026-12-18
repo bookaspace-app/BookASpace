@@ -26,7 +26,7 @@ private const val SECRET_TOKEN_HEADER = "X-Telegram-Bot-Api-Secret-Token"
 private val log = LoggerFactory.getLogger("app.bookaspace.endpoints.bot.BotRoutes")
 
 /**
- * `POST /Bot`: what Telegram sends to the webhook. Anyone can reach it, so only updates that carry the secret Telegram was given when the webhook was
+ * `POST /bot`: what Telegram sends to the webhook. Anyone can reach it, so only updates that carry the secret Telegram was given when the webhook was
  * registered are read.
  *
  * Connecting a chat to an account and claiming a place are for signing in with Clerk, so they are only there when it is on.
@@ -40,7 +40,7 @@ fun Route.botRoutes(core: CoreServices) {
         client.sendMessage(ChatId.Id(chat.id), text, parseMode, replyMarkup)
     }
 
-    post("/Bot") {
+    post("/bot") {
         // Compared in constant time, so the secret can't be guessed a character at a time
         val received = (call.request.header(SECRET_TOKEN_HEADER) ?: "").toByteArray(Charsets.UTF_8)
         if (!MessageDigest.isEqual(received, expectedSecret)) {
@@ -93,7 +93,7 @@ fun Route.botRoutes(core: CoreServices) {
                     ReplyMarkup.RequestContactKeyboard("Link account"),
                 )
             }
-            // "/start claim_<token>": somebody opened the link from POST /Claims/{slug}/Start, to claim their imported member
+            // "/start claim_<token>": somebody opened the link from POST /claims/{slug}/start, to claim their imported member
             message != null && text != null && text.startsWith("/start ${MemberClaims.START_PREFIX}") && message.chat.isPrivate && core.settings.clerk.enabled -> {
                 val claims = core.claims
                 val token = text.substring("/start ".length).trim().substring(claims.startPrefix.length)

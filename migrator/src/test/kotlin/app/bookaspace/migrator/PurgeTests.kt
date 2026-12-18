@@ -112,7 +112,7 @@ class PurgeTests {
     }
 
     private suspend fun ask(org: TestOrg, due: Boolean) {
-        org.admin.postJson("/Tenants/${org.slug}/Deletion", """{"confirm":"${org.slug}"}""").also {
+        org.admin.postJson("/tenants/${org.slug}/deletion", """{"confirm":"${org.slug}"}""").also {
             check(it.status.value in 200..299) { "Asking for the deletion failed: ${it.status}" }
         }
         if (due) {
@@ -211,7 +211,7 @@ class PurgeTests {
         assertNotEquals(null, factory.repos.accounts.find(doomed.claimant))
         doomed.org.admin.get("/t/${doomed.org.slug}").assertStatus(HttpStatusCode.NotFound)
         kept.org.admin.get("/t/${kept.org.slug}").assertStatus(HttpStatusCode.OK)
-        val me = doomed.org.admin.get("/Me").json()
+        val me = doomed.org.admin.get("/me").json()
         assertFalse(me["memberships"].items().any { it.str("tenantSlug") == doomed.org.slug })
     }
 
@@ -226,7 +226,7 @@ class PurgeTests {
         ask(dry.org, due = true)
         val restored = filledOrg("Restored")
         ask(restored.org, due = true)
-        restored.org.admin.deleteIt("/Tenants/${restored.org.slug}/Deletion").also { check(it.status.value in 200..299) }
+        restored.org.admin.deleteIt("/tenants/${restored.org.slug}/deletion").also { check(it.status.value in 200..299) }
 
         for (filled in listOf(active, suspended, notYet, restored)) {
             val result = purges().purge(filled.org.slug, Instant.now(), early = false, dryRun = false)
@@ -277,7 +277,7 @@ class PurgeTests {
         assertEquals(0, command().purge())
 
         // Taken until then, and free after
-        val again = org.admin.postJson("/Tenants", jsonOf("name" to "New Org", "slug" to org.slug, "timeZone" to "Asia/Singapore"))
+        val again = org.admin.postJson("/tenants", jsonOf("name" to "New Org", "slug" to org.slug, "timeZone" to "Asia/Singapore"))
         again.assertStatus(HttpStatusCode.Created)
         val newOrgId = factory.repos.tenants.findBySlug(org.slug)!!.id
         assertNotEquals(org.tenantId, newOrgId)

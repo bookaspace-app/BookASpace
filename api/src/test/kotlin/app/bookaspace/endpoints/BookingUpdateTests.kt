@@ -58,11 +58,11 @@ class BookingUpdateTests {
             append(""","startDateTime":${start?.let { "\"${json(it)}\"" } ?: "null"}""")
             append(""","endDateTime":${end?.let { "\"${json(it)}\"" } ?: "null"}""")
         }
-        return who.postJson("/Booking/$id", """{"title":"$title","contactName":"Sam Lee","contactPhone":"6591234567"$times}""")
+        return who.postJson("/booking/$id", """{"title":"$title","contactName":"Sam Lee","contactPhone":"6591234567"$times}""")
     }
 
     private suspend fun timesOf(id: UUID): Pair<OffsetDateTime, OffsetDateTime> {
-        val booking = client.get("/Booking/$id").json().jsonObject
+        val booking = client.get("/booking/$id").json().jsonObject
         return OffsetDateTime.parse(booking.getValue("startDateTime").jsonPrimitive.content) to
             OffsetDateTime.parse(booking.getValue("endDateTime").jsonPrimitive.content)
     }

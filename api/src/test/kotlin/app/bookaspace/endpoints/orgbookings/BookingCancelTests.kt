@@ -41,7 +41,7 @@ class BookingCancelTests {
         return booking
     }
 
-    private suspend fun cancel(phone: String, id: UUID): HttpResponse = factory.createClientFor(phone).use { it.deleteIt("/Booking/$id") }
+    private suspend fun cancel(phone: String, id: UUID): HttpResponse = factory.createClientFor(phone).use { it.deleteIt("/booking/$id") }
 
     @Test
     fun `The booker can cancel their booking`() = runBlocking {
@@ -92,7 +92,7 @@ class BookingCancelTests {
     fun `Requires a signed in user`() = runBlocking {
         val booking = addBooking()
 
-        val response = factory.createClient().use { it.deleteIt("/Booking/${booking.id}") }
+        val response = factory.createClient().use { it.deleteIt("/booking/${booking.id}") }
 
         assertEquals(HttpStatusCode.Unauthorized, response.status)
         factory.assertStoredBookings(1)

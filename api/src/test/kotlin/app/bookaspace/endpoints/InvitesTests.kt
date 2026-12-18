@@ -48,7 +48,7 @@ class InvitesTests {
     fun close() = factory.close()
 
     private suspend fun invite(admin: HttpClient, slug: String, body: String = "{}"): Pair<UUID, String> {
-        val response = admin.postJson("/t/$slug/Invites", body)
+        val response = admin.postJson("/t/$slug/invites", body)
         response.assertStatus(HttpStatusCode.Created)
         val invite = response.json().jsonObject
         return UUID.fromString(invite.getValue("id").jsonPrimitive.content) to invite.getValue("token").jsonPrimitive.content
@@ -62,7 +62,7 @@ class InvitesTests {
 
     private suspend fun setRequireApproval(org: TestOrg, requireApproval: Boolean) =
         org.admin.putJson(
-            "/t/${org.slug}/Settings",
+            "/t/${org.slug}/settings",
             """{"name":"Test Org","timeZone":"Asia/Singapore","defaultCountryCode":"65","slotMinutes":30,"requireApproval":$requireApproval}""",
         )
 
@@ -75,7 +75,7 @@ class InvitesTests {
         val org = factory.createOrg()
         val team = org.addTeam("Design team")
 
-        val response = org.admin.postJson("/t/${org.slug}/Invites", """{"teamId":"$team","expiresInDays":3,"maxUses":5}""")
+        val response = org.admin.postJson("/t/${org.slug}/invites", """{"teamId":"$team","expiresInDays":3,"maxUses":5}""")
 
         response.assertStatus(HttpStatusCode.Created)
         val made = response.json()
@@ -93,7 +93,7 @@ class InvitesTests {
         // Nowhere in the database is the token itself
         assertFalse(factory.repos.members.invites(org.tenantId).any { it.tokenHash == token })
 
-        val listed = org.admin.get("/t/${org.slug}/Invites").json()
+        val listed = org.admin.get("/t/${org.slug}/invites").json()
         val only = listed.jsonArray.single().jsonObject
         assertEquals("Active", only.getValue("status").jsonPrimitive.content)
         assertEquals(0, only.getValue("uses").jsonPrimitive.int)
@@ -108,12 +108,12 @@ class InvitesTests {
 
         val responses =
             listOf(
-                org.admin.postJson("/t/${org.slug}/Invites", """{"expiresInDays":0}"""),
-                org.admin.postJson("/t/${org.slug}/Invites", """{"expiresInDays":31}"""),
-                org.admin.postJson("/t/${org.slug}/Invites", """{"maxUses":0}"""),
-                org.admin.postJson("/t/${org.slug}/Invites", """{"maxUses":101}"""),
-                org.admin.postJson("/t/${org.slug}/Invites", """{"role":"Owner"}"""),
-                org.admin.postJson("/t/${org.slug}/Invites", """{"teamId":"$theirTeam"}"""),
+                org.admin.postJson("/t/${org.slug}/invites", """{"expiresInDays":0}"""),
+                org.admin.postJson("/t/${org.slug}/invites", """{"expiresInDays":31}"""),
+                org.admin.postJson("/t/${org.slug}/invites", """{"maxUses":0}"""),
+                org.admin.postJson("/t/${org.slug}/invites", """{"maxUses":101}"""),
+                org.admin.postJson("/t/${org.slug}/invites", """{"role":"Owner"}"""),
+                org.admin.postJson("/t/${org.slug}/invites", """{"teamId":"$theirTeam"}"""),
             )
 
         assertEquals(setOf(HttpStatusCode.BadRequest), responses.map { it.status }.toSet())
@@ -128,11 +128,11 @@ class InvitesTests {
             made += invite(org.admin, org.slug).first
         }
 
-        val over = org.admin.postJson("/t/${org.slug}/Invites", "{}")
+        val over = org.admin.postJson("/t/${org.slug}/invites", "{}")
         over.assertStatus(HttpStatusCode.Forbidden)
         assertTrue(over.bodyAsText().contains("invite-limit"))
 
-        assertTrue(org.admin.deleteIt("/t/${org.slug}/Invites/${made[0]}").status.value in 200..299)
+        assertTrue(org.admin.deleteIt("/t/${org.slug}/invites/${made[0]}").status.value in 200..299)
         change(org, made[1]) { it.copy(expiresAt = Instant.now().minus(1, ChronoUnit.DAYS)) }
         change(org, made[2]) { it.copy(uses = it.maxUses) }
 
@@ -140,7 +140,7 @@ class InvitesTests {
             invite(org.admin, org.slug)
         }
 
-        org.admin.postJson("/t/${org.slug}/Invites", "{}").assertStatus(HttpStatusCode.Forbidden)
+        org.admin.postJson("/t/${org.slug}/invites", "{}").assertStatus(HttpStatusCode.Forbidden)
         // Another organisation has its own
         val other = factory.createOrg()
         invite(other.admin, other.slug)
@@ -154,9 +154,9 @@ class InvitesTests {
 
         val responses =
             listOf(
-                member.get("/t/${org.slug}/Invites"),
-                member.postJson("/t/${org.slug}/Invites", "{}"),
-                member.deleteIt("/t/${org.slug}/Invites/$id"),
+                member.get("/t/${org.slug}/invites"),
+                member.postJson("/t/${org.slug}/invites", "{}"),
+                member.deleteIt("/t/${org.slug}/invites/$id"),
             )
 
         assertEquals(setOf(HttpStatusCode.Forbidden), responses.map { it.status }.toSet())
@@ -172,17 +172,17 @@ class InvitesTests {
         val (theirs, _) = invite(other.admin, other.slug)
         val person = newPerson()
 
-        suspend fun preview(): HttpResponse = person.get("/Invites/$token")
+        suspend fun preview(): HttpResponse = person.get("/invites/$token")
         preview().assertStatus(HttpStatusCode.OK)
 
-        org.admin.deleteIt("/t/${org.slug}/Invites/$id").assertStatus(HttpStatusCode.NoContent)
+        org.admin.deleteIt("/t/${org.slug}/invites/$id").assertStatus(HttpStatusCode.NoContent)
         val revokedAt = stored(org, id).revokedAt
-        org.admin.deleteIt("/t/${org.slug}/Invites/$id").assertStatus(HttpStatusCode.NoContent)
+        org.admin.deleteIt("/t/${org.slug}/invites/$id").assertStatus(HttpStatusCode.NoContent)
         assertEquals(revokedAt, stored(org, id).revokedAt)
 
         preview().assertStatus(HttpStatusCode.NotFound)
-        person.postJson("/Invites/$token/Accept", "{}").assertStatus(HttpStatusCode.NotFound)
-        org.admin.deleteIt("/t/${org.slug}/Invites/$theirs").assertStatus(HttpStatusCode.NotFound)
+        person.postJson("/invites/$token/accept", "{}").assertStatus(HttpStatusCode.NotFound)
+        org.admin.deleteIt("/t/${org.slug}/invites/$theirs").assertStatus(HttpStatusCode.NotFound)
         assertNull(stored(other, theirs).revokedAt)
         assertEquals(0, membersNamed(org.tenantId, "New Person"))
     }
@@ -198,7 +198,7 @@ class InvitesTests {
         change(org, expired) { it.copy(expiresAt = Instant.now().minus(1, ChronoUnit.MINUTES)) }
         change(org, usedUp) { it.copy(uses = 1) }
 
-        val preview = person.get("/Invites/$good")
+        val preview = person.get("/invites/$good")
         preview.assertStatus(HttpStatusCode.OK)
         val body = preview.json()
         assertEquals("Acme Studio", body.string("organizationName"))
@@ -207,15 +207,15 @@ class InvitesTests {
         factory.repos.tenants.save(factory.repos.tenants.find(org.tenantId)!!.copy(status = TenantStatus.Suspended))
         val bodies = mutableListOf<String>()
         for (token in listOf(expiredToken, usedUpToken, suspendedToken, "not-a-token", "a".repeat(43))) {
-            val response = person.get("/Invites/$token")
+            val response = person.get("/invites/$token")
             response.assertStatus(HttpStatusCode.NotFound)
             bodies += response.bodyAsText()
         }
 
         assertEquals(1, bodies.distinct().size)
         val nobody = factory.createClient()
-        nobody.get("/Invites/$good").assertStatus(HttpStatusCode.Unauthorized)
-        nobody.postJson("/Invites/$good/Accept", "{}").assertStatus(HttpStatusCode.Unauthorized)
+        nobody.get("/invites/$good").assertStatus(HttpStatusCode.Unauthorized)
+        nobody.postJson("/invites/$good/accept", "{}").assertStatus(HttpStatusCode.Unauthorized)
     }
 
     @Test
@@ -225,7 +225,7 @@ class InvitesTests {
         val (id, token) = invite(org.admin, org.slug, """{"teamId":"$team"}""")
         val person = newPerson("Joiner")
 
-        val accepted = person.postJson("/Invites/$token/Accept", "{}")
+        val accepted = person.postJson("/invites/$token/accept", "{}")
 
         accepted.assertStatus(HttpStatusCode.OK)
         val body = accepted.json()
@@ -236,16 +236,16 @@ class InvitesTests {
         val waiting = person.get("/t/${org.slug}")
         waiting.assertStatus(HttpStatusCode.Forbidden)
         assertTrue(waiting.bodyAsText().contains("pending"))
-        val me = person.get("/Me").json()
+        val me = person.get("/me").json()
         assertEquals("Pending", me.jsonObject.getValue("memberships").jsonArray.single().jsonObject.getValue("status").jsonPrimitive.content)
 
-        val members = org.admin.get("/t/${org.slug}/Members").json()
+        val members = org.admin.get("/t/${org.slug}/members").json()
         val pending = members.jsonArray.single { it.string("status") == "Pending" }
         assertEquals("Joiner", pending.string("displayName"))
         assertEquals(team.toString(), pending.string("teamId"))
         val approve =
             org.admin.putJson(
-                "/t/${org.slug}/Members/${pending.string("id")}",
+                "/t/${org.slug}/members/${pending.string("id")}",
                 """{"displayName":"Joiner","teamId":"$team","role":"Member","notificationScope":"None","membership":"In"}""",
             )
         approve.assertStatus(HttpStatusCode.OK)
@@ -262,8 +262,8 @@ class InvitesTests {
         val plain = newPerson("Plain Name")
         val named = newPerson("Plain Name")
 
-        val first = plain.postJson("/Invites/$token/Accept", "{}")
-        val second = named.postJson("/Invites/$token/Accept", """{"displayName":" Chosen Name "}""")
+        val first = plain.postJson("/invites/$token/accept", "{}")
+        val second = named.postJson("/invites/$token/accept", """{"displayName":" Chosen Name "}""")
 
         assertEquals("Active", first.json().string("status"))
         second.json()
@@ -271,7 +271,7 @@ class InvitesTests {
         assertEquals(setOf("Plain Name", "Chosen Name"), members.map { it.displayName }.toSet())
         assertEquals(2, members.size)
         assertTrue(members.all { it.role == MemberRole.Admin && it.teamId == team && it.status == MemberStatus.Active })
-        plain.get("/t/${org.slug}/Settings").assertStatus(HttpStatusCode.OK)
+        plain.get("/t/${org.slug}/settings").assertStatus(HttpStatusCode.OK)
     }
 
     @Test
@@ -279,21 +279,21 @@ class InvitesTests {
         val org = factory.createOrg()
         val (id, token) = invite(org.admin, org.slug)
         val person = newPerson()
-        person.postJson("/Invites/$token/Accept", "{}").assertStatus(HttpStatusCode.OK)
+        person.postJson("/invites/$token/accept", "{}").assertStatus(HttpStatusCode.OK)
         val memberId = factory.repos.members.ofTenant(org.tenantId).single { it.displayName == "New Person" }.id
         org.admin
-            .putJson("/t/${org.slug}/Members/$memberId", """{"displayName":"New Person","role":"Member","notificationScope":"None","membership":"In"}""")
+            .putJson("/t/${org.slug}/members/$memberId", """{"displayName":"New Person","role":"Member","notificationScope":"None","membership":"In"}""")
             .assertStatus(HttpStatusCode.OK)
 
-        val again = person.postJson("/Invites/$token/Accept", "{}")
+        val again = person.postJson("/invites/$token/accept", "{}")
 
         again.assertStatus(HttpStatusCode.OK)
         assertEquals("Active", again.json().string("status"))
         assertEquals(1, stored(org, id).uses)
         assertEquals(1, membersNamed(org.tenantId, "New Person"))
         // Even when the link has since been revoked, they are still told where they stand
-        org.admin.deleteIt("/t/${org.slug}/Invites/$id").assertStatus(HttpStatusCode.NoContent)
-        person.postJson("/Invites/$token/Accept", "{}").assertStatus(HttpStatusCode.OK)
+        org.admin.deleteIt("/t/${org.slug}/invites/$id").assertStatus(HttpStatusCode.NoContent)
+        person.postJson("/invites/$token/accept", "{}").assertStatus(HttpStatusCode.OK)
     }
 
     @Test
@@ -302,7 +302,7 @@ class InvitesTests {
         val (id, token) = invite(org.admin, org.slug)
         val (gone, _) = org.addMember("Gone", status = MemberStatus.Removed)
 
-        val response = gone.postJson("/Invites/$token/Accept", "{}")
+        val response = gone.postJson("/invites/$token/accept", "{}")
 
         response.assertStatus(HttpStatusCode.Forbidden)
         assertTrue(response.bodyAsText().contains("removed"))
@@ -317,7 +317,7 @@ class InvitesTests {
         val people = (0 until 10).map { newPerson("Person $it") }
 
         val statuses =
-            coroutineScope { people.map { p -> async(Dispatchers.IO) { p.postJson("/Invites/$token/Accept", "{}") } }.awaitAll() }.map { it.status }
+            coroutineScope { people.map { p -> async(Dispatchers.IO) { p.postJson("/invites/$token/accept", "{}") } }.awaitAll() }.map { it.status }
 
         assertEquals(3, statuses.count { it == HttpStatusCode.OK })
         assertEquals(7, statuses.count { it == HttpStatusCode.NotFound })
@@ -332,7 +332,7 @@ class InvitesTests {
         val person = newPerson("Eager")
 
         val statuses =
-            coroutineScope { (0 until 6).map { async(Dispatchers.IO) { person.postJson("/Invites/$token/Accept", "{}") } }.awaitAll() }.map { it.status }.distinct()
+            coroutineScope { (0 until 6).map { async(Dispatchers.IO) { person.postJson("/invites/$token/accept", "{}") } }.awaitAll() }.map { it.status }.distinct()
 
         assertEquals(listOf(HttpStatusCode.OK), statuses)
         assertEquals(1, membersNamed(org.tenantId, "Eager"))
@@ -346,7 +346,7 @@ class InvitesTests {
         val (_, token) = invite(org.admin, org.slug)
         val person = newPerson("Traveller")
 
-        person.postJson("/Invites/$token/Accept", "{}").assertStatus(HttpStatusCode.OK)
+        person.postJson("/invites/$token/accept", "{}").assertStatus(HttpStatusCode.OK)
 
         assertEquals(1, membersNamed(org.tenantId, "Traveller"))
         assertEquals(0, membersNamed(other.tenantId, "Traveller"))

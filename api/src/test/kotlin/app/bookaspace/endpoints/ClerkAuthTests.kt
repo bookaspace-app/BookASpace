@@ -43,7 +43,7 @@ class ClerkAuthTests {
     @AfterAll
     fun close() = factory.close()
 
-    private suspend fun get(token: String?, path: String = "/Me"): HttpResponse =
+    private suspend fun get(token: String?, path: String = "/me"): HttpResponse =
         factory.createClient().get(path) { if (token != null) header(HttpHeaders.Authorization, "Bearer $token") }
 
     private suspend fun account(clerkUserId: String): Account? = factory.repos.accounts.findByClerkUserId(clerkUserId)
@@ -131,7 +131,7 @@ class ClerkAuthTests {
     fun `A token with a different algorithm is unauthorized`() = runBlocking {
         // Signed with a key of its own, with another algorithm than the one that is accepted
         assertEquals(HttpStatusCode.Unauthorized, get(factory.clerk.token("user_hs", signWith = SigningKey.Secret(ByteArray(64)), algorithm = "HS256")).status)
-        // And one that says it needs no signature (not in the C# test)
+        // And one that says it needs no signature
         assertEquals(HttpStatusCode.Unauthorized, get(factory.clerk.token("user_none", algorithm = "none")).status)
     }
 
@@ -164,15 +164,15 @@ class ClerkAuthTests {
 
     @Test
     fun `The phone number and cookie sign in is unaffected`() = runBlocking {
-        assertEquals(HttpStatusCode.OK, factory.createClientFor(Users.BOOKER).get("/Booking").status)
+        assertEquals(HttpStatusCode.OK, factory.createClientFor(Users.BOOKER).get("/booking").status)
         // And a token from Clerk is not what those endpoints ask for
-        assertEquals(HttpStatusCode.Unauthorized, get(factory.clerk.token("user_legacy"), "/Booking").status)
+        assertEquals(HttpStatusCode.Unauthorized, get(factory.clerk.token("user_legacy"), "/booking").status)
     }
 
     @Test
     fun `Without Clerk turned on there is nothing for it`() = runBlocking {
         DatabaseApiFactory().use { plain ->
-            assertEquals(HttpStatusCode.NotFound, plain.createClient().get("/Me").status)
+            assertEquals(HttpStatusCode.NotFound, plain.createClient().get("/me").status)
         }
     }
 

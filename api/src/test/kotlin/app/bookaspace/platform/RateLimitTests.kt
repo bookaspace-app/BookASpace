@@ -31,7 +31,7 @@ class RateLimitTests {
 
     private fun limited(configure: ClerkApiFactory.() -> Unit = {}) = ClerkApiFactory().also { it.configure() }
 
-    private suspend fun tryToMakeAnOrganization(client: HttpClient): HttpResponse = client.postJson("/Tenants", """{"name":"x","slug":"!"}""")
+    private suspend fun tryToMakeAnOrganization(client: HttpClient): HttpResponse = client.postJson("/tenants", """{"name":"x","slug":"!"}""")
 
     private suspend fun webhook(from: ClerkApiFactory, forwardedFor: String?): HttpResponse =
         from.createClient().post("/webhooks/clerk") {
@@ -56,7 +56,7 @@ class RateLimitTests {
         assertTrue(limited.bodyAsText().contains("rate-limited"))
         tryToMakeAnOrganization(other).assertStatus(HttpStatusCode.BadRequest)
         // What isn't limited is not, however much they have done
-        busy.get("/Me").assertStatus(HttpStatusCode.OK)
+        busy.get("/me").assertStatus(HttpStatusCode.OK)
     }
 
     @Test
@@ -65,14 +65,14 @@ class RateLimitTests {
         val other = factory.clientFor(ClerkApiFactory.newUserId())
 
         repeat(10) {
-            person.get("/Invites/${"a".repeat(43)}").assertStatus(HttpStatusCode.NotFound)
-            person.postJson("/Invites/${"a".repeat(43)}/Accept", "{}").assertStatus(HttpStatusCode.NotFound)
-            person.get("/Claims/no-such-organization").assertStatus(HttpStatusCode.NotFound)
+            person.get("/invites/${"a".repeat(43)}").assertStatus(HttpStatusCode.NotFound)
+            person.postJson("/invites/${"a".repeat(43)}/accept", "{}").assertStatus(HttpStatusCode.NotFound)
+            person.get("/claims/no-such-organization").assertStatus(HttpStatusCode.NotFound)
         }
 
-        person.post("/Claims/no-such-organization/Start").assertStatus(HttpStatusCode.TooManyRequests)
-        person.get("/Invites/${"b".repeat(43)}").assertStatus(HttpStatusCode.TooManyRequests)
-        other.get("/Invites/${"b".repeat(43)}").assertStatus(HttpStatusCode.NotFound)
+        person.post("/claims/no-such-organization/start").assertStatus(HttpStatusCode.TooManyRequests)
+        person.get("/invites/${"b".repeat(43)}").assertStatus(HttpStatusCode.TooManyRequests)
+        other.get("/invites/${"b".repeat(43)}").assertStatus(HttpStatusCode.NotFound)
     }
 
     @Test
@@ -80,11 +80,11 @@ class RateLimitTests {
         val person = factory.clientFor(ClerkApiFactory.newUserId())
 
         repeat(20) {
-            person.post("/Me/Telegram/Link").assertStatus(HttpStatusCode.OK)
+            person.post("/me/telegram/link").assertStatus(HttpStatusCode.OK)
         }
 
-        person.post("/Me/Telegram/Link").assertStatus(HttpStatusCode.TooManyRequests)
-        person.get("/Me/Telegram").assertStatus(HttpStatusCode.OK)
+        person.post("/me/telegram/link").assertStatus(HttpStatusCode.TooManyRequests)
+        person.get("/me/telegram").assertStatus(HttpStatusCode.OK)
     }
 
     @Test

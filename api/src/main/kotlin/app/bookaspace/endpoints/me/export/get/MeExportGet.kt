@@ -75,7 +75,7 @@ class ChangeData(
 
 /**
  * Everything that is kept about the account, to keep: who they are here, the organisations they are in, and what they booked. A copy of it, as a file to
- * download, is theirs to ask for (`GET /Me/Export`).
+ * download, is theirs to ask for (`GET /me/export`).
  */
 suspend fun exportOf(repos: Repositories, account: Account, generatedAt: Instant): Response =
     repos.db.transaction {

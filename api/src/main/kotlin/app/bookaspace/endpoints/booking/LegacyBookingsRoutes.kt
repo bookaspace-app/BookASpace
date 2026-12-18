@@ -43,8 +43,8 @@ import java.util.UUID
 import kotlin.reflect.KProperty1
 
 /**
- * The endpoints of the phone number sign-in that are about bookings, for the organisation named by `PHONE_TENANT_SLUG`: `/Facility`, `/Facility/{name}/TimeSlots`,
- * `/Booking`, `/Booking/Batch`, `/Booking/{id}` and `/Admin/Bookings`. The cookie says who is making the request, by phone number.
+ * The endpoints of the phone number sign-in that are about bookings, for the organisation named by `PHONE_TENANT_SLUG`: `/facility`, `/facility/{name}/time-slots`,
+ * `/booking`, `/booking/batch`, `/booking/{id}` and `/admin/bookings`. The cookie says who is making the request, by phone number.
  */
 fun Route.legacyBookingsRoutes(core: CoreServices) {
     val bookings = core.tenantBookings
@@ -64,7 +64,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
     suspend fun activeBooking(tenantId: UUID, id: UUID): Booking? = bookings.find(tenantId, id)
 
     authenticate(AuthProviders.SESSION) {
-        get("/Facility") {
+        get("/facility") {
             val directory = directory()
             val member = signedIn(directory)
             if (member.teamId == null) throw IllegalStateException("User needs to have a team in order to retrieve facility list.")
@@ -72,7 +72,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             call.respond(directory.facilities.filter { it.isBookable && it.isBookableBy(member.teamId) }.map(directory::facility))
         }
 
-        get("/Facility/{name}/TimeSlots") {
+        get("/facility/{name}/time-slots") {
             val start = call.queryTime("startTime", "'startTime' is not a valid time.") ?: OffsetDateTime.MIN
             val end = call.queryTime("endTime", "'endTime' is not a valid time.") ?: OffsetDateTime.MIN
             if (start >= end || start.minute % 30 != 0 || end.minute % 30 != 0) {
@@ -93,7 +93,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             call.respond(slots.toList())
         }
 
-        get("/Booking") {
+        get("/booking") {
             val directory = directory()
             val userPhone = call.request.queryParameters["userPhone"]?.takeIf { it.isNotEmpty() }
             val startsAfter = parseDateTime(call.request.queryParameters["startsAfter"])
@@ -103,13 +103,13 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             call.respond(all.sortedByDescending { it.startsAt }.map(directory::bookingWithUser))
         }
 
-        get("/Booking/{id}") {
+        get("/booking/{id}") {
             val directory = directory()
             val booking = activeBooking(directory.tenant.id, call.uuid("id")) ?: return@get call.respond(HttpStatusCode.NotFound)
             call.respond(directory.bookingWithUser(booking))
         }
 
-        postJson<PostRequest>("/Booking", postRules(core)) { request ->
+        postJson<PostRequest>("/booking", postRules(core)) { request ->
             val directory = directory()
             val member = signedIn(directory)
             val facility = directory.facilities.singleOrNull { it.name == request.facilityName }?.takeIf { it.isBookable } ?: return@postJson call.respond(HttpStatusCode.NotFound)
@@ -125,7 +125,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             call.respond(HttpStatusCode.Created, directory.booking(created))
         }
 
-        postJson<BookingPostRequest<BookingSlot>>("/Booking/Batch", batchRules(core)) { request ->
+        postJson<BookingPostRequest<BookingSlot>>("/booking/batch", batchRules(core)) { request ->
             val directory = directory()
             val member = signedIn(directory)
             val teamId = member.teamId ?: throw IllegalStateException("User must have team specified in order to book facilities.")
@@ -161,7 +161,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             call.respond(result.created.map(directory::booking))
         }
 
-        postJson<BookingPutRequest>("/Booking/{id}", updateRules) { request ->
+        postJson<BookingPutRequest>("/booking/{id}", updateRules) { request ->
             val directory = directory()
             val member = signedIn(directory)
             val booking = activeBooking(directory.tenant.id, call.uuid("id")) ?: return@postJson call.respond(HttpStatusCode.NotFound)
@@ -184,7 +184,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             call.respond(HttpStatusCode.Created, directory.booking(saved))
         }
 
-        delete("/Booking/{id}") {
+        delete("/booking/{id}") {
             val directory = directory()
             val member = signedIn(directory)
             val booking = activeBooking(directory.tenant.id, call.uuid("id")) ?: return@delete call.respond(HttpStatusCode.NotFound)
@@ -196,14 +196,14 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             call.respond(HttpStatusCode.NoContent)
         }
 
-        get("/Admin/Bookings") {
+        get("/admin/bookings") {
             val directory = directory()
             signedInAdmin(directory, "You do not have permission to access admin bookings.")
 
             call.respond(bookings.listAll(directory.tenant.id, null, null).sortedByDescending { it.startsAt }.map(directory::bookingWithUser))
         }
 
-        get("/Admin/Bookings/{id}") {
+        get("/admin/bookings/{id}") {
             val directory = directory()
             signedInAdmin(directory, "You do not have permission to access this booking.")
 
@@ -211,7 +211,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             call.respond(directory.bookingWithUser(booking))
         }
 
-        putJson<BookingPutRequest>("/Admin/Bookings/{id}") { request ->
+        putJson<BookingPutRequest>("/admin/bookings/{id}") { request ->
             val directory = directory()
             val admin = signedInAdmin(directory, "You do not have permission to edit bookings.")
             val booking = activeBooking(directory.tenant.id, call.uuid("id")) ?: throw IllegalStateException("Booking does not exist.")
@@ -221,7 +221,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             call.respond(directory.booking(saved))
         }
 
-        delete("/Admin/Bookings/{id}") {
+        delete("/admin/bookings/{id}") {
             val directory = directory()
             val admin = signedInAdmin(directory, "You do not have permission to delete bookings.")
             val booking = activeBooking(directory.tenant.id, call.uuid("id")) ?: throw IllegalStateException("Booking does not exist.")
@@ -243,7 +243,7 @@ private fun forbidden(reason: String) = Invalid(listOf(ProblemError(GENERAL_ERRO
 /** Where to get the booking: the same host the request came to. */
 private fun ApplicationCall.locationOf(booking: Booking): String {
     val host = request.headers[HttpHeaders.Host] ?: "${request.local.serverHost}:${request.local.serverPort}"
-    return "${request.local.scheme}://$host/Booking/${booking.id}"
+    return "${request.local.scheme}://$host/booking/${booking.id}"
 }
 
 /**

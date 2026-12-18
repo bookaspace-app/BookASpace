@@ -23,7 +23,7 @@ All of these, and written down as done:
 
    Anyone left is either not coming (remove them from the people page) or has to be told to claim. Then turn claiming off in the organization's
    settings (it cannot be turned on again), or have it done from the database.
-3. **Nothing calls the old API.** No requests to `/Auth/*`, `/Booking/*`, `/Facility/*`, `/Roster` or `/Admin/*` for two weeks. `/Bot` stays:
+3. **Nothing calls the old API.** No requests to `/auth/*`, `/booking/*`, `/facility/*`, `/roster` or `/admin/*` for two weeks. `/bot` stays:
    it is how Telegram is linked, and how claims were opened.
 4. **A backup of the database, and the old Sheets and Calendar kept, read only, as an archive** for as long as bookings have to be kept (ask
    whoever decides that). Deleting the code is not deleting them.
@@ -37,7 +37,7 @@ app, on each, and look at staging by hand: signing in, booking, the admin pages,
 ### 1. The web app: only the pages for accounts
 
 - In `web/`, remove the `legacy` build, and the pages only it reaches: `pages/auth`, `pages/booking`, `pages/profile`, `pages/faqs`, `pages/changelog`, the old build's
-  buttons on the home page (in `composables/home.ts`, with its `/Auth/Me` and `/auth/`, `/booking` and `/profile` in `privatePaths` in `lib/site.ts`), the `app` layout (and `landing`, if nothing else uses it then), and the composables only they use (`booking.ts`,
+  buttons on the home page (in `composables/home.ts`, with its `/auth/me` and `/auth/`, `/booking` and `/profile` in `privatePaths` in `lib/site.ts`), the `app` layout (and `landing`, if nothing else uses it then), and the composables only they use (`booking.ts`,
   `booking-slots.ts`, `roster.ts`, the ones for a session by cookie). `lib/` and `composables/tenant.ts` are the new pages' and stay.
 - `authMode` is then `clerk` (and `test`, for the browser tests); `NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is required.
 - Regenerate the API client after step 2, not before: this still calls what is there.
@@ -46,11 +46,11 @@ The last thing that can be undone by deploying the old build. Everything after i
 
 ### 2. The API: the old endpoints and the phone number sign-in
 
-- Remove `endpoints/auth` (which holds the phone sign-in, `/Roster` and `/Admin/Users`, and `OtpAttemptTracker`) and `endpoints/booking` (`/Facility`, `/Booking` and `/Admin/Bookings`), the `legacy`
+- Remove `endpoints/auth` (which holds the phone sign-in, `/roster` and `/admin/users`, and `OtpAttemptTracker`) and `endpoints/booking` (`/facility`, `/booking` and `/admin/bookings`), the `legacy`
   package, the cookie authentication (`session` in `auth/ClerkJwt.kt`, and `auth/CookieKey.kt`), and the parts of
   `endpoints/bot` that answer a shared contact (linking, and the claim link, stay). These are under `api/src/main/kotlin/app/bookaspace/`.
   `legacyAuthRoutes` and `legacyBookingsRoutes` are registered in `app/Module.kt`.
-- Remove their tests: the ones that call `/Auth`, `/Booking`, `/Facility` or `/Admin` (find them with `grep -rl` in `api/src/test`), the ones for login codes and the cookie, and the phone number parts of `BotTests`.
+- Remove their tests: the ones that call `/auth`, `/booking`, `/facility` or `/admin` (find them with `grep -rl` in `api/src/test`), the ones for login codes and the cookie, and the phone number parts of `BotTests`.
 - Regenerate the API client for the app, and check the diff is only what was removed.
 
 ### 3. The API: Google as the store (done)

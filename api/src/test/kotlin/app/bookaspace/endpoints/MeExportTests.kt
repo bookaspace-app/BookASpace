@@ -33,7 +33,7 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 
 /**
- * A copy of what is kept, for whoever it is about: `/Me/Export`. (The C# `ExportTests` also has the copy of an organisation, which is `OrgExportTests`.)
+ * A copy of what is kept, for whoever it is about: `/me/export`. The copy of an organisation is in [OrgExportTests].
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MeExportTests {
@@ -49,7 +49,7 @@ class MeExportTests {
         """{"title":"$title","description":"Room 2","contactName":"Sam Lee","contactPhone":"+6591234567","slots":[{"facilityId":"$facilityId","startDateTime":"${at(day, 2)}","endDateTime":"${at(day, 3)}"}]}"""
 
     private suspend fun book(client: HttpClient, slug: String, facilityId: UUID, day: Int, title: String = "Workshop"): UUID {
-        val response = client.postJson("/t/$slug/Bookings", booking(facilityId, day, title))
+        val response = client.postJson("/t/$slug/bookings", booking(facilityId, day, title))
         response.assertStatus(HttpStatusCode.Created)
         return UUID.fromString(response.json().jsonArray.single().jsonObject.getValue("id").jsonPrimitive.content)
     }
@@ -75,12 +75,12 @@ class MeExportTests {
         factory.repos.telegram.save(TelegramLink(accountId = accountId, chatId = "424242"))
         val kept = book(person, first.slug, hall, 3, "Circuit")
         val cancelled = book(person, first.slug, hall, 4, "Cancelled one")
-        assertTrue(person.deleteIt("/t/${first.slug}/Bookings/$cancelled").status.value in 200..299)
+        assertTrue(person.deleteIt("/t/${first.slug}/bookings/$cancelled").status.value in 200..299)
         // Somebody else's booking that they changed: an admin, in their organisation, cancelling it
         factory.repos.members.save(factory.repos.members.find(memberId)!!.copy(role = MemberRole.Admin))
-        assertTrue(person.deleteIt("/t/${first.slug}/Bookings/$strangerBooking").status.value in 200..299)
+        assertTrue(person.deleteIt("/t/${first.slug}/bookings/$strangerBooking").status.value in 200..299)
 
-        val response = person.get("/Me/Export")
+        val response = person.get("/me/export")
 
         response.assertStatus(HttpStatusCode.OK)
         assertTrue(response.headers[HttpHeaders.ContentDisposition]!!.startsWith("attachment"))
@@ -121,7 +121,7 @@ class MeExportTests {
     fun `Somebody with no organisation gets their account and nothing else and it needs signing in`() = runBlocking {
         val person = factory.clientFor(ClerkApiFactory.newUserId(), "Lonely Person")
 
-        val body = person.get("/Me/Export").json().jsonObject
+        val body = person.get("/me/export").json().jsonObject
 
         assertEquals("Lonely Person", body.getValue("account").jsonObject.getValue("name").jsonPrimitive.content)
         assertFalse(body.getValue("telegram").jsonObject.getValue("linked").jsonPrimitive.content.toBoolean())
@@ -129,7 +129,7 @@ class MeExportTests {
         assertEquals(0, body.getValue("bookings").jsonArray.size)
 
         val nobody = factory.createClient()
-        assertEquals(HttpStatusCode.Unauthorized, nobody.get("/Me/Export").status)
+        assertEquals(HttpStatusCode.Unauthorized, nobody.get("/me/export").status)
     }
 
     @Test
@@ -137,11 +137,11 @@ class MeExportTests {
         val busy = factory.clientFor(ClerkApiFactory.newUserId())
         val other = factory.clientFor(ClerkApiFactory.newUserId())
 
-        repeat(5) { assertEquals(HttpStatusCode.OK, busy.get("/Me/Export").status) }
+        repeat(5) { assertEquals(HttpStatusCode.OK, busy.get("/me/export").status) }
 
-        val over = busy.get("/Me/Export")
+        val over = busy.get("/me/export")
         assertEquals(HttpStatusCode.TooManyRequests, over.status)
         assertNotNull(over.headers["Retry-After"])
-        assertEquals(HttpStatusCode.OK, other.get("/Me/Export").status)
+        assertEquals(HttpStatusCode.OK, other.get("/me/export").status)
     }
 }

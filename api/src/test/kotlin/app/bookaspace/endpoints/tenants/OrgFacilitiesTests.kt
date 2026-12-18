@@ -31,7 +31,7 @@ class OrgFacilitiesTests {
     fun close() = factory.close()
 
     private suspend fun make(admin: HttpClient, slug: String, body: String): UUID {
-        val response = admin.postJson("/t/$slug/Facilities", body)
+        val response = admin.postJson("/t/$slug/facilities", body)
         response.assertStatus(HttpStatusCode.Created)
         return response.id()
     }
@@ -53,7 +53,7 @@ class OrgFacilitiesTests {
         val open = make(org.admin, org.slug, body("Main Hall", true, category = "Outdoor", withCategory = true))
         val limited = make(org.admin, org.slug, body(" Gym ", false, listOf(design, ops, design)))
 
-        val listed = org.admin.getJson("/t/${org.slug}/Facilities")
+        val listed = org.admin.getJson("/t/${org.slug}/facilities")
         val byName = listed.items().associateBy { it.str("name")!! }
         assertEquals(setOf("Gym", "Main Hall"), byName.keys)
         assertTrue(byName.getValue("Main Hall").bool("availableToAll"))
@@ -71,11 +71,11 @@ class OrgFacilitiesTests {
         val ops = org.addTeam("Ops team")
         val id = make(org.admin, org.slug, body("Gym", false, listOf(design)))
 
-        val toBravo = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym 2", false, listOf(ops), category = "Indoor", withCategory = true))
+        val toBravo = org.admin.putJson("/t/${org.slug}/facilities/$id", body("Gym 2", false, listOf(ops), category = "Indoor", withCategory = true))
         toBravo.assertStatus(HttpStatusCode.OK)
         assertEquals(listOf(ops), accessOf(org, id))
 
-        val toAll = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym 2", true))
+        val toAll = org.admin.putJson("/t/${org.slug}/facilities/$id", body("Gym 2", true))
         toAll.assertStatus(HttpStatusCode.OK)
         val stored = factory.repos.facilities.find(org.tenantId, id)!!
         assertTrue(stored.isAvailableToAll)
@@ -89,9 +89,9 @@ class OrgFacilitiesTests {
         val design = org.addTeam("Design team")
         val id = make(org.admin, org.slug, body("Gym", false, listOf(design)))
 
-        val noName = org.admin.postJson("/t/${org.slug}/Facilities", body(" ", true))
-        val both = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym", true, listOf(design)))
-        val duplicate = org.admin.postJson("/t/${org.slug}/Facilities", body("Gym", true))
+        val noName = org.admin.postJson("/t/${org.slug}/facilities", body(" ", true))
+        val both = org.admin.putJson("/t/${org.slug}/facilities/$id", body("Gym", true, listOf(design)))
+        val duplicate = org.admin.postJson("/t/${org.slug}/facilities", body("Gym", true))
 
         noName.assertStatus(HttpStatusCode.BadRequest)
         both.assertStatus(HttpStatusCode.BadRequest)
@@ -110,8 +110,8 @@ class OrgFacilitiesTests {
         val mine = org.addTeam("Mine")
         val id = make(org.admin, org.slug, body("Gym", false, listOf(mine)))
 
-        val create = org.admin.postJson("/t/${org.slug}/Facilities", body("Hall", false, listOf(theirs)))
-        val change = org.admin.putJson("/t/${org.slug}/Facilities/$id", body("Gym", false, listOf(mine, theirs)))
+        val create = org.admin.postJson("/t/${org.slug}/facilities", body("Hall", false, listOf(theirs)))
+        val change = org.admin.putJson("/t/${org.slug}/facilities/$id", body("Gym", false, listOf(mine, theirs)))
 
         create.assertStatus(HttpStatusCode.BadRequest)
         assertTrue(create.text().contains("team-unknown"))
@@ -143,8 +143,8 @@ class OrgFacilitiesTests {
             ),
         )
 
-        val keeps = org.admin.deleteIt("/t/${org.slug}/Facilities/$used")
-        val goes = org.admin.deleteIt("/t/${org.slug}/Facilities/$unused")
+        val keeps = org.admin.deleteIt("/t/${org.slug}/facilities/$used")
+        val goes = org.admin.deleteIt("/t/${org.slug}/facilities/$unused")
 
         keeps.assertStatus(HttpStatusCode.Conflict)
         assertTrue(keeps.text().contains("facility-in-use"))
@@ -162,10 +162,10 @@ class OrgFacilitiesTests {
 
         val responses =
             listOf(
-                member.get("/t/${org.slug}/Facilities"),
-                member.postJson("/t/${org.slug}/Facilities", mine),
-                member.putJson("/t/${org.slug}/Facilities/$id", mine),
-                member.deleteIt("/t/${org.slug}/Facilities/$id"),
+                member.get("/t/${org.slug}/facilities"),
+                member.postJson("/t/${org.slug}/facilities", mine),
+                member.putJson("/t/${org.slug}/facilities/$id", mine),
+                member.deleteIt("/t/${org.slug}/facilities/$id"),
             )
 
         assertEquals(setOf(HttpStatusCode.Forbidden), responses.map { it.status }.toSet())
@@ -179,9 +179,9 @@ class OrgFacilitiesTests {
         make(org.admin, org.slug, body("Mine", true))
         val theirs = make(other.admin, other.slug, body("Theirs", true))
 
-        val listed = org.admin.getJson("/t/${org.slug}/Facilities")
-        val change = org.admin.putJson("/t/${org.slug}/Facilities/$theirs", body("Taken", true))
-        val delete = org.admin.deleteIt("/t/${org.slug}/Facilities/$theirs")
+        val listed = org.admin.getJson("/t/${org.slug}/facilities")
+        val change = org.admin.putJson("/t/${org.slug}/facilities/$theirs", body("Taken", true))
+        val delete = org.admin.deleteIt("/t/${org.slug}/facilities/$theirs")
 
         assertEquals(listOf("Mine"), listed.items().map { it.str("name") })
         change.assertStatus(HttpStatusCode.NotFound)

@@ -25,7 +25,7 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 
 /**
- * What the platform does around the endpoints, which the C# tests only touched on the way: the trace id on every response, CORS, compression, the health checks'
+ * What the platform does around the endpoints: the trace id on every response, CORS, compression, the health checks'
  * headers and the API reference. What each is is observed on the reference API.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -88,26 +88,26 @@ class PlatformTests {
 
     @Test
     fun `A preflight is answered with what was asked for if the origin is allowed and nothing more if not`(): Unit = runBlocking {
-        val allowed = client.options("/Booking") {
+        val allowed = client.options("/booking") {
             header(HttpHeaders.Origin, "http://localhost:3000")
             header(HttpHeaders.AccessControlRequestMethod, "POST")
             header(HttpHeaders.AccessControlRequestHeaders, "content-type,x-foo")
         }
 
-        // Ktor's CORS answers a preflight with 200 (the .NET middleware did with 204) and lists the methods it allows, as it does not echo the one asked for
+        // Ktor's CORS answers a preflight with 200 and lists the methods it allows, as it does not echo the one asked for
         allowed.assertStatus(HttpStatusCode.OK)
         assertEquals("true", allowed.headers[HttpHeaders.AccessControlAllowCredentials])
-        // Ktor lists the headers it allows from those asked for (and the ones it always allows), where the .NET middleware echoed what was asked for
+        // Ktor lists the headers it allows from those asked for (and the ones it always allows)
         for (header in listOf("content-type", "x-foo")) assertContains(allowed.headers[HttpHeaders.AccessControlAllowHeaders].orEmpty().lowercase(), header)
         assertContains(allowed.headers[HttpHeaders.AccessControlAllowMethods].orEmpty(), "POST")
         assertEquals("http://localhost:3000", allowed.headers[HttpHeaders.AccessControlAllowOrigin])
 
-        val refused = client.options("/Booking") {
+        val refused = client.options("/booking") {
             header(HttpHeaders.Origin, "http://evil.example")
             header(HttpHeaders.AccessControlRequestMethod, "POST")
         }
 
-        // Nothing is allowed to an origin that is not the web app's: Ktor refuses its preflight with a 403 (the .NET middleware with a bare 204)
+        // Nothing is allowed to an origin that is not the web app's: Ktor refuses its preflight with a 403
         refused.assertStatus(HttpStatusCode.Forbidden)
         assertNull(refused.headers[HttpHeaders.AccessControlAllowOrigin])
         assertNotNull(refused.headers["X-BookASpace-Trace-Id"])
@@ -138,7 +138,7 @@ class PlatformTests {
 
     @Test
     fun `Problem details are compressed as well and what is not json is not`() = runBlocking {
-        val problem = client.get("/Booking/not-a-guid") { header(HttpHeaders.AcceptEncoding, "gzip") }
+        val problem = client.get("/booking/not-a-guid") { header(HttpHeaders.AcceptEncoding, "gzip") }
         // Whatever the answer is, it is compressed if it is json
         if (problem.headers[HttpHeaders.ContentType]?.contains("json") == true) assertEquals("gzip", problem.headers[HttpHeaders.ContentEncoding])
 

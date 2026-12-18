@@ -41,10 +41,10 @@ class Membership(
     val deleteAfter: Instant?,
 )
 
-/** `GET /Me`: who is signed in, and which organisations they are in: what the app needs to decide where to take them. */
+/** `GET /me`: who is signed in, and which organisations they are in: what the app needs to decide where to take them. */
 fun Route.meRoutes(core: CoreServices) {
     clerkRoutes(core) {
-        get("/Me") {
+        get("/me") {
             val account = call.currentAccount(core).get() ?: return@get call.respond(HttpStatusCode.Unauthorized)
 
             val members = core.repos.members.ofAccount(account.id).filter { it.status != MemberStatus.Removed }

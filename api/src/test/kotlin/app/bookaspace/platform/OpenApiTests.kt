@@ -51,10 +51,10 @@ class OpenApiTests {
         assertEquals(committed, response.bodyAsText())
     }
 
-    /** `POST /Bot` is tagged Telegram, which the document leaves out, and the Clerk webhook is excluded from it. */
+    /** `POST /bot` is tagged Telegram, which the document leaves out, and the Clerk webhook is excluded from it. */
     private val notDescribed = setOf("post /bot", "post /webhooks/clerk")
 
-    /** The method and path of every route under [route], for the ones that are for a method: `GET /t/{slug}/Teams`. */
+    /** The method and path of every route under [route], for the ones that are for a method: `GET /t/{slug}/teams`. */
     private fun ktorRoutes(route: Route, path: String = ""): List<String> {
         val selector = route.selector
         val here =

@@ -49,7 +49,7 @@ class PromoteAdminTests {
     private fun person(name: String = "Claimer"): HttpClient = factory.clientFor(ClerkApiFactory.newUserId(), name)
 
     private suspend fun start(client: HttpClient, slug: String): String {
-        val response = client.post("/Claims/$slug/Start")
+        val response = client.post("/claims/$slug/start")
         response.assertStatus(HttpStatusCode.OK)
         val url = response.json().jsonObject.getValue("url").jsonPrimitive.content
         return url.substring(url.indexOf("start=") + 6)

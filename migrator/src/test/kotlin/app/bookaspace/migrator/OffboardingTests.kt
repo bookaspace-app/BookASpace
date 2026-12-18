@@ -47,7 +47,7 @@ class OffboardingTests {
     fun close() = factory.close()
 
     private suspend fun delete(client: HttpClient, slug: String, confirm: String?): HttpResponse =
-        client.postJson("/Tenants/$slug/Deletion", """{"confirm":${if (confirm == null) "null" else "\"" + confirm + "\""}}""")
+        client.postJson("/tenants/$slug/deletion", """{"confirm":${if (confirm == null) "null" else "\"" + confirm + "\""}}""")
 
     private suspend fun stored(org: TestOrg): Tenant = factory.repos.tenants.find(org.tenantId)!!
 
@@ -63,7 +63,7 @@ class OffboardingTests {
         assertTrue(Duration.between(expected, actual).abs() <= tolerance, "$actual is not within $tolerance of $expected")
 
     private suspend fun membership(client: HttpClient, slug: String) =
-        client.get("/Me").json().jsonObject.getValue("memberships").jsonArray.map { it.jsonObject }.single { it.getValue("tenantSlug").jsonPrimitive.content == slug }
+        client.get("/me").json().jsonObject.getValue("memberships").jsonArray.map { it.jsonObject }.single { it.getValue("tenantSlug").jsonPrimitive.content == slug }
 
     private suspend fun suspendCommand(slug: String, suspended: Boolean): Int = SuspendCommand(factory.repos).let { if (suspended) it.suspend(slug) else it.unsuspend(slug) }
 
@@ -73,8 +73,8 @@ class OffboardingTests {
         val (member, _) = org.addMember()
         val (admin2, _) = org.addMember("Second Admin", MemberRole.Admin)
         val hall = org.addFacility("Hall")
-        assertTrue(org.admin.postJson("/t/${org.slug}/Bookings", booking(hall)).status.value in 200..299)
-        val invite = org.admin.postJson("/t/${org.slug}/Invites", "{}").json().jsonObject
+        assertTrue(org.admin.postJson("/t/${org.slug}/bookings", booking(hall)).status.value in 200..299)
+        val invite = org.admin.postJson("/t/${org.slug}/invites", "{}").json().jsonObject
         val token = invite.getValue("token").jsonPrimitive.content
         val bookings = factory.repos.bookings.ofTenant(org.tenantId).size
         val members = factory.repos.members.ofTenant(org.tenantId).size
@@ -95,11 +95,11 @@ class OffboardingTests {
             assertTrue(response.bodyAsText().contains("pending-deletion"))
         }
 
-        org.admin.postJson("/t/${org.slug}/Bookings", booking(hall)).assertStatus(HttpStatusCode.Forbidden)
-        org.admin.get("/t/${org.slug}/Settings").assertStatus(HttpStatusCode.Forbidden)
+        org.admin.postJson("/t/${org.slug}/bookings", booking(hall)).assertStatus(HttpStatusCode.Forbidden)
+        org.admin.get("/t/${org.slug}/settings").assertStatus(HttpStatusCode.Forbidden)
         val newcomer = factory.clientFor(ClerkApiFactory.newUserId())
-        newcomer.get("/Invites/$token").assertStatus(HttpStatusCode.NotFound)
-        newcomer.postJson("/Invites/$token/Accept", "{}").assertStatus(HttpStatusCode.NotFound)
+        newcomer.get("/invites/$token").assertStatus(HttpStatusCode.NotFound)
+        newcomer.postJson("/invites/$token/accept", "{}").assertStatus(HttpStatusCode.NotFound)
 
         // They are still told they are in it, and that it is to be deleted, and when, which is how they find out that it can be restored
         val me = membership(member, org.slug)
@@ -149,29 +149,29 @@ class OffboardingTests {
         assertTrue(delete(org.admin, org.slug, org.slug).status.value in 200..299)
 
         // Somebody who is not an admin can't, and it isn't found for a stranger
-        member.deleteIt("/Tenants/${org.slug}/Deletion").assertStatus(HttpStatusCode.NotFound)
-        factory.clientFor(ClerkApiFactory.newUserId()).deleteIt("/Tenants/${org.slug}/Deletion").assertStatus(HttpStatusCode.NotFound)
+        member.deleteIt("/tenants/${org.slug}/deletion").assertStatus(HttpStatusCode.NotFound)
+        factory.clientFor(ClerkApiFactory.newUserId()).deleteIt("/tenants/${org.slug}/deletion").assertStatus(HttpStatusCode.NotFound)
         assertEquals(TenantStatus.PendingDeletion, stored(org).status)
 
         // Even after the time is up, until it has been purged
         factory.repos.tenants.save(stored(org).copy(deleteAfter = Instant.now().minus(Duration.ofDays(1))))
-        admin2.deleteIt("/Tenants/${org.slug}/Deletion").assertStatus(HttpStatusCode.NoContent)
+        admin2.deleteIt("/tenants/${org.slug}/deletion").assertStatus(HttpStatusCode.NoContent)
 
         assertEquals(TenantStatus.Active, stored(org).status)
         assertNull(stored(org).deleteAfter)
         member.get("/t/${org.slug}").assertStatus(HttpStatusCode.OK)
-        org.admin.postJson("/t/${org.slug}/Bookings", booking(hall)).assertStatus(HttpStatusCode.Created)
+        org.admin.postJson("/t/${org.slug}/bookings", booking(hall)).assertStatus(HttpStatusCode.Created)
         val me = membership(member, org.slug)
         assertEquals("Active", me.getValue("tenantStatus").jsonPrimitive.content)
         assertTrue(me.getValue("deleteAfter") is JsonNull)
 
         // Written down, by who, and seen by the admins
-        val history = org.admin.get("/t/${org.slug}/Audit").json().jsonArray.map { it.jsonObject.getValue("action").jsonPrimitive.content }
+        val history = org.admin.get("/t/${org.slug}/audit").json().jsonArray.map { it.jsonObject.getValue("action").jsonPrimitive.content }
         assertTrue(history.contains("tenant.restored"))
         assertTrue(history.contains("tenant.deletion_requested"))
 
         // It isn't to be deleted now, so there is nothing to restore
-        org.admin.deleteIt("/Tenants/${org.slug}/Deletion").assertStatus(HttpStatusCode.Conflict)
+        org.admin.deleteIt("/tenants/${org.slug}/deletion").assertStatus(HttpStatusCode.Conflict)
     }
 
     @Test

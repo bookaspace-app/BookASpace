@@ -41,14 +41,14 @@ class AuditResponse(
 )
 
 /**
- * `GET /t/{slug}/Audit?before=&limit=`: what has been done to the organisation, the latest first, for its admins. `before` is the `at` of the last of the page
+ * `GET /t/{slug}/audit?before=&limit=`: what has been done to the organisation, the latest first, for its admins. `before` is the `at` of the last of the page
  * before, which is how the next page is asked for; `limit` is 1 to 200, and 50 if left out. People are named as they are now: somebody whose account was erased is a
  * former member.
  */
 fun Route.orgAuditRoutes(core: CoreServices) {
     tenantRoutes(core) {
         adminOnly {
-            get("/Audit") {
+            get("/audit") {
                 val tenantId = call.tenantContext.tenant.id
                 val limit = (call.request.queryParameters["limit"]?.let { it.toIntOrNull() ?: throw Invalid(listOf(ProblemError("limit", "'limit' must be a whole number."))) } ?: DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
                 val before = call.queryTime("before", "'before' must be a date and time.")?.toInstant()

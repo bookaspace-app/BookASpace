@@ -38,9 +38,9 @@ class CookieSignInTests {
     private suspend fun signIn(phone: String): String {
         val client = factory.createPlainClient()
         val sent = factory.telegram.messages.size
-        client.postJson("/Auth/Login", """{"phone":"$phone"}""").assertStatus(HttpStatusCode.NoContent)
+        client.postJson("/auth/login", """{"phone":"$phone"}""").assertStatus(HttpStatusCode.NoContent)
         val code = Regex("""\d{6}""").find(factory.telegram.waitForMessages(sent + 1)[sent].text)!!.value
-        val verified = client.postJson("/Auth/Verify", """{"phone":"$phone","code":"$code"}""")
+        val verified = client.postJson("/auth/verify", """{"phone":"$phone","code":"$code"}""")
         verified.assertStatus(HttpStatusCode.NoContent)
         return CookieApiFactory.cookieOf(verified)
     }
@@ -50,14 +50,14 @@ class CookieSignInTests {
         val cookie = signIn(Users.BOOKER)
         val client = factory.createPlainClient()
 
-        val me = client.get("/Auth/Me") { header(HttpHeaders.Cookie, cookie) }
+        val me = client.get("/auth/me") { header(HttpHeaders.Cookie, cookie) }
 
         me.assertStatus(HttpStatusCode.OK)
         val user = me.json().jsonObject
         assertEquals(Users.BOOKER, user.getValue("phone").jsonPrimitive.content)
         assertEquals("Sam Booker", user.getValue("name").jsonPrimitive.content)
         assertEquals("Design team", user.getValue("teamName").jsonPrimitive.content)
-        client.get("/Facility") { header(HttpHeaders.Cookie, cookie) }.assertStatus(HttpStatusCode.OK)
+        client.get("/facility") { header(HttpHeaders.Cookie, cookie) }.assertStatus(HttpStatusCode.OK)
     }
 
     @Test
@@ -65,10 +65,10 @@ class CookieSignInTests {
         val client = factory.createPlainClient()
         factory.clearLoginCodes()
         val sent = factory.telegram.messages.size
-        client.postJson("/Auth/Login", """{"phone":"${Users.BOOKER}"}""")
+        client.postJson("/auth/login", """{"phone":"${Users.BOOKER}"}""")
         val code = Regex("""\d{6}""").find(factory.telegram.waitForMessages(sent + 1)[sent].text)!!.value
 
-        val response = client.postJson("/Auth/Verify", """{"phone":"${Users.BOOKER}","code":"$code"}""")
+        val response = client.postJson("/auth/verify", """{"phone":"${Users.BOOKER}","code":"$code"}""")
 
         val setCookie = response.headers.getAll(HttpHeaders.SetCookie)!!.single()
         assertTrue(setCookie.startsWith("bookaspace_session="), setCookie)
@@ -83,7 +83,7 @@ class CookieSignInTests {
         val client = factory.createPlainClient()
 
         for (cookie in listOf(null, "bookaspace_session=not-a-cookie")) {
-            val response = client.get("/Auth/Me") { if (cookie != null) header(HttpHeaders.Cookie, cookie) }
+            val response = client.get("/auth/me") { if (cookie != null) header(HttpHeaders.Cookie, cookie) }
 
             assertEquals(HttpStatusCode.Unauthorized, response.status)
             assertEquals("", response.bodyAsText())
@@ -95,9 +95,9 @@ class CookieSignInTests {
         val client = factory.createPlainClient()
 
         // AllowAnonymous: it is the endpoint that says "User does not exist", which is a 500
-        assertEquals(HttpStatusCode.InternalServerError, client.get("/Admin/Users").status)
+        assertEquals(HttpStatusCode.InternalServerError, client.get("/admin/users").status)
         // And signing in and out need no cookie
-        assertEquals(HttpStatusCode.Unauthorized, client.postJson("/Auth/Verify", "{}").status)
+        assertEquals(HttpStatusCode.Unauthorized, client.postJson("/auth/verify", "{}").status)
     }
 
     @Test
@@ -105,7 +105,7 @@ class CookieSignInTests {
         val cookie = signIn(Users.BOOKER)
         val client = factory.createPlainClient()
 
-        val response = client.post("/Auth/Logout") { header(HttpHeaders.Cookie, cookie) }
+        val response = client.post("/auth/logout") { header(HttpHeaders.Cookie, cookie) }
 
         response.assertStatus(HttpStatusCode.NoContent)
         val setCookie = response.headers.getAll(HttpHeaders.SetCookie)!!.single()

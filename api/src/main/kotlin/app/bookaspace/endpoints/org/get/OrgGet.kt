@@ -26,7 +26,7 @@ class OrgResponse(
     val me: OrgMe,
 )
 
-/** Who the caller is in the organisation, which `PUT /t/{slug}/Me` answers with as well. */
+/** Who the caller is in the organisation, which `PUT /t/{slug}/me` answers with as well. */
 @Serializable
 class OrgMe(
     val memberId: UUID,

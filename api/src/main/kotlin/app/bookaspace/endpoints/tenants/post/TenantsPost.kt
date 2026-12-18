@@ -47,11 +47,11 @@ private val requestRules: Rules<Request> = {
     check(it.defaultCountryCode.isNullOrBlank() || CALLING_CODE.matches(it.defaultCountryCode!!), "defaultCountryCode", "The calling code is 1 to 4 digits, without a plus.")
 }
 
-/** `POST /Tenants`: anyone signed in can make an organisation, and becomes its admin. */
+/** `POST /tenants`: anyone signed in can make an organisation, and becomes its admin. */
 fun Route.tenantsPostRoutes(core: CoreServices) {
     clerkRoutes(core) {
         limited(RateLimitPolicies.CREATE_ORGANIZATION) {
-            postJson<Request>("/Tenants", requestRules) { request ->
+            postJson<Request>("/tenants", requestRules) { request ->
                 val account = call.currentAccount(core).get() ?: return@postJson call.respond(HttpStatusCode.Unauthorized)
 
                 val slug = request.slug

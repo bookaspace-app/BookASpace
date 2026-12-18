@@ -19,7 +19,7 @@ import io.ktor.server.routing.get
 import java.util.UUID
 
 /**
- * The endpoints of an organisation's teams, `/t/{slug}/Teams`: every member can list them (they are what people are asked to pick from), and admins add, rename and
+ * The endpoints of an organisation's teams, `/t/{slug}/teams`: every member can list them (they are what people are asked to pick from), and admins add, rename and
  * delete them. Ordinary Ktor routes: a request class in `Teams.kt`, the rules on the route, repositories for the data, a
  * [Refusal] for what is refused, and the organisation and the member from [tenantContext], which [tenantRoutes] found before the request was read.
  */
@@ -37,12 +37,12 @@ fun Route.teamsRoutes(core: CoreServices) {
     }
 
     tenantRoutes(core) {
-        get("/Teams") {
+        get("/teams") {
             call.respond(tenants.teams(call.tenantContext.tenant.id).map(TeamResponse::from))
         }
 
         adminOnly {
-            postJson<TeamRequest>("/Teams", teamRules) { request ->
+            postJson<TeamRequest>("/teams", teamRules) { request ->
                 val context = call.tenantContext
                 core.quotas.checkTeam(context.tenant.id)?.let { throw Refusal(403, it.code, it.reason) }
 
@@ -52,7 +52,7 @@ fun Route.teamsRoutes(core: CoreServices) {
                 call.respond(HttpStatusCode.Created, TeamResponse.from(team))
             }
 
-            putJson<TeamRequest>("/Teams/{id}", teamRules) { request ->
+            putJson<TeamRequest>("/teams/{id}", teamRules) { request ->
                 val context = call.tenantContext
                 val tenantId = context.tenant.id
                 val id = call.uuid("id")
@@ -67,7 +67,7 @@ fun Route.teamsRoutes(core: CoreServices) {
                 call.respond(TeamResponse.from(team.copy(name = name)))
             }
 
-            delete("/Teams/{id}") {
+            delete("/teams/{id}") {
                 val context = call.tenantContext
                 val tenantId = context.tenant.id
                 val id = call.uuid("id")

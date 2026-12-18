@@ -47,13 +47,13 @@ class DatabaseModeTests {
     fun `Booking without a calendar asks nothing of google`() = runBlocking {
         val client = factory.createClientFor(Users.BOOKER)
 
-        client.get("/Facility").assertStatus(HttpStatusCode.OK)
-        val created = client.postJson("/Booking", field(extra = ""","contactName":"Sam Booker","contactPhone":"6591234567""""))
+        client.get("/facility").assertStatus(HttpStatusCode.OK)
+        val created = client.postJson("/booking", field(extra = ""","contactName":"Sam Booker","contactPhone":"6591234567""""))
         created.assertStatus(HttpStatusCode.Created)
         val id = idOf(created.json())
-        client.get("/Booking").assertStatus(HttpStatusCode.OK)
-        client.postJson("/Booking/$id", """{"title":"Range practice"}""").assertStatus(HttpStatusCode.Created)
-        client.deleteIt("/Booking/$id").assertStatus(HttpStatusCode.NoContent)
+        client.get("/booking").assertStatus(HttpStatusCode.OK)
+        client.postJson("/booking/$id", """{"title":"Range practice"}""").assertStatus(HttpStatusCode.Created)
+        client.deleteIt("/booking/$id").assertStatus(HttpStatusCode.NoContent)
 
         assertTrue(factory.google.requests.isEmpty())
     }
@@ -61,12 +61,12 @@ class DatabaseModeTests {
     @Test
     fun `The contact is kept with the booking and the booker stays theirs`() = runBlocking {
         val booker = factory.createClientFor(Users.BOOKER)
-        val created = booker.postJson("/Booking", field(extra = ""","contactName":"Jamie Contact","contactPhone":"6598765432""""))
+        val created = booker.postJson("/booking", field(extra = ""","contactName":"Jamie Contact","contactPhone":"6598765432""""))
         val id = idOf(created.json())
 
         // Someone in the same team changes it
         val colleague = factory.createClientFor(Users.SAME_TEAM)
-        colleague.postJson("/Booking/$id", """{"title":"Range practice","contactName":"Jamie Contact","contactPhone":"6598765432"}""").assertStatus(HttpStatusCode.Created)
+        colleague.postJson("/booking/$id", """{"title":"Range practice","contactName":"Jamie Contact","contactPhone":"6598765432"}""").assertStatus(HttpStatusCode.Created)
 
         val row = factory.repos.bookings.find(factory.tenantId, id)!!
         val members = factory.repos.members.ofTenant(factory.tenantId)
@@ -74,21 +74,21 @@ class DatabaseModeTests {
         assertEquals("6598765432", row.contactPhone)
         assertEquals("Sam Booker", members.single { it.id == row.bookedByMemberId }.displayName)
         assertEquals("Alex Teammate", members.single { it.id == row.updatedByMemberId }.displayName)
-        val listed = booker.get("/Booking").json().jsonArray.single().jsonObject
+        val listed = booker.get("/booking").json().jsonArray.single().jsonObject
         assertEquals("Sam Booker", listed.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
     }
 
     @Test
     fun `A cancelled booking stays in the database`() = runBlocking {
         val client = factory.createClientFor(Users.BOOKER)
-        val created = client.postJson("/Booking", field())
+        val created = client.postJson("/booking", field())
         val id = idOf(created.json())
 
-        client.deleteIt("/Booking/$id").assertStatus(HttpStatusCode.NoContent)
+        client.deleteIt("/booking/$id").assertStatus(HttpStatusCode.NoContent)
 
         val row = factory.repos.bookings.find(factory.tenantId, id)!!
         assertNotNull(row.cancelledAt)
-        client.get("/Booking/$id").assertStatus(HttpStatusCode.NotFound)
+        client.get("/booking/$id").assertStatus(HttpStatusCode.NotFound)
     }
 
     @Test
@@ -96,7 +96,7 @@ class DatabaseModeTests {
         factory.telegram.failingChatIds.add(1003)
         val client = factory.createClientFor(Users.BOOKER)
 
-        val created = client.postJson("/Booking", field())
+        val created = client.postJson("/booking", field())
         created.assertStatus(HttpStatusCode.Created)
 
         // The two whose chats work are told at once, and the message is put back to try the third again later
@@ -130,7 +130,7 @@ class DatabaseModeTests {
         factory.repos.tenants.saveCalendarConnection(CalendarConnection(tenantId = factory.tenantId, calendarId = FakeGoogle.MAIN_CALENDAR))
         val client = factory.createClientFor(Users.BOOKER)
 
-        val created = client.postJson("/Booking", field())
+        val created = client.postJson("/booking", field())
         val id = idOf(created.json())
 
         waitForEvents(1)
@@ -138,7 +138,7 @@ class DatabaseModeTests {
         assertEquals(id.toString().replace("-", ""), event.getValue("id").jsonPrimitive.content)
         assertEquals("Design team Range", event.getValue("summary").jsonPrimitive.content)
 
-        client.deleteIt("/Booking/$id").assertStatus(HttpStatusCode.NoContent)
+        client.deleteIt("/booking/$id").assertStatus(HttpStatusCode.NoContent)
 
         waitForEvents(0)
     }

@@ -36,13 +36,13 @@ class AuthTests {
 
     private suspend fun requestCode(phone: String): String {
         val sent = factory.telegram.messages.size
-        client.postJson("/Auth/Login", """{"phone":"$phone"}""").assertStatus(HttpStatusCode.NoContent)
+        client.postJson("/auth/login", """{"phone":"$phone"}""").assertStatus(HttpStatusCode.NoContent)
 
         val message = factory.telegram.waitForMessages(sent + 1)[sent]
         return Regex("""\d{6}""").find(message.text)!!.value
     }
 
-    private suspend fun verify(phone: String, code: String): HttpResponse = client.postJson("/Auth/Verify", """{"phone":"$phone","code":"$code"}""")
+    private suspend fun verify(phone: String, code: String): HttpResponse = client.postJson("/auth/verify", """{"phone":"$phone","code":"$code"}""")
 
     /** Six digit codes that aren't the real one. */
     private fun wrongCodes(code: String, count: Int): List<String> = (0..count).map { "${it}00000" }.filter { it != code }.take(count)

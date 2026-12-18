@@ -43,16 +43,16 @@ class CookieRenewalTests {
         val client = factory.createPlainClient()
         factory.clearLoginCodes()
         val sent = factory.telegram.messages.size
-        client.postJson("/Auth/Login", """{"phone":"${Users.BOOKER}"}""").assertStatus(HttpStatusCode.NoContent)
+        client.postJson("/auth/login", """{"phone":"${Users.BOOKER}"}""").assertStatus(HttpStatusCode.NoContent)
         val code = Regex("""\d{6}""").find(factory.telegram.waitForMessages(sent + 1)[sent].text)!!.value
-        val verified = client.postJson("/Auth/Verify", """{"phone":"${Users.BOOKER}","code":"$code"}""")
+        val verified = client.postJson("/auth/verify", """{"phone":"${Users.BOOKER}","code":"$code"}""")
         verified.assertStatus(HttpStatusCode.NoContent)
         return CookieApiFactory.cookieOf(verified)
     }
 
     private suspend fun meAfter(cookie: String, hours: Long): Pair<HttpStatusCode, String?> {
         clock.now = clock.now.plus(Duration.ofHours(hours))
-        val response = factory.createPlainClient().get("/Auth/Me") { header(HttpHeaders.Cookie, cookie) }
+        val response = factory.createPlainClient().get("/auth/me") { header(HttpHeaders.Cookie, cookie) }
         return response.status to response.headers.getAll(HttpHeaders.SetCookie)?.singleOrNull()
     }
 

@@ -43,7 +43,7 @@ open class ApiFactory(private val metrics: BookASpaceMetrics? = null, private va
     protected open fun configure() {
         useSetting("bookaspace.google.serviceAccountJsonBase64", "unused")
         useSetting("bookaspace.telegram.token", "123456:test-token")
-        useSetting("bookaspace.telegram.webhookUrl", "https://bookaspace.test/Bot")
+        useSetting("bookaspace.telegram.webhookUrl", "https://bookaspace.test/bot")
         useSetting("bookaspace.telegram.webhookSecret", TELEGRAM_WEBHOOK_SECRET)
         // A port the system picks, so that any number of apps run side by side
         useSetting("ktor.deployment.host", "127.0.0.1")

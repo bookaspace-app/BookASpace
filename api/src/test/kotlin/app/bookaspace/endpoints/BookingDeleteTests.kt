@@ -45,12 +45,12 @@ class BookingDeleteTests {
     @AfterEach
     fun close() = factory.close()
 
-    private suspend fun delete(): HttpResponse = client.deleteIt("/Booking/${booking.id}")
+    private suspend fun delete(): HttpResponse = client.deleteIt("/booking/${booking.id}")
 
     private suspend fun assertBookingIsGone() {
         factory.assertStoredBookings(0)
 
-        val bookings = client.get("/Booking").json().jsonArray
+        val bookings = client.get("/booking").json().jsonArray
         assertTrue(bookings.isEmpty())
     }
 
@@ -80,7 +80,7 @@ class BookingDeleteTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["/Booking/{id}", "/Admin/Bookings/{id}"])
+    @ValueSource(strings = ["/booking/{id}", "/admin/bookings/{id}"])
     fun `Is documented as having no response body`(path: String) = runBlocking {
         // The generated web app client decodes whatever the spec says, so it must match the 204 sent
         val spec = client.get("/openapi/v1.json").json().jsonObject
@@ -94,7 +94,7 @@ class BookingDeleteTests {
 
     @Test
     fun `Returns not found for an unknown booking`() = runBlocking {
-        val response = client.deleteIt("/Booking/${UUID.randomUUID()}")
+        val response = client.deleteIt("/booking/${UUID.randomUUID()}")
 
         response.assertStatus(HttpStatusCode.NotFound)
         factory.assertStoredBookings(1)

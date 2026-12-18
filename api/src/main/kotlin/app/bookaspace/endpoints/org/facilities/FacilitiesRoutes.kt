@@ -19,7 +19,7 @@ import io.ktor.server.routing.get
 import java.util.UUID
 
 /**
- * The facilities of an organisation, `/t/{slug}/Facilities`: its admins manage them, and any member can list the ones they can book (`/Facilities/Bookable`),
+ * The facilities of an organisation, `/t/{slug}/facilities`: its admins manage them, and any member can list the ones they can book (`/facilities/bookable`),
  * which is what they are asked to pick from.
  */
 fun Route.facilitiesRoutes(core: CoreServices) {
@@ -28,7 +28,7 @@ fun Route.facilitiesRoutes(core: CoreServices) {
     fun exists() = Refusal(409, "facility-exists", "There is a facility with that name already.", field = "name")
 
     tenantRoutes(core) {
-        get("/Facilities/Bookable") {
+        get("/facilities/bookable") {
             val context = call.tenantContext
             call.respond(
                 facilities.ofTenant(context.tenant.id)
@@ -39,11 +39,11 @@ fun Route.facilitiesRoutes(core: CoreServices) {
         }
 
         adminOnly {
-            get("/Facilities") {
+            get("/facilities") {
                 call.respond(facilities.ofTenant(call.tenantContext.tenant.id).map(FacilityResponse::from))
             }
 
-            postJson<FacilityRequest>("/Facilities", facilityRules) { request ->
+            postJson<FacilityRequest>("/facilities", facilityRules) { request ->
                 val context = call.tenantContext
                 val tenantId = context.tenant.id
                 core.quotas.checkFacility(tenantId)?.let { throw Refusal(403, it.code, it.reason) }
@@ -75,7 +75,7 @@ fun Route.facilitiesRoutes(core: CoreServices) {
             }
 
             // Replaces what a facility is called, how it is grouped and who can book it
-            putJson<FacilityRequest>("/Facilities/{id}", facilityRules) { request ->
+            putJson<FacilityRequest>("/facilities/{id}", facilityRules) { request ->
                 val context = call.tenantContext
                 val tenantId = context.tenant.id
                 val id = call.uuid("id")
@@ -116,7 +116,7 @@ fun Route.facilitiesRoutes(core: CoreServices) {
             }
 
             // Takes a facility away, unless anything was ever booked on it, as its bookings would have nothing to be for
-            delete("/Facilities/{id}") {
+            delete("/facilities/{id}") {
                 val context = call.tenantContext
                 val tenantId = context.tenant.id
                 val id = call.uuid("id")

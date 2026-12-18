@@ -19,8 +19,7 @@ import io.opentelemetry.sdk.testing.exporter.InMemoryMetricReader
  * assertEquals(2.0, recorder.sum("bookaspace.db.transaction.retries", "reason" to "deadlock"))
  * ```
  *
- * What it keeps is everything since it was made or since the last [mark]: the C# `MetricsRecorder` was made at the start of a
- * test and so counted from there, and here the application may be shared by the tests of a class, so [mark] is the
+ * What it keeps is everything since it was made or since the last [mark]. The application may be shared by the tests of a class, so [mark] is the
  * start of the test. Counters give the sum of what was added. A histogram is kept as it is aggregated, with how many
  * times it was recorded and the sum, least and greatest of what was.
  */

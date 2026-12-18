@@ -10,7 +10,7 @@
     }
   ],
   "paths": {
-    "/Tenants": {
+    "/tenants": {
       "post": {
         "tags": [
           "Tenants"
@@ -59,7 +59,7 @@
         }
       }
     },
-    "/Tenants/{slug}/Deletion": {
+    "/tenants/{slug}/deletion": {
       "post": {
         "tags": [
           "Tenants"
@@ -145,7 +145,7 @@
         }
       }
     },
-    "/t/{slug}/Teams": {
+    "/t/{slug}/teams": {
       "post": {
         "tags": [
           "T"
@@ -241,7 +241,7 @@
         }
       }
     },
-    "/t/{slug}/Teams/{id}": {
+    "/t/{slug}/teams/{id}": {
       "put": {
         "tags": [
           "T"
@@ -345,7 +345,7 @@
         }
       }
     },
-    "/t/{slug}/Settings": {
+    "/t/{slug}/settings": {
       "put": {
         "tags": [
           "T"
@@ -438,7 +438,7 @@
         }
       }
     },
-    "/t/{slug}/Members": {
+    "/t/{slug}/members": {
       "post": {
         "tags": [
           "T"
@@ -542,7 +542,7 @@
         }
       }
     },
-    "/t/{slug}/Members/{id}": {
+    "/t/{slug}/members/{id}": {
       "put": {
         "tags": [
           "T"
@@ -610,7 +610,7 @@
         }
       }
     },
-    "/t/{slug}/Me": {
+    "/t/{slug}/me": {
       "put": {
         "tags": [
           "T"
@@ -669,7 +669,7 @@
         }
       }
     },
-    "/t/{slug}/Invites": {
+    "/t/{slug}/invites": {
       "post": {
         "tags": [
           "T"
@@ -765,7 +765,7 @@
         }
       }
     },
-    "/t/{slug}/Invites/{id}": {
+    "/t/{slug}/invites/{id}": {
       "delete": {
         "tags": [
           "T"
@@ -839,7 +839,7 @@
         }
       }
     },
-    "/t/{slug}/Facilities": {
+    "/t/{slug}/facilities": {
       "post": {
         "tags": [
           "T"
@@ -935,7 +935,7 @@
         }
       }
     },
-    "/t/{slug}/Facilities/{id}": {
+    "/t/{slug}/facilities/{id}": {
       "put": {
         "tags": [
           "T"
@@ -1039,7 +1039,7 @@
         }
       }
     },
-    "/t/{slug}/Facilities/Bookable": {
+    "/t/{slug}/facilities/bookable": {
       "get": {
         "tags": [
           "T"
@@ -1078,7 +1078,7 @@
         }
       }
     },
-    "/t/{slug}/Export": {
+    "/t/{slug}/export": {
       "get": {
         "tags": [
           "T"
@@ -1114,7 +1114,7 @@
         }
       }
     },
-    "/t/{slug}/Calendar": {
+    "/t/{slug}/calendar": {
       "post": {
         "tags": [
           "T"
@@ -1234,7 +1234,7 @@
         }
       }
     },
-    "/t/{slug}/Calendar/Confirm": {
+    "/t/{slug}/calendar/confirm": {
       "post": {
         "tags": [
           "T"
@@ -1293,7 +1293,7 @@
         }
       }
     },
-    "/t/{slug}/Bookings": {
+    "/t/{slug}/bookings": {
       "post": {
         "tags": [
           "T"
@@ -1436,7 +1436,7 @@
         }
       }
     },
-    "/t/{slug}/Bookings/{id}": {
+    "/t/{slug}/bookings/{id}": {
       "put": {
         "tags": [
           "T"
@@ -1583,7 +1583,7 @@
         }
       }
     },
-    "/t/{slug}/Audit": {
+    "/t/{slug}/audit": {
       "get": {
         "tags": [
           "T"
@@ -1640,7 +1640,7 @@
         }
       }
     },
-    "/Roster": {
+    "/roster": {
       "get": {
         "tags": [
           "Roster"
@@ -1671,7 +1671,7 @@
         ]
       }
     },
-    "/Me/Telegram/Link": {
+    "/me/telegram/link": {
       "post": {
         "tags": [
           "Me"
@@ -1697,7 +1697,7 @@
         }
       }
     },
-    "/Me/Telegram": {
+    "/me/telegram": {
       "get": {
         "tags": [
           "Me"
@@ -1740,7 +1740,7 @@
         }
       }
     },
-    "/Me": {
+    "/me": {
       "get": {
         "tags": [
           "Me"
@@ -1766,7 +1766,7 @@
         }
       }
     },
-    "/Me/Export": {
+    "/me/export": {
       "get": {
         "tags": [
           "Me"
@@ -1792,7 +1792,7 @@
         }
       }
     },
-    "/Invites/{token}": {
+    "/invites/{token}": {
       "get": {
         "tags": [
           "Invites"
@@ -1828,7 +1828,7 @@
         }
       }
     },
-    "/Invites/{token}/Accept": {
+    "/invites/{token}/accept": {
       "post": {
         "tags": [
           "Invites"
@@ -1887,7 +1887,7 @@
         }
       }
     },
-    "/Facility/{name}/TimeSlots": {
+    "/facility/{name}/time-slots": {
       "get": {
         "tags": [
           "Facility"
@@ -1946,7 +1946,7 @@
         ]
       }
     },
-    "/Facility": {
+    "/facility": {
       "get": {
         "tags": [
           "Facility"
@@ -1977,7 +1977,7 @@
         ]
       }
     },
-    "/Claims/{slug}/Start": {
+    "/claims/{slug}/start": {
       "post": {
         "tags": [
           "Claims"
@@ -2013,7 +2013,7 @@
         }
       }
     },
-    "/Claims/{slug}": {
+    "/claims/{slug}": {
       "get": {
         "tags": [
           "Claims"
@@ -2049,7 +2049,7 @@
         }
       }
     },
-    "/Booking": {
+    "/booking": {
       "post": {
         "tags": [
           "Booking"
@@ -2132,7 +2132,7 @@
         ]
       }
     },
-    "/Booking/{id}": {
+    "/booking/{id}": {
       "post": {
         "tags": [
           "Booking"
@@ -2267,7 +2267,7 @@
         ]
       }
     },
-    "/Booking/Batch": {
+    "/booking/batch": {
       "post": {
         "tags": [
           "Booking"
@@ -2324,7 +2324,7 @@
         ]
       }
     },
-    "/Auth/Verify": {
+    "/auth/verify": {
       "post": {
         "tags": [
           "Auth"
@@ -2350,7 +2350,7 @@
         }
       }
     },
-    "/Auth/Me": {
+    "/auth/me": {
       "get": {
         "tags": [
           "Auth"
@@ -2378,7 +2378,7 @@
         ]
       }
     },
-    "/Auth/Logout": {
+    "/auth/logout": {
       "post": {
         "tags": [
           "Auth"
@@ -2391,7 +2391,7 @@
         }
       }
     },
-    "/Auth/Login": {
+    "/auth/login": {
       "post": {
         "tags": [
           "Auth"
@@ -2427,7 +2427,7 @@
         }
       }
     },
-    "/Admin/Users/{phone}/Admin": {
+    "/admin/users/{phone}/admin": {
       "post": {
         "tags": [
           "Admin"
@@ -2457,7 +2457,7 @@
         }
       }
     },
-    "/Admin/Users": {
+    "/admin/users": {
       "get": {
         "tags": [
           "Admin"
@@ -2480,7 +2480,7 @@
         }
       }
     },
-    "/Admin/Bookings/{id}": {
+    "/admin/bookings/{id}": {
       "put": {
         "tags": [
           "Admin"
@@ -2575,7 +2575,7 @@
         }
       }
     },
-    "/Admin/Bookings": {
+    "/admin/bookings": {
       "get": {
         "tags": [
           "Admin"

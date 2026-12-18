@@ -69,7 +69,7 @@ class MetricsTests {
         metrics.close()
     }
 
-    /** What the C# test did by making a recorder at its start: only what happens from here on is asked about. */
+    /** Only what happens from here on is asked about. */
     @BeforeEach
     fun start() = metrics.mark()
 
@@ -83,7 +83,7 @@ class MetricsTests {
     private fun book(facilityId: UUID, start: String, end: String) =
         """{"title":"Lesson","slots":[{"facilityId":"$facilityId","startDateTime":"$start","endDateTime":"$end"}]}"""
 
-    private suspend fun getWithToken(token: String?, path: String = "/Me"): HttpResponse =
+    private suspend fun getWithToken(token: String?, path: String = "/me"): HttpResponse =
         factory.createClient().get(path) { if (token != null) header(HttpHeaders.Authorization, "Bearer $token") }
 
     @Test
@@ -97,14 +97,14 @@ class MetricsTests {
 
         // Somebody else, wanting the same address
         val other = factory.clientFor(ClerkApiFactory.newUserId())
-        val taken = other.postJson("/Tenants", """{"name":"Again","slug":"${org.slug}"}""")
+        val taken = other.postJson("/tenants", """{"name":"Again","slug":"${org.slug}"}""")
 
         taken.assertStatus(HttpStatusCode.Conflict)
         assertEquals(2.0, sum("bookaspace.accounts.created"))
         assertEquals(1.0, sum("bookaspace.tenants.created"))
 
         // Being somebody who is known already is not being new
-        other.get("/Me")
+        other.get("/me")
         assertEquals(2.0, sum("bookaspace.accounts.created"))
     }
 
@@ -114,13 +114,13 @@ class MetricsTests {
 
         suspend fun requireApproval(require: Boolean) =
             org.admin.putJson(
-                "/t/${org.slug}/Settings",
+                "/t/${org.slug}/settings",
                 """{"name":"Test Org","timeZone":"Asia/Singapore","defaultCountryCode":"65","slotMinutes":30,"requireApproval":$require}""",
             )
         assertTrue(requireApproval(false).status.value in 200..299)
 
         suspend fun invite(maxUses: Int): String {
-            val response = org.admin.postJson("/t/${org.slug}/Invites", """{"maxUses":$maxUses}""")
+            val response = org.admin.postJson("/t/${org.slug}/invites", """{"maxUses":$maxUses}""")
             response.assertStatus(HttpStatusCode.Created)
             return response.json().jsonObject.getValue("token").jsonPrimitive.content
         }
@@ -130,25 +130,25 @@ class MetricsTests {
         val second = factory.clientFor(ClerkApiFactory.newUserId())
         metrics.mark()
 
-        first.postJson("/Invites/$once/Accept", "{}").assertStatus(HttpStatusCode.OK)
+        first.postJson("/invites/$once/accept", "{}").assertStatus(HttpStatusCode.OK)
         assertEquals(1.0, sum("bookaspace.invites.used", "outcome" to "joined"))
 
         // In already, so nothing is used
-        first.postJson("/Invites/$once/Accept", "{}").assertStatus(HttpStatusCode.OK)
+        first.postJson("/invites/$once/accept", "{}").assertStatus(HttpStatusCode.OK)
         assertEquals(1.0, sum("bookaspace.invites.used", "outcome" to "already_in"))
 
         // Somebody else, with the only use gone
-        second.postJson("/Invites/$once/Accept", "{}").assertStatus(HttpStatusCode.NotFound)
+        second.postJson("/invites/$once/accept", "{}").assertStatus(HttpStatusCode.NotFound)
         assertEquals(1.0, sum("bookaspace.invites.used", "outcome" to "unusable"))
 
         // A link that was never made
-        second.postJson("/Invites/${UUID.randomUUID().toString().replace("-", "")}/Accept", "{}").assertStatus(HttpStatusCode.NotFound)
+        second.postJson("/invites/${UUID.randomUUID().toString().replace("-", "")}/accept", "{}").assertStatus(HttpStatusCode.NotFound)
         assertEquals(1.0, sum("bookaspace.invites.used", "outcome" to "not_found"))
 
         // Waiting for an admin
         assertTrue(requireApproval(true).status.value in 200..299)
         val approval = invite(5)
-        second.postJson("/Invites/$approval/Accept", "{}").assertStatus(HttpStatusCode.OK)
+        second.postJson("/invites/$approval/accept", "{}").assertStatus(HttpStatusCode.OK)
 
         assertEquals(1.0, sum("bookaspace.invites.used", "outcome" to "waiting"))
         assertEquals(5.0, sum("bookaspace.invites.used"))
@@ -160,34 +160,34 @@ class MetricsTests {
         val facility = org.addFacility("Hall")
         metrics.mark()
 
-        val made = org.admin.postJson("/t/${org.slug}/Bookings", book(facility, at(3, 9), at(3, 11)))
+        val made = org.admin.postJson("/t/${org.slug}/bookings", book(facility, at(3, 9), at(3, 11)))
         made.assertStatus(HttpStatusCode.Created)
         val id = made.json().jsonArray.single().jsonObject.getValue("id").jsonPrimitive.content
         assertEquals(1.0, sum("bookaspace.bookings.made"))
 
         // Somebody else has it: not made, and said so
-        val clash = org.admin.postJson("/t/${org.slug}/Bookings", book(facility, at(3, 10), at(3, 12)))
+        val clash = org.admin.postJson("/t/${org.slug}/bookings", book(facility, at(3, 10), at(3, 12)))
         clash.assertStatus(HttpStatusCode.Conflict)
         assertEquals(1.0, sum("bookaspace.bookings.made"))
         assertEquals(1.0, sum("bookaspace.bookings.clashes"))
 
         // Moved onto the same time as another
-        val other = org.admin.postJson("/t/${org.slug}/Bookings", book(facility, at(4, 9), at(4, 11)))
+        val other = org.admin.postJson("/t/${org.slug}/bookings", book(facility, at(4, 9), at(4, 11)))
         val otherId = other.json().jsonArray.single().jsonObject.getValue("id").jsonPrimitive.content
-        val moved = org.admin.putJson("/t/${org.slug}/Bookings/$otherId", """{"title":"Moved","startDateTime":"${at(3, 9)}","endDateTime":"${at(3, 11)}"}""")
+        val moved = org.admin.putJson("/t/${org.slug}/bookings/$otherId", """{"title":"Moved","startDateTime":"${at(3, 9)}","endDateTime":"${at(3, 11)}"}""")
         moved.assertStatus(HttpStatusCode.Conflict)
         assertEquals(2.0, sum("bookaspace.bookings.clashes"))
         assertEquals(0.0, sum("bookaspace.bookings.changed"))
 
-        org.admin.putJson("/t/${org.slug}/Bookings/$id", """{"title":"Changed"}""").assertStatus(HttpStatusCode.OK)
+        org.admin.putJson("/t/${org.slug}/bookings/$id", """{"title":"Changed"}""").assertStatus(HttpStatusCode.OK)
         assertEquals(1.0, sum("bookaspace.bookings.changed"))
 
-        org.admin.deleteIt("/t/${org.slug}/Bookings/$id").assertStatus(HttpStatusCode.NoContent)
+        org.admin.deleteIt("/t/${org.slug}/bookings/$id").assertStatus(HttpStatusCode.NoContent)
         assertEquals(1.0, sum("bookaspace.bookings.cancelled"))
 
         // Every slot of a booking is a booking, as that is what is stored and what a limit counts
         val slots = listOf(5, 6, 7).joinToString(",") { days -> """{"facilityId":"$facility","startDateTime":"${at(days, 9)}","endDateTime":"${at(days, 10)}"}""" }
-        val several = org.admin.postJson("/t/${org.slug}/Bookings", """{"title":"Series","slots":[$slots]}""")
+        val several = org.admin.postJson("/t/${org.slug}/bookings", """{"title":"Series","slots":[$slots]}""")
         several.assertStatus(HttpStatusCode.Created)
         assertEquals(5.0, sum("bookaspace.bookings.made"))
     }
@@ -197,11 +197,11 @@ class MetricsTests {
         val org = factory.createOrg()
         metrics.mark()
 
-        org.admin.postJson("/t/${org.slug}/Teams", """{"name":"Design team"}""").assertStatus(HttpStatusCode.Created)
+        org.admin.postJson("/t/${org.slug}/teams", """{"name":"Design team"}""").assertStatus(HttpStatusCode.Created)
         assertEquals(0.0, sum("bookaspace.quota.refusals"))
 
-        org.admin.postJson("/t/${org.slug}/Teams", """{"name":"Support team"}""").assertStatus(HttpStatusCode.Forbidden)
-        org.admin.postJson("/t/${org.slug}/Teams", """{"name":"Ops team"}""").assertStatus(HttpStatusCode.Forbidden)
+        org.admin.postJson("/t/${org.slug}/teams", """{"name":"Support team"}""").assertStatus(HttpStatusCode.Forbidden)
+        org.admin.postJson("/t/${org.slug}/teams", """{"name":"Ops team"}""").assertStatus(HttpStatusCode.Forbidden)
 
         assertEquals(2.0, sum("bookaspace.quota.refusals", "limit" to "team-limit"))
         assertEquals(2.0, sum("bookaspace.quota.refusals"))
@@ -282,10 +282,10 @@ class MetricsTests {
         metrics.mark()
 
         // Bad, so nothing is made, but each is a go
-        repeat(10) { person.postJson("/Tenants", """{"name":"x","slug":"!"}""") }
+        repeat(10) { person.postJson("/tenants", """{"name":"x","slug":"!"}""") }
         assertEquals(0.0, sum("bookaspace.rate_limit.rejections"))
 
-        val refused = person.postJson("/Tenants", """{"name":"x","slug":"!"}""")
+        val refused = person.postJson("/tenants", """{"name":"x","slug":"!"}""")
 
         refused.assertStatus(HttpStatusCode.TooManyRequests)
         assertEquals(1.0, sum("bookaspace.rate_limit.rejections", "policy" to "create-organization"))

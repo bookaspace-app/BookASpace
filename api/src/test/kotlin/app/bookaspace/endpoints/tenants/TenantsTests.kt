@@ -47,7 +47,7 @@ class TenantsTests {
     private fun clientFor(userId: String, name: String? = "Some One") = factory.clientFor(userId, name)
 
     private suspend fun create(client: HttpClient, slug: String, name: String = "Test Org", timeZone: String? = "Asia/Singapore"): HttpResponse =
-        client.postJson("/Tenants", jsonOf("name" to name, "slug" to slug, "timeZone" to timeZone))
+        client.postJson("/tenants", jsonOf("name" to name, "slug" to slug, "timeZone" to timeZone))
 
     private suspend fun accountId(client: HttpClient): UUID = factory.accountIdOf(client)
 
@@ -74,7 +74,7 @@ class TenantsTests {
         assertEquals(slug, created.str("slug"))
         assertEquals("Europe/London", created.str("timeZone"))
 
-        val me = client.get("/Me").json()
+        val me = client.get("/me").json()
         val membership = me["memberships"].items().single()
         assertEquals(slug, membership.str("tenantSlug"))
         assertEquals("Admin", membership.str("role"))
@@ -123,7 +123,7 @@ class TenantsTests {
         create(client, newSlug(), name = "x").assertStatus(HttpStatusCode.BadRequest)
         create(client, newSlug(), name = "x".repeat(101)).assertStatus(HttpStatusCode.BadRequest)
         create(client, newSlug(), timeZone = "Mars/Olympus_Mons").assertStatus(HttpStatusCode.BadRequest)
-        client.postJson("/Tenants", jsonOf("name" to "Fine", "slug" to newSlug(), "defaultCountryCode" to "+65")).assertStatus(HttpStatusCode.BadRequest)
+        client.postJson("/tenants", jsonOf("name" to "Fine", "slug" to newSlug(), "defaultCountryCode" to "+65")).assertStatus(HttpStatusCode.BadRequest)
     }
 
     @Test
@@ -138,7 +138,7 @@ class TenantsTests {
         response.assertStatus(HttpStatusCode.Conflict)
         assertTrue(response.text().contains("slug-taken"))
         assertEquals("First", tenantOf(slug).name)
-        val me = second.get("/Me").json()
+        val me = second.get("/me").json()
         assertEquals(0, me["memberships"].items().size)
         // And one that was there before, such as a tenant carried over
         create(second, factory.slug).assertStatus(HttpStatusCode.Conflict)
@@ -179,7 +179,7 @@ class TenantsTests {
         val userId = newUser()
         val clients = (0 until 8).map { clientFor(userId) }
         // The account has to exist before they are made at once, as that is what is being locked
-        clients[0].get("/Me").assertStatus(HttpStatusCode.OK)
+        clients[0].get("/me").assertStatus(HttpStatusCode.OK)
 
         val statuses = coroutineScope { clients.map { c -> async(Dispatchers.IO) { create(c, newSlug()).status } }.awaitAll() }
 
@@ -247,7 +247,7 @@ class TenantsTests {
         factory.repos.tenants.save(tenantOf(slug).copy(status = TenantStatus.Suspended))
 
         founder.get("/t/$slug").assertStatus(HttpStatusCode.Forbidden)
-        founder.get("/t/$slug/Settings").assertStatus(HttpStatusCode.Forbidden)
+        founder.get("/t/$slug/settings").assertStatus(HttpStatusCode.Forbidden)
     }
 
     @Test
@@ -271,10 +271,10 @@ class TenantsTests {
         create(first, mine).assertStatus(HttpStatusCode.Created)
         create(second, theirs, "Theirs").assertStatus(HttpStatusCode.Created)
 
-        first.get("/t/$mine/Settings").assertStatus(HttpStatusCode.OK)
+        first.get("/t/$mine/settings").assertStatus(HttpStatusCode.OK)
         first.get("/t/$theirs").assertStatus(HttpStatusCode.NotFound)
-        first.get("/t/$theirs/Settings").assertStatus(HttpStatusCode.NotFound)
-        val change = first.putJson("/t/$theirs/Settings", jsonOf("name" to "Taken over", "timeZone" to "UTC", "defaultCountryCode" to "65", "slotMinutes" to 60, "requireApproval" to false))
+        first.get("/t/$theirs/settings").assertStatus(HttpStatusCode.NotFound)
+        val change = first.putJson("/t/$theirs/settings", jsonOf("name" to "Taken over", "timeZone" to "UTC", "defaultCountryCode" to "65", "slotMinutes" to 60, "requireApproval" to false))
         change.assertStatus(HttpStatusCode.NotFound)
         val stored = tenantOf(theirs)
         assertEquals("Theirs", stored.name)
@@ -289,12 +289,12 @@ class TenantsTests {
 
         val response =
             founder.putJson(
-                "/t/$slug/Settings",
+                "/t/$slug/settings",
                 jsonOf("name" to " After ", "timeZone" to "America/New_York", "defaultCountryCode" to "1", "slotMinutes" to 15, "requireApproval" to false),
             )
 
         response.assertStatus(HttpStatusCode.OK)
-        val settings = founder.get("/t/$slug/Settings").json()
+        val settings = founder.get("/t/$slug/settings").json()
         assertEquals("After", settings.str("name"))
         assertEquals("America/New_York", settings.str("timeZone"))
         assertEquals("1", settings.str("defaultCountryCode"))
@@ -316,11 +316,11 @@ class TenantsTests {
 
         val responses =
             listOf(
-                founder.putJson("/t/$slug/Settings", good(name = "x")),
-                founder.putJson("/t/$slug/Settings", good(timeZone = "Nowhere/Land")),
-                founder.putJson("/t/$slug/Settings", good(code = "+65")),
-                founder.putJson("/t/$slug/Settings", good(slot = 20)),
-                founder.putJson("/t/$slug/Settings", good(slot = 0)),
+                founder.putJson("/t/$slug/settings", good(name = "x")),
+                founder.putJson("/t/$slug/settings", good(timeZone = "Nowhere/Land")),
+                founder.putJson("/t/$slug/settings", good(code = "+65")),
+                founder.putJson("/t/$slug/settings", good(slot = 20)),
+                founder.putJson("/t/$slug/settings", good(slot = 0)),
             )
 
         assertEquals(setOf(HttpStatusCode.BadRequest), responses.map { it.status }.toSet())
@@ -336,11 +336,11 @@ class TenantsTests {
         join(member, slug)
 
         member.get("/t/$slug").assertStatus(HttpStatusCode.OK)
-        val read = member.get("/t/$slug/Settings")
+        val read = member.get("/t/$slug/settings")
         read.assertStatus(HttpStatusCode.Forbidden)
         assertTrue(read.text().contains("admin-only"))
         assertEquals("application/problem+json", read.mediaType())
-        val change = member.putJson("/t/$slug/Settings", jsonOf("name" to "Mine now", "timeZone" to "UTC", "defaultCountryCode" to "65", "slotMinutes" to 30, "requireApproval" to false))
+        val change = member.putJson("/t/$slug/settings", jsonOf("name" to "Mine now", "timeZone" to "UTC", "defaultCountryCode" to "65", "slotMinutes" to 30, "requireApproval" to false))
         change.assertStatus(HttpStatusCode.Forbidden)
         val stored = tenantOf(slug)
         assertEquals("Before", stored.name)
@@ -353,13 +353,13 @@ class TenantsTests {
         val slug = newSlug()
         create(founder, slug).assertStatus(HttpStatusCode.Created)
 
-        val response = founder.putJson("/t/$slug/Me", jsonOf("displayName" to " Sam Lee "))
+        val response = founder.putJson("/t/$slug/me", jsonOf("displayName" to " Sam Lee "))
 
         response.assertStatus(HttpStatusCode.OK)
         assertEquals("Sam Lee", response.json().str("displayName"))
         assertEquals("Sam Lee", founder.get("/t/$slug").json()["me"].str("displayName"))
         assertEquals("member.renamed", factory.repos.audit.recent(tenantOf(slug).id, 1).single().action)
-        founder.putJson("/t/$slug/Me", jsonOf("displayName" to " ")).assertStatus(HttpStatusCode.BadRequest)
+        founder.putJson("/t/$slug/me", jsonOf("displayName" to " ")).assertStatus(HttpStatusCode.BadRequest)
     }
 
     @Test
@@ -370,13 +370,13 @@ class TenantsTests {
         fun settings(claiming: Boolean) =
             jsonOf("name" to "Test Org", "timeZone" to "UTC", "defaultCountryCode" to "65", "slotMinutes" to 30, "requireApproval" to true, "claimingEnabled" to claiming)
 
-        val on = founder.putJson("/t/$slug/Settings", settings(true))
+        val on = founder.putJson("/t/$slug/settings", settings(true))
         on.assertStatus(HttpStatusCode.BadRequest)
         assertTrue(on.text().contains("claim-cannot-enable"))
 
         factory.repos.tenants.save(tenantOf(slug).copy(isClaimingEnabled = true))
-        founder.putJson("/t/$slug/Settings", settings(false)).assertStatus(HttpStatusCode.OK)
-        assertFalse(founder.get("/t/$slug/Settings").json().bool("claimingEnabled"))
+        founder.putJson("/t/$slug/settings", settings(false)).assertStatus(HttpStatusCode.OK)
+        assertFalse(founder.get("/t/$slug/settings").json().bool("claimingEnabled"))
         assertFalse(tenantOf(slug).isClaimingEnabled)
     }
 }

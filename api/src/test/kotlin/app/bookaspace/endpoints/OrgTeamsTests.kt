@@ -36,7 +36,7 @@ class OrgTeamsTests {
     fun close() = factory.close()
 
     private suspend fun make(admin: HttpClient, slug: String, name: String): UUID {
-        val response = admin.postJson("/t/$slug/Teams", """{"name":"$name"}""")
+        val response = admin.postJson("/t/$slug/teams", """{"name":"$name"}""")
         response.assertStatus(HttpStatusCode.Created)
         return UUID.fromString(response.json().jsonObject.getValue("id").jsonPrimitive.content)
     }
@@ -52,14 +52,14 @@ class OrgTeamsTests {
 
         val design = make(org.admin, org.slug, " Design ")
         make(org.admin, org.slug, "Ops")
-        val renamed = org.admin.putJson("/t/${org.slug}/Teams/$design", """{"name":"Design team"}""")
+        val renamed = org.admin.putJson("/t/${org.slug}/teams/$design", """{"name":"Design team"}""")
 
         renamed.assertStatus(HttpStatusCode.OK)
-        val listed = member.get("/t/${org.slug}/Teams").json()
+        val listed = member.get("/t/${org.slug}/teams").json()
         assertEquals(listOf("Design team", "Ops"), names(listed).sorted())
 
-        org.admin.deleteIt("/t/${org.slug}/Teams/$design").assertStatus(HttpStatusCode.NoContent)
-        val after = member.get("/t/${org.slug}/Teams").json()
+        org.admin.deleteIt("/t/${org.slug}/teams/$design").assertStatus(HttpStatusCode.NoContent)
+        val after = member.get("/t/${org.slug}/teams").json()
         assertEquals(listOf("Ops"), names(after))
     }
 
@@ -67,8 +67,8 @@ class OrgTeamsTests {
     fun `A name that is empty or too long is refused`() = runBlocking {
         val org = factory.createOrg()
 
-        org.admin.postJson("/t/${org.slug}/Teams", """{"name":"  "}""").assertStatus(HttpStatusCode.BadRequest)
-        org.admin.postJson("/t/${org.slug}/Teams", """{"name":"${"x".repeat(101)}"}""").assertStatus(HttpStatusCode.BadRequest)
+        org.admin.postJson("/t/${org.slug}/teams", """{"name":"  "}""").assertStatus(HttpStatusCode.BadRequest)
+        org.admin.postJson("/t/${org.slug}/teams", """{"name":"${"x".repeat(101)}"}""").assertStatus(HttpStatusCode.BadRequest)
         assertEquals(0, teamCount(org.tenantId))
     }
 
@@ -79,14 +79,14 @@ class OrgTeamsTests {
         make(org.admin, org.slug, "Design")
         val ops = make(org.admin, org.slug, "Ops")
 
-        val again = org.admin.postJson("/t/${org.slug}/Teams", """{"name":"Design"}""")
-        val rename = org.admin.putJson("/t/${org.slug}/Teams/$ops", """{"name":"Design"}""")
+        val again = org.admin.postJson("/t/${org.slug}/teams", """{"name":"Design"}""")
+        val rename = org.admin.putJson("/t/${org.slug}/teams/$ops", """{"name":"Design"}""")
 
         again.assertStatus(HttpStatusCode.Conflict)
         assertTrue(again.bodyAsText().contains("team-exists"))
         rename.assertStatus(HttpStatusCode.Conflict)
         assertEquals("Ops", factory.repos.tenants.findTeam(org.tenantId, ops)!!.name)
-        other.admin.postJson("/t/${other.slug}/Teams", """{"name":"Design"}""").assertStatus(HttpStatusCode.Created)
+        other.admin.postJson("/t/${other.slug}/teams", """{"name":"Design"}""").assertStatus(HttpStatusCode.Created)
     }
 
     @Test
@@ -95,9 +95,9 @@ class OrgTeamsTests {
         val (member, _) = org.addMember()
         val design = make(org.admin, org.slug, "Design")
 
-        val create = member.postJson("/t/${org.slug}/Teams", """{"name":"Mine"}""")
-        val rename = member.putJson("/t/${org.slug}/Teams/$design", """{"name":"Mine"}""")
-        val delete = member.deleteIt("/t/${org.slug}/Teams/$design")
+        val create = member.postJson("/t/${org.slug}/teams", """{"name":"Mine"}""")
+        val rename = member.putJson("/t/${org.slug}/teams/$design", """{"name":"Mine"}""")
+        val delete = member.deleteIt("/t/${org.slug}/teams/$design")
 
         assertEquals(setOf(HttpStatusCode.Forbidden), listOf(create, rename, delete).map { it.status }.toSet())
         assertEquals(listOf("Design"), factory.repos.tenants.teams(org.tenantId).map { it.name })
@@ -126,9 +126,9 @@ class OrgTeamsTests {
             ),
         )
 
-        val people = org.admin.deleteIt("/t/${org.slug}/Teams/$withPeople")
-        val bookings = org.admin.deleteIt("/t/${org.slug}/Teams/$withBookings")
-        val none = org.admin.deleteIt("/t/${org.slug}/Teams/$empty")
+        val people = org.admin.deleteIt("/t/${org.slug}/teams/$withPeople")
+        val bookings = org.admin.deleteIt("/t/${org.slug}/teams/$withBookings")
+        val none = org.admin.deleteIt("/t/${org.slug}/teams/$empty")
 
         people.assertStatus(HttpStatusCode.Conflict)
         assertTrue(people.bodyAsText().contains("team-in-use"))
@@ -147,12 +147,12 @@ class OrgTeamsTests {
         make(org.admin, org.slug, "Mine")
         val theirs = make(other.admin, other.slug, "Theirs")
 
-        val listed = org.admin.get("/t/${org.slug}/Teams").json()
+        val listed = org.admin.get("/t/${org.slug}/teams").json()
         // With the address of their own organisation and the ID of somebody else's team
-        val rename = org.admin.putJson("/t/${org.slug}/Teams/$theirs", """{"name":"Taken"}""")
-        val delete = org.admin.deleteIt("/t/${org.slug}/Teams/$theirs")
+        val rename = org.admin.putJson("/t/${org.slug}/teams/$theirs", """{"name":"Taken"}""")
+        val delete = org.admin.deleteIt("/t/${org.slug}/teams/$theirs")
         // And the address of theirs, which they aren't in
-        val direct = org.admin.deleteIt("/t/${other.slug}/Teams/$theirs")
+        val direct = org.admin.deleteIt("/t/${other.slug}/teams/$theirs")
 
         assertEquals(listOf("Mine"), names(listed))
         assertEquals(setOf(HttpStatusCode.NotFound), listOf(rename, delete, direct).map { it.status }.toSet())

@@ -50,16 +50,16 @@ class BookingTests {
 
     private suspend fun create(facility: String, start: OffsetDateTime, end: OffsetDateTime): HttpResponse =
         client.postJson(
-            "/Booking",
+            "/booking",
             """{"title":"Workshop","facilityName":"$facility","startDateTime":"${json(start)}","endDateTime":"${json(end)}"}""",
         )
 
-    private suspend fun list(who: HttpClient = client): JsonArray = who.get("/Booking").json().jsonArray
+    private suspend fun list(who: HttpClient = client): JsonArray = who.get("/booking").json().jsonArray
 
     private fun idOf(response: JsonElement) = UUID.fromString(response.jsonObject.getValue("id").jsonPrimitive.content)
 
     private suspend fun shownStart(id: UUID): OffsetDateTime =
-        OffsetDateTime.parse(client.get("/Booking/$id").json().jsonObject.getValue("startDateTime").jsonPrimitive.content)
+        OffsetDateTime.parse(client.get("/booking/$id").json().jsonObject.getValue("startDateTime").jsonPrimitive.content)
 
     @Test
     fun `Bookings are shown in the organisation's time zone`() = runBlocking {
@@ -88,7 +88,7 @@ class BookingTests {
         val booker = factory.repos.members.find(factory.memberIdOf(Users.BOOKER))!!
         factory.repos.members.save(booker.copy(status = MemberStatus.Removed))
 
-        val listed = factory.createClientFor(Users.ADMIN).get("/Booking") { parameter("userPhone", Users.BOOKER) }.json().jsonArray.single().jsonObject
+        val listed = factory.createClientFor(Users.ADMIN).get("/booking") { parameter("userPhone", Users.BOOKER) }.json().jsonArray.single().jsonObject
 
         assertEquals(id.toString(), listed.getValue("id").jsonPrimitive.content)
         assertEquals(JsonNull, listed.getValue("user"))
@@ -107,16 +107,16 @@ class BookingTests {
         assertEquals("Workshop", listed.getValue("title").jsonPrimitive.content)
         assertEquals("Sam Booker", listed.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
 
-        val updated = client.postJson("/Booking/$id", """{"title":"Workshop plan"}""")
+        val updated = client.postJson("/booking/$id", """{"title":"Workshop plan"}""")
         updated.assertStatus(HttpStatusCode.Created)
         val relisted = list().single().jsonObject
         assertEquals("Workshop plan", relisted.getValue("title").jsonPrimitive.content)
-        assertEquals("Workshop plan", client.get("/Booking/$id").json().jsonObject.getValue("title").jsonPrimitive.content)
+        assertEquals("Workshop plan", client.get("/booking/$id").json().jsonObject.getValue("title").jsonPrimitive.content)
 
-        val deleted = client.deleteIt("/Booking/$id")
+        val deleted = client.deleteIt("/booking/$id")
         deleted.assertStatus(HttpStatusCode.NoContent)
         assertTrue(list().isEmpty())
-        client.get("/Booking/$id").assertStatus(HttpStatusCode.NotFound)
+        client.get("/booking/$id").assertStatus(HttpStatusCode.NotFound)
 
         factory.assertStoredBookings(0)
     }
@@ -137,7 +137,7 @@ class BookingTests {
         factory.addBooking(existing("Eiger", midnight(5), midnight(6)))
 
         // With gzip: Brotli is dropped, as Ktor has no encoder for it
-        val response = client.get("/Booking") { header(HttpHeaders.AcceptEncoding, "gzip") }
+        val response = client.get("/booking") { header(HttpHeaders.AcceptEncoding, "gzip") }
 
         response.assertStatus(HttpStatusCode.OK)
         assertEquals(listOf("gzip"), response.headers.getAll(HttpHeaders.ContentEncoding))
@@ -152,10 +152,10 @@ class BookingTests {
         created.assertStatus(HttpStatusCode.Created)
         val id = idOf(created.json())
 
-        val updated = withTimeout(timeout) { client.postJson("/Booking/$id", """{"title":"Workshop plan"}""") }
+        val updated = withTimeout(timeout) { client.postJson("/booking/$id", """{"title":"Workshop plan"}""") }
         updated.assertStatus(HttpStatusCode.Created)
 
-        val deleted = withTimeout(timeout) { client.deleteIt("/Booking/$id") }
+        val deleted = withTimeout(timeout) { client.deleteIt("/booking/$id") }
         deleted.assertStatus(HttpStatusCode.NoContent)
 
         assertTrue(factory.telegram.messages.isEmpty())
@@ -175,15 +175,15 @@ class BookingTests {
         val existing = existing("Eiger", midnight(5), midnight(6))
         factory.addBooking(existing)
 
-        val listed = admin.get("/Admin/Bookings").json().jsonArray.single().jsonObject
+        val listed = admin.get("/admin/bookings").json().jsonArray.single().jsonObject
         assertEquals("Alex Teammate", listed.getValue("user").jsonObject.getValue("name").jsonPrimitive.content)
 
-        val edited = admin.putJson("/Admin/Bookings/${existing.id}", """{"title":"Edited"}""")
+        val edited = admin.putJson("/admin/bookings/${existing.id}", """{"title":"Edited"}""")
         edited.assertStatus(HttpStatusCode.OK)
         val relisted = list().single().jsonObject
         assertEquals("Edited", relisted.getValue("title").jsonPrimitive.content)
 
-        val deleted = admin.deleteIt("/Admin/Bookings/${existing.id}")
+        val deleted = admin.deleteIt("/admin/bookings/${existing.id}")
         deleted.assertStatus(HttpStatusCode.NoContent)
         assertTrue(list().isEmpty())
         factory.assertStoredBookings(0)

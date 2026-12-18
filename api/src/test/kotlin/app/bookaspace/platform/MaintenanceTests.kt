@@ -43,8 +43,8 @@ class MaintenanceTests {
     fun `Things can still be read`() = runBlocking {
         val client = factory.createClientFor(Users.BOOKER)
 
-        success(client.get("/Booking"))
-        success(client.get("/Facility"))
+        success(client.get("/booking"))
+        success(client.get("/facility"))
         success(client.get("/health"))
     }
 
@@ -54,11 +54,11 @@ class MaintenanceTests {
         val day = OffsetDateTime.now(ZoneOffset.UTC).plusDays(3).truncatedTo(ChronoUnit.DAYS)
 
         val made = client.postJson(
-            "/Booking",
+            "/booking",
             """{"title":"Range","facilityName":"Field","startDateTime":"${day.plusHours(8)}","endDateTime":"${day.plusHours(10)}"}""",
         )
-        val cancelled = client.deleteIt("/Booking/${UUID.randomUUID()}")
-        val login = client.postJson("/Auth/Login", """{"phone":"${Users.BOOKER}"}""")
+        val cancelled = client.deleteIt("/booking/${UUID.randomUUID()}")
+        val login = client.postJson("/auth/login", """{"phone":"${Users.BOOKER}"}""")
 
         for (response in listOf(made, cancelled, login)) {
             response.assertStatus(HttpStatusCode.ServiceUnavailable)
@@ -76,7 +76,7 @@ class MaintenanceTests {
     fun `A telegram update is refused so that telegram sends it again later`() = runBlocking {
         val client = factory.createClient()
 
-        val response = client.post("/Bot") {
+        val response = client.post("/bot") {
             header("X-Telegram-Bot-Api-Secret-Token", ApiFactory.TELEGRAM_WEBHOOK_SECRET)
             contentType(ContentType.Application.Json)
             setBody("""{"update_id":1}""")
@@ -90,7 +90,7 @@ class MaintenanceTests {
         DatabaseApiFactory().use { normal ->
             val client = normal.createClientFor(Users.BOOKER)
 
-            val response = client.deleteIt("/Booking/${UUID.randomUUID()}")
+            val response = client.deleteIt("/booking/${UUID.randomUUID()}")
 
             response.assertStatus(HttpStatusCode.NotFound)
         }

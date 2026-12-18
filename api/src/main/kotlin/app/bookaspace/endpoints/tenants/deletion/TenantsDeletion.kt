@@ -33,14 +33,14 @@ class DeletionPostResponse(
 )
 
 /**
- * `POST` and `DELETE /Tenants/{slug}/Deletion`: an admin asks for their organisation to be deleted, and nobody can use it from then, and it is deleted for good
+ * `POST` and `DELETE /tenants/{slug}/deletion`: an admin asks for their organisation to be deleted, and nobody can use it from then, and it is deleted for good
  * after `Limits:DeletionGraceDays`, unless an admin takes that back.
  */
 fun Route.tenantsDeletionRoutes(core: CoreServices) {
     val deletions = TenantDeletions(core.repos, core.settings.limits, core.clock)
 
     clerkRoutes(core) {
-        postJson<DeletionPostRequest>("/Tenants/{slug}/Deletion") { request ->
+        postJson<DeletionPostRequest>("/tenants/{slug}/deletion") { request ->
             val slug = call.parameters["slug"]!!
             if (request.confirm.trim() != slug) throw Invalid(listOf(ProblemError("confirm", "Type the address of the organisation to say that you mean it.")))
 
@@ -52,7 +52,7 @@ fun Route.tenantsDeletionRoutes(core: CoreServices) {
             }
         }
 
-        delete("/Tenants/{slug}/Deletion") {
+        delete("/tenants/{slug}/deletion") {
             when (deletions.restore(call.parameters["slug"]!!, call.account(core).id)) {
                 DeletionOutcome.NotFound -> call.respond(HttpStatusCode.NotFound)
                 DeletionOutcome.NotInThatState -> throw Refusal(409, "not-pending-deletion", "It isn't to be deleted.")

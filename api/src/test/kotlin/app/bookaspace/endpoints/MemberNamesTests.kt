@@ -38,7 +38,7 @@ class MemberNamesTests {
     /** An organisation that the person signed in with the client makes, so they are called by the name on their account in it. */
     private suspend fun makeOrg(client: HttpClient): UUID {
         val slug = ClerkApiFactory.newSlug()
-        client.postJson("/Tenants", """{"name":"Their Org","slug":"$slug","timeZone":"Asia/Singapore"}""").assertStatus(HttpStatusCode.Created)
+        client.postJson("/tenants", """{"name":"Their Org","slug":"$slug","timeZone":"Asia/Singapore"}""").assertStatus(HttpStatusCode.Created)
         return factory.repos.tenants.findBySlug(slug)!!.id
     }
 
@@ -57,9 +57,9 @@ class MemberNamesTests {
         factory.repos.members.insert(Member(id = UUID.randomUUID(), tenantId = left, accountId = accountId, displayName = "Sam Lee Tan", status = MemberStatus.Removed))
 
         val after = factory.clientFor(userId, "Lee Sam Tan")
-        val me = after.get("/Me").json()
+        val me = after.get("/me").json()
         // Asked again, there is nothing more to do
-        after.get("/Me").json()
+        after.get("/me").json()
 
         assertEquals("Lee Sam Tan", me.jsonObject.getValue("name").jsonPrimitive.content)
         assertEquals("Lee Sam Tan", nameIn(same, accountId))
@@ -85,7 +85,7 @@ class MemberNamesTests {
         val tenantId = makeOrg(client)
         val slug = factory.repos.tenants.find(tenantId)!!.slug
 
-        val response = client.putJson("/t/$slug/Me", """{"displayName":" Sammy "}""")
+        val response = client.putJson("/t/$slug/me", """{"displayName":" Sammy "}""")
 
         response.assertStatus(HttpStatusCode.OK)
         val me = response.json().jsonObject
@@ -99,12 +99,12 @@ class MemberNamesTests {
 
         // Called something else, it stays when the name on the account changes
         val renamed = factory.clientFor(userId, "Lee Sam Tan")
-        renamed.get("/Me").json()
+        renamed.get("/me").json()
         assertEquals("Sammy", nameIn(tenantId, accountId))
 
         // And back to the name on the account, it follows it again
-        renamed.putJson("/t/$slug/Me", """{"displayName":"Lee Sam Tan"}""").assertStatus(HttpStatusCode.OK)
-        factory.clientFor(userId, "Tan").get("/Me").json()
+        renamed.putJson("/t/$slug/me", """{"displayName":"Lee Sam Tan"}""").assertStatus(HttpStatusCode.OK)
+        factory.clientFor(userId, "Tan").get("/me").json()
         assertEquals("Tan", nameIn(tenantId, accountId))
     }
 
@@ -115,10 +115,10 @@ class MemberNamesTests {
         val (waiting, _) = org.addMember("Waiting", status = MemberStatus.Pending)
         val outsider = factory.clientFor(ClerkApiFactory.newUserId())
 
-        member.putJson("/t/${org.slug}/Me", """{"displayName":"  "}""").assertStatus(HttpStatusCode.BadRequest)
-        member.putJson("/t/${org.slug}/Me", """{"displayName":"${"a".repeat(201)}"}""").assertStatus(HttpStatusCode.BadRequest)
-        waiting.putJson("/t/${org.slug}/Me", """{"displayName":"Let me in"}""").assertStatus(HttpStatusCode.Forbidden)
-        outsider.putJson("/t/${org.slug}/Me", """{"displayName":"Not one of them"}""").assertStatus(HttpStatusCode.NotFound)
+        member.putJson("/t/${org.slug}/me", """{"displayName":"  "}""").assertStatus(HttpStatusCode.BadRequest)
+        member.putJson("/t/${org.slug}/me", """{"displayName":"${"a".repeat(201)}"}""").assertStatus(HttpStatusCode.BadRequest)
+        waiting.putJson("/t/${org.slug}/me", """{"displayName":"Let me in"}""").assertStatus(HttpStatusCode.Forbidden)
+        outsider.putJson("/t/${org.slug}/me", """{"displayName":"Not one of them"}""").assertStatus(HttpStatusCode.NotFound)
         assertEquals("A Member", factory.repos.members.find(memberId)!!.displayName)
         assertEquals(0, renames(org.tenantId))
     }

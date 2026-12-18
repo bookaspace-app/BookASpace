@@ -29,8 +29,7 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 
 /**
- * A copy of what is kept for the admins of an organisation (`Org/Export`). The tests of the person's own copy, `/Me/Export`, which are in the same C# class
- * (`ExportTests`), belong to the ClerkAccounts slice.
+ * A copy of what is kept for the admins of an organisation (`GET /t/{slug}/export`). The tests of the person's own copy, `/me/export`, are in [MeExportTests].
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class OrgExportTests {
@@ -77,7 +76,7 @@ class OrgExportTests {
         book(other, adminMemberId(other), elsewhere, 5, "Somebody else's")
         other.addMember("Other Member", phone = "+6590000005")
 
-        val response = org.admin.get("/t/${org.slug}/Export")
+        val response = org.admin.get("/t/${org.slug}/export")
 
         response.assertStatus(HttpStatusCode.OK)
         val fileName = Regex("filename=\"?([^\";]*)\"?").find(response.headers["Content-Disposition"]!!)?.groupValues?.get(1)
@@ -123,28 +122,28 @@ class OrgExportTests {
         val (member, _) = org.addMember()
         val nobody = factory.createClient()
 
-        member.get("/t/${org.slug}/Export").assertStatus(HttpStatusCode.Forbidden)
-        other.admin.get("/t/${org.slug}/Export").assertStatus(HttpStatusCode.NotFound)
-        assertNotEquals(HttpStatusCode.OK, nobody.get("/t/${org.slug}/Export").status)
+        member.get("/t/${org.slug}/export").assertStatus(HttpStatusCode.Forbidden)
+        other.admin.get("/t/${org.slug}/export").assertStatus(HttpStatusCode.NotFound)
+        assertNotEquals(HttpStatusCode.OK, nobody.get("/t/${org.slug}/export").status)
         assertEquals(0, exports(org))
 
-        org.admin.get("/t/${org.slug}/Export").ensureSuccess()
+        org.admin.get("/t/${org.slug}/export").ensureSuccess()
 
         val written = factory.repos.audit.recent(org.tenantId, 100).single { it.action == "tenant.exported" }
         assertNotNull(written.actorMemberId)
-        val history = org.admin.get("/t/${org.slug}/Export").json()["history"]
+        val history = org.admin.get("/t/${org.slug}/export").json()["history"]
         assertTrue(history.items().any { it.str("action") == "tenant.exported" })
     }
 
     @Test
     fun `A copy of an organisation is limited for the person asking and needs it to be available`() = runBlocking {
         val org = factory.createOrg()
-        repeat(5) { org.admin.get("/t/${org.slug}/Export").assertStatus(HttpStatusCode.OK) }
+        repeat(5) { org.admin.get("/t/${org.slug}/export").assertStatus(HttpStatusCode.OK) }
 
-        org.admin.get("/t/${org.slug}/Export").assertStatus(HttpStatusCode.TooManyRequests)
+        org.admin.get("/t/${org.slug}/export").assertStatus(HttpStatusCode.TooManyRequests)
 
         val suspended = factory.createOrg()
         factory.repos.tenants.save(factory.repos.tenants.find(suspended.tenantId)!!.copy(status = TenantStatus.Suspended))
-        suspended.admin.get("/t/${suspended.slug}/Export").assertStatus(HttpStatusCode.Forbidden)
+        suspended.admin.get("/t/${suspended.slug}/export").assertStatus(HttpStatusCode.Forbidden)
     }
 }

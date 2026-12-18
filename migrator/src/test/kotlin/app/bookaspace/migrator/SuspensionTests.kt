@@ -52,9 +52,9 @@ class SuspensionTests {
         val other = factory.createOrg()
         val (member, _) = org.addMember()
         val hall = org.addFacility("Hall")
-        val invite = org.admin.postJson("/t/${org.slug}/Invites", "{}").json()
+        val invite = org.admin.postJson("/t/${org.slug}/invites", "{}").json()
         val token = invite.str("token")!!
-        org.admin.postJson("/t/${org.slug}/Bookings", booking(hall))
+        org.admin.postJson("/t/${org.slug}/bookings", booking(hall))
         // A booking on a slot may not be on this one: what matters is that the count doesn't change
         val bookingsBefore = bookingCount(org.tenantId)
         val membersBefore = memberCount(org.tenantId)
@@ -62,25 +62,25 @@ class SuspensionTests {
         assertEquals(0, command().suspend(org.slug))
 
         for (client in listOf(org.admin, member)) {
-            for (route in listOf("/t/${org.slug}", "/t/${org.slug}/Bookings", "/t/${org.slug}/Facilities/Bookable")) {
+            for (route in listOf("/t/${org.slug}", "/t/${org.slug}/bookings", "/t/${org.slug}/facilities/bookable")) {
                 val response = client.get(route)
                 response.assertStatus(HttpStatusCode.Forbidden)
                 assertTrue(response.text().contains("unavailable"))
             }
         }
 
-        org.admin.get("/t/${org.slug}/Settings").assertStatus(HttpStatusCode.Forbidden)
-        org.admin.postJson("/t/${org.slug}/Bookings", booking(hall)).assertStatus(HttpStatusCode.Forbidden)
-        org.admin.postJson("/t/${org.slug}/Invites", "{}").assertStatus(HttpStatusCode.Forbidden)
+        org.admin.get("/t/${org.slug}/settings").assertStatus(HttpStatusCode.Forbidden)
+        org.admin.postJson("/t/${org.slug}/bookings", booking(hall)).assertStatus(HttpStatusCode.Forbidden)
+        org.admin.postJson("/t/${org.slug}/invites", "{}").assertStatus(HttpStatusCode.Forbidden)
 
         // Nobody new gets in with a link, and it looks as if the link was never there
         val newcomer = factory.clientFor(ClerkApiFactory.newUserId())
-        newcomer.get("/Invites/$token").assertStatus(HttpStatusCode.NotFound)
-        newcomer.postJson("/Invites/$token/Accept", "{}").assertStatus(HttpStatusCode.NotFound)
+        newcomer.get("/invites/$token").assertStatus(HttpStatusCode.NotFound)
+        newcomer.postJson("/invites/$token/accept", "{}").assertStatus(HttpStatusCode.NotFound)
 
         // Others are not affected, and people can still say who they are, and are told the organisation is there
         other.admin.get("/t/${other.slug}").assertStatus(HttpStatusCode.OK)
-        val me = member.get("/Me")
+        val me = member.get("/me")
         me.assertStatus(HttpStatusCode.OK)
         assertTrue(me.text().contains(org.slug))
 
@@ -93,7 +93,7 @@ class SuspensionTests {
         val org = factory.createOrg()
         val (member, _) = org.addMember()
         val hall = org.addFacility("Hall")
-        val invite = org.admin.postJson("/t/${org.slug}/Invites", "{}").json()
+        val invite = org.admin.postJson("/t/${org.slug}/invites", "{}").json()
         val token = invite.str("token")!!
 
         command().suspend(org.slug)
@@ -101,9 +101,9 @@ class SuspensionTests {
         assertEquals(0, command().unsuspend(org.slug))
 
         member.get("/t/${org.slug}").assertStatus(HttpStatusCode.OK)
-        org.admin.get("/t/${org.slug}/Settings").assertStatus(HttpStatusCode.OK)
-        org.admin.postJson("/t/${org.slug}/Bookings", booking(hall)).assertStatus(HttpStatusCode.Created)
-        factory.clientFor(ClerkApiFactory.newUserId()).get("/Invites/$token").assertStatus(HttpStatusCode.OK)
+        org.admin.get("/t/${org.slug}/settings").assertStatus(HttpStatusCode.OK)
+        org.admin.postJson("/t/${org.slug}/bookings", booking(hall)).assertStatus(HttpStatusCode.Created)
+        factory.clientFor(ClerkApiFactory.newUserId()).get("/invites/$token").assertStatus(HttpStatusCode.OK)
     }
 
     private suspend fun statusOf(id: UUID): TenantStatus = factory.repos.tenants.find(id)!!.status

@@ -22,7 +22,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/** Each test has an API of its own, as the C# `[ClassDataSource]` made one for each test: what they look at is what was sent to the one Telegram. */
+/** Each test has an API of its own: what they look at is what was sent to the one Telegram. */
 class BotTests {
     private val ownChatId = 9001L
     private val someoneElsesId = 7777L
@@ -60,7 +60,7 @@ class BotTests {
     }
 
     private suspend fun post(update: JsonObject, secret: String? = ApiFactory.TELEGRAM_WEBHOOK_SECRET): HttpResponse =
-        factory.createClient().post("/Bot") {
+        factory.createClient().post("/bot") {
             contentType(ContentType.Application.Json)
             setBody(update.toString())
             if (secret != null) header("X-Telegram-Bot-Api-Secret-Token", secret)
@@ -74,7 +74,7 @@ class BotTests {
 
         val registration = factory.telegram.webhookRegistrations.single()
 
-        assertEquals("https://bookaspace.test/Bot", registration.getValue("url").jsonPrimitive.content)
+        assertEquals("https://bookaspace.test/bot", registration.getValue("url").jsonPrimitive.content)
         assertEquals(ApiFactory.TELEGRAM_WEBHOOK_SECRET, registration.getValue("secret_token").jsonPrimitive.content)
     }
 

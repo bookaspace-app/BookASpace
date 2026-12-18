@@ -84,7 +84,7 @@ class ClaimsTests {
     private fun person(name: String = "Claimer"): HttpClient = factory.clientFor(ClerkApiFactory.newUserId(), name)
 
     private suspend fun start(client: HttpClient, slug: String): String {
-        val response = client.post("/Claims/$slug/Start")
+        val response = client.post("/claims/$slug/start")
         response.assertStatus(HttpStatusCode.OK)
         val url = response.json().jsonObject.getValue("url").jsonPrimitive.content
         return url.substring(url.indexOf("start=") + 6)
@@ -105,7 +105,7 @@ class ClaimsTests {
         val accountId = factory.accountIdOf(client)
         val before = stored(Users.BOOKER)
 
-        val preview = client.get("/Claims/${factory.slug}")
+        val preview = client.get("/claims/${factory.slug}")
         val parameter = start(client, factory.slug)
         val opened = open(parameter, chat = chatOf(Users.BOOKER))
 
@@ -125,7 +125,7 @@ class ClaimsTests {
         assertTrue(lastMessageTo(chatOf(Users.BOOKER)).contains("Welcome back, ${before.displayName}"))
         // They can use the organisation now, and the chat is connected to their account for notifications
         client.get("/t/${factory.slug}").assertStatus(HttpStatusCode.OK)
-        assertTrue(client.get("/Me/Telegram").json().jsonObject.getValue("linked").jsonPrimitive.boolean)
+        assertTrue(client.get("/me/telegram").json().jsonObject.getValue("linked").jsonPrimitive.boolean)
         assertEquals(chatOf(Users.BOOKER).toString(), factory.repos.telegram.findByAccount(accountId)!!.chatId)
         assertNotNull(factory.repos.members.claimTokens(accountId, factory.tenantId).single().usedAt)
         // And it is written down, as done by them, without their name in it
@@ -146,7 +146,7 @@ class ClaimsTests {
 
         assertEquals(MemberRole.Member, stored(Users.ADMIN).role)
         client.get("/t/${factory.slug}").assertStatus(HttpStatusCode.OK)
-        client.get("/t/${factory.slug}/Settings").assertStatus(HttpStatusCode.Forbidden)
+        client.get("/t/${factory.slug}/settings").assertStatus(HttpStatusCode.Forbidden)
     }
 
     @Test
@@ -217,9 +217,9 @@ class ClaimsTests {
         asImported(claimEnabled = false)
         val client = person()
 
-        client.get("/Claims/${factory.slug}").assertStatus(HttpStatusCode.NotFound)
-        client.post("/Claims/${factory.slug}/Start").assertStatus(HttpStatusCode.NotFound)
-        client.get("/Claims/no-such-organization").assertStatus(HttpStatusCode.NotFound)
+        client.get("/claims/${factory.slug}").assertStatus(HttpStatusCode.NotFound)
+        client.post("/claims/${factory.slug}/start").assertStatus(HttpStatusCode.NotFound)
+        client.get("/claims/no-such-organization").assertStatus(HttpStatusCode.NotFound)
 
         setClaiming(true)
         val parameter = start(client, factory.slug)
@@ -238,10 +238,10 @@ class ClaimsTests {
         change(Users.SAME_TEAM) { it.copy(accountId = accountId, status = MemberStatus.Active) }
         val nobody = factory.createClient()
 
-        client.get("/Claims/${factory.slug}").assertStatus(HttpStatusCode.NotFound)
-        client.post("/Claims/${factory.slug}/Start").assertStatus(HttpStatusCode.NotFound)
-        nobody.get("/Claims/${factory.slug}").assertStatus(HttpStatusCode.Unauthorized)
-        nobody.post("/Claims/${factory.slug}/Start").assertStatus(HttpStatusCode.Unauthorized)
+        client.get("/claims/${factory.slug}").assertStatus(HttpStatusCode.NotFound)
+        client.post("/claims/${factory.slug}/start").assertStatus(HttpStatusCode.NotFound)
+        nobody.get("/claims/${factory.slug}").assertStatus(HttpStatusCode.Unauthorized)
+        nobody.post("/claims/${factory.slug}/start").assertStatus(HttpStatusCode.Unauthorized)
     }
 
     @Test
@@ -283,9 +283,9 @@ class ClaimsTests {
         fun settings(claim: Boolean?) =
             """{"name":"Test Org","timeZone":"Asia/Singapore","defaultCountryCode":"65","slotMinutes":30,"requireApproval":true,"claimingEnabled":$claim}"""
 
-        val kept = org.admin.putJson("/t/${org.slug}/Settings", settings(null))
-        val off = org.admin.putJson("/t/${org.slug}/Settings", settings(false))
-        val on = org.admin.putJson("/t/${org.slug}/Settings", settings(true))
+        val kept = org.admin.putJson("/t/${org.slug}/settings", settings(null))
+        val off = org.admin.putJson("/t/${org.slug}/settings", settings(false))
+        val on = org.admin.putJson("/t/${org.slug}/settings", settings(true))
 
         assertTrue(kept.json().jsonObject.getValue("claimingEnabled").jsonPrimitive.boolean)
         assertEquals(false, off.json().jsonObject.getValue("claimingEnabled").jsonPrimitive.boolean)
@@ -294,8 +294,8 @@ class ClaimsTests {
         assertEquals(false, factory.repos.tenants.find(org.tenantId)!!.isClaimingEnabled)
         // An organisation made in the app, not imported, can't turn it on either
         val plain = factory.createOrg()
-        plain.admin.putJson("/t/${plain.slug}/Settings", settings(true)).assertStatus(HttpStatusCode.BadRequest)
-        val read = plain.admin.get("/t/${plain.slug}/Settings").json()
+        plain.admin.putJson("/t/${plain.slug}/settings", settings(true)).assertStatus(HttpStatusCode.BadRequest)
+        val read = plain.admin.get("/t/${plain.slug}/settings").json()
         assertEquals(false, read.jsonObject.getValue("claimingEnabled").jsonPrimitive.boolean)
     }
 
@@ -324,6 +324,6 @@ class ClaimsTests {
         assertEquals(PromotionOutcome.AlreadyAdmin, again)
         assertEquals(MemberRole.Admin, factory.repos.members.findByPhone(factory.tenantId, "+6591234567")!!.role)
         assertEquals(MemberRole.Member, factory.repos.members.findByPhone(other.tenantId, "+6591234567")!!.role)
-        claimer.get("/t/${factory.slug}/Settings").assertStatus(HttpStatusCode.OK)
+        claimer.get("/t/${factory.slug}/settings").assertStatus(HttpStatusCode.OK)
     }
 }

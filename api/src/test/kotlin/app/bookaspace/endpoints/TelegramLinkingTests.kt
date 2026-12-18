@@ -44,8 +44,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * Connecting an account to a Telegram chat from the app, and being told about bookings there. Each test has an API of its own, as the C#
- * `[ClassDataSource]` made one for each test.
+ * Connecting an account to a Telegram chat from the app, and being told about bookings there. Each test has an API of its own.
  */
 class TelegramLinkingTests {
     private val factory = ClerkApiFactory()
@@ -60,13 +59,13 @@ class TelegramLinkingTests {
     private fun HttpResponse.ensureSuccess() = assertTrue(status.value in 200..299, "Expected success but found $status")
 
     private suspend fun start(client: HttpClient): String {
-        val response = client.post("/Me/Telegram/Link")
+        val response = client.post("/me/telegram/link")
         response.assertStatus(HttpStatusCode.OK)
         val url = response.json().jsonObject.getValue("url").jsonPrimitive.content
         return url.substring(url.indexOf("start=") + "start=".length)
     }
 
-    private suspend fun linked(client: HttpClient): Boolean = client.get("/Me/Telegram").json().jsonObject.getValue("linked").jsonPrimitive.boolean
+    private suspend fun linked(client: HttpClient): Boolean = client.get("/me/telegram").json().jsonObject.getValue("linked").jsonPrimitive.boolean
 
     private suspend fun linkOf(accountId: UUID): TelegramLink? = factory.repos.telegram.findByAccount(accountId)
 
@@ -78,7 +77,7 @@ class TelegramLinkingTests {
     fun `Opening the link in Telegram connects the chat to the account`() = runBlocking {
         val client = factory.clientFor(ClerkApiFactory.newUserId(), "Linker")
         val accountId = factory.accountIdOf(client)
-        val response = client.post("/Me/Telegram/Link")
+        val response = client.post("/me/telegram/link")
         val made = response.json().jsonObject
         val url = made.getValue("url").jsonPrimitive.content
         val token = url.substring(url.indexOf("start=") + 6)
@@ -187,7 +186,7 @@ class TelegramLinkingTests {
         bot(update("/start ${start(client)}", chat = 5561)).ensureSuccess()
         val pending = start(client)
 
-        val response = client.deleteIt("/Me/Telegram")
+        val response = client.deleteIt("/me/telegram")
         bot(update("/start $pending", chat = 5562)).ensureSuccess()
 
         assertEquals(HttpStatusCode.NoContent, response.status)
@@ -195,16 +194,16 @@ class TelegramLinkingTests {
         assertNull(factory.repos.telegram.findByChat("5562"))
         assertNull(pendingTokenOf(factory.accountIdOf(client)))
         // And doing it when nothing is connected is fine
-        assertEquals(HttpStatusCode.NoContent, client.delete("/Me/Telegram").status)
+        assertEquals(HttpStatusCode.NoContent, client.delete("/me/telegram").status)
     }
 
     @Test
     fun `Without signing in there is nothing to connect`() = runBlocking {
         val nobody = factory.createClient()
 
-        assertEquals(HttpStatusCode.Unauthorized, nobody.post("/Me/Telegram/Link").status)
-        assertEquals(HttpStatusCode.Unauthorized, nobody.get("/Me/Telegram").status)
-        assertEquals(HttpStatusCode.Unauthorized, nobody.delete("/Me/Telegram").status)
+        assertEquals(HttpStatusCode.Unauthorized, nobody.post("/me/telegram/link").status)
+        assertEquals(HttpStatusCode.Unauthorized, nobody.get("/me/telegram").status)
+        assertEquals(HttpStatusCode.Unauthorized, nobody.delete("/me/telegram").status)
     }
 
     @Test
@@ -212,7 +211,7 @@ class TelegramLinkingTests {
         val client = factory.clientFor(ClerkApiFactory.newUserId(), "Linker")
         val accountId = factory.accountIdOf(client)
 
-        val responses = coroutineScope { (0 until 6).map { async(Dispatchers.Default) { client.post("/Me/Telegram/Link") } }.awaitAll() }
+        val responses = coroutineScope { (0 until 6).map { async(Dispatchers.Default) { client.post("/me/telegram/link") } }.awaitAll() }
 
         assertEquals(setOf(HttpStatusCode.OK), responses.map { it.status }.toSet())
         assertNotNull(pendingTokenOf(accountId))
@@ -229,7 +228,7 @@ class TelegramLinkingTests {
         ClerkApiFactory().use { configured ->
             configured.useSetting("bookaspace.telegram.botUsername", "@configured_bot")
             val other = configured.clientFor(ClerkApiFactory.newUserId())
-            val url = other.post("/Me/Telegram/Link").json().jsonObject.getValue("url").jsonPrimitive.content
+            val url = other.post("/me/telegram/link").json().jsonObject.getValue("url").jsonPrimitive.content
 
             assertTrue(url.startsWith("https://t.me/configured_bot?start="))
             assertEquals(0, configured.telegram.getMeCalls)
@@ -255,7 +254,7 @@ class TelegramLinkingTests {
         val end = day.plusHours(10).atOffset(singapore)
         val facility = factory.repos.facilities.findByName(factory.tenantId, "Eiger")!!.id
         return client.postJson(
-            "/t/${factory.slug}/Bookings",
+            "/t/${factory.slug}/bookings",
             """{"title":"Lesson","slots":[{"facilityId":"$facility","startDateTime":"$start","endDateTime":"$end"}]}""",
         )
     }

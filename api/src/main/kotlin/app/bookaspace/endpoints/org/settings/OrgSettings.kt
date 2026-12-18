@@ -50,13 +50,13 @@ private val putRules: Rules<SettingsPutRequest> = {
     check(it.slotMinutes == 15 || it.slotMinutes == 30 || it.slotMinutes == 60, "slotMinutes", "A slot is 15, 30 or 60 minutes.")
 }
 
-/** `GET` and `PUT /t/{slug}/Settings`: what only the admins of an organisation can read and change. */
+/** `GET` and `PUT /t/{slug}/settings`: what only the admins of an organisation can read and change. */
 fun Route.orgSettingsRoutes(core: CoreServices) {
     tenantRoutes(core) {
         adminOnly {
-            get("/Settings") { call.respond(SettingsResponse.of(call.tenantContext.tenant)) }
+            get("/settings") { call.respond(SettingsResponse.of(call.tenantContext.tenant)) }
 
-            putJson<SettingsPutRequest>("/Settings", putRules) { request ->
+            putJson<SettingsPutRequest>("/settings", putRules) { request ->
                 val context = call.tenantContext
                 val before = context.tenant
                 val claimEnabled = request.claimingEnabled ?: before.isClaimingEnabled

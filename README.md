@@ -46,14 +46,14 @@ cp .env.example .env
 
 ```
 TELEGRAM_TOKEN=<YOUR_TOKEN_HERE>
-TELEGRAM_WEBHOOK_URL=<YOUR_DEVTUNNEL_HERE>/Bot
+TELEGRAM_WEBHOOK_URL=<YOUR_DEVTUNNEL_HERE>/bot
 TELEGRAM_WEBHOOK_SECRET=<A_RANDOM_STRING>
 ```
 
 Every setting is an environment variable. [`api/src/main/resources/application.yaml`](api/src/main/resources/application.yaml) lists them all, and this README says what each
 is for. Anything set in the environment of the shell the API is started from is used over the file.
 
-`TELEGRAM_WEBHOOK_SECRET` is registered with Telegram and checked on every update to `/Bot`, so that only
+`TELEGRAM_WEBHOOK_SECRET` is registered with Telegram and checked on every update to `/bot`, so that only
 Telegram can talk to the bot. Use 16 to 256 characters of `A-Z`, `a-z`, `0-9`, `_` or `-`, for example the
 output of `openssl rand -hex 32`. The API will not start without it.
 
@@ -161,12 +161,12 @@ token has to be signed, unexpired, from that issuer, and for someone.
 
 Whoever signs in gets an account (a row in `accounts`), made the first time they are seen from their token's `sub`, `email` and `name`
 (add `email` and `name` as custom claims in Clerk's session token settings), kept up to date from it, and belonging to no
-organization until they are a member of one. `GET /Me` says who is signed in and which organizations they belong to. Enums are
+organization until they are a member of one. `GET /me` says who is signed in and which organizations they belong to. Enums are
 written in words in JSON.
 
 ### Organizations
 
-Anyone signed in with Clerk can make an organization with `POST /Tenants` (`name`, `slug`, and optionally `timeZone`, an IANA
+Anyone signed in with Clerk can make an organization with `POST /tenants` (`name`, `slug`, and optionally `timeZone`, an IANA
 name that is UTC if left out, and `defaultCountryCode`), and becomes its admin. The slug is its address, `/t/{slug}`: lower case
 letters, digits and hyphens, 3 to 63 of them, starting and ending with a letter or digit. Some words, such as `api` and `admin`,
 are kept back. Nobody can make more than `Limits:MaxTenantsPerUser` (3) themselves, and a slug that is taken is a 409.
@@ -175,7 +175,7 @@ Everything that belongs to an organization is under `/t/{slug}`, and the organiz
 is sent. Only an active member gets in. Someone who is not a member, or has left, is told there is no such organization, the same as
 for an address that is not one, so addresses cannot be tried to find which exist. Someone waiting to be let in gets a 403 saying so,
 and so does anyone in an organization that has been suspended. `GET /t/{slug}` says what the organization is and who the caller is
-in it, and `PUT /t/{slug}/Me` changes what they are called in it (`displayName`). `GET` and `PUT /t/{slug}/Settings` are for
+in it, and `PUT /t/{slug}/me` changes what they are called in it (`displayName`). `GET` and `PUT /t/{slug}/settings` are for
 admins: name, time zone, calling code, the length of a slot (15, 30 or 60 minutes) and whether people who join with an invite wait
 to be approved (they do unless it is turned off).
 
@@ -187,13 +187,13 @@ they did (`member.renamed`). A name made different, such as a rank in front, sta
 
 Admins manage what the organization is made of, all under `/t/{slug}`:
 
-- Teams: `GET /Teams` (every member, as it is what people pick from), and `POST /Teams`, `PUT /Teams/{id}`, `DELETE /Teams/{id}`
+- Teams: `GET /teams` (every member, as it is what people pick from), and `POST /teams`, `PUT /teams/{id}`, `DELETE /teams/{id}`
   for admins. A team cannot be deleted while people are in it or bookings were made for it. One that goes takes the access it
   gave to facilities with it.
-- Facilities: `GET /Facilities`, `POST /Facilities`, `PUT /Facilities/{id}` (which replaces who can book it), `DELETE
-  /Facilities/{id}`. A facility is available to everyone, or to the teams listed, which have to be the organization's own. One
+- Facilities: `GET /facilities`, `POST /facilities`, `PUT /facilities/{id}` (which replaces who can book it), `DELETE
+  /facilities/{id}`. A facility is available to everyone, or to the teams listed, which have to be the organization's own. One
   that anything was booked on (cancelled or not) cannot be deleted.
-- Members: `GET /Members` (`?includeRemoved=true` for those who have left), `POST /Members` and `PUT /Members/{id}`.
+- Members: `GET /members` (`?includeRemoved=true` for those who have left), `POST /members` and `PUT /members/{id}`.
   Adding someone is by phone number, and they are unclaimed until they sign in. A phone number with a plus (or 00) is taken
   as it is, and one without is in the organization's country. `PUT` sets their name, phone, team, role (`Member` or `Admin`),
   whose bookings they hear about (`None`, `Team`, `All`), and `membership`: `In` lets them in (or lets someone waiting in),
@@ -201,16 +201,16 @@ Admins manage what the organization is made of, all under `/t/{slug}`:
 
 Members book under `/t/{slug}` too:
 
-- `GET /Facilities/Bookable` is what the caller can book: what is available to everyone, and what their team has been given
+- `GET /facilities/bookable` is what the caller can book: what is available to everyone, and what their team has been given
   (admins can book anything).
-- `POST /Bookings` books one or more `slots` (`facilityId`, `startDateTime`, `endDateTime`, up to 50 of them) with the same
+- `POST /bookings` books one or more `slots` (`facilityId`, `startDateTime`, `endDateTime`, up to 50 of them) with the same
   `title`, `description` and contact (`contactName`, `contactPhone`, written on the booking as they are). All of them, or
   none if any clashes (a 409 that says which slot, and with what). Times have to be in the future and on the organization's
   slot length (15, 30 or 60 minutes) in its time zone, whichever offset they are sent in.
-- `GET /Bookings` lists bookings, earliest first, cancelled ones left out. With no `from` and no `to`, every one of
+- `GET /bookings` lists bookings, earliest first, cancelled ones left out. With no `from` and no `to`, every one of
   them. With a window (`from` and `to`; if only one is given the other is 31 days away, and at most 93 days), those that
-  share any time with it. Also `facilityId`, `bookedBy`, and `mine=true`. `GET /Bookings/{id}` reads one.
-- `PUT /Bookings/{id}` changes what it says and, if both are given, its time. `DELETE /Bookings/{id}` cancels it, and the
+  share any time with it. Also `facilityId`, `bookedBy`, and `mine=true`. `GET /bookings/{id}` reads one.
+- `PUT /bookings/{id}` changes what it says and, if both are given, its time. `DELETE /bookings/{id}` cancels it, and the
   booking is kept. Their booker, anyone in the booker's team, and admins can. A booking that is over cannot be moved, and one
   that has started can only have its end changed. Whoever made a booking never changes.
 
@@ -220,23 +220,23 @@ one away ("pessimistic lock retry limit reached", or a deadlock), so a booking t
 
 People join with a link an admin shares in a chat, as there is no email:
 
-- `POST /t/{slug}/Invites` makes one (`role`, `teamId`, `expiresInDays` from 1 to 30, `maxUses` from 1 to 100), and returns its
-  `token` **once**: only a SHA-256 of it is kept, so it cannot be shown again. `GET /t/{slug}/Invites` lists the latest 100 and
-  whether each is still `Active`, `Expired`, `Revoked` or `UsedUp`, and `DELETE /t/{slug}/Invites/{id}` stops one. An
+- `POST /t/{slug}/invites` makes one (`role`, `teamId`, `expiresInDays` from 1 to 30, `maxUses` from 1 to 100), and returns its
+  `token` **once**: only a SHA-256 of it is kept, so it cannot be shown again. `GET /t/{slug}/invites` lists the latest 100 and
+  whether each is still `Active`, `Expired`, `Revoked` or `UsedUp`, and `DELETE /t/{slug}/invites/{id}` stops one. An
   organization can have `Limits:MaxActiveInvites` (20) going at once.
-- Whoever has the token signs in and `GET /Invites/{token}` says where it leads. A link that does not work, for any reason, is a
-  404, so the reasons cannot be told apart. `POST /Invites/{token}/Accept` joins (`displayName` if they want another than
+- Whoever has the token signs in and `GET /invites/{token}` says where it leads. A link that does not work, for any reason, is a
+  404, so the reasons cannot be told apart. `POST /invites/{token}/Accept` joins (`displayName` if they want another than
   their name with Clerk). With `requireApproval` (the default) they are `Pending` and get a 403 from `/t/{slug}` until an admin lets
-  them in (`PUT /t/{slug}/Members/{id}` with `membership: In`). Otherwise they are `Active` at once. A use is taken in the
+  them in (`PUT /t/{slug}/members/{id}` with `membership: In`). Otherwise they are `Active` at once. A use is taken in the
   statement that checks there is one left, so a link lets in no more than `maxUses` however many join together. Joining again
   changes nothing, and somebody an admin removed cannot come back with a link, only be let back in by an admin.
 
 Telegram is where a person is told about bookings, connected to their account from the app:
 
-- `POST /Me/Telegram/Link` makes a link to open in Telegram (`https://t.me/<bot>?start=<token>`), which works once, for ten
+- `POST /me/telegram/link` makes a link to open in Telegram (`https://t.me/<bot>?start=<token>`), which works once, for ten
   minutes. A new one replaces it, and the chat that is connected stays until the new one is opened. Opening it starts the bot, which is
-  told whose account it is by the token, and the chat is then theirs. `GET /Me/Telegram` says whether one is connected, and
-  `DELETE /Me/Telegram` disconnects it. The bot only takes a token in a private chat. A chat belongs to one account: connecting it
+  told whose account it is by the token, and the chat is then theirs. `GET /me/telegram` says whether one is connected, and
+  `DELETE /me/telegram` disconnects it. The bot only takes a token in a private chat. A chat belongs to one account: connecting it
   to another takes it from the first. `Telegram:BotUsername` names the bot in the link, and is asked of Telegram if it is not set.
 - A member is told in the chat their account connected, and otherwise in the one their phone number was linked to before, so
   people carried over from before are told as they were. Somebody waiting to be let in, or who has left, is told nothing.
@@ -246,8 +246,8 @@ Telegram is where a person is told about bookings, connected to their account fr
 previous version made them `Unclaimed` members with no account, and kept the Telegram chat the old version sent their codes
 to (`legacy_telegram_chat_id` in `members`). A signed-in user claims their member row like this:
 
-1. `GET /Claims/{slug}` checks they can (404 if claiming is off, or they are a member already).
-2. `POST /Claims/{slug}/Start` returns `https://t.me/<bot>?start=claim_<token>`, valid once for ten minutes.
+1. `GET /claims/{slug}` checks they can (404 if claiming is off, or they are a member already).
+2. `POST /claims/{slug}/start` returns `https://t.me/<bot>?start=claim_<token>`, valid once for ten minutes.
 3. They open it in Telegram. The bot gives their account the unclaimed member whose `legacy_telegram_chat_id` is the chat it came from,
    and connects that chat for notifications.
 
@@ -267,7 +267,7 @@ was the only admin of an organization, the API logs a warning, and `promote-admi
 
 ### What admins have done
 
-`GET /t/{slug}/Audit` (admins only) says what has been done to an organization, the latest first: its settings changed, teams and facilities added, changed
+`GET /t/{slug}/audit` (admins only) says what has been done to an organization, the latest first: its settings changed, teams and facilities added, changed
 and deleted, invite links made and stopped, people added by phone number, joining with a link, being let in or turned away, changed (name, phone number, team,
 role, whose bookings they are told about), removed and let back in, or taking over their places from before accounts, and it being made, and suspended or made
 available again by whoever runs the system. Each says who did it, what was done in words, and what it was done to. `limit` (50, at most 200) and `before` (the `at` of the last one seen) page back through it. Nothing is written for
@@ -278,10 +278,10 @@ read, so that when somebody's account is erased they are a former member here to
 
 ### Deleting an organization
 
-An admin of an organization can delete it, in two steps so that a mistake can be undone. `POST /Tenants/{slug}/Deletion` with `{ "confirm": "<the slug>" }`
+An admin of an organization can delete it, in two steps so that a mistake can be undone. `POST /tenants/{slug}/deletion` with `{ "confirm": "<the slug>" }`
 (typing its address, to say they mean it) makes it **pending deletion**: nobody in it can use it (a 403 with the code `pending-deletion`, and its invite
-links look as if they were never there), nothing is deleted, and `GET /Me` tells the people in it, in `tenantStatus` and `deleteAfter`, that it is to be deleted and
-when. Any admin of it can take it back with `DELETE /Tenants/{slug}/Deletion` until it has been deleted for good, even after the time is up, and it is as it was.
+links look as if they were never there), nothing is deleted, and `GET /me` tells the people in it, in `tenantStatus` and `deleteAfter`, that it is to be deleted and
+when. Any admin of it can take it back with `DELETE /tenants/{slug}/deletion` until it has been deleted for good, even after the time is up, and it is as it was.
 `TENANT_DELETION_GRACE_DAYS` (30) is how long from asking until it can be deleted for good. Only an organization that is active can be asked to be deleted (not one that
 is suspended, or that is to be already), and one that is to be deleted cannot be suspended: `suspend` says so and exits with 1. Both are written in its history.
 
@@ -291,12 +291,12 @@ that an admin has asked to be deleted before the time is up, for when somebody h
 
 ### Getting a copy of the data
 
-Anybody signed in can download what is kept about them, `GET /Me/Export`, as a JSON file: their account (name, email), the Telegram chat they connected, every
+Anybody signed in can download what is kept about them, `GET /me/export`, as a JSON file: their account (name, email), the Telegram chat they connected, every
 organization they are, or were, or asked to be in (with the name, phone number and team they have there), and every booking they made, cancelled ones and
 the contact written on each included. What they changed or cancelled of somebody else's booking is only said to have been, and when: what it was for
 is not theirs. Nothing about anybody else is in it.
 
-An admin can download everything of their organization, `GET /t/{slug}/Export`: its settings, teams, facilities, everybody in it (removed ones and phone numbers
+An admin can download everything of their organization, `GET /t/{slug}/export`: its settings, teams, facilities, everybody in it (removed ones and phone numbers
 included), every booking (cancelled ones, and who to contact, included), the invite links that were made (never the links, only a hash of each is kept),
 and its history. As it has everybody's phone number, taking a copy is written in its history. Both are limited (`export`, above), and neither deletes anything:
 deleting is [offboarding](docs/runbooks/offboarding.md).
@@ -526,8 +526,8 @@ Settings and files:
 For monitoring and for other clients of the API:
 
 - **Metrics and traces.** Every metric starts with `bookaspace.`, and not `fbs.`. The meter is `BookASpace`. The OpenTelemetry service name is `BookASpace`. Change dashboards and alerts. The response header with the trace ID is `X-BookASpace-Trace-Id`, and not `X-Fbs-Trace-Id`. See [Metrics](#metrics).
-- **Routes.** `/t/{slug}/Units` and `/t/{slug}/Units/{id}` are now `/t/{slug}/Teams` and `/t/{slug}/Teams/{id}`. `/NominalRoll` is now `/Roster`.
-- **JSON fields.** The old names on the left, the new names on the right: `conduct` is `title`, `pocName` and `pocPhone` are `contactName` and `contactPhone`, `unitId`, `unitIds` and `units` are `teamId`, `teamIds` and `teams`, `group` (of a facility) is `category`, and `legacyClaimEnabled` (in the settings) is `claimingEnabled`. In the copy of a person's data (`GET /Me/Export`), a membership's `unit` is now `teamName`. The value `Unit` of a member's notification scope is now `Team`. The names in `errors[].name` of a validation error follow the field names.
+- **Routes.** `/t/{slug}/Units` and `/t/{slug}/Units/{id}` are now `/t/{slug}/teams` and `/t/{slug}/teams/{id}`. `/NominalRoll` is now `/roster`. Every API path is now lower case (`/Me/Telegram` is `/me/telegram`, and `/Facility/{name}/TimeSlots` is `/facility/{name}/time-slots`). Change `TELEGRAM_WEBHOOK_URL` to end in `/bot`, and any other client or monitor that calls the API. The Clerk webhook, `/webhooks/clerk`, was lower case already, so the endpoint in the Clerk dashboard stays as it is.
+- **JSON fields.** The old names on the left, the new names on the right: `conduct` is `title`, `pocName` and `pocPhone` are `contactName` and `contactPhone`, `unitId`, `unitIds` and `units` are `teamId`, `teamIds` and `teams`, `group` (of a facility) is `category`, and `legacyClaimEnabled` (in the settings) is `claimingEnabled`. In the copy of a person's data (`GET /me/export`), a membership's `unit` is now `teamName`. The value `Unit` of a member's notification scope is now `Team`. The names in `errors[].name` of a validation error follow the field names.
 - **Error codes.** The quota code `unit-limit` is now `team-limit`.
 - **Problem details.** An error body is `{ title, status, detail?, code?, traceId, errors: [{ name, reason, code? }] }`, with the content type `application/problem+json`. The fields `type` and `instance` are gone. The `code` of a single error is also at the top. The codes of the generic rules (`NotEmptyValidator`, `PredicateValidator`, and the like) are gone: a rule has no code unless it has its own, such as `slug-taken`. The OpenAPI schemas are `Problem` and `ProblemError`.
 - **JSON formats.** Times are ISO 8601 as Java writes them (`2026-01-02T03:04:05Z` for an instant, and the offset a time was sent with for a booking time), with the fraction only when there is one. IDs are the usual 36 characters, in lower case. Input is read strictly in these formats. The outbox payloads are camelCase.

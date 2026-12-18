@@ -78,7 +78,7 @@ class CoreServices internal constructor(
     val databaseGauges: DatabaseGauges = DatabaseGauges(metrics.meter, clock)
 
 
-    /** Connects accounts to Telegram chats: for `/Me/Telegram`, the bot, and claiming a place. */
+    /** Connects accounts to Telegram chats: for `/me/telegram`, the bot, and claiming a place. */
     val linker: TelegramLinker = TelegramLinker(repos, telegramIdentity, metrics, clock)
 
     /** Claiming a place from before accounts, which the bot completes. */

@@ -50,7 +50,7 @@ private val acceptRules: Rules<AcceptRequest> = { maxLength("displayName", it.di
 
 private enum class Joined { Yes, NoUsesLeft, AlreadyMember }
 
-/** Looking at a link, and joining with it, `/Invites/{token}`: anyone signed in with Clerk, and as often as the join limit allows. */
+/** Looking at a link, and joining with it, `/invites/{token}`: anyone signed in with Clerk, and as often as the join limit allows. */
 fun Route.inviteLinkRoutes(core: CoreServices) {
     val members = core.repos.members
     val tenants = core.repos.tenants
@@ -68,7 +68,7 @@ fun Route.inviteLinkRoutes(core: CoreServices) {
         limited(RateLimitPolicies.JOIN) {
             // What a link is for, so somebody can see where they are joining before they do. A link that doesn't work, for whatever reason, is not found, so they
             // can't be told apart.
-            get("/Invites/{token}") {
+            get("/invites/{token}") {
                 if (call.currentAccount(core).get() == null) return@get call.respond(HttpStatusCode.Unauthorized)
 
                 val invite = members.findInviteByTokenHash(InviteTokens.hash(call.parameters["token"].orEmpty()))?.takeIf { it.isUsable(core.clock.instant()) }
@@ -78,7 +78,7 @@ fun Route.inviteLinkRoutes(core: CoreServices) {
 
             // Somebody who is in already, or waiting, is told how things stand and nothing is used; somebody an admin has removed can't join again with a link, only
             // be let back in by an admin.
-            postJson<AcceptRequest>("/Invites/{token}/Accept", acceptRules) { request ->
+            postJson<AcceptRequest>("/invites/{token}/accept", acceptRules) { request ->
                 val account = call.currentAccount(core).get() ?: return@postJson call.respond(HttpStatusCode.Unauthorized)
 
                 val invite = members.findInviteByTokenHash(InviteTokens.hash(call.parameters["token"].orEmpty()))

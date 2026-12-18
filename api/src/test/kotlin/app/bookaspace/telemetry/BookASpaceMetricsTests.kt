@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class BookASpaceMetricsTests {
-    /** The instruments the C# `BookASpaceMetrics` has: name, unit, description. The web app's dashboards and the README go by these. */
+    /** The instruments `BookASpaceMetrics` has: name, unit, description. The web app's dashboards and the README go by these. */
     private val expected =
         listOf(
             Triple("bookaspace.db.transaction.retries", "{retry}", "Transactions run again after the database turned them away"),
@@ -36,7 +36,7 @@ class BookASpaceMetricsTests {
         )
 
     @Test
-    fun `The meter, and every instrument with its unit and description, are as they are in C#`() {
+    fun `The meter, and every instrument with its unit and description, are as expected`() {
         val reader = InMemoryMetricReader.create()
         val provider = SdkMeterProvider.builder().registerMetricReader(reader).build()
         val metrics = BookASpaceMetrics(provider.get(BookASpaceMetrics.METER_NAME))

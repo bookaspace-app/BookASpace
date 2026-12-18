@@ -45,14 +45,14 @@ class DatabaseStoreTests {
         val users = PhoneUsers(tenancy.repos, tenancy.slug)
 
         assertEquals(tenancy.tenantId, users.tenantId())
-        assertNull(factory.createClientFor(Users.BOOKER).get("/Facility").json().facility("Nobody"))
+        assertNull(factory.createClientFor(Users.BOOKER).get("/facility").json().facility("Nobody"))
     }
 
     @Test
     fun `A facility open to everyone is scoped to All`() = runBlocking {
         factory.repos.facilities.insert(app.bookaspace.facilities.Facility(UUID.randomUUID(), factory.tenantId, "Everyone", isAvailableToAll = true))
 
-        val facility = factory.createClientFor(Users.BOOKER).get("/Facility").json().facility("Everyone")!!
+        val facility = factory.createClientFor(Users.BOOKER).get("/facility").json().facility("Everyone")!!
 
         assertEquals(listOf("All"), facility.getValue("scope").jsonArray.map { it.jsonPrimitive.content })
     }
@@ -61,7 +61,7 @@ class DatabaseStoreTests {
     fun `Facilities of another tenant are not seen`() = runBlocking {
         val names = DatabaseApiFactory().use { own ->
             TestTenant.create().addFacility("Theirs", all = true)
-            own.createClientFor(Users.BOOKER).get("/Facility").json().jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }
+            own.createClientFor(Users.BOOKER).get("/facility").json().jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }
         }
 
         assertEquals(listOf("Eiger", "Field"), names)
@@ -69,7 +69,7 @@ class DatabaseStoreTests {
 
     @Test
     fun `A member is a user with their team and a phone number the way the api shows it`() = runBlocking {
-        val user = factory.createClientFor(Users.ADMIN).get("/Auth/Me").json().jsonObject
+        val user = factory.createClientFor(Users.ADMIN).get("/auth/me").json().jsonObject
 
         assertEquals("Pat Admin", user.getValue("name").jsonPrimitive.content)
         assertEquals("Ops team", user.getValue("teamName").jsonPrimitive.content)
@@ -97,7 +97,7 @@ class DatabaseStoreTests {
     fun `Making someone an admin changes their role only`() = runBlocking {
         factory.addUser("Design team", "Sam Lee", "6597778888", "4242", "Team")
 
-        val made = factory.createClientFor(Users.ADMIN).postJson("/Admin/Users/6597778888/Admin", "{}")
+        val made = factory.createClientFor(Users.ADMIN).postJson("/admin/users/6597778888/admin", "{}")
 
         made.assertStatus(HttpStatusCode.OK)
         val member = factory.repos.members.findByPhone(factory.tenantId, "+6597778888")!!
@@ -109,7 +109,7 @@ class DatabaseStoreTests {
 
     @Test
     fun `Making someone who is not a member an admin fails`() = runBlocking {
-        val response = factory.createClientFor(Users.ADMIN).postJson("/Admin/Users/6590000000/Admin", "{}")
+        val response = factory.createClientFor(Users.ADMIN).postJson("/admin/users/6590000000/admin", "{}")
 
         assertEquals(HttpStatusCode.InternalServerError, response.status)
     }
@@ -119,7 +119,7 @@ class DatabaseStoreTests {
         val signIn = factory.repos.phoneSignIn
         signIn.saveRosterEntry(RosterEntry(UUID.randomUUID(), factory.tenantId, "Sam Roster", "Design team", "+6598765432"))
 
-        val roster = factory.createClientFor(Users.BOOKER).get("/Roster").json().jsonArray.single().jsonObject
+        val roster = factory.createClientFor(Users.BOOKER).get("/roster").json().jsonArray.single().jsonObject
 
         assertEquals("Sam Roster", roster.getValue("name").jsonPrimitive.content)
         assertEquals("Design team", roster.getValue("teamName").jsonPrimitive.content)

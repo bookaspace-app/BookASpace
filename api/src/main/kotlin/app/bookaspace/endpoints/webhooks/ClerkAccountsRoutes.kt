@@ -39,7 +39,7 @@ private val KNOWN_TYPES = setOf("user.created", "user.updated", "user.deleted", 
  * - `POST /webhooks/clerk`: Clerk telling us what happened to somebody's account. Anyone can reach it, so nothing is done unless the webhook is signed with the
  *   secret only Clerk has, and one that is old is not accepted. Webhooks can be late, twice, or out of order, so what is done for one is fine if it is done again:
  *   sessions are what say who somebody is, and this only tidies up after an account is deleted. The body is read as it was sent, as that is what is signed.
- * - `GET /Me/Export`: a copy of what is kept about the person signed in.
+ * - `GET /me/export`: a copy of what is kept about the person signed in.
  */
 fun Route.clerkAccountsRoutes(core: CoreServices) {
     if (!core.settings.clerk.enabled) return
@@ -82,7 +82,7 @@ fun Route.clerkAccountsRoutes(core: CoreServices) {
 
     clerkRoutes(core) {
         limited(RateLimitPolicies.EXPORT) {
-            get("/Me/Export") {
+            get("/me/export") {
                 call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"my-data.json\"")
                 call.respond(exportOf(core.repos, call.account(core), core.clock.instant()))
             }

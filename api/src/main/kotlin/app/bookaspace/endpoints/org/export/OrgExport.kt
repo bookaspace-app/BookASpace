@@ -125,14 +125,14 @@ class AuditData(
 )
 
 /**
- * `GET /t/{slug}/Export`: a copy of everything an organisation has, to keep, for its admins: who is in it, and every booking. It is the organisation's own,
+ * `GET /t/{slug}/export`: a copy of everything an organisation has, to keep, for its admins: who is in it, and every booking. It is the organisation's own,
  * and it is limited and written in its history, as it has the phone numbers of everyone in it.
  */
 fun Route.orgExportRoutes(core: CoreServices) {
     tenantRoutes(core) {
         adminOnly {
             limited(RateLimitPolicies.EXPORT) {
-                get("/Export") {
+                get("/export") {
                     val context = call.tenantContext
                     val tenant = context.tenant
                     val tenantId = tenant.id

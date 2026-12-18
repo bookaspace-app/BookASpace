@@ -29,20 +29,20 @@ class StartResponse(
 )
 
 /**
- * Claiming an imported member (see `MemberClaims`), `/Claims/{slug}`: anyone signed in with Clerk, as often as the join limit allows. Any reason they can't
+ * Claiming an imported member (see `MemberClaims`), `/claims/{slug}`: anyone signed in with Clerk, as often as the join limit allows. Any reason they can't
  * (no such organisation, claiming turned off, already a member) is the same 404.
  */
 fun Route.claimRoutes(core: CoreServices, claims: MemberClaims) {
     clerkRoutes(core) {
         limited(RateLimitPolicies.JOIN) {
-            get("/Claims/{slug}") {
+            get("/claims/{slug}") {
                 val account = call.currentAccount(core).get() ?: return@get call.respond(HttpStatusCode.Unauthorized)
                 val tenant = claims.claimable(call.parameters["slug"].orEmpty(), account.id) ?: return@get call.respond(HttpStatusCode.NotFound)
                 call.respond(GetResponse(tenant.name))
             }
 
             // Works once, for 10 minutes, and replaces any link they had for this organisation
-            post("/Claims/{slug}/Start") {
+            post("/claims/{slug}/start") {
                 val account = call.currentAccount(core).get() ?: return@post call.respond(HttpStatusCode.Unauthorized)
                 val tenant = claims.claimable(call.parameters["slug"].orEmpty(), account.id) ?: return@post call.respond(HttpStatusCode.NotFound)
                 val started = claims.start(account.id, tenant)

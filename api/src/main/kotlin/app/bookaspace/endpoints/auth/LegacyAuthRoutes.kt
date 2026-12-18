@@ -39,7 +39,7 @@ class VerifyRequest(val phone: String? = null, val code: String? = null)
 class RosterResponse(val teamName: String?, val name: String, val phone: String?, val row: Int = 0)
 
 /**
- * Signing in with a phone number, from before Clerk, and what the cookie it gives is for: `/Auth`, `/Roster` and `/Admin/Users`, all of the organisation
+ * Signing in with a phone number, from before Clerk, and what the cookie it gives is for: `/auth`, `/roster` and `/admin/users`, all of the organisation
  * named by `PHONE_TENANT_SLUG`. The sunset runbook removes this with the `legacy` package.
  */
 fun Route.legacyAuthRoutes(core: CoreServices) {
@@ -47,7 +47,7 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
     val users = core.phoneUsers
     val attempts = OtpAttemptTracker()
 
-    postJson<LoginRequest>("/Auth/Login") { request ->
+    postJson<LoginRequest>("/auth/login") { request ->
         val member = users.find(request.phone)
         val chatId = member?.legacyTelegramChatId
         if (member == null) throw Invalid(listOf(ProblemError("phone", "User is not allow-listed.", "EX01")))
@@ -64,7 +64,7 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
         call.respond(HttpStatusCode.NoContent)
     }
 
-    postJson<VerifyRequest>("/Auth/Verify") { request ->
+    postJson<VerifyRequest>("/auth/verify") { request ->
         val phone = PhoneNumbers.toStored(request.phone)
         val login = phone?.let { repos.phoneSignIn.findLoginCode(it) }
         if (login == null || login.isExpired(core.clock.instant())) return@postJson call.respond(HttpStatusCode.Unauthorized)
@@ -84,15 +84,15 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
         call.respond(HttpStatusCode.NoContent)
     }
 
-    post("/Auth/Logout") {
+    post("/auth/logout") {
         call.sessions.clear<BookASpaceSession>()
         call.respond(HttpStatusCode.NoContent)
     }
 
     authenticate(AuthProviders.SESSION) {
-        get("/Auth/Me") { call.respond(users.toUser(users.get(call.phone))) }
+        get("/auth/me") { call.respond(users.toUser(users.get(call.phone))) }
 
-        get("/Roster") {
+        get("/roster") {
             val roster = repos.phoneSignIn.roster(users.tenantId()).distinctBy(RosterEntry::phone)
             call.respond(roster.map { RosterResponse(it.teamName, it.name, PhoneNumbers.toApi(it.phone)) })
         }
@@ -100,12 +100,12 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
 
     // These look at the cookie themselves: somebody who isn't signed in, or isn't an admin, is told by an exception, which is a 500
     authenticate(AuthProviders.SESSION, optional = true) {
-        get("/Admin/Users") {
+        get("/admin/users") {
             if (!users.get(call.phone).isAdmin) throw IllegalStateException("You do not have permission to access this resource.")
             call.respond(users.toUsers(users.all()))
         }
 
-        post("/Admin/Users/{phone}/Admin") {
+        post("/admin/users/{phone}/admin") {
             if (!users.get(call.phone).isAdmin) throw IllegalStateException("You do not have permission to manage admin status.")
             val target = users.get(call.parameters["phone"])
             val changed = target.copy(role = if (target.isAdmin) MemberRole.Member else MemberRole.Admin, updatedAt = core.clock.instant())

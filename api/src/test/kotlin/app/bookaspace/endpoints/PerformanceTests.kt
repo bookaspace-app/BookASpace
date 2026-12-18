@@ -78,38 +78,38 @@ class PerformanceTests {
     fun `Every operation takes under a second with thousands of bookings`() = runBlocking {
         val client = factory.createClientFor(Users.BOOKER)
 
-        time("List bookings (first request)") { client.get("/Booking") }
-        val list = time("List bookings") { client.get("/Booking") }
+        time("List bookings (first request)") { client.get("/booking") }
+        val list = time("List bookings") { client.get("/booking") }
         assertEquals(EXISTING_BOOKINGS, list.json().jsonArray.size)
 
         val created = time("Create booking") {
             client.postJson(
-                "/Booking",
+                "/booking",
                 """{"title":"Workshop","facilityName":"Field","startDateTime":"${json(midnight(10).plusHours(8))}","endDateTime":"${json(midnight(10).plusHours(10))}"}""",
             )
         }
         val id = created.json().jsonObject.getValue("id").jsonPrimitive.content
 
-        time("List bookings after creating") { client.get("/Booking") }
-        time("Get booking") { client.get("/Booking/$id") }
-        time("Update booking") { client.postJson("/Booking/$id", """{"title":"Workshop plan"}""") }
-        time("List bookings after updating") { client.get("/Booking") }
-        time("Delete booking") { client.deleteIt("/Booking/$id") }
-        time("List bookings after deleting") { client.get("/Booking") }
+        time("List bookings after creating") { client.get("/booking") }
+        time("Get booking") { client.get("/booking/$id") }
+        time("Update booking") { client.postJson("/booking/$id", """{"title":"Workshop plan"}""") }
+        time("List bookings after updating") { client.get("/booking") }
+        time("Delete booking") { client.deleteIt("/booking/$id") }
+        time("List bookings after deleting") { client.get("/booking") }
 
         time("Create batch of 8 bookings") {
             client.postJson(
-                "/Booking/Batch",
+                "/booking/batch",
                 """{"title":"Offsite","slots":[${(20 until 28).joinToString(",") { day ->
                     """{"facilityName":"Eiger","startDateTime":"${json(midnight(day))}","endDateTime":"${json(midnight(day + 1))}"}"""
                 }}]}""",
             )
         }
-        val afterBatch = time("List bookings after batch") { client.get("/Booking") }
+        val afterBatch = time("List bookings after batch") { client.get("/booking") }
         assertEquals(EXISTING_BOOKINGS + 8, afterBatch.json().jsonArray.size)
 
-        time("List facilities") { client.get("/Facility") }
-        time("Get signed in user") { client.get("/Auth/Me") }
+        time("List facilities") { client.get("/facility") }
+        time("Get signed in user") { client.get("/auth/me") }
 
         for ((operation, elapsed) in timings) {
             println("%-32s %7d ms".format(operation, elapsed.toMillis()))

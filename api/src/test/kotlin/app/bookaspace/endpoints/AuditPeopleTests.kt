@@ -33,7 +33,7 @@ class AuditPeopleTests {
     fun close() = factory.close()
 
     private suspend fun auditOf(client: HttpClient, slug: String): List<JsonElement> {
-        val response = client.get("/t/$slug/Audit")
+        val response = client.get("/t/$slug/audit")
         response.assertStatus(HttpStatusCode.OK)
         return response.json().jsonArray.toList()
     }
@@ -51,7 +51,7 @@ class AuditPeopleTests {
 
     /** Changes somebody as an admin does from the page for people: all of them is sent, with what is to change changed. */
     private suspend fun change(org: TestOrg, memberId: UUID, edit: (MutableMap<String, String?>) -> Unit = {}): HttpResponse {
-        val list = org.admin.get("/t/${org.slug}/Members?includeRemoved=true").json().jsonArray.single { it.jsonObject.getValue("id").jsonPrimitive.content == memberId.toString() }.jsonObject
+        val list = org.admin.get("/t/${org.slug}/members?includeRemoved=true").json().jsonArray.single { it.jsonObject.getValue("id").jsonPrimitive.content == memberId.toString() }.jsonObject
 
         fun text(name: String): String? = list.getValue(name).let { if (it is JsonNull) null else it.jsonPrimitive.content }
         val body =
@@ -64,13 +64,13 @@ class AuditPeopleTests {
                 "membership" to "In",
             )
         edit(body)
-        return org.admin.putJson("/t/${org.slug}/Members/$memberId", "{" + body.entries.joinToString(",") { "\"${it.key}\":${quoted(it.value)}" } + "}")
+        return org.admin.putJson("/t/${org.slug}/members/$memberId", "{" + body.entries.joinToString(",") { "\"${it.key}\":${quoted(it.value)}" } + "}")
     }
 
     private suspend fun join(org: TestOrg, name: String): Pair<HttpClient, UUID> {
-        val token = org.admin.postJson("/t/${org.slug}/Invites", "{}").json().jsonObject.getValue("token").jsonPrimitive.content
+        val token = org.admin.postJson("/t/${org.slug}/invites", "{}").json().jsonObject.getValue("token").jsonPrimitive.content
         val client = factory.clientFor(ClerkApiFactory.newUserId(), name)
-        client.postJson("/Invites/$token/Accept", "{}").assertStatus(HttpStatusCode.OK)
+        client.postJson("/invites/$token/accept", "{}").assertStatus(HttpStatusCode.OK)
         val accountId = factory.accountIdOf(client)
         return client to factory.repos.members.findByAccount(org.tenantId, accountId)!!.id
     }
@@ -131,7 +131,7 @@ class AuditPeopleTests {
     fun `Somebody waiting who is turned away and somebody added by phone are written down and a change of nothing is not`() = runBlocking {
         val org = factory.createOrg()
         val (_, waiting) = join(org, "Waiting Person")
-        val added = org.admin.postJson("/t/${org.slug}/Members", """{"displayName":"Added Person","phone":"+6590000001"}""")
+        val added = org.admin.postJson("/t/${org.slug}/members", """{"displayName":"Added Person","phone":"+6590000001"}""")
         val addedId = UUID.fromString(added.json().jsonObject.getValue("id").jsonPrimitive.content)
         val before = auditOf(org.admin, org.slug).size
 

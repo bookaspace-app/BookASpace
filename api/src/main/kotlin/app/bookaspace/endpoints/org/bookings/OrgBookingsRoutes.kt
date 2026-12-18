@@ -32,7 +32,7 @@ private const val MAX_DAYS = 93
 private const val MAX_BOOKINGS = 2000
 
 /**
- * The bookings of an organisation, `/t/{slug}/Bookings`, made, changed and cancelled by its members.
+ * The bookings of an organisation, `/t/{slug}/bookings`, made, changed and cancelled by its members.
  */
 fun Route.orgBookingsRoutes(core: CoreServices) {
     val bookings = core.tenantBookings
@@ -40,7 +40,7 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
     tenantRoutes(core) {
         // Every booking that is not cancelled, earliest first: with no `from` and no `to`, all of them, which is what the list shows. With a window, those that share any
         // time with it, which is what the timeline and picking a time ask for. A window is at most MAX_DAYS days.
-        get("/Bookings") {
+        get("/bookings") {
             val context = call.tenantContext
             val query = call.request.queryParameters
             val from = call.queryTime("from")
@@ -69,7 +69,7 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
         }
 
         // Books one or several slots as the caller
-        postJson<BookingPostRequest<Slot>>("/Bookings", bookingPostRules) { request ->
+        postJson<BookingPostRequest<Slot>>("/bookings", bookingPostRules) { request ->
             val context = call.tenantContext
             val tenant = context.tenant
             val member = context.member
@@ -114,7 +114,7 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
             call.respond(HttpStatusCode.Created, core.bookingResponses(context, result.created))
         }
 
-        get("/Bookings/{id}") {
+        get("/bookings/{id}") {
             val context = call.tenantContext
             val row = bookings.find(context.tenant.id, call.uuid("id")) ?: return@get call.respond(HttpStatusCode.NotFound)
             call.respond(core.bookingResponses(context, listOf(row)).single())
@@ -122,7 +122,7 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
 
         // Changes what a booking says, and when it is. Whoever made it never changes, and it stays at the facility it was made for. Its own booker, anyone in their
         // team and admins can change it.
-        putJson<BookingPutRequest>("/Bookings/{id}", bookingPutRules) { request ->
+        putJson<BookingPutRequest>("/bookings/{id}", bookingPutRules) { request ->
             val context = call.tenantContext
             val tenant = context.tenant
             val row = bookings.find(tenant.id, call.uuid("id")) ?: return@putJson call.respond(HttpStatusCode.NotFound)
@@ -146,7 +146,7 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
         }
 
         // Cancels a booking, which is kept. Its own booker, anyone in their team and admins can.
-        delete("/Bookings/{id}") {
+        delete("/bookings/{id}") {
             val context = call.tenantContext
             val tenant = context.tenant
             val row = bookings.find(tenant.id, call.uuid("id")) ?: return@delete call.respond(HttpStatusCode.NotFound)

@@ -67,7 +67,7 @@ class OrgMembersTests {
         val org = factory.createOrg()
         val team = org.addTeam("Design team")
 
-        val response = org.admin.postJson("/t/${org.slug}/Members", body(" Sam Lee ", "9123 4567", team, "Member", "Team"))
+        val response = org.admin.postJson("/t/${org.slug}/members", body(" Sam Lee ", "9123 4567", team, "Member", "Team"))
 
         response.assertStatus(HttpStatusCode.Created)
         val member = response.json()
@@ -86,7 +86,7 @@ class OrgMembersTests {
     fun `A phone number is kept in one form whichever way it was written`(typed: String, stored: String) = runBlocking {
         val org = factory.createOrg()
 
-        val response = org.admin.postJson("/t/${org.slug}/Members", body(phone = typed))
+        val response = org.admin.postJson("/t/${org.slug}/members", body(phone = typed))
 
         response.assertStatus(HttpStatusCode.Created)
         assertEquals(stored, response.json().string("phone"))
@@ -97,10 +97,10 @@ class OrgMembersTests {
         val org = factory.createOrg()
 
         for (phone in listOf("", "abc", "12", "+65 (9123", "65+91234567", "9123 4567 8901 2345 678")) {
-            org.admin.postJson("/t/${org.slug}/Members", body(phone = phone)).assertStatus(HttpStatusCode.BadRequest)
+            org.admin.postJson("/t/${org.slug}/members", body(phone = phone)).assertStatus(HttpStatusCode.BadRequest)
         }
 
-        org.admin.postJson("/t/${org.slug}/Members", body(name = " ", phone = "91234567")).assertStatus(HttpStatusCode.BadRequest)
+        org.admin.postJson("/t/${org.slug}/members", body(name = " ", phone = "91234567")).assertStatus(HttpStatusCode.BadRequest)
         // Only the admin who made the organisation is in it
         assertEquals(1, memberCount(org.tenantId))
     }
@@ -108,19 +108,19 @@ class OrgMembersTests {
     @Test
     fun `The same number written another way is a conflict even if they have left`() = runBlocking {
         val org = factory.createOrg()
-        val first = org.admin.postJson("/t/${org.slug}/Members", body("First", "91234567"))
+        val first = org.admin.postJson("/t/${org.slug}/members", body("First", "91234567"))
         val id = first.json().id()
 
-        val again = org.admin.postJson("/t/${org.slug}/Members", body("Second", "+65 9123 4567"))
-        org.admin.putJson("/t/${org.slug}/Members/$id", body("First", "91234567", membership = "Removed")).assertStatus(HttpStatusCode.OK)
-        val afterLeaving = org.admin.postJson("/t/${org.slug}/Members", body("Second", "91234567"))
+        val again = org.admin.postJson("/t/${org.slug}/members", body("Second", "+65 9123 4567"))
+        org.admin.putJson("/t/${org.slug}/members/$id", body("First", "91234567", membership = "Removed")).assertStatus(HttpStatusCode.OK)
+        val afterLeaving = org.admin.postJson("/t/${org.slug}/members", body("Second", "91234567"))
 
         again.assertStatus(HttpStatusCode.Conflict)
         assertTrue(again.bodyAsText().contains("phone-taken"))
         afterLeaving.assertStatus(HttpStatusCode.Conflict)
         // Another organisation can have them
         val other = factory.createOrg()
-        other.admin.postJson("/t/${other.slug}/Members", body("Second", "91234567")).assertStatus(HttpStatusCode.Created)
+        other.admin.postJson("/t/${other.slug}/members", body("Second", "91234567")).assertStatus(HttpStatusCode.Created)
     }
 
     @Test
@@ -129,10 +129,10 @@ class OrgMembersTests {
         org.addMember("Active")
         org.addMember("Waiting", status = MemberStatus.Pending)
         org.addMember("Gone", status = MemberStatus.Removed)
-        org.admin.postJson("/t/${org.slug}/Members", body("Unclaimed", "91234567"))
+        org.admin.postJson("/t/${org.slug}/members", body("Unclaimed", "91234567"))
 
-        val current = org.admin.get("/t/${org.slug}/Members").json()
-        val all = org.admin.get("/t/${org.slug}/Members?includeRemoved=true").json()
+        val current = org.admin.get("/t/${org.slug}/members").json()
+        val all = org.admin.get("/t/${org.slug}/members?includeRemoved=true").json()
 
         assertEquals(setOf("Active", "Founder", "Unclaimed", "Waiting"), current.jsonArray.map { it.string("displayName") }.toSet())
         assertEquals(4, current.jsonArray.size)
@@ -146,8 +146,8 @@ class OrgMembersTests {
         val (turnedAway, turnedAwayId) = org.addMember("Turned away", status = MemberStatus.Pending)
         waiting.get("/t/${org.slug}").assertStatus(HttpStatusCode.Forbidden)
 
-        val approve = org.admin.putJson("/t/${org.slug}/Members/$waitingId", body("Waiting"))
-        val reject = org.admin.putJson("/t/${org.slug}/Members/$turnedAwayId", body("Turned away", membership = "Removed"))
+        val approve = org.admin.putJson("/t/${org.slug}/members/$waitingId", body("Waiting"))
+        val reject = org.admin.putJson("/t/${org.slug}/members/$turnedAwayId", body("Turned away", membership = "Removed"))
 
         approve.assertStatus(HttpStatusCode.OK)
         assertEquals("Active", approve.json().string("status"))
@@ -155,7 +155,7 @@ class OrgMembersTests {
         reject.assertStatus(HttpStatusCode.OK)
         turnedAway.get("/t/${org.slug}").assertStatus(HttpStatusCode.NotFound)
 
-        val back = org.admin.putJson("/t/${org.slug}/Members/$turnedAwayId", body("Turned away"))
+        val back = org.admin.putJson("/t/${org.slug}/members/$turnedAwayId", body("Turned away"))
         assertEquals("Active", back.json().string("status"))
         turnedAway.get("/t/${org.slug}").assertStatus(HttpStatusCode.OK)
     }
@@ -163,12 +163,12 @@ class OrgMembersTests {
     @Test
     fun `Someone who has not signed in stays unclaimed when let back in and is found by their number`() = runBlocking {
         val org = factory.createOrg()
-        val added = org.admin.postJson("/t/${org.slug}/Members", body("Carried over", "91234567"))
+        val added = org.admin.postJson("/t/${org.slug}/members", body("Carried over", "91234567"))
         val id = added.json().id()
-        org.admin.putJson("/t/${org.slug}/Members/$id", body("Carried over", "91234567", membership = "Removed")).assertStatus(HttpStatusCode.OK)
+        org.admin.putJson("/t/${org.slug}/members/$id", body("Carried over", "91234567", membership = "Removed")).assertStatus(HttpStatusCode.OK)
 
-        val back = org.admin.putJson("/t/${org.slug}/Members/$id", body("Carried over", "91234567"))
-        val noNumber = org.admin.putJson("/t/${org.slug}/Members/$id", body("Carried over", null))
+        val back = org.admin.putJson("/t/${org.slug}/members/$id", body("Carried over", "91234567"))
+        val noNumber = org.admin.putJson("/t/${org.slug}/members/$id", body("Carried over", null))
 
         assertEquals("Unclaimed", back.json().string("status"))
         noNumber.assertStatus(HttpStatusCode.BadRequest)
@@ -182,7 +182,7 @@ class OrgMembersTests {
         val team = org.addTeam("Design team")
         val (_, id) = org.addMember("Before")
 
-        val response = org.admin.putJson("/t/${org.slug}/Members/$id", body("After", "+65 8123 4567", team, "Admin", "All"))
+        val response = org.admin.putJson("/t/${org.slug}/members/$id", body("After", "+65 8123 4567", team, "Admin", "All"))
 
         response.assertStatus(HttpStatusCode.OK)
         val stored = stored(id)
@@ -200,8 +200,8 @@ class OrgMembersTests {
         val org = factory.createOrg("Founder")
         val founderId = factory.repos.members.ofTenant(org.tenantId).single().id
 
-        val demote = org.admin.putJson("/t/${org.slug}/Members/$founderId", body("Founder", role = "Member"))
-        val leave = org.admin.putJson("/t/${org.slug}/Members/$founderId", body("Founder", role = "Admin", membership = "Removed"))
+        val demote = org.admin.putJson("/t/${org.slug}/members/$founderId", body("Founder", role = "Member"))
+        val leave = org.admin.putJson("/t/${org.slug}/members/$founderId", body("Founder", role = "Admin", membership = "Removed"))
 
         demote.assertStatus(HttpStatusCode.Conflict)
         assertTrue(demote.bodyAsText().contains("last-admin"))
@@ -210,12 +210,12 @@ class OrgMembersTests {
         assertEquals(MemberStatus.Active, stored(founderId).status)
 
         val (second, secondId) = org.addMember("Second", MemberRole.Admin)
-        org.admin.putJson("/t/${org.slug}/Members/$founderId", body("Founder", role = "Member")).assertStatus(HttpStatusCode.OK)
+        org.admin.putJson("/t/${org.slug}/members/$founderId", body("Founder", role = "Member")).assertStatus(HttpStatusCode.OK)
 
         // Now they are not an admin any more, and the one who is can't follow them
-        org.admin.get("/t/${org.slug}/Members").assertStatus(HttpStatusCode.Forbidden)
-        second.putJson("/t/${org.slug}/Members/$secondId", body("Second", role = "Member")).assertStatus(HttpStatusCode.Conflict)
-        second.putJson("/t/${org.slug}/Members/$secondId", body("Second again", role = "Admin")).assertStatus(HttpStatusCode.OK)
+        org.admin.get("/t/${org.slug}/members").assertStatus(HttpStatusCode.Forbidden)
+        second.putJson("/t/${org.slug}/members/$secondId", body("Second", role = "Member")).assertStatus(HttpStatusCode.Conflict)
+        second.putJson("/t/${org.slug}/members/$secondId", body("Second again", role = "Admin")).assertStatus(HttpStatusCode.OK)
     }
 
     @Test
@@ -229,8 +229,8 @@ class OrgMembersTests {
             val responses: List<HttpResponse> =
                 coroutineScope {
                     listOf(
-                        async(Dispatchers.IO) { org.admin.putJson("/t/${org.slug}/Members/$secondId", body("Second", role = "Admin", membership = "Removed")) },
-                        async(Dispatchers.IO) { second.putJson("/t/${org.slug}/Members/$firstId", body("First", role = "Admin", membership = "Removed")) },
+                        async(Dispatchers.IO) { org.admin.putJson("/t/${org.slug}/members/$secondId", body("Second", role = "Admin", membership = "Removed")) },
+                        async(Dispatchers.IO) { second.putJson("/t/${org.slug}/members/$firstId", body("First", role = "Admin", membership = "Removed")) },
                     ).awaitAll()
                 }
             val statuses = responses.map { it.status }
@@ -248,10 +248,10 @@ class OrgMembersTests {
         val (_, mine) = org.addMember("Mine")
         val (_, theirs) = other.addMember("Theirs")
 
-        val addWithTeam = org.admin.postJson("/t/${org.slug}/Members", body("New", "91234567", theirTeam))
-        val moveToTeam = org.admin.putJson("/t/${org.slug}/Members/$mine", body("Mine", teamId = theirTeam))
-        val changeTheirs = org.admin.putJson("/t/${org.slug}/Members/$theirs", body("Taken over", role = "Admin"))
-        val listed = org.admin.get("/t/${org.slug}/Members").json()
+        val addWithTeam = org.admin.postJson("/t/${org.slug}/members", body("New", "91234567", theirTeam))
+        val moveToTeam = org.admin.putJson("/t/${org.slug}/members/$mine", body("Mine", teamId = theirTeam))
+        val changeTheirs = org.admin.putJson("/t/${org.slug}/members/$theirs", body("Taken over", role = "Admin"))
+        val listed = org.admin.get("/t/${org.slug}/members").json()
 
         addWithTeam.assertStatus(HttpStatusCode.BadRequest)
         moveToTeam.assertStatus(HttpStatusCode.BadRequest)
@@ -270,10 +270,10 @@ class OrgMembersTests {
 
         val responses =
             listOf(
-                member.get("/t/${org.slug}/Members"),
-                member.postJson("/t/${org.slug}/Members", body(phone = "91234567")),
+                member.get("/t/${org.slug}/members"),
+                member.postJson("/t/${org.slug}/members", body(phone = "91234567")),
                 // Including making themselves an admin
-                member.putJson("/t/${org.slug}/Members/$memberId", body("A Member", role = "Admin")),
+                member.putJson("/t/${org.slug}/members/$memberId", body("A Member", role = "Admin")),
             )
 
         assertEquals(setOf(HttpStatusCode.Forbidden), responses.map { it.status }.toSet())

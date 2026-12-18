@@ -28,7 +28,7 @@ import kotlinx.coroutines.runBlocking
 /**
  * The same notifier as [TelegramBookingNotifierTests], with the bookings and their outbox messages written straight to the tables rather than by
  * the booking service, so that what is the notifier's own (who is told, in which chat, and what, with what is kept when sending fails) is covered
- * without the booking service: these are not C# tests.
+ * without the booking service.
  */
 class TelegramBookingNotifierDirectTests {
     private class Fixture(val tenant: TestTenant, val telegram: FakeTelegram, val booker: UUID, val facility: UUID) {

@@ -31,7 +31,7 @@ class AuditCommandTests {
         command.suspend(org.slug)
         command.unsuspend(org.slug)
 
-        val response = org.admin.get("/t/${org.slug}/Audit")
+        val response = org.admin.get("/t/${org.slug}/audit")
         response.assertStatus(HttpStatusCode.OK)
         val entries = response.json().items()
         assertEquals(listOf("tenant.unsuspended", "tenant.suspended", "tenant.created"), entries.map { it.str("action")!! })

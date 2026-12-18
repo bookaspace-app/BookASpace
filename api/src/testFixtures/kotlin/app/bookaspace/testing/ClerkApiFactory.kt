@@ -31,14 +31,14 @@ class ClerkApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? = null) 
     suspend fun createOrg(founderName: String = "Founder", orgName: String = "Test Org"): TestOrg {
         val founder = clientFor(newUserId(), founderName)
         val slug = newSlug()
-        val response = founder.postJson("/Tenants", """{"name":"$orgName","slug":"$slug","timeZone":"Asia/Singapore"}""")
+        val response = founder.postJson("/tenants", """{"name":"$orgName","slug":"$slug","timeZone":"Asia/Singapore"}""")
         check(response.status.value in 200..299) { "Making the organisation failed: ${response.status} ${response.bodyAsText()}" }
         val id = repos.tenants.findBySlug(slug)!!.id
         return TestOrg(this, slug, id, founder)
     }
 
     suspend fun accountIdOf(client: HttpClient): UUID =
-        UUID.fromString(Json.parseToJsonElement(client.get("/Me").bodyAsText()).jsonObject.getValue("id").jsonPrimitive.content)
+        UUID.fromString(Json.parseToJsonElement(client.get("/me").bodyAsText()).jsonObject.getValue("id").jsonPrimitive.content)
 
     /** A client signed in with a token for the person. Closed with the factory. */
     fun clientSignedInAs(userId: String, email: String? = "someone@example.com", name: String? = "Some One"): HttpClient {

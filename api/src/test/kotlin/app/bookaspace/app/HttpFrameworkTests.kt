@@ -24,7 +24,7 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 
 /**
- * The routing, the binding and the validation, as they answer a client, through `POST /Tenants`, which has a body, rules and Clerk.
+ * The routing, the binding and the validation, as they answer a client, through `POST /tenants`, which has a body, rules and Clerk.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class HttpFrameworkTests {
@@ -34,7 +34,7 @@ class HttpFrameworkTests {
     fun close() = factory.close()
 
     private suspend fun post(body: String, contentType: String = "application/json") =
-        factory.clientFor(ClerkApiFactory.newUserId()).post("/Tenants") {
+        factory.clientFor(ClerkApiFactory.newUserId()).post("/tenants") {
             header(HttpHeaders.ContentType, contentType)
             setBody(body)
         }
@@ -82,9 +82,9 @@ class HttpFrameworkTests {
     @Test
     fun `A body that is not JSON is refused as an unsupported media type before anything else`() = runBlocking {
         // Signed in: a request that is not is a 401 first, as authentication comes before the body is read in Ktor (it was after the content type with the old router)
-        val response = factory.clientFor(ClerkApiFactory.newUserId()).post("/Tenants") { setBody("{}") }
+        val response = factory.clientFor(ClerkApiFactory.newUserId()).post("/tenants") { setBody("{}") }
         assertEquals(HttpStatusCode.UnsupportedMediaType, response.status)
-        val text = factory.clientFor(ClerkApiFactory.newUserId()).post("/Tenants") {
+        val text = factory.clientFor(ClerkApiFactory.newUserId()).post("/tenants") {
             contentType(ContentType.Text.Plain)
             setBody("{}")
         }
@@ -97,24 +97,24 @@ class HttpFrameworkTests {
         val missing = client.get("/nothing/here")
         assertEquals(HttpStatusCode.NotFound, missing.status)
         assertEquals("", missing.bodyAsText())
-        // A route that has no handler for the method is not found, as far as Ktor routing goes: it does not tell a wrong method from a wrong path (the .NET API said 405 with Allow)
-        assertEquals(HttpStatusCode.NotFound, client.delete("/Me").status)
-        // Paths are matched as they are written (the .NET router did not care about case), and a trailing slash does not matter
-        assertEquals(HttpStatusCode.Unauthorized, client.get("/Me/").status)
+        // A route that has no handler for the method is not found, as far as Ktor routing goes: it does not tell a wrong method from a wrong path
+        assertEquals(HttpStatusCode.NotFound, client.delete("/me").status)
+        // Paths are matched as they are written (case matters), and a trailing slash does not matter
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/me/").status)
     }
 
     @Test
     fun `A Clerk endpoint tells without a token only that a token is wanted`() = runBlocking {
-        val none = factory.createClient().get("/Me")
+        val none = factory.createClient().get("/me")
         assertEquals(HttpStatusCode.Unauthorized, none.status)
         assertEquals("Bearer", none.headers[HttpHeaders.WWWAuthenticate])
         assertEquals("", none.bodyAsText())
-        val junk = factory.createClient().get("/Me") { header(HttpHeaders.Authorization, "Bearer not.a.token") }
+        val junk = factory.createClient().get("/me") { header(HttpHeaders.Authorization, "Bearer not.a.token") }
         assertEquals("""Bearer error="invalid_token"""", junk.headers[HttpHeaders.WWWAuthenticate])
-        val expired = factory.createClient().get("/Me") {
+        val expired = factory.createClient().get("/me") {
             header(HttpHeaders.Authorization, "Bearer " + factory.clerk.token("user_x", validFor = java.time.Duration.ofMinutes(-5)))
         }
-        // Without the .NET JwtBearer's description of why
+        // Without a description of why
         assertEquals("""Bearer error="invalid_token"""", expired.headers[HttpHeaders.WWWAuthenticate])
     }
 
@@ -122,23 +122,23 @@ class HttpFrameworkTests {
     fun `A person who is not in the organisation, or an organisation that is not there, is a 404`() = runBlocking {
         val org = factory.createOrg()
         val stranger = factory.clientFor(ClerkApiFactory.newUserId())
-        assertEquals(HttpStatusCode.NotFound, stranger.get("/t/${org.slug}/Teams").status)
-        assertEquals(HttpStatusCode.NotFound, org.admin.get("/t/no-such-org/Teams").status)
-        assertEquals(HttpStatusCode.OK, org.admin.get("/t/${org.slug}/Teams").status)
+        assertEquals(HttpStatusCode.NotFound, stranger.get("/t/${org.slug}/teams").status)
+        assertEquals(HttpStatusCode.NotFound, org.admin.get("/t/no-such-org/teams").status)
+        assertEquals(HttpStatusCode.OK, org.admin.get("/t/${org.slug}/teams").status)
         // The address of the organisation is a value and has to be as it is
-        assertEquals(HttpStatusCode.OK, org.admin.get("/t/${org.slug}/Teams/").status)
-        assertEquals(HttpStatusCode.NotFound, org.admin.get("/t/${org.slug.uppercase()}/Teams").status)
+        assertEquals(HttpStatusCode.OK, org.admin.get("/t/${org.slug}/teams/").status)
+        assertEquals(HttpStatusCode.NotFound, org.admin.get("/t/${org.slug.uppercase()}/teams").status)
     }
 
     @Test
     fun `An organisation is made with its founder as admin and the address cannot be used twice or be reserved`() = runBlocking {
         val org = factory.createOrg(orgName = "Made Here")
-        val me = org.admin.get("/Me").json().jsonObject
+        val me = org.admin.get("/me").json().jsonObject
         val membership = me.getValue("memberships").jsonArray.single().jsonObject
         assertEquals(org.slug, membership.getValue("tenantSlug").jsonPrimitive.content)
         assertEquals("Admin", membership.getValue("role").jsonPrimitive.content)
 
-        val again = factory.clientFor(ClerkApiFactory.newUserId()).postJson("/Tenants", """{"name":"Again","slug":"${org.slug}"}""")
+        val again = factory.clientFor(ClerkApiFactory.newUserId()).postJson("/tenants", """{"name":"Again","slug":"${org.slug}"}""")
         assertEquals(HttpStatusCode.Conflict, again.status)
         val problem = again.json().jsonObject
         assertEquals("Conflict", problem.getValue("title").jsonPrimitive.content)

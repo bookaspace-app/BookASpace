@@ -25,20 +25,20 @@ private val inviteRules: Rules<InviteRequest> = {
     between("maxUses", it.maxUses, 1, 100)
 }
 
-/** The invite links of an organisation, `/t/{slug}/Invites`, which only its admins make, see and stop. */
+/** The invite links of an organisation, `/t/{slug}/invites`, which only its admins make, see and stop. */
 fun Route.orgInviteRoutes(core: CoreServices) {
     val members = core.repos.members
 
     tenantRoutes(core) {
         adminOnly {
             // The latest 100, and whether each still works. The links themselves aren't kept, only shown when made.
-            get("/Invites") {
+            get("/invites") {
                 val now = core.clock.instant()
                 call.respond(members.invites(call.tenantContext.tenant.id).map { InviteResponse.from(it, now) })
             }
 
             // Whoever uses a link waits to be let in unless the organisation has turned that off, so a link that is shared further than it should be exposes nothing
-            postJson<InviteRequest>("/Invites", inviteRules) { request ->
+            postJson<InviteRequest>("/invites", inviteRules) { request ->
                 val context = call.tenantContext
                 val tenantId = context.tenant.id
                 val now = core.clock.instant()
@@ -80,7 +80,7 @@ fun Route.orgInviteRoutes(core: CoreServices) {
             }
 
             // Stops a link working. Those who joined with it stay. One that is already revoked keeps the time it was.
-            delete("/Invites/{id}") {
+            delete("/invites/{id}") {
                 val context = call.tenantContext
                 val id = call.uuid("id")
                 if (members.findInvite(context.tenant.id, id) == null) return@delete call.respond(HttpStatusCode.NotFound)

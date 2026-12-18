@@ -24,7 +24,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/** What the Kotlin client of the Google Calendar API sends, and how it signs in as the service account (no C# counterpart: the Google .NET client did both). */
+/** What the Kotlin client of the Google Calendar API sends, and how it signs in as the service account. */
 class GoogleCalendarTests {
     private val keyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
 

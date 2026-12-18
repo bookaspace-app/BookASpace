@@ -127,12 +127,12 @@ class ClerkWebhookTests {
         // The booking is still theirs, as a former member
         val from = URLEncoder.encode(Instant.now().toString(), Charsets.UTF_8)
         val to = URLEncoder.encode(Instant.now().plus(3, ChronoUnit.DAYS).toString(), Charsets.UTF_8)
-        val listed = org.admin.get("/t/${org.slug}/Bookings?from=$from&to=$to").json().jsonArray
+        val listed = org.admin.get("/t/${org.slug}/bookings?from=$from&to=$to").json().jsonArray
         assertEquals("Former member", listed.single().jsonObject.getValue("bookedBy").jsonObject.getValue("displayName").jsonPrimitive.content)
         assertEquals(placeId, factory.repos.bookings.find(org.tenantId, bookingId)!!.bookedByMemberId)
         // Their session is no good, and somebody else's is untouched
-        assertEquals(HttpStatusCode.Unauthorized, leaver.get("/Me").status)
-        assertEquals(HttpStatusCode.OK, bystander.get("/Me").status)
+        assertEquals(HttpStatusCode.Unauthorized, leaver.get("/me").status)
+        assertEquals(HttpStatusCode.OK, bystander.get("/me").status)
         assertNull(factory.repos.accounts.find(bystanderAccount)!!.deletedAt)
     }
 
@@ -158,7 +158,7 @@ class ClerkWebhookTests {
         assertEquals(HttpStatusCode.OK, post("this is not json at all").status)
         assertEquals(HttpStatusCode.OK, post("""{"type":"user.deleted"}""").status)
         assertNull(account(other).deletedAt)
-        assertEquals(HttpStatusCode.OK, kept.get("/Me").status)
+        assertEquals(HttpStatusCode.OK, kept.get("/me").status)
     }
 
     @Test
@@ -180,7 +180,7 @@ class ClerkWebhookTests {
 
         assertEquals(setOf(HttpStatusCode.Unauthorized), responses.map { it.status }.toSet())
         assertNull(account(userId).deletedAt)
-        assertEquals(HttpStatusCode.OK, person.get("/Me").status)
+        assertEquals(HttpStatusCode.OK, person.get("/me").status)
     }
 
     @Test

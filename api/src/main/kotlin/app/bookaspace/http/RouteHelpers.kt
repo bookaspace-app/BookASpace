@@ -17,7 +17,7 @@ import java.util.UUID
  * (a 400 with each failure as an error) and then given to [body]. Route values are read with [uuid] and the like, the query with `call.request.queryParameters`.
  *
  * ```
- * postJson<CreateUnit>("/Units", nameRules) { request -> ... call.respond(HttpStatusCode.Created, UnitResponse(...)) }
+ * postJson<CreateUnit>("/units", nameRules) { request -> ... call.respond(HttpStatusCode.Created, UnitResponse(...)) }
  * ```
  */
 inline fun <reified R : Any> Route.jsonRoute(method: HttpMethod, path: String, noinline rules: Rules<R>?, crossinline body: suspend RoutingContext.(R) -> Unit): Route =
