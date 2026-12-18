@@ -3,7 +3,7 @@
 * Do not edit manually.
 */
 
-import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
+import type { Problem } from './Problem'
 import type { TenantsDeletionPostRequest } from './TenantsDeletionPostRequest'
 import type { TenantsDeletionPostResponse } from './TenantsDeletionPostResponse'
 
@@ -13,7 +13,7 @@ export type PostTenantsDeletionPath = {
 
 export type PostTenantsDeletionStatus200 = TenantsDeletionPostResponse;
 
-export type PostTenantsDeletionStatus400 = FastEndpointsProblemDetails;
+export type PostTenantsDeletionStatus400 = Problem;
 
 export type PostTenantsDeletionStatus401 = unknown;
 

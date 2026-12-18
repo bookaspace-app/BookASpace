@@ -4,7 +4,7 @@ package app.bookaspace.outbox
 
 import app.bookaspace.data.Repositories
 import app.bookaspace.config.IsoDuration
-import app.bookaspace.json.Payloads
+import app.bookaspace.json.AppJson
 import app.bookaspace.json.UuidSerializer
 import java.time.Clock
 import java.time.Duration
@@ -95,8 +95,7 @@ class OutboxWriter(repos: Repositories, private val clock: Clock = Clock.systemU
 
     /**
      * Adds a message to be handled once the transaction it is called in commits. Call [OutboxSignal.notifyNew] after that so it is
-     * handled straight away, or the dispatcher finds it on its next poll. The payload is written as the outbox's JSON is
-     * ([Payloads]).
+     * handled straight away, or the dispatcher finds it on its next poll. The payload is written as JSON with [AppJson].
      *
      * @return The message's ID.
      */
@@ -105,7 +104,7 @@ class OutboxWriter(repos: Repositories, private val clock: Clock = Clock.systemU
     suspend fun <T> enqueue(tenantId: UUID, type: String, serializer: KSerializer<T>, payload: T): UUID {
         val now = clock.instant()
         val id = UUID.randomUUID()
-        repository.add(OutboxMessage(id = id, tenantId = tenantId, type = type, payload = Payloads.encode(serializer, payload), nextAttemptAt = now, createdAt = now))
+        repository.add(OutboxMessage(id = id, tenantId = tenantId, type = type, payload = AppJson.encodeToJsonElement(serializer, payload), nextAttemptAt = now, createdAt = now))
         return id
     }
 }

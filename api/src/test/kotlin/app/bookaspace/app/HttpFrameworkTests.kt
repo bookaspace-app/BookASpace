@@ -24,7 +24,7 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 
 /**
- * The routing, the binding and the validators, as they answer a client. What is expected is what the C# API answered, apart from what Ktor words differently (see the comments), through `POST /Tenants`, which has a body, a validator and Clerk.
+ * The routing, the binding and the validation, as they answer a client, through `POST /Tenants`, which has a body, rules and Clerk.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class HttpFrameworkTests {
@@ -41,10 +41,10 @@ class HttpFrameworkTests {
 
     private suspend fun errorsOf(body: String): Triple<Int, String?, List<Triple<String, String, String?>>> {
         val response = post(body)
-        assertEquals("application/problem+json; charset=utf-8", response.headers[HttpHeaders.ContentType])
+        assertEquals(ContentType.Application.ProblemJson, ContentType.parse(response.headers[HttpHeaders.ContentType]!!).withoutParameters())
         val json = response.json().jsonObject
         assertNotNull(json["traceId"])
-        assertEquals(listOf("type", "title", "status", "instance", "traceId"), json.keys.take(5))
+        assertEquals(setOf("title", "status", "traceId", "errors"), json.keys - setOf("detail", "code"))
         return Triple(
             json.getValue("status").jsonPrimitive.content.toInt(),
             json["detail"]?.jsonPrimitive?.content,
@@ -55,7 +55,7 @@ class HttpFrameworkTests {
         )
     }
 
-    /** A body that can't be read is a 400 with one error that says so. The words are the serializer's, where the .NET API's were System.Text.Json's. */
+    /** A body that can't be read is a 400 with one error that says so. The words are the serializer's. */
     private suspend fun unreadable(body: String) {
         val (status, detail, errors) = errorsOf(body)
         assertEquals(400, status)
@@ -76,7 +76,7 @@ class HttpFrameworkTests {
         assertEquals(null, detail)
         assertEquals(listOf("name", "slug", "timeZone"), errors.map { it.first })
         assertEquals("The name has to be between 2 and 100 characters.", errors[0].second)
-        assertEquals("PredicateValidator", errors[0].third)
+        assertEquals(null, errors[0].third)
     }
 
     @Test

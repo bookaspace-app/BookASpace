@@ -2,21 +2,22 @@ package app.bookaspace.http
 
 import app.bookaspace.app.CoreServices
 import app.bookaspace.app.OpenTelemetrySetup
-import app.bookaspace.json.ApiJson
+import app.bookaspace.json.AppJson
 import app.bookaspace.ratelimiting.TrustedForwardedHeaders
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
-import io.ktor.http.content.TextContent
-import io.ktor.http.withCharset
-import io.ktor.serialization.ContentConverter
+import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCallPipeline
 import io.ktor.server.application.call
 import io.ktor.server.application.createApplicationPlugin
 import io.ktor.server.application.install
+import io.ktor.server.plugins.BadRequestException
+import io.ktor.server.plugins.CannotTransformContentToTypeException
+import io.ktor.server.plugins.UnsupportedMediaTypeException
 import io.ktor.server.plugins.callid.CallId
 import io.ktor.server.plugins.compression.Compression
 import io.ktor.server.plugins.compression.deflate
@@ -31,19 +32,12 @@ import io.ktor.server.response.ApplicationSendPipeline
 import io.ktor.server.routing.IgnoreTrailingSlash
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
-import io.ktor.server.response.respondBytes
-import io.ktor.util.reflect.TypeInfo
-import io.ktor.utils.io.ByteReadChannel
-import io.ktor.utils.io.charsets.Charset
-import io.ktor.utils.io.readRemaining
 import io.opentelemetry.api.trace.Span
 import io.opentelemetry.instrumentation.ktor.v3_0.KtorServerTelemetry
 import java.security.SecureRandom
 import java.util.HexFormat
 import java.util.concurrent.CancellationException
-import kotlinx.io.readString
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.serializer
 import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger("app.bookaspace.http.Plugins")
@@ -110,7 +104,7 @@ fun Application.installPlatformPlugins(core: CoreServices) {
     }
 
     install(IgnoreTrailingSlash)
-    install(ContentNegotiation) { register(ContentType.Application.Json, ApiJsonConverter) }
+    install(ContentNegotiation) { json(AppJson) }
     installProblems()
 }
 
@@ -142,58 +136,36 @@ private fun readOnly(on: Boolean) =
             // The browser's check before a change (OPTIONS) changes nothing
             if (on && method != HttpMethod.Get && method != HttpMethod.Head && method != HttpMethod.Options) {
                 call.response.header(HttpHeaders.RetryAfter, "60")
-                call.respondBytes(READ_ONLY_BODY.toByteArray(Charsets.UTF_8), ContentType.parse("application/problem+json"), HttpStatusCode.ServiceUnavailable)
+                call.respondProblem(503, "The service is being moved", "Nothing can be changed for a few minutes. Please try again shortly.", "read-only")
             }
         }
     }
 
-private const val READ_ONLY_BODY =
-    """{"type":"https://tools.ietf.org/html/rfc9110#section-15.6.4","title":"The service is being moved","status":503,"detail":"Nothing can be changed for a few minutes. Please try again shortly."}"""
-
-/** JSON as the API writes it (see [ApiJson]): kotlinx.serialization, with System.Text.Json's escaping. */
-object ApiJsonConverter : ContentConverter {
-    override suspend fun serialize(contentType: ContentType, charset: Charset, typeInfo: TypeInfo, value: Any?): OutgoingContent? {
-        val type = typeInfo.kotlinType ?: return null
-        val text = ApiJson.encode(ApiJson.writer.serializersModule.serializer(type), value)
-        return TextContent(text, ContentType.Application.Json.withCharset(Charsets.UTF_8))
-    }
-
-    override suspend fun deserialize(charset: Charset, typeInfo: TypeInfo, content: ByteReadChannel): Any? {
-        val type = typeInfo.kotlinType ?: return null
-        val text = content.readRemaining().readString(charset)
-        return ApiJson.reader.decodeFromString(ApiJson.reader.serializersModule.serializer(type), text)
-    }
-}
-
 /**
- * Every refusal is answered the way the web app reads it: [Refusal] and [Invalid] as problem details with their codes, what [RequestValidation] finds wrong with a
+ * Every refusal is answered the way the web app reads it: [Refusal] and [Invalid] with their codes, what [RequestValidation] finds wrong with a
  * request (400), a body that is not what the request class says (400), a body that is not JSON (415), and anything else that gets out of an endpoint as a 500 with
  * nothing in it, and logged. A 429 from the rate limiter gets its body.
  */
 fun Application.installProblems() {
     install(StatusPages) {
-        exception<Refusal> { call, e -> call.respondProblemDetails(e.status, listOf(ValidationFailure(e.field ?: GENERAL_ERRORS, e.detail, e.code))) }
-        exception<Invalid> { call, e -> call.respondProblemDetails(e.status, e.failures) }
-        exception<RequestValidationException> { call, e -> call.respondProblemDetails(400, e.reasons.map(ValidationFailure::decode)) }
-        exception<io.ktor.server.plugins.UnsupportedMediaTypeException> { call, _ -> call.respond(HttpStatusCode.UnsupportedMediaType) }
-        exception<io.ktor.server.plugins.CannotTransformContentToTypeException> { call, _ -> call.respond(HttpStatusCode.UnsupportedMediaType) }
-        exception<io.ktor.server.plugins.BadRequestException> { call, e -> call.respondProblemDetails(400, listOf(badRequest(e))) }
-        exception<SerializationException> { call, e -> call.respondProblemDetails(400, listOf(badRequest(e))) }
+        exception<Refusal> { call, e -> call.respondProblem(e.status, listOf(ProblemError(e.field ?: GENERAL_ERRORS, e.detail, e.code))) }
+        exception<Invalid> { call, e -> call.respondProblem(e.status, e.errors) }
+        exception<RequestValidationException> { call, e -> call.respondProblem(400, e.reasons.map(::decodeReason)) }
+        exception<UnsupportedMediaTypeException> { call, _ -> call.respond(HttpStatusCode.UnsupportedMediaType) }
+        exception<CannotTransformContentToTypeException> { call, _ -> call.respond(HttpStatusCode.UnsupportedMediaType) }
+        exception<BadRequestException> { call, e -> call.respondProblem(400, listOf(badRequest(e))) }
+        exception<SerializationException> { call, e -> call.respondProblem(400, listOf(badRequest(e))) }
         exception<Throwable> { call, e ->
             if (e is CancellationException) throw e
             log.error("Unhandled exception in {} {}", call.request.local.method.value, call.request.local.uri, e)
             if (!call.response.isCommitted) call.respond(HttpStatusCode.InternalServerError)
         }
-        status(HttpStatusCode.TooManyRequests) { call, _ ->
-            call.respondBytes(RATE_LIMITED.toByteArray(Charsets.UTF_8), ContentType.parse("application/problem+json"), HttpStatusCode.TooManyRequests)
-        }
+        status(HttpStatusCode.TooManyRequests) { call, _ -> call.respondProblem(429, "Too many requests", "Wait a little and try again.", "rate-limited") }
     }
 }
 
-private fun badRequest(e: Throwable): ValidationFailure {
+private fun badRequest(e: Throwable): ProblemError {
     // What the serializer says is about the request's class, which is ours; the reason of a BadRequest wraps it
     val cause = generateSequence(e) { it.cause }.last()
-    return ValidationFailure("serializerErrors", cause.message ?: "The request could not be read.")
+    return ProblemError("serializerErrors", cause.message ?: "The request could not be read.")
 }
-
-private const val RATE_LIMITED = """{"title":"Too many requests","status":429,"detail":"Wait a little and try again.","code":"rate-limited"}"""

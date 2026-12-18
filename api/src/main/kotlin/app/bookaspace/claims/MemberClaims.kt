@@ -38,10 +38,10 @@ enum class ClaimOutcome {
 class ClaimResult(val outcome: ClaimOutcome, val memberName: String? = null, val organizationName: String? = null)
 
 /**
- * Claiming: attaching a Clerk account to a member imported from the old version (status
+ * Claiming: attaching a Clerk account to a member imported from before accounts existed (status
  * [MemberStatus.Unclaimed], no account).
  *
- * The old version knew people by phone number and sent their login codes to a Telegram chat, which the import kept as
+ * Before accounts, people were known by phone number and sent their login codes to a Telegram chat, which the import kept as
  * `Member.legacyTelegramChatId`. To claim, a signed-in user asks for a one-time Telegram link
  * ([start]) and opens it. Telegram then sends `/start claim_<token>` to the bot from their chat,
  * and [complete] gives the account the member whose `legacyTelegramChatId` is that chat. Being able to send from

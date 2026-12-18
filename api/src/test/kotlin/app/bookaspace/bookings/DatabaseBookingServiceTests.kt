@@ -1,6 +1,6 @@
 package app.bookaspace.bookings
 
-import app.bookaspace.json.Payloads
+import app.bookaspace.json.AppJson
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.outbox.BookingChange
@@ -48,7 +48,7 @@ class DatabaseBookingServiceTests {
 
         /** The messages written to tell people, oldest first. */
         suspend fun outbox(): List<Pair<OutboxMessage, TelegramBookingPayload>> =
-            tenant.repos.outbox.forTenant(tenant.tenantId).map { it to Payloads.decode<TelegramBookingPayload>(it.payloadText) }
+            tenant.repos.outbox.forTenant(tenant.tenantId).map { it to AppJson.decodeFromString<TelegramBookingPayload>(it.payloadText) }
     }
 
     private fun Setup.slot(facility: String, from: Double, to: Double, days: Int = 10) = NewSlot(facilities.getValue(facility), at(from, days), at(to, days))

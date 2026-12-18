@@ -3,9 +3,9 @@
 * Do not edit manually.
 */
 
-import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
 import type { OrgSettingsGetResponse } from './OrgSettingsGetResponse'
 import type { OrgSettingsPutRequest } from './OrgSettingsPutRequest'
+import type { Problem } from './Problem'
 
 export type PutOrgSettingsPath = {
     slug: string;
@@ -13,7 +13,7 @@ export type PutOrgSettingsPath = {
 
 export type PutOrgSettingsStatus200 = OrgSettingsGetResponse;
 
-export type PutOrgSettingsStatus400 = FastEndpointsProblemDetails;
+export type PutOrgSettingsStatus400 = Problem;
 
 export type PutOrgSettingsStatus401 = unknown;
 

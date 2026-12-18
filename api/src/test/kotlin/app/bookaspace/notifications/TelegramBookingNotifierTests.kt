@@ -3,7 +3,8 @@ package app.bookaspace.notifications
 import app.bookaspace.data.Repositories
 import app.bookaspace.bookings.Booking
 import app.bookaspace.data.Database
-import app.bookaspace.json.Payloads
+import app.bookaspace.json.AppJson
+import kotlinx.serialization.json.encodeToJsonElement
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.members.NotificationScope
 import app.bookaspace.outbox.BookingChange
@@ -192,7 +193,7 @@ class TelegramBookingNotifierTests {
         assertFailsWith<Exception> { setup.handle(message) }
 
         assertEquals(listOf(1001L, 1002L), chats(setup.telegram))
-        val saved = Payloads.decode<TelegramBookingPayload>(setup.messages().single().payloadText)
+        val saved = AppJson.decodeFromString<TelegramBookingPayload>(setup.messages().single().payloadText)
         assertEquals(2, saved.delivered.size)
 
         setup.telegram.failingChatIds.clear()
@@ -271,7 +272,7 @@ class TelegramBookingNotifierTests {
                 id = UUID.randomUUID(),
                 tenantId = setup.tenant.tenantId,
                 type = TelegramBookingNotifier.MESSAGE_TYPE,
-                payload = Payloads.encode(TelegramBookingPayload(bookingIds = listOf(UUID.randomUUID()))),
+                payload = AppJson.encodeToJsonElement(TelegramBookingPayload(bookingIds = listOf(UUID.randomUUID()))),
             )
 
         assertFailsWith<OutboxPermanentFailureException> { setup.handle(message) }

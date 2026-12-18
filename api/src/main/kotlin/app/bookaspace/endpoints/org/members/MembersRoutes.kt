@@ -10,7 +10,7 @@ import app.bookaspace.http.Refusal
 import app.bookaspace.http.postJson
 import app.bookaspace.http.putJson
 import app.bookaspace.http.uuid
-import app.bookaspace.http.validator
+import app.bookaspace.http.Rules
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
@@ -24,13 +24,12 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import java.util.UUID
 
-private val changeValidator = validator<MemberRequest> { nameRule() }
+private val changeRules: Rules<MemberRequest> = { nameRule(it) }
 
-private val addValidator =
-    validator<MemberRequest> {
-        nameRule()
-        ruleFor(MemberRequest::phone) { notEmpty().withMessage("A phone number is needed, as it is how they are found when they sign in.") }
-    }
+private val addRules: Rules<MemberRequest> = {
+    nameRule(it)
+    check(!it.phone.isNullOrBlank(), "phone", "A phone number is needed, as it is how they are found when they sign in.")
+}
 
 /**
  * The people of an organisation and how they join it: `/t/{slug}/Members` (its admins manage them), `/t/{slug}/Invites` (its admins make, see and stop invite
@@ -50,7 +49,7 @@ fun Route.membersRoutes(core: CoreServices) {
 
             // Adds someone by phone number who hasn't signed in, such as a person carried over from before. They belong to the organisation from the moment they
             // sign in and claim it.
-            postJson<MemberRequest>("/Members", addValidator) { request ->
+            postJson<MemberRequest>("/Members", addRules) { request ->
                 val context = call.tenantContext
                 val tenantId = context.tenant.id
                 val phone = MemberPhones.normalize(request.phone, context.tenant.defaultCountryCode) ?: throw Refusal(400, "phone-invalid", "That is not a phone number.", field = "phone")
@@ -85,7 +84,7 @@ fun Route.membersRoutes(core: CoreServices) {
             // Changes a member: who they are, their team, whether they are an admin, whose bookings they hear about, and whether they are let in or removed, which
             // is also how someone waiting for approval is approved or turned away. The organisation always keeps an admin: the change that would take the last one
             // is refused.
-            putJson<MemberRequest>("/Members/{id}", changeValidator) { request ->
+            putJson<MemberRequest>("/Members/{id}", changeRules) { request ->
                 val context = call.tenantContext
                 val tenantId = context.tenant.id
                 val id = call.uuid("id")

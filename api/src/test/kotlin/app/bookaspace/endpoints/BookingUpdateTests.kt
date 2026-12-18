@@ -1,7 +1,6 @@
 package app.bookaspace.endpoints
 
 import app.bookaspace.endpoints.booking.PhoneBooking
-import app.bookaspace.json.DateTimeOffsets
 import app.bookaspace.testing.BookingTimes.json
 import app.bookaspace.testing.BookingTimes.midnight
 import app.bookaspace.testing.DatabaseApiFactory
@@ -55,7 +54,7 @@ class BookingUpdateTests {
         title: String = "Design review",
     ): HttpResponse {
         val times = buildString {
-            // A time that is left out is null, as it is when the C# test serializes it
+            // A time that is left out is null, as a client that writes every property does
             append(""","startDateTime":${start?.let { "\"${json(it)}\"" } ?: "null"}""")
             append(""","endDateTime":${end?.let { "\"${json(it)}\"" } ?: "null"}""")
         }
@@ -64,8 +63,8 @@ class BookingUpdateTests {
 
     private suspend fun timesOf(id: UUID): Pair<OffsetDateTime, OffsetDateTime> {
         val booking = client.get("/Booking/$id").json().jsonObject
-        return DateTimeOffsets.parse(booking.getValue("startDateTime").jsonPrimitive.content)!! to
-            DateTimeOffsets.parse(booking.getValue("endDateTime").jsonPrimitive.content)!!
+        return OffsetDateTime.parse(booking.getValue("startDateTime").jsonPrimitive.content) to
+            OffsetDateTime.parse(booking.getValue("endDateTime").jsonPrimitive.content)
     }
 
     private suspend fun assertTimes(id: UUID, start: OffsetDateTime, end: OffsetDateTime) {

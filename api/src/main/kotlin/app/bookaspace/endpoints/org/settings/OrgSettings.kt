@@ -3,7 +3,8 @@ package app.bookaspace.endpoints.org.settings
 import app.bookaspace.app.CoreServices
 import app.bookaspace.http.Refusal
 import app.bookaspace.http.putJson
-import app.bookaspace.http.validator
+import app.bookaspace.http.Rules
+import app.bookaspace.tenancy.CALLING_CODE
 import app.bookaspace.tenancy.TimeZones
 import app.bookaspace.tenancy.adminOnly
 import app.bookaspace.tenancy.tenantContext
@@ -22,7 +23,7 @@ class SettingsResponse(
     val slotMinutes: Int,
     /** Whether someone who joins with an invite waits for an admin to let them in. */
     val requireApproval: Boolean,
-    /** Whether members imported from the old version can still claim their rows. It can be turned off, but not back on. */
+    /** Whether members imported from before accounts existed can still claim their rows. It can be turned off, but not back on. */
     val claimingEnabled: Boolean,
 ) {
     companion object {
@@ -42,11 +43,11 @@ class SettingsPutRequest(
     val claimingEnabled: Boolean? = null,
 )
 
-private val putValidator = validator<SettingsPutRequest> {
-    ruleFor(SettingsPutRequest::name) { must { it.trim().length in 2..100 }.withMessage("The name has to be between 2 and 100 characters.") }
-    ruleFor(SettingsPutRequest::timeZone) { must { TimeZones.isKnown(it) }.withMessage("That is not a time zone this server knows.") }
-    ruleFor(SettingsPutRequest::defaultCountryCode) { matches("^[0-9]{1,4}$").withMessage("The calling code is 1 to 4 digits, without a plus.") }
-    ruleFor(SettingsPutRequest::slotMinutes) { must { it == 15 || it == 30 || it == 60 }.withMessage("A slot is 15, 30 or 60 minutes.") }
+private val putRules: Rules<SettingsPutRequest> = {
+    check(it.name.trim().length in 2..100, "name", "The name has to be between 2 and 100 characters.")
+    check(TimeZones.isKnown(it.timeZone), "timeZone", "That is not a time zone this server knows.")
+    check(CALLING_CODE.matches(it.defaultCountryCode), "defaultCountryCode", "The calling code is 1 to 4 digits, without a plus.")
+    check(it.slotMinutes == 15 || it.slotMinutes == 30 || it.slotMinutes == 60, "slotMinutes", "A slot is 15, 30 or 60 minutes.")
 }
 
 /** `GET` and `PUT /t/{slug}/Settings`: what only the admins of an organisation can read and change. */
@@ -55,7 +56,7 @@ fun Route.orgSettingsRoutes(core: CoreServices) {
         adminOnly {
             get("/Settings") { call.respond(SettingsResponse.of(call.tenantContext.tenant)) }
 
-            putJson<SettingsPutRequest>("/Settings", putValidator) { request ->
+            putJson<SettingsPutRequest>("/Settings", putRules) { request ->
                 val context = call.tenantContext
                 val before = context.tenant
                 val claimEnabled = request.claimingEnabled ?: before.isClaimingEnabled

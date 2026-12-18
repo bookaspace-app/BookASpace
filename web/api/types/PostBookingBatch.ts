@@ -5,11 +5,11 @@
 
 import type { Booking } from './Booking'
 import type { BookingBatchPostRequest } from './BookingBatchPostRequest'
-import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
+import type { Problem } from './Problem'
 
 export type PostBookingBatchStatus200 = Booking[];
 
-export type PostBookingBatchStatus400 = FastEndpointsProblemDetails;
+export type PostBookingBatchStatus400 = Problem;
 
 export type PostBookingBatchStatus401 = unknown;
 

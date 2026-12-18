@@ -45,7 +45,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -104,7 +104,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -190,7 +190,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -295,7 +295,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -390,7 +390,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -483,7 +483,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -596,7 +596,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -655,7 +655,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -714,7 +714,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -884,7 +884,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -989,7 +989,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -1159,7 +1159,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -1279,7 +1279,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -1341,7 +1341,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -1490,7 +1490,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -1873,7 +1873,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -2084,7 +2084,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -2178,7 +2178,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -2305,7 +2305,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -2419,7 +2419,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FastEndpointsProblemDetails"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -2950,65 +2950,6 @@
       "FacilityTimeSlotsGetRequest": {
         "type": "object",
         "additionalProperties": false
-      },
-      "FastEndpointsProblemDetails": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "type": {
-            "type": "string",
-            "default": "https://www.rfc-editor.org/rfc/rfc7231#section-6.5.1"
-          },
-          "title": {
-            "type": "string",
-            "default": "One or more validation errors occurred."
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32",
-            "default": 400
-          },
-          "instance": {
-            "type": "string",
-            "default": "/api/route"
-          },
-          "traceId": {
-            "type": "string",
-            "default": "0HMPNHL0JHL76:00000001"
-          },
-          "detail": {
-            "type": "string",
-            "nullable": true
-          },
-          "errors": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FastEndpointsProblemDetails_Error"
-            }
-          }
-        }
-      },
-      "FastEndpointsProblemDetails_Error": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "default": "Error or field name"
-          },
-          "reason": {
-            "type": "string",
-            "default": "Error reason"
-          },
-          "code": {
-            "type": "string",
-            "nullable": true
-          },
-          "severity": {
-            "type": "string",
-            "nullable": true
-          }
-        }
       },
       "InvitesByTokenAcceptPostRequest": {
         "type": "object",
@@ -4816,6 +4757,62 @@
               }
             }
           }
+        ]
+      },
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "traceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProblemError"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "status",
+          "errors"
+        ]
+      },
+      "ProblemError": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "reason"
         ]
       }
     },

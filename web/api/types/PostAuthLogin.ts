@@ -4,11 +4,11 @@
 */
 
 import type { AuthLoginPostRequest } from './AuthLoginPostRequest'
-import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
+import type { Problem } from './Problem'
 
 export type PostAuthLoginStatus204 = unknown;
 
-export type PostAuthLoginStatus400 = FastEndpointsProblemDetails;
+export type PostAuthLoginStatus400 = Problem;
 
 export type PostAuthLoginBody = AuthLoginPostRequest;
 

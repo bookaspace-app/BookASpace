@@ -5,7 +5,7 @@ import app.bookaspace.bookings.BookingCalendarEvent
 import app.bookaspace.data.PhoneNumbers
 import app.bookaspace.data.TenantTimeZone
 import app.bookaspace.data.Repositories
-import app.bookaspace.json.Payloads
+import app.bookaspace.json.AppJson
 import app.bookaspace.outbox.CalendarBookingPayload
 import app.bookaspace.outbox.CalendarOutbox
 import app.bookaspace.outbox.OutboxHandler
@@ -138,7 +138,7 @@ class CalendarBookingSync(
 
     private fun parse(message: OutboxMessage): CalendarBookingPayload =
         try {
-            Payloads.decode<CalendarBookingPayload?>(message.payloadText) ?: throw OutboxPermanentFailureException("The message is empty.")
+            AppJson.decodeFromString<CalendarBookingPayload?>(message.payloadText) ?: throw OutboxPermanentFailureException("The message is empty.")
         } catch (e: SerializationException) {
             throw OutboxPermanentFailureException("The message could not be read.", e)
         } catch (e: IllegalArgumentException) {

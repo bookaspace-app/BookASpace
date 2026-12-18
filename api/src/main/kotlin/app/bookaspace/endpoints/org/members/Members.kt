@@ -2,7 +2,7 @@
 
 package app.bookaspace.endpoints.org.members
 
-import app.bookaspace.http.ValidatorBuilder
+import app.bookaspace.http.Problems
 import app.bookaspace.json.UuidSerializer
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberRole
@@ -35,9 +35,8 @@ class MemberRequest(
     val membership: MembershipState = MembershipState.In,
 )
 
-internal fun ValidatorBuilder<MemberRequest>.nameRule() {
-    ruleFor(MemberRequest::displayName) { must { it.trim().length in 1..200 }.withMessage("The name has to be between 1 and 200 characters.") }
-}
+internal fun Problems.nameRule(request: MemberRequest) =
+    check(request.displayName.trim().length in 1..200, "displayName", "The name has to be between 1 and 200 characters.")
 
 @Serializable
 class MemberResponse(

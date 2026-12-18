@@ -1,7 +1,7 @@
 package app.bookaspace.endpoints
 
 import app.bookaspace.endpoints.booking.PhoneBooking
-import app.bookaspace.json.ApiJson
+import app.bookaspace.json.AppJson
 import app.bookaspace.testing.BookingTimes.json
 import app.bookaspace.testing.BookingTimes.midnight
 import app.bookaspace.testing.DatabaseApiFactory
@@ -40,7 +40,7 @@ class BookingBatchTests {
     fun close() = factory.close()
 
     private suspend fun readBookings(response: HttpResponse): List<PhoneBooking> =
-        ApiJson.reader.decodeFromString(ListSerializer(PhoneBooking.serializer()), response.bodyAsText())
+        AppJson.decodeFromString(ListSerializer(PhoneBooking.serializer()), response.bodyAsText())
 
     /** Makes three bookings together, and what they came back as. */
     private suspend fun createThree(): List<PhoneBooking> {

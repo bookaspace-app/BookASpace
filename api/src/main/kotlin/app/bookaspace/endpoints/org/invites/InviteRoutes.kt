@@ -5,7 +5,7 @@ import app.bookaspace.endpoints.org.teams.requireTeams
 import app.bookaspace.http.Refusal
 import app.bookaspace.http.postJson
 import app.bookaspace.http.uuid
-import app.bookaspace.http.validator
+import app.bookaspace.http.Rules
 import app.bookaspace.members.Invite
 import app.bookaspace.members.MemberRole
 import app.bookaspace.tenancy.InviteTokens
@@ -20,11 +20,10 @@ import io.ktor.server.routing.get
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
-private val inviteValidator =
-    validator<InviteRequest> {
-        ruleFor(InviteRequest::expiresInDays) { inclusiveBetween(1, 30) }
-        ruleFor(InviteRequest::maxUses) { inclusiveBetween(1, 100) }
-    }
+private val inviteRules: Rules<InviteRequest> = {
+    between("expiresInDays", it.expiresInDays, 1, 30)
+    between("maxUses", it.maxUses, 1, 100)
+}
 
 /** The invite links of an organisation, `/t/{slug}/Invites`, which only its admins make, see and stop. */
 fun Route.orgInviteRoutes(core: CoreServices) {
@@ -39,7 +38,7 @@ fun Route.orgInviteRoutes(core: CoreServices) {
             }
 
             // Whoever uses a link waits to be let in unless the organisation has turned that off, so a link that is shared further than it should be exposes nothing
-            postJson<InviteRequest>("/Invites", inviteValidator) { request ->
+            postJson<InviteRequest>("/Invites", inviteRules) { request ->
                 val context = call.tenantContext
                 val tenantId = context.tenant.id
                 val now = core.clock.instant()

@@ -5,7 +5,7 @@
 
 import type { Booking } from './Booking'
 import type { BookingByIdPostRequest } from './BookingByIdPostRequest'
-import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
+import type { Problem } from './Problem'
 
 export type PostBookingByIdPath = {
     /**
@@ -18,7 +18,7 @@ export type PostBookingByIdPath = {
 
 export type PostBookingByIdStatus200 = Booking;
 
-export type PostBookingByIdStatus400 = FastEndpointsProblemDetails;
+export type PostBookingByIdStatus400 = Problem;
 
 export type PostBookingByIdStatus401 = unknown;
 

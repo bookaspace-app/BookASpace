@@ -3,7 +3,8 @@ package app.bookaspace.notifications
 import app.bookaspace.data.PhoneNumbers
 import app.bookaspace.data.Repositories
 import app.bookaspace.data.TenantTimeZone
-import app.bookaspace.json.Payloads
+import app.bookaspace.json.AppJson
+import kotlinx.serialization.json.encodeToJsonElement
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.members.NotificationScope
@@ -181,7 +182,7 @@ class TelegramBookingNotifier(
 
         // Keep who was told, so trying again doesn't tell them twice
         payload.delivered = payload.delivered + told
-        repos.outbox.updatePayload(message.id, Payloads.encode(payload))
+        repos.outbox.updatePayload(message.id, AppJson.encodeToJsonElement(payload))
 
         throw if (failures.size == 1) failures.first() else AggregateException(failures.toList())
     }
@@ -194,7 +195,7 @@ class TelegramBookingNotifier(
 
     private fun parse(message: OutboxMessage): TelegramBookingPayload =
         try {
-            Payloads.decode<TelegramBookingPayload?>(message.payloadText) ?: throw OutboxPermanentFailureException("The message is empty.")
+            AppJson.decodeFromString<TelegramBookingPayload?>(message.payloadText) ?: throw OutboxPermanentFailureException("The message is empty.")
         } catch (e: SerializationException) {
             throw OutboxPermanentFailureException("The message could not be read.", e)
         } catch (e: IllegalArgumentException) {

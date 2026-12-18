@@ -6,7 +6,7 @@ import app.bookaspace.http.Refusal
 import app.bookaspace.http.postJson
 import app.bookaspace.http.putJson
 import app.bookaspace.http.uuid
-import app.bookaspace.http.validator
+import app.bookaspace.http.Rules
 import app.bookaspace.tenancy.adminOnly
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes
@@ -20,7 +20,7 @@ import java.util.UUID
 
 /**
  * The endpoints of an organisation's teams, `/t/{slug}/Teams`: every member can list them (they are what people are asked to pick from), and admins add, rename and
- * delete them. Ordinary Ktor routes: a request class in `Teams.kt`, the validator on the route, repositories for the data, a
+ * delete them. Ordinary Ktor routes: a request class in `Teams.kt`, the rules on the route, repositories for the data, a
  * [Refusal] for what is refused, and the organisation and the member from [tenantContext], which [tenantRoutes] found before the request was read.
  */
 fun Route.teamsRoutes(core: CoreServices) {
@@ -42,7 +42,7 @@ fun Route.teamsRoutes(core: CoreServices) {
         }
 
         adminOnly {
-            postJson<TeamRequest>("/Teams", teamValidator) { request ->
+            postJson<TeamRequest>("/Teams", teamRules) { request ->
                 val context = call.tenantContext
                 core.quotas.checkTeam(context.tenant.id)?.let { throw Refusal(403, it.code, it.reason) }
 
@@ -52,7 +52,7 @@ fun Route.teamsRoutes(core: CoreServices) {
                 call.respond(HttpStatusCode.Created, TeamResponse.from(team))
             }
 
-            putJson<TeamRequest>("/Teams/{id}", teamValidator) { request ->
+            putJson<TeamRequest>("/Teams/{id}", teamRules) { request ->
                 val context = call.tenantContext
                 val tenantId = context.tenant.id
                 val id = call.uuid("id")
@@ -98,7 +98,4 @@ fun Route.teamsRoutes(core: CoreServices) {
 
 private enum class DeleteOutcome { NotFound, InUse, Deleted }
 
-private val teamValidator =
-    validator<TeamRequest> {
-        ruleFor(TeamRequest::name) { must { it.trim().length in 1..100 }.withMessage("The name has to be between 1 and 100 characters.") }
-    }
+private val teamRules: Rules<TeamRequest> = { check(it.name.trim().length in 1..100, "name", "The name has to be between 1 and 100 characters.") }

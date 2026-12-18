@@ -7,7 +7,8 @@ import app.bookaspace.bookings.BookingCalendarEvent
 import app.bookaspace.data.Repositories
 import app.bookaspace.data.isDuplicate
 import app.bookaspace.facilities.Facility
-import app.bookaspace.json.Payloads
+import app.bookaspace.json.AppJson
+import kotlinx.serialization.json.encodeToJsonElement
 import app.bookaspace.legacy.LoginCode
 import app.bookaspace.legacy.RosterEntry
 import app.bookaspace.members.Invite
@@ -432,7 +433,7 @@ class Importer(
         }
     }
 
-    private inline fun <reified T> encoded(payload: T): JsonElement = Payloads.encode(payload)
+    private inline fun <reified T> encoded(payload: T): JsonElement = AppJson.encodeToJsonElement(payload)
 
     /** The property as the old system named it (`BookingIds`), or with a lower-case first letter. */
     private fun JsonObject.property(name: String): JsonElement? = (this[name] ?: this[name.replaceFirstChar { it.lowercase() }])?.takeIf { it !is JsonNull }

@@ -3,9 +3,9 @@
 * Do not edit manually.
 */
 
-import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
 import type { OrgGetMe } from './OrgGetMe'
 import type { OrgMePutRequest } from './OrgMePutRequest'
+import type { Problem } from './Problem'
 
 export type PutOrgMePath = {
     slug: string;
@@ -13,7 +13,7 @@ export type PutOrgMePath = {
 
 export type PutOrgMeStatus200 = OrgGetMe;
 
-export type PutOrgMeStatus400 = FastEndpointsProblemDetails;
+export type PutOrgMeStatus400 = Problem;
 
 export type PutOrgMeStatus401 = unknown;
 

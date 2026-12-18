@@ -6,7 +6,7 @@ import app.bookaspace.bookings.Booking
 import app.bookaspace.bookings.BookingCalendarEvent
 import app.bookaspace.data.Repositories
 import app.bookaspace.facilities.Facility
-import app.bookaspace.json.Payloads
+import app.bookaspace.json.AppJson
 import app.bookaspace.legacy.LoginCode
 import app.bookaspace.legacy.RosterEntry
 import app.bookaspace.members.Invite
@@ -178,7 +178,7 @@ class ImportTests {
         val created = repos.outbox.find(id(151))!!
         assertEquals(OutboxStatus.Pending, created.status)
         assertEquals(at("2025-03-01T00:00:00.000100Z"), created.nextAttemptAt)
-        val createdPayload = Payloads.decode<TelegramBookingPayload>(created.payloadText)
+        val createdPayload = AppJson.decodeFromString<TelegramBookingPayload>(created.payloadText)
         assertEquals(BookingChange.Created, createdPayload.change)
         assertEquals(listOf(id(61)), createdPayload.bookingIds)
         assertEquals(id(31), createdPayload.actorMemberId)
@@ -186,12 +186,12 @@ class ImportTests {
 
         val calendar = repos.outbox.find(id(152))!!
         assertEquals(Pair(2, "Google said no"), calendar.attempts to calendar.lastError)
-        assertEquals(CalendarBookingPayload(id(61), true).let { it.bookingId to it.force }, Payloads.decode<CalendarBookingPayload>(calendar.payloadText).let { it.bookingId to it.force })
+        assertEquals(CalendarBookingPayload(id(61), true).let { it.bookingId to it.force }, AppJson.decodeFromString<CalendarBookingPayload>(calendar.payloadText).let { it.bookingId to it.force })
 
         val leased = repos.outbox.find(id(155))!!
         assertEquals(Pair(null, null), leased.lockedUntil to leased.lockedBy)
         assertEquals(1, leased.attempts)
-        val leasedPayload = Payloads.decode<TelegramBookingPayload>(leased.payloadText)
+        val leasedPayload = AppJson.decodeFromString<TelegramBookingPayload>(leased.payloadText)
         assertEquals(BookingChange.Cancelled, leasedPayload.change)
         assertEquals(listOf(id(62), id(61)), leasedPayload.bookingIds)
         assertEquals(at("2025-03-02T01:00:00Z"), leasedPayload.previousStartUtc)

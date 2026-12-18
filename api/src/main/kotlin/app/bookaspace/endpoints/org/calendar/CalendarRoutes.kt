@@ -3,7 +3,7 @@ package app.bookaspace.endpoints.org.calendar
 import app.bookaspace.app.CoreServices
 import app.bookaspace.http.postJson
 import app.bookaspace.calendarsync.CalendarConnector
-import app.bookaspace.http.validator
+import app.bookaspace.http.Rules
 import app.bookaspace.tenancy.adminOnly
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes
@@ -28,13 +28,13 @@ fun Route.calendarRoutes(core: CoreServices) {
                 call.respond(CalendarResponse.from(connection, connector.serviceAccountEmail()))
             }
 
-            postJson<PostRequest>("/Calendar", postValidator) { request ->
+            postJson<PostRequest>("/Calendar", postRules) { request ->
                 val context = call.tenantContext
                 val connection = connector.start(context.tenant.id, context.member.id, request.calendarId)
                 call.respond(CalendarResponse.from(connection, connector.serviceAccountEmail()))
             }
 
-            postJson<ConfirmRequest>("/Calendar/Confirm", confirmValidator) { request ->
+            postJson<ConfirmRequest>("/Calendar/Confirm", confirmRules) { request ->
                 val context = call.tenantContext
                 val connection = connector.confirm(context.tenant.id, context.member.id, request.code)
                 call.respond(CalendarResponse.from(connection, connector.serviceAccountEmail()))
@@ -49,14 +49,8 @@ fun Route.calendarRoutes(core: CoreServices) {
     }
 }
 
-private val postValidator =
-    validator<PostRequest> {
-        ruleFor(PostRequest::calendarId) {
-            must { CalendarConnector.isCalendarId(it.trim()) }.withMessage("The calendar id is the address of the calendar, up to 256 characters, and not primary.")
-        }
-    }
+private val postRules: Rules<PostRequest> = {
+    check(CalendarConnector.isCalendarId(it.calendarId.trim()), "calendarId", "The calendar id is the address of the calendar, up to 256 characters, and not primary.")
+}
 
-private val confirmValidator =
-    validator<ConfirmRequest> {
-        ruleFor(ConfirmRequest::code) { must { it.trim().length in 1..32 }.withMessage("Type the code from the calendar.") }
-    }
+private val confirmRules: Rules<ConfirmRequest> = { check(it.code.trim().length in 1..32, "code", "Type the code from the calendar.") }

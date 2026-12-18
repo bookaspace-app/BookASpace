@@ -23,7 +23,7 @@ class GetResponse(val organizationName: String)
 
 @Serializable
 class StartResponse(
-    /** `https://t.me/<bot>?start=claim_<token>`. It has to be opened from the Telegram account the old version sent their login codes to. */
+    /** `https://t.me/<bot>?start=claim_<token>`. It has to be opened from the Telegram account that their phone number sign-in codes were sent to. */
     val url: String,
     val expiresAt: Instant,
 )

@@ -3,9 +3,9 @@
 * Do not edit manually.
 */
 
-import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
 import type { OrgTeamsByIdPutRequest } from './OrgTeamsByIdPutRequest'
 import type { OrgTeamsTeamResponse } from './OrgTeamsTeamResponse'
+import type { Problem } from './Problem'
 
 export type PutOrgTeamsByIdPath = {
     slug: string;
@@ -19,7 +19,7 @@ export type PutOrgTeamsByIdPath = {
 
 export type PutOrgTeamsByIdStatus200 = OrgTeamsTeamResponse;
 
-export type PutOrgTeamsByIdStatus400 = FastEndpointsProblemDetails;
+export type PutOrgTeamsByIdStatus400 = Problem;
 
 export type PutOrgTeamsByIdStatus401 = unknown;
 

@@ -7,7 +7,7 @@ import app.bookaspace.data.isDuplicate
 import app.bookaspace.http.RateLimitPolicies
 import app.bookaspace.http.Refusal
 import app.bookaspace.http.postJson
-import app.bookaspace.http.validator
+import app.bookaspace.http.Rules
 import app.bookaspace.json.UuidSerializer
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberStatus
@@ -46,7 +46,7 @@ class AcceptResponse(
     val status: MemberStatus,
 )
 
-private val acceptValidator = validator<AcceptRequest> { ruleFor(AcceptRequest::displayName) { maximumLength(200) } }
+private val acceptRules: Rules<AcceptRequest> = { maxLength("displayName", it.displayName, 200) }
 
 private enum class Joined { Yes, NoUsesLeft, AlreadyMember }
 
@@ -78,7 +78,7 @@ fun Route.inviteLinkRoutes(core: CoreServices) {
 
             // Somebody who is in already, or waiting, is told how things stand and nothing is used; somebody an admin has removed can't join again with a link, only
             // be let back in by an admin.
-            postJson<AcceptRequest>("/Invites/{token}/Accept", acceptValidator) { request ->
+            postJson<AcceptRequest>("/Invites/{token}/Accept", acceptRules) { request ->
                 val account = call.currentAccount(core).get() ?: return@postJson call.respond(HttpStatusCode.Unauthorized)
 
                 val invite = members.findInviteByTokenHash(InviteTokens.hash(call.parameters["token"].orEmpty()))

@@ -3,9 +3,9 @@
 * Do not edit manually.
 */
 
-import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
 import type { OrgFacilitiesFacilityResponse } from './OrgFacilitiesFacilityResponse'
 import type { OrgFacilitiesPostRequest } from './OrgFacilitiesPostRequest'
+import type { Problem } from './Problem'
 
 export type PostOrgFacilitiesPath = {
     slug: string;
@@ -13,7 +13,7 @@ export type PostOrgFacilitiesPath = {
 
 export type PostOrgFacilitiesStatus200 = OrgFacilitiesFacilityResponse;
 
-export type PostOrgFacilitiesStatus400 = FastEndpointsProblemDetails;
+export type PostOrgFacilitiesStatus400 = Problem;
 
 export type PostOrgFacilitiesStatus401 = unknown;
 

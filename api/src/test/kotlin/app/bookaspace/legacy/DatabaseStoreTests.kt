@@ -133,6 +133,6 @@ class DatabaseStoreTests {
         val exception = assertFailsWith<IllegalStateException> { users.tenantId() }
 
         assertTrue(exception.message!!.contains("no-such-tenant"))
-        assertTrue(exception.message!!.contains("Storage:TenantSlug"))
+        assertTrue(exception.message!!.contains("PHONE_TENANT_SLUG"))
     }
 }

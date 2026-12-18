@@ -43,7 +43,7 @@ fun Route.facilitiesRoutes(core: CoreServices) {
                 call.respond(facilities.ofTenant(call.tenantContext.tenant.id).map(FacilityResponse::from))
             }
 
-            postJson<FacilityRequest>("/Facilities", facilityValidator) { request ->
+            postJson<FacilityRequest>("/Facilities", facilityRules) { request ->
                 val context = call.tenantContext
                 val tenantId = context.tenant.id
                 core.quotas.checkFacility(tenantId)?.let { throw Refusal(403, it.code, it.reason) }
@@ -75,7 +75,7 @@ fun Route.facilitiesRoutes(core: CoreServices) {
             }
 
             // Replaces what a facility is called, how it is grouped and who can book it
-            putJson<FacilityRequest>("/Facilities/{id}", facilityValidator) { request ->
+            putJson<FacilityRequest>("/Facilities/{id}", facilityRules) { request ->
                 val context = call.tenantContext
                 val tenantId = context.tenant.id
                 val id = call.uuid("id")

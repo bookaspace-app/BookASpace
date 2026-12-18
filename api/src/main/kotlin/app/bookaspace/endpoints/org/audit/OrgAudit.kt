@@ -5,7 +5,7 @@ package app.bookaspace.endpoints.org.audit
 import app.bookaspace.app.CoreServices
 import app.bookaspace.audit.AuditEntry
 import app.bookaspace.http.Invalid
-import app.bookaspace.http.ValidationFailure
+import app.bookaspace.http.ProblemError
 import app.bookaspace.http.queryTime
 import app.bookaspace.json.InstantSerializer
 import app.bookaspace.json.UuidSerializer
@@ -50,7 +50,7 @@ fun Route.orgAuditRoutes(core: CoreServices) {
         adminOnly {
             get("/Audit") {
                 val tenantId = call.tenantContext.tenant.id
-                val limit = (call.request.queryParameters["limit"]?.let { it.toIntOrNull() ?: throw Invalid(listOf(ValidationFailure("limit", "'limit' must be a whole number."))) } ?: DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
+                val limit = (call.request.queryParameters["limit"]?.let { it.toIntOrNull() ?: throw Invalid(listOf(ProblemError("limit", "'limit' must be a whole number."))) } ?: DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
                 val before = call.queryTime("before", "'before' must be a date and time.")?.toInstant()
 
                 val entries = core.repos.audit.recent(tenantId, limit, before)

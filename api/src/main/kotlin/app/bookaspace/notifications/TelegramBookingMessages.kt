@@ -101,42 +101,7 @@ object TelegramBookingMessages {
     private fun encode(text: String?): String = HtmlEncoding.encode(text ?: "")
 }
 
-/**
- * `WebUtility.HtmlEncode` of .NET, which is not quite what an HTML encoder usually does: it also turns the Latin-1 characters from U+00A0 to U+00FF,
- * and every character outside the basic plane, into numeric entities.
- */
+/** Escapes what Telegram's HTML mode reads as markup. Everything else, such as letters with accents, is sent as it is. */
 internal object HtmlEncoding {
-    fun encode(value: String): String {
-        val out = StringBuilder(value.length + 16)
-        var i = 0
-        while (i < value.length) {
-            val ch = value[i]
-            if (ch <= '>') {
-                when (ch) {
-                    '<' -> out.append("&lt;")
-                    '>' -> out.append("&gt;")
-                    '"' -> out.append("&quot;")
-                    '\'' -> out.append("&#39;")
-                    '&' -> out.append("&amp;")
-                    else -> out.append(ch)
-                }
-            } else if (ch.code in 160..255) {
-                out.append("&#").append(ch.code).append(';')
-            } else if (Character.isSurrogate(ch)) {
-                if (Character.isHighSurrogate(ch) && i + 1 < value.length && Character.isLowSurrogate(value[i + 1])) {
-                    out.append("&#").append(Character.toCodePoint(ch, value[i + 1])).append(';')
-                    i++
-                } else {
-                    // A lone surrogate is not text: .NET writes the replacement character
-                    out.append('�')
-                }
-            } else {
-                out.append(ch)
-            }
-
-            i++
-        }
-
-        return out.toString()
-    }
+    fun encode(value: String): String = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 }

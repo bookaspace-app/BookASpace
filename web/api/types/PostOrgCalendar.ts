@@ -3,9 +3,9 @@
 * Do not edit manually.
 */
 
-import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
 import type { OrgCalendarPostRequest } from './OrgCalendarPostRequest'
 import type { OrgCalendarResponse } from './OrgCalendarResponse'
+import type { Problem } from './Problem'
 
 export type PostOrgCalendarPath = {
     slug: string;
@@ -13,7 +13,7 @@ export type PostOrgCalendarPath = {
 
 export type PostOrgCalendarStatus200 = OrgCalendarResponse;
 
-export type PostOrgCalendarStatus400 = FastEndpointsProblemDetails;
+export type PostOrgCalendarStatus400 = Problem;
 
 export type PostOrgCalendarStatus401 = unknown;
 

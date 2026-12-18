@@ -5,7 +5,7 @@ package app.bookaspace.endpoints.tenants.deletion
 import app.bookaspace.app.CoreServices
 import app.bookaspace.http.Invalid
 import app.bookaspace.http.Refusal
-import app.bookaspace.http.ValidationFailure
+import app.bookaspace.http.ProblemError
 import app.bookaspace.http.postJson
 import app.bookaspace.json.InstantSerializer
 import app.bookaspace.tenancy.DeletionOutcome
@@ -42,7 +42,7 @@ fun Route.tenantsDeletionRoutes(core: CoreServices) {
     clerkRoutes(core) {
         postJson<DeletionPostRequest>("/Tenants/{slug}/Deletion") { request ->
             val slug = call.parameters["slug"]!!
-            if (request.confirm.trim() != slug) throw Invalid(listOf(ValidationFailure("confirm", "Type the address of the organisation to say that you mean it.")))
+            if (request.confirm.trim() != slug) throw Invalid(listOf(ProblemError("confirm", "Type the address of the organisation to say that you mean it.")))
 
             val (outcome, deleteAfter) = deletions.request(slug, call.account(core).id)
             when (outcome) {

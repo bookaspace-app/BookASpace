@@ -3,7 +3,7 @@ package app.bookaspace.endpoints.org.me.put
 import app.bookaspace.app.CoreServices
 import app.bookaspace.endpoints.org.get.OrgMe
 import app.bookaspace.http.putJson
-import app.bookaspace.http.validator
+import app.bookaspace.http.Rules
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes
 import io.ktor.server.response.respond
@@ -16,9 +16,7 @@ class MePutRequest(
     val displayName: String = "",
 )
 
-private val requestValidator = validator<MePutRequest> {
-    ruleFor(MePutRequest::displayName) { must { it.trim().length in 1..200 }.withMessage("The name has to be between 1 and 200 characters.") }
-}
+private val requestRules: Rules<MePutRequest> = { check(it.displayName.trim().length in 1..200, "displayName", "The name has to be between 1 and 200 characters.") }
 
 /**
  * `PUT /t/{slug}/Me`: changes what the caller is called in the organisation, which is what everyone in it sees. Calling themselves by the name on
@@ -26,7 +24,7 @@ private val requestValidator = validator<MePutRequest> {
  */
 fun Route.orgMePutRoutes(core: CoreServices) {
     tenantRoutes(core) {
-        putJson<MePutRequest>("/Me", requestValidator) { request ->
+        putJson<MePutRequest>("/Me", requestRules) { request ->
             val context = call.tenantContext
             val displayName = request.displayName.trim()
             var member = context.member

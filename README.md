@@ -532,6 +532,8 @@ For monitoring and for other clients of the API:
 - **Routes.** `/t/{slug}/Units` and `/t/{slug}/Units/{id}` are now `/t/{slug}/Teams` and `/t/{slug}/Teams/{id}`. `/NominalRoll` is now `/Roster`.
 - **JSON fields.** The old names on the left, the new names on the right: `conduct` is `title`, `pocName` and `pocPhone` are `contactName` and `contactPhone`, `unitId`, `unitIds` and `units` are `teamId`, `teamIds` and `teams`, `group` (of a facility) is `category`, and `legacyClaimEnabled` (in the settings) is `claimingEnabled`. In the copy of a person's data (`GET /Me/Export`), a membership's `unit` is now `teamName`. The value `Unit` of a member's notification scope is now `Team`. The names in `errors[].name` of a validation error follow the field names.
 - **Error codes.** The quota code `unit-limit` is now `team-limit`.
+- **Problem details.** An error body is `{ title, status, detail?, code?, traceId, errors: [{ name, reason, code? }] }`, with the content type `application/problem+json`. The fields `type` and `instance` are gone. The `code` of a single error is also at the top. The codes of the generic rules (`NotEmptyValidator`, `PredicateValidator`, and the like) are gone: a rule has no code unless it has its own, such as `slug-taken`. The OpenAPI schemas are `Problem` and `ProblemError`.
+- **JSON formats.** Times are ISO 8601 as Java writes them (`2026-01-02T03:04:05Z` for an instant, and the offset a time was sent with for a booking time), with the fraction only when there is one. IDs are the usual 36 characters, in lower case. Input is read strictly in these formats. The outbox payloads are camelCase.
 - **OpenAPI document.** The schema names lost their `FbsWebApi` prefix, so a client generated from it has new type names. Generate it again.
 - **Telegram messages.** The line `POC: <name>, <phone>` of a booking message is now `Contact: <name>, <phone>`. The booking's title is the line under the facility name, where the conduct was.
 
@@ -543,7 +545,7 @@ For the web app:
 
 Google Calendar: existing events keep their IDs. The event ID is the booking's ID without dashes, and the importer keeps every booking ID. A booking that is changed or cancelled after the switch updates or removes its event. The importer also copies `booking_calendar_events`, which says which version of each booking was sent.
 
-What did not change: the routes other than the ones above, status codes, error codes, the shape of problem details, and the rules for who can do what.
+What did not change: the routes other than the ones above, status codes, error codes with a meaning of their own, and the rules for who can do what.
 
 ### The names of the settings
 

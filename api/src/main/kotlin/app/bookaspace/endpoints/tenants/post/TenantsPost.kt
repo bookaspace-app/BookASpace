@@ -11,11 +11,12 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import app.bookaspace.http.RateLimitPolicies
-import app.bookaspace.http.validator
+import app.bookaspace.http.Rules
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberRole
 import app.bookaspace.tenants.Tenant
 import app.bookaspace.tenancy.Slugs
+import app.bookaspace.tenancy.CALLING_CODE
 import app.bookaspace.tenancy.TimeZones
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -35,23 +36,22 @@ class Request(
 @Serializable
 class Response(val slug: String, val name: String, val timeZone: String)
 
-private val requestValidator = validator<Request> {
-    ruleFor(Request::name) { must { it.trim().length in 2..100 }.withMessage("The name has to be between 2 and 100 characters.") }
-    ruleFor(Request::slug) {
-        must { Slugs.isValid(it) }
-            .withMessage("The address can only have lower case letters, digits and hyphens, from 3 to 63 characters, and starts and ends with a letter or digit.")
-    }
-    ruleFor(Request::timeZone) { must { TimeZones.isKnown(it) }.whenever { !it.timeZone.isNullOrBlank() }.withMessage("That is not a time zone this server knows.") }
-    ruleFor(Request::defaultCountryCode) {
-        matches("^[0-9]{1,4}$").whenever { !it.defaultCountryCode.isNullOrBlank() }.withMessage("The calling code is 1 to 4 digits, without a plus.")
-    }
+private val requestRules: Rules<Request> = {
+    check(it.name.trim().length in 2..100, "name", "The name has to be between 2 and 100 characters.")
+    check(
+        Slugs.isValid(it.slug),
+        "slug",
+        "The address can only have lower case letters, digits and hyphens, from 3 to 63 characters, and starts and ends with a letter or digit.",
+    )
+    check(it.timeZone.isNullOrBlank() || TimeZones.isKnown(it.timeZone), "timeZone", "That is not a time zone this server knows.")
+    check(it.defaultCountryCode.isNullOrBlank() || CALLING_CODE.matches(it.defaultCountryCode!!), "defaultCountryCode", "The calling code is 1 to 4 digits, without a plus.")
 }
 
 /** `POST /Tenants`: anyone signed in can make an organisation, and becomes its admin. */
 fun Route.tenantsPostRoutes(core: CoreServices) {
     clerkRoutes(core) {
         limited(RateLimitPolicies.CREATE_ORGANIZATION) {
-            postJson<Request>("/Tenants", requestValidator) { request ->
+            postJson<Request>("/Tenants", requestRules) { request ->
                 val account = call.currentAccount(core).get() ?: return@postJson call.respond(HttpStatusCode.Unauthorized)
 
                 val slug = request.slug

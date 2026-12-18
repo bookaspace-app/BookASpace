@@ -9,7 +9,7 @@ import app.bookaspace.endpoints.BookingPostRequest
 import app.bookaspace.endpoints.BookingPutRequest
 import app.bookaspace.http.Invalid
 import app.bookaspace.http.Refusal
-import app.bookaspace.http.ValidationFailure
+import app.bookaspace.http.ProblemError
 import app.bookaspace.http.postJson
 import app.bookaspace.http.putJson
 import app.bookaspace.http.queryTime
@@ -69,7 +69,7 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
         }
 
         // Books one or several slots as the caller
-        postJson<BookingPostRequest<Slot>>("/Bookings", bookingPostValidator) { request ->
+        postJson<BookingPostRequest<Slot>>("/Bookings", bookingPostRules) { request ->
             val context = call.tenantContext
             val tenant = context.tenant
             val member = context.member
@@ -77,9 +77,9 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
             val now = core.clock.instant()
             val facilities = core.repos.facilities.ofTenant(tenant.id).associateBy { it.id }
 
-            val failures = mutableListOf<ValidationFailure>()
+            val failures = mutableListOf<ProblemError>()
             for ((i, slot) in request.slots.withIndex()) {
-                fun fail(message: String, code: String) = failures.add(ValidationFailure("slots[$i]", message, code))
+                fun fail(message: String, code: String) = failures.add(ProblemError("slots[$i]", message, code))
 
                 val facility = facilities[slot.facilityId]
                 if (facility == null) {
@@ -105,7 +105,7 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
                 throw Invalid(
                     result.conflicts.map { conflict ->
                         val reason = conflict.withBookingId?.let { "Overlaps with booking $it." } ?: "Overlaps with slot ${conflict.withEarlierIndex!! + 1} in this request."
-                        ValidationFailure("slots[${conflict.index}]", reason, "clash")
+                        ProblemError("slots[${conflict.index}]", reason, "clash")
                     },
                     409,
                 )
@@ -122,7 +122,7 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
 
         // Changes what a booking says, and when it is. Whoever made it never changes, and it stays at the facility it was made for. Its own booker, anyone in their
         // team and admins can change it.
-        putJson<BookingPutRequest>("/Bookings/{id}", bookingPutValidator) { request ->
+        putJson<BookingPutRequest>("/Bookings/{id}", bookingPutRules) { request ->
             val context = call.tenantContext
             val tenant = context.tenant
             val row = bookings.find(tenant.id, call.uuid("id")) ?: return@putJson call.respond(HttpStatusCode.NotFound)
@@ -167,24 +167,24 @@ private fun clean(value: String?): String? = if (value.isNullOrBlank()) null els
  * Bookings that are over can't be moved. One that hasn't started can move anywhere in the future; one that is underway keeps its start and can only have its
  * end changed.
  */
-private fun timeChangeFailures(previousStart: Instant, previousEnd: Instant, start: Instant, end: Instant, now: Instant, zone: ZoneId, slotMinutes: Int): List<ValidationFailure> {
-    if (!previousEnd.isAfter(now)) return listOf(ValidationFailure("startDateTime", "This booking is over, so its time can no longer be changed.", "over"))
+private fun timeChangeFailures(previousStart: Instant, previousEnd: Instant, start: Instant, end: Instant, now: Instant, zone: ZoneId, slotMinutes: Int): List<ProblemError> {
+    if (!previousEnd.isAfter(now)) return listOf(ProblemError("startDateTime", "This booking is over, so its time can no longer be changed.", "over"))
 
-    val failures = mutableListOf<ValidationFailure>()
-    if (!end.isAfter(start)) failures += ValidationFailure("endDateTime", "The end has to be after the start.", "end-before-start")
+    val failures = mutableListOf<ProblemError>()
+    if (!end.isAfter(start)) failures += ProblemError("endDateTime", "The end has to be after the start.", "end-before-start")
 
     if (start != previousStart) {
         if (!previousStart.isAfter(now)) {
-            failures += ValidationFailure("startDateTime", "This booking has started, so only its end can be changed.", "started")
+            failures += ProblemError("startDateTime", "This booking has started, so only its end can be changed.", "started")
         } else if (start.isBefore(now)) {
-            failures += ValidationFailure("startDateTime", "The start has to be in the future.", "start-past")
+            failures += ProblemError("startDateTime", "The start has to be in the future.", "start-past")
         }
     }
 
-    if (!end.isAfter(now)) failures += ValidationFailure("endDateTime", "The end has to be in the future.", "end-past")
+    if (!end.isAfter(now)) failures += ProblemError("endDateTime", "The end has to be in the future.", "end-past")
 
     if (!BookingRules.isOnSlot(start.atOffset(ZoneOffset.UTC), zone, slotMinutes) || !BookingRules.isOnSlot(end.atOffset(ZoneOffset.UTC), zone, slotMinutes)) {
-        failures += ValidationFailure("startDateTime", "Times have to be on the $slotMinutes minutes.", "not-on-slot")
+        failures += ProblemError("startDateTime", "Times have to be on the $slotMinutes minutes.", "not-on-slot")
     }
 
     return failures

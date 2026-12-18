@@ -13,13 +13,13 @@ import app.bookaspace.endpoints.BookingPutRequest
 import app.bookaspace.facilities.Facility
 import app.bookaspace.http.GENERAL_ERRORS
 import app.bookaspace.http.Invalid
-import app.bookaspace.http.ValidationFailure
+import app.bookaspace.http.ProblemError
 import app.bookaspace.http.postJson
 import app.bookaspace.http.putJson
 import app.bookaspace.http.queryTime
 import app.bookaspace.http.uuid
-import app.bookaspace.http.ValidatorBuilder
-import app.bookaspace.http.validator
+import app.bookaspace.http.Problems
+import app.bookaspace.http.Rules
 import app.bookaspace.legacy.phone
 import app.bookaspace.members.Member
 import io.ktor.http.HttpHeaders
@@ -43,7 +43,7 @@ import java.util.UUID
 import kotlin.reflect.KProperty1
 
 /**
- * The endpoints of the phone number sign-in that are about bookings, for the organisation named by `Storage:TenantSlug`: `/Facility`, `/Facility/{name}/TimeSlots`,
+ * The endpoints of the phone number sign-in that are about bookings, for the organisation named by `PHONE_TENANT_SLUG`: `/Facility`, `/Facility/{name}/TimeSlots`,
  * `/Booking`, `/Booking/Batch`, `/Booking/{id}` and `/Admin/Bookings`. The cookie says who is making the request, by phone number.
  */
 fun Route.legacyBookingsRoutes(core: CoreServices) {
@@ -109,50 +109,50 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             call.respond(directory.bookingWithUser(booking))
         }
 
-        postJson<PostRequest>("/Booking", postValidator(core)) { request ->
+        postJson<PostRequest>("/Booking", postRules(core)) { request ->
             val directory = directory()
             val member = signedIn(directory)
             val facility = directory.facilities.singleOrNull { it.name == request.facilityName }?.takeIf { it.isBookable } ?: return@postJson call.respond(HttpStatusCode.NotFound)
             val teamId = member.teamId ?: throw IllegalStateException("User must have team specified in order to book facilities.")
-            if (!facility.isBookableBy(teamId)) throw Invalid(listOf(ValidationFailure("facilityName", "You do not have permission to book this facility")))
+            if (!facility.isBookableBy(teamId)) throw Invalid(listOf(ProblemError("facilityName", "You do not have permission to book this facility")))
 
             val details = BookingDetails(request.title ?: "", request.description, request.contactName, request.contactPhone)
             val result = bookings.create(directory.tenant.id, member, details, listOf(NewSlot(facility.id, request.startDateTime.toInstant(), request.endDateTime.toInstant())))
-            if (!result.succeeded) throw Invalid(listOf(ValidationFailure("endDateTime", "Overlaps with booking ${result.conflicts[0].withBookingId}")))
+            if (!result.succeeded) throw Invalid(listOf(ProblemError("endDateTime", "Overlaps with booking ${result.conflicts[0].withBookingId}")))
 
             val created = result.created.single()
             call.response.header(HttpHeaders.Location, call.locationOf(created))
             call.respond(HttpStatusCode.Created, directory.booking(created))
         }
 
-        postJson<BookingPostRequest<BookingSlot>>("/Booking/Batch", batchValidator(core)) { request ->
+        postJson<BookingPostRequest<BookingSlot>>("/Booking/Batch", batchRules(core)) { request ->
             val directory = directory()
             val member = signedIn(directory)
             val teamId = member.teamId ?: throw IllegalStateException("User must have team specified in order to book facilities.")
 
-            val failures = mutableListOf<ValidationFailure>()
+            val failures = mutableListOf<ProblemError>()
             val slots = mutableListOf<NewSlot>()
             for ((i, slot) in request.slots.withIndex()) {
                 val facility = directory.facilities.singleOrNull { it.name == slot.facilityName }?.takeIf { it.isBookable }
                 when {
-                    facility == null -> failures += ValidationFailure("slots[$i]", "${slot.facilityName} does not exist", "EX12")
-                    !facility.isBookableBy(teamId) -> failures += ValidationFailure("slots[$i]", "You do not have permission to book ${facility.name}", "EX13")
+                    facility == null -> failures += ProblemError("slots[$i]", "${slot.facilityName} does not exist", "EX12")
+                    !facility.isBookableBy(teamId) -> failures += ProblemError("slots[$i]", "You do not have permission to book ${facility.name}", "EX13")
                     else -> slots += NewSlot(facility.id, slot.startDateTime.toInstant(), slot.endDateTime.toInstant())
                 }
             }
             if (failures.isNotEmpty()) throw Invalid(failures)
 
             val details = BookingDetails(request.title ?: "", request.description, request.contactName, request.contactPhone)
-            if (!details.fits()) throw Invalid(listOf(ValidationFailure("description", "Event information is too long.", "EX14")))
+            if (!details.fits()) throw Invalid(listOf(ProblemError("description", "Event information is too long.", "EX14")))
 
             val result = bookings.create(directory.tenant.id, member, details, slots)
             if (!result.succeeded) {
                 throw Invalid(
                     result.conflicts.map {
                         if (it.withBookingId != null) {
-                            ValidationFailure("slots[${it.index}]", "Overlaps with booking ${it.withBookingId}", "EX10")
+                            ProblemError("slots[${it.index}]", "Overlaps with booking ${it.withBookingId}", "EX10")
                         } else {
-                            ValidationFailure("slots[${it.index}]", "Overlaps with slot ${it.withEarlierIndex!! + 1} in this batch", "EX11")
+                            ProblemError("slots[${it.index}]", "Overlaps with slot ${it.withEarlierIndex!! + 1} in this batch", "EX11")
                         }
                     },
                 )
@@ -161,7 +161,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             call.respond(result.created.map(directory::booking))
         }
 
-        postJson<BookingPutRequest>("/Booking/{id}", updateValidator) { request ->
+        postJson<BookingPutRequest>("/Booking/{id}", updateRules) { request ->
             val directory = directory()
             val member = signedIn(directory)
             val booking = activeBooking(directory.tenant.id, call.uuid("id")) ?: return@postJson call.respond(HttpStatusCode.NotFound)
@@ -174,11 +174,11 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             }
 
             val details = BookingDetails(request.title ?: "", request.description, request.contactName, request.contactPhone)
-            if (!details.fits()) throw Invalid(listOf(ValidationFailure("description", "Event information is too long.")))
+            if (!details.fits()) throw Invalid(listOf(ProblemError("description", "Event information is too long.")))
 
             val result = bookings.update(directory.tenant.id, member, booking.id, details, start, end)
             if (result.notFound) return@postJson call.respond(HttpStatusCode.NotFound)
-            val saved = result.updated ?: throw Invalid(listOf(ValidationFailure("endDateTime", "Overlaps with booking ${result.clashesWith}")))
+            val saved = result.updated ?: throw Invalid(listOf(ProblemError("endDateTime", "Overlaps with booking ${result.clashesWith}")))
 
             call.response.header(HttpHeaders.Location, call.locationOf(saved))
             call.respond(HttpStatusCode.Created, directory.booking(saved))
@@ -238,7 +238,7 @@ private val Facility.isBookable: Boolean get() = isAvailableToAll || teamIds.isN
 /** Whether this is who made the booking, or in their team. */
 private fun Member.isInTeamOf(bookedBy: Member?): Boolean = id == bookedBy?.id || (teamId != null && teamId == bookedBy?.teamId)
 
-private fun forbidden(reason: String) = Invalid(listOf(ValidationFailure(GENERAL_ERRORS, reason)), status = 403)
+private fun forbidden(reason: String) = Invalid(listOf(ProblemError(GENERAL_ERRORS, reason)), status = 403)
 
 /** Where to get the booking: the same host the request came to. */
 private fun ApplicationCall.locationOf(booking: Booking): String {
@@ -272,61 +272,56 @@ private fun parseDateTime(text: String?): Instant? {
  * its end changed.
  */
 private fun validateTimeChange(booking: Booking, start: Instant, end: Instant, now: Instant) {
-    val failures = mutableListOf<ValidationFailure>()
+    val failures = mutableListOf<ProblemError>()
     if (booking.endsAt <= now) {
-        failures += ValidationFailure("startDateTime", "This booking is over, so its time can no longer be changed")
+        failures += ProblemError("startDateTime", "This booking is over, so its time can no longer be changed")
     } else {
         if (start != booking.startsAt && start < now) {
-            failures += ValidationFailure(
+            failures += ProblemError(
                 "startDateTime",
                 if (booking.startsAt <= now) "This booking has started, so only its end time can be changed" else "Start Date Time must be in the future",
             )
         }
-        if (end <= now) failures += ValidationFailure("endDateTime", "End time must be in the future")
+        if (end <= now) failures += ProblemError("endDateTime", "End time must be in the future")
     }
     if (failures.isNotEmpty()) throw Invalid(failures)
 }
 
 /** What a time of a new booking has to be: in the future, with the end after the start, and on the half hour. */
-private fun <T> ValidatorBuilder<T>.timeRules(core: CoreServices, start: KProperty1<T, OffsetDateTime>, end: KProperty1<T, OffsetDateTime>) {
-    ruleFor(start) { must { it.toInstant() >= core.clock.instant() }.withMessage("Start Date Time must be in the future") }
-    ruleFor(end) { must { slot, end -> end.toInstant() > start.get(slot).toInstant() }.withMessage("End time must be after start time") }
-    ruleFor(start) { must { it.minute % 30 == 0 }.withMessage("Duration must be in 30 minute intervals") }
-    ruleFor(end) { must { it.minute % 30 == 0 }.withMessage("Duration must be in 30 minute intervals") }
+private fun Problems.timeRules(core: CoreServices, prefix: String, start: OffsetDateTime, end: OffsetDateTime) {
+    check(start.toInstant() >= core.clock.instant(), "${prefix}startDateTime", "Start Date Time must be in the future")
+    check(end.toInstant() > start.toInstant(), "${prefix}endDateTime", "End time must be after start time")
+    check(start.minute % 30 == 0, "${prefix}startDateTime", "Duration must be in 30 minute intervals")
+    check(end.minute % 30 == 0, "${prefix}endDateTime", "Duration must be in 30 minute intervals")
 }
 
-private fun postValidator(core: CoreServices) =
-    validator<PostRequest> {
-        timeRules(core, PostRequest::startDateTime, PostRequest::endDateTime)
-        ruleFor(PostRequest::title) { notEmpty().maximumLength(TITLE_LENGTH) }
+private fun postRules(core: CoreServices): Rules<PostRequest> = {
+    timeRules(core, "", it.startDateTime, it.endDateTime)
+    notBlank("title", it.title)
+    maxLength("title", it.title, TITLE_LENGTH)
+}
+
+private fun batchRules(core: CoreServices): Rules<BookingPostRequest<BookingSlot>> = {
+    notBlank("title", it.title)
+    maxLength("title", it.title, TITLE_LENGTH)
+    check(it.slots.isNotEmpty(), "slots", "Select at least one time slot")
+    check(it.slots.size <= MAX_SLOTS, "slots", "A batch can have at most $MAX_SLOTS bookings")
+    it.slots.forEachIndexed { i, slot ->
+        notBlank("slots[$i].facilityName", slot.facilityName)
+        timeRules(core, "slots[$i].", slot.startDateTime, slot.endDateTime)
     }
+}
 
-private fun batchValidator(core: CoreServices) =
-    validator<BookingPostRequest<BookingSlot>> {
-        ruleFor(BookingPostRequest<BookingSlot>::title) { notEmpty().maximumLength(TITLE_LENGTH) }
-
-        ruleFor(BookingPostRequest<BookingSlot>::slots) {
-            notEmpty().withMessage("Select at least one time slot")
-            must { it.size <= MAX_SLOTS }.withMessage("A batch can have at most $MAX_SLOTS bookings")
-        }
-
-        ruleForEach(BookingPostRequest<BookingSlot>::slots) {
-            ruleFor(BookingSlot::facilityName) { notEmpty() }
-            timeRules(core, BookingSlot::startDateTime, BookingSlot::endDateTime)
-        }
+private val updateRules: Rules<BookingPutRequest> = {
+    notBlank("title", it.title)
+    maxLength("title", it.title, TITLE_LENGTH)
+    val start = it.startDateTime
+    val end = it.endDateTime
+    check(start == null || end != null, "endDateTime", "End time is required when changing the time slot")
+    check(end == null || start != null, "startDateTime", "Start time is required when changing the time slot")
+    if (start != null && end != null) {
+        check(end.toInstant() > start.toInstant(), "endDateTime", "End time must be after start time")
+        check(start.minute % 30 == 0, "startDateTime", "Duration must be in 30 minute intervals")
+        check(end.minute % 30 == 0, "endDateTime", "Duration must be in 30 minute intervals")
     }
-
-private val updateValidator =
-    validator<BookingPutRequest> {
-        ruleFor(BookingPutRequest::title) { notEmpty().maximumLength(TITLE_LENGTH) }
-
-        ruleFor(BookingPutRequest::endDateTime) { notNull().whenever { it.startDateTime != null }.withMessage("End time is required when changing the time slot") }
-
-        ruleFor(BookingPutRequest::startDateTime) { notNull().whenever { it.endDateTime != null }.withMessage("Start time is required when changing the time slot") }
-
-        // When both are there
-        val both: (BookingPutRequest) -> Boolean = { it.startDateTime != null && it.endDateTime != null }
-        ruleFor(BookingPutRequest::endDateTime) { must { req, end -> end!!.toInstant() > req.startDateTime!!.toInstant() }.withMessage("End time must be after start time").whenever(both) }
-        ruleFor(BookingPutRequest::startDateTime) { must { it!!.minute % 30 == 0 }.withMessage("Duration must be in 30 minute intervals").whenever(both) }
-        ruleFor(BookingPutRequest::endDateTime) { must { it!!.minute % 30 == 0 }.withMessage("Duration must be in 30 minute intervals").whenever(both) }
-    }
+}

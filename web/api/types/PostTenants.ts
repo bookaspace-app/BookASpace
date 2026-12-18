@@ -3,13 +3,13 @@
 * Do not edit manually.
 */
 
-import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
+import type { Problem } from './Problem'
 import type { TenantsPostRequest } from './TenantsPostRequest'
 import type { TenantsPostResponse } from './TenantsPostResponse'
 
 export type PostTenantsStatus200 = TenantsPostResponse;
 
-export type PostTenantsStatus400 = FastEndpointsProblemDetails;
+export type PostTenantsStatus400 = Problem;
 
 export type PostTenantsStatus401 = unknown;
 

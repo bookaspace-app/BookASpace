@@ -5,7 +5,7 @@ import app.bookaspace.auth.AuthProviders
 import app.bookaspace.auth.BookASpaceSession
 import app.bookaspace.data.PhoneNumbers
 import app.bookaspace.http.Invalid
-import app.bookaspace.http.ValidationFailure
+import app.bookaspace.http.ProblemError
 import app.bookaspace.http.postJson
 import app.bookaspace.legacy.LoginCode
 import app.bookaspace.legacy.PHONE_CLAIM
@@ -40,7 +40,7 @@ class RosterResponse(val teamName: String?, val name: String, val phone: String?
 
 /**
  * Signing in with a phone number, from before Clerk, and what the cookie it gives is for: `/Auth`, `/Roster` and `/Admin/Users`, all of the organisation
- * named by `Storage:TenantSlug`. The sunset runbook removes this with the `legacy` package.
+ * named by `PHONE_TENANT_SLUG`. The sunset runbook removes this with the `legacy` package.
  */
 fun Route.legacyAuthRoutes(core: CoreServices) {
     val repos = core.repos
@@ -50,8 +50,8 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
     postJson<LoginRequest>("/Auth/Login") { request ->
         val member = users.find(request.phone)
         val chatId = member?.legacyTelegramChatId
-        if (member == null) throw Invalid(listOf(ValidationFailure("phone", "User is not allow-listed.", "EX01")))
-        if (chatId.isNullOrEmpty()) throw Invalid(listOf(ValidationFailure("phone", "User is not registered on Telegram.", "EX02")))
+        if (member == null) throw Invalid(listOf(ProblemError("phone", "User is not allow-listed.", "EX01")))
+        if (chatId.isNullOrEmpty()) throw Invalid(listOf(ProblemError("phone", "User is not registered on Telegram.", "EX02")))
 
         val phone = PhoneNumbers.toStored(request.phone)!!
         val now = core.clock.instant()

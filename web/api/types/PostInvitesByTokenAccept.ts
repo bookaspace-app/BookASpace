@@ -3,9 +3,9 @@
 * Do not edit manually.
 */
 
-import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
 import type { InvitesByTokenAcceptPostRequest } from './InvitesByTokenAcceptPostRequest'
 import type { InvitesByTokenAcceptPostResponse } from './InvitesByTokenAcceptPostResponse'
+import type { Problem } from './Problem'
 
 export type PostInvitesByTokenAcceptPath = {
     token: string;
@@ -13,7 +13,7 @@ export type PostInvitesByTokenAcceptPath = {
 
 export type PostInvitesByTokenAcceptStatus200 = InvitesByTokenAcceptPostResponse;
 
-export type PostInvitesByTokenAcceptStatus400 = FastEndpointsProblemDetails;
+export type PostInvitesByTokenAcceptStatus400 = Problem;
 
 export type PostInvitesByTokenAcceptStatus401 = unknown;
 

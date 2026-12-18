@@ -1,6 +1,6 @@
 package app.bookaspace.testing
 
-import app.bookaspace.json.DateTimeOffsets
+import java.time.format.DateTimeFormatter
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
@@ -15,5 +15,5 @@ object BookingTimes {
     }
 
     /** As the API reads and writes it: `2026-01-02T03:04:05+08:00`. */
-    fun json(time: OffsetDateTime): String = DateTimeOffsets.format(time)
+    fun json(time: OffsetDateTime): String = DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(time)
 }

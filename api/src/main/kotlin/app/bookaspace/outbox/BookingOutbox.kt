@@ -14,7 +14,7 @@ import org.jetbrains.exposed.v1.core.and
 
 /**
  * The outbox messages that bookings write, which are made where a booking is made and handled elsewhere (by Telegram and the calendar), so that what
- * they hold is in one place, for both sides. They are read and written with `Payloads`.
+ * they hold is in one place, for both sides. They are read and written with `AppJson`.
  */
 @Serializable
 enum class BookingChange {

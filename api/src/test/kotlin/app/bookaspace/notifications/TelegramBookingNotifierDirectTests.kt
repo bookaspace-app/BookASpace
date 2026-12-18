@@ -7,7 +7,7 @@ import app.bookaspace.members.MemberStatus
 import app.bookaspace.members.NotificationScope
 import app.bookaspace.outbox.OutboxMessage
 import app.bookaspace.telegram.TelegramLink
-import app.bookaspace.json.Payloads
+import app.bookaspace.json.AppJson
 import app.bookaspace.outbox.BookingChange
 import app.bookaspace.outbox.OutboxWriter
 import app.bookaspace.outbox.TelegramBookingPayload
@@ -125,7 +125,7 @@ class TelegramBookingNotifierDirectTests {
         assertFailsWith<Exception> { f.notifier().handle(message) }
 
         assertEquals(listOf(1001L, 1002L), chats(f))
-        val saved = Payloads.decode<TelegramBookingPayload>(f.tenant.repos.outbox.find(message.id)!!.payloadText)
+        val saved = AppJson.decodeFromString<TelegramBookingPayload>(f.tenant.repos.outbox.find(message.id)!!.payloadText)
         assertEquals(2, saved.delivered.size)
 
         f.telegram.failingChatIds.clear()
