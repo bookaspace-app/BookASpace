@@ -1,6 +1,5 @@
 package app.bookaspace.tenancy
 
-import app.bookaspace.data.Database
 import app.bookaspace.data.Repositories
 import app.bookaspace.tenants.TenantStatus
 import java.time.Clock
@@ -26,9 +25,8 @@ data class TenantSummary(val slug: String, val name: String, val status: TenantS
  * Stopping an organisation being used, and starting it again. This is for whoever runs the system, when one is being used
  * to abuse it: nobody in a suspended organisation can use it, its admins included, and nothing is deleted.
  */
-class TenantSuspensions(db: Database, private val clock: Clock = Clock.systemUTC()) {
-    private val repos = Repositories(db)
-    private val audit = AuditLog(db, clock)
+class TenantSuspensions(private val repos: Repositories, private val clock: Clock = Clock.systemUTC()) {
+    private val audit = AuditLog(repos, clock)
 
     suspend fun set(tenantSlug: String, suspended: Boolean): SuspensionOutcome {
         val tenant = repos.tenants.findBySlug(tenantSlug) ?: return SuspensionOutcome.NoSuchOrganization

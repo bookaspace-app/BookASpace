@@ -1,14 +1,14 @@
 package app.bookaspace.migrator.commands
 
-import app.bookaspace.data.Database
+import app.bookaspace.data.Repositories
 import app.bookaspace.tenancy.PurgeOutcome
 import app.bookaspace.tenancy.TenantPurges
 import java.time.Instant
 import org.slf4j.LoggerFactory
 
-class PurgeTenantsCommand(db: Database) {
+class PurgeTenantsCommand(repos: Repositories) {
     private val logger = LoggerFactory.getLogger(PurgeTenantsCommand::class.java)
-    private val purges = TenantPurges(db)
+    private val purges = TenantPurges(repos)
 
     /**
      * Deletes for good the organisations that an admin asked to be deleted, and whose time to change their minds has passed,

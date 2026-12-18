@@ -1,7 +1,6 @@
 package app.bookaspace.bookings
 
-import app.bookaspace.data.Database
-import app.bookaspace.facilities.FacilityRepository
+import app.bookaspace.data.Repositories
 import app.bookaspace.members.Member
 import app.bookaspace.outbox.BookingChange
 import app.bookaspace.outbox.CalendarOutbox
@@ -44,15 +43,15 @@ class TenantUpdateResult(val updated: Booking?, val clashesWith: UUID?, val notF
  * tell people about it, are written in the same transaction. See docs/adr/spikes/s3-tidb-concurrency.
  */
 class TenantBookings(
-    private val db: Database,
+    private val repos: Repositories,
     private val signal: OutboxSignal,
     private val outbox: OutboxWriter,
     private val calendarOutbox: CalendarOutbox,
     private val metrics: BookASpaceMetrics,
     private val clock: Clock = Clock.systemUTC(),
 ) {
-    private val bookings = BookingRepository(db)
-    private val facilities = FacilityRepository(db)
+    private val bookings = repos.bookings
+    private val facilities = repos.facilities
 
     /** Every booking that has not been cancelled, earliest first. This is what the list shows. */
     suspend fun listAll(tenantId: UUID, facilityId: UUID?, bookedByMemberId: UUID?): List<Booking> = bookings.active(tenantId, facilityId = facilityId, bookedByMemberId = bookedByMemberId)
@@ -93,7 +92,7 @@ class TenantBookings(
 
         // Rolled back unless the block finishes, which lets go of the locks
         val result =
-            db.transaction(retry = true) {
+            repos.db.transaction(retry = true) {
                 facilities.lock(tenantId, byFacility.keys)
 
                 val existing = byFacility.flatMap { (facilityId, of) -> bookings.overlapping(tenantId, facilityId, of.minOf { it.startsAt }, of.maxOf { it.endsAt }, forUpdate = true) }
@@ -127,7 +126,7 @@ class TenantBookings(
         val known = find(tenantId, bookingId) ?: return TenantUpdateResult(null, null, notFound = true)
 
         val result =
-            db.transaction(retry = true) {
+            repos.db.transaction(retry = true) {
                 facilities.lock(tenantId, listOf(known.facilityId))
 
                 val row = bookings.findForUpdate(tenantId, bookingId)?.takeUnless { it.isCancelled } ?: return@transaction TenantUpdateResult(null, null, notFound = true)
@@ -188,7 +187,7 @@ class TenantBookings(
      */
     suspend fun cancel(tenantId: UUID, cancelledBy: Member, bookingId: UUID): Boolean {
         val cancelled =
-            db.transaction(retry = true) {
+            repos.db.transaction(retry = true) {
                 val row = bookings.findForUpdate(tenantId, bookingId)?.takeUnless { it.isCancelled } ?: return@transaction false
 
                 bookings.save(row.cancel(cancelledBy.id, clock.instant()))

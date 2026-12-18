@@ -1,13 +1,13 @@
 package app.bookaspace.migrator.commands
 
-import app.bookaspace.data.Database
+import app.bookaspace.data.Repositories
 import app.bookaspace.tenancy.SuspensionOutcome
 import app.bookaspace.tenancy.TenantSuspensions
 import org.slf4j.LoggerFactory
 
-class SuspendCommand(db: Database) {
+class SuspendCommand(repos: Repositories) {
     private val logger = LoggerFactory.getLogger(SuspendCommand::class.java)
-    private val suspensions = TenantSuspensions(db)
+    private val suspensions = TenantSuspensions(repos)
 
     /**
      * Stops an organisation being used: nobody in it can, its admins included, and nobody can join it with a link. Nothing is

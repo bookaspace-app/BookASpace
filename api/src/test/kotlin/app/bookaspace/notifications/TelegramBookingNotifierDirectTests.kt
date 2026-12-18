@@ -76,7 +76,7 @@ class TelegramBookingNotifierDirectTests {
                 previousStartUtc = if (previous) start.minusSeconds(3600) else null,
                 previousEndUtc = if (previous) start else null,
             )
-        val messageId = OutboxWriter(f.tenant.db).enqueue(f.tenant.tenantId, TelegramBookingPayload.TYPE, payload)
+        val messageId = OutboxWriter(f.tenant.repos).enqueue(f.tenant.tenantId, TelegramBookingPayload.TYPE, payload)
         return f.tenant.repos.outbox.find(messageId)!!
     }
 

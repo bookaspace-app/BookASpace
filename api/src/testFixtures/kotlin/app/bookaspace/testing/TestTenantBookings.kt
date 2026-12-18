@@ -6,6 +6,7 @@ import app.bookaspace.bookings.TenantBookings
 import app.bookaspace.bookings.TenantCreateResult
 import app.bookaspace.bookings.TenantUpdateResult
 import app.bookaspace.data.Database
+import app.bookaspace.data.Repositories
 import app.bookaspace.members.Member
 import app.bookaspace.outbox.CalendarOutbox
 import app.bookaspace.outbox.OutboxSignal
@@ -16,8 +17,9 @@ import java.util.UUID
 
 /** The booking engine over [db], which is a client of its own (see [TestTenant.newClient]) so that what runs together does so on separate connections. */
 fun bookingsOver(db: Database, signal: OutboxSignal = OutboxSignal(), metrics: BookASpaceMetrics = BookASpaceMetrics.noop()): TenantBookings {
-    val writer = OutboxWriter(db)
-    return TenantBookings(db, signal, writer, CalendarOutbox(db, writer), metrics)
+    val repos = Repositories(db)
+    val writer = OutboxWriter(repos)
+    return TenantBookings(repos, signal, writer, CalendarOutbox(repos, writer), metrics)
 }
 
 /** Where and when a booking is made, by the facility's name. */

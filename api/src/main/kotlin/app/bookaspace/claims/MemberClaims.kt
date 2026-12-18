@@ -1,18 +1,16 @@
 package app.bookaspace.claims
 
-import app.bookaspace.data.Database
+import app.bookaspace.data.Repositories
 import app.bookaspace.data.isDuplicate
 import app.bookaspace.members.MemberClaimToken
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
-import app.bookaspace.members.MemberRepository
 import app.bookaspace.telegram.TelegramBotIdentity
 import app.bookaspace.telegramlinks.TelegramLinker
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.tenancy.AuditLog
 import app.bookaspace.tenancy.InviteTokens
 import app.bookaspace.tenants.Tenant
-import app.bookaspace.tenants.TenantRepository
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -55,15 +53,15 @@ class ClaimResult(val outcome: ClaimOutcome, val memberName: String? = null, val
  * See docs/runbooks/cutover-2-accounts.md.
  */
 class MemberClaims(
-    private val db: Database,
+    private val repos: Repositories,
     private val identity: TelegramBotIdentity,
     private val metrics: BookASpaceMetrics,
     private val clock: Clock,
     private val audit: AuditLog,
     private val links: TelegramLinker,
 ) {
-    private val tenants = TenantRepository(db)
-    private val members = MemberRepository(db)
+    private val tenants = repos.tenants
+    private val members = repos.members
 
     val startPrefix: String get() = START_PREFIX
 
@@ -86,7 +84,7 @@ class MemberClaims(
         val token = InviteTokens.generate()
         val expiresAt = clock.instant().plus(TOKEN_LIFETIME)
 
-        db.transaction {
+        repos.db.transaction {
             members.deleteUnusedClaimTokens(accountId, tenant.id)
             members.saveClaimToken(MemberClaimToken(UUID.randomUUID(), accountId, tenant.id, InviteTokens.hash(token), expiresAt))
         }
@@ -102,7 +100,7 @@ class MemberClaims(
     suspend fun complete(token: String, chatId: String): ClaimResult {
         val result =
             try {
-                db.transaction(retry = true) { completeOnce(token, chatId) }
+                repos.db.transaction(retry = true) { completeOnce(token, chatId) }
             } catch (e: Exception) {
                 if (!e.isDuplicate()) throw e
                 // The unique index on (tenant, account): the account is already a member of this organisation

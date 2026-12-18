@@ -75,14 +75,14 @@ class CoreServices internal constructor(
     /** One repository for each aggregate. */
     val repos: Repositories = Repositories(db)
 
-    val outbox: OutboxWriter = OutboxWriter(db, clock)
+    val outbox: OutboxWriter = OutboxWriter(repos, clock)
 
     /** The messages that say a booking's event in the calendar is out of date. */
-    val calendarOutbox: CalendarOutbox = CalendarOutbox(db, outbox)
+    val calendarOutbox: CalendarOutbox = CalendarOutbox(repos, outbox)
 
-    val audit: AuditLog = AuditLog(db, clock)
+    val audit: AuditLog = AuditLog(repos, clock)
 
-    val quotas: TenantQuotas = TenantQuotas(db, limits, metrics, clock)
+    val quotas: TenantQuotas = TenantQuotas(repos, limits, metrics, clock)
 
     /** The people the phone number sign-in knows. */
     val phoneUsers: PhoneUsers = PhoneUsers(repos, config)
@@ -95,10 +95,10 @@ class CoreServices internal constructor(
     val linker: TelegramLinker = TelegramLinker(repos, telegramIdentity, metrics, clock)
 
     /** Claiming a place from before accounts, which the bot completes. */
-    val claims: MemberClaims = MemberClaims(db, telegramIdentity, metrics, clock, audit, linker)
+    val claims: MemberClaims = MemberClaims(repos, telegramIdentity, metrics, clock, audit, linker)
 
     /** The bookings of an organisation, made by its members. */
-    val tenantBookings: TenantBookings = TenantBookings(db, outboxSignal, outbox, calendarOutbox, metrics, clock)
+    val tenantBookings: TenantBookings = TenantBookings(repos, outboxSignal, outbox, calendarOutbox, metrics, clock)
 
     /**
      * The Google Calendar client, made when first used from the service account (a credential that isn't one fails there). A test that replaces
@@ -121,8 +121,8 @@ class CoreServices internal constructor(
 
     val backgroundJobs: List<BackgroundJob> =
         listOf(
-            BackgroundJob("database-gauges") { DatabaseGauges.keepUpToDate(databaseGauges, db, config) },
-            BackgroundJob("outbox-dispatcher") { OutboxDispatcher(db, { outboxHandlers }, outboxSignal, outboxOptions, metrics, clock).run() },
+            BackgroundJob("database-gauges") { DatabaseGauges.keepUpToDate(databaseGauges, repos, config) },
+            BackgroundJob("outbox-dispatcher") { OutboxDispatcher(repos, { outboxHandlers }, outboxSignal, outboxOptions, metrics, clock).run() },
             BackgroundJob("calendar-reconciler") { CalendarReconciler(repos, outboxSignal, outboxOptions, CalendarSyncOptions.from(config), clock).run() },
         )
 

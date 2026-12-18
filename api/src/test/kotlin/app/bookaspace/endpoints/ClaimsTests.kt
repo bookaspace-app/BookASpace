@@ -302,7 +302,7 @@ class ClaimsTests {
     @Test
     fun `Promote admin finds the member by phone and only promotes active members`() = runBlocking {
         asImported()
-        val promotions = MemberPromotions(factory.db)
+        val promotions = MemberPromotions(factory.repos)
         val claimer = person()
         open(start(claimer, factory.slug), chat = chatOf(Users.BOOKER)).assertStatus(HttpStatusCode.OK)
         // Booker has claimed and has the number +6591234567, which a member of another organisation has too

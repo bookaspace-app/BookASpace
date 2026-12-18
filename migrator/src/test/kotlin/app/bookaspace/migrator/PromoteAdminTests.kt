@@ -58,7 +58,7 @@ class PromoteAdminTests {
     @Test
     fun `Promote admin exits with 1 when it cannot promote`() = runBlocking {
         asImported()
-        val command = PromoteAdminCommand(factory.db)
+        val command = PromoteAdminCommand(factory.repos)
         val claimer = person()
         factory.postToBot(BotUpdates.text("/start ${start(claimer, factory.slug)}", chats.getValue(Users.BOOKER))).assertStatus(HttpStatusCode.OK)
 

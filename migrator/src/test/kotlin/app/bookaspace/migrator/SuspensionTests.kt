@@ -33,9 +33,9 @@ class SuspensionTests {
     @AfterAll
     fun close() = factory.close()
 
-    private fun suspensions() = TenantSuspensions(factory.db)
+    private fun suspensions() = TenantSuspensions(factory.repos)
 
-    private fun command() = SuspendCommand(factory.db)
+    private fun command() = SuspendCommand(factory.repos)
 
     private fun booking(facilityId: UUID): String {
         val day = LocalDate.now(ZoneOffset.UTC).plusDays(3).atStartOfDay().toInstant(ZoneOffset.UTC)
@@ -166,6 +166,6 @@ class SuspensionTests {
         assertEquals(2, listed.people)
         assertEquals(1, listed.bookingsInLastDay)
         assertEquals(TenantStatus.Suspended, list.single { it.slug == quiet.slug }.status)
-        assertEquals(0, ListTenantsCommand(factory.db).list())
+        assertEquals(0, ListTenantsCommand(factory.repos).list())
     }
 }

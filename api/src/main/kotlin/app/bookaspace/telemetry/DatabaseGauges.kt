@@ -1,12 +1,9 @@
 package app.bookaspace.telemetry
 
+import app.bookaspace.data.Repositories
 import app.bookaspace.config.Configuration
-import app.bookaspace.data.Database
-import app.bookaspace.members.MemberRepository
 import app.bookaspace.members.MemberStatus
-import app.bookaspace.outbox.OutboxRepository
 import app.bookaspace.tenants.CalendarConnectionStatus
-import app.bookaspace.tenants.TenantRepository
 import app.bookaspace.tenants.TenantStatus
 import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.common.Attributes
@@ -76,14 +73,14 @@ class DatabaseGauges(meter: Meter, private val clock: Clock = Clock.systemUTC())
     }
 
     /** Looks in the database, and keeps what it found for the gauges. */
-    suspend fun refresh(db: Database) {
+    suspend fun refresh(repos: Repositories) {
         val now = clock.instant()
-        val outbox = OutboxRepository(db)
+        val outbox = repos.outbox
         // What is due and is not held by a suspended organisation, which is what is late if it is old
         val due = outbox.dueByType(now)
         val held = outbox.heldCount()
         val dead = outbox.deadByType()
-        val tenants = TenantRepository(db)
+        val tenants = repos.tenants
 
         // Every state is reported, including when there is none, so that a line doesn't disappear when it goes to 0
         current =
@@ -93,7 +90,7 @@ class DatabaseGauges(meter: Meter, private val clock: Clock = Clock.systemUTC())
                 dead.associate { it.type to it.count },
                 held,
                 every<TenantStatus>(tenants.countByStatus()),
-                every<MemberStatus>(MemberRepository(db).countByStatus()),
+                every<MemberStatus>(repos.members.countByStatus()),
                 every<CalendarConnectionStatus>(tenants.calendarConnectionCountByStatus()),
             )
     }
@@ -111,13 +108,13 @@ class DatabaseGauges(meter: Meter, private val clock: Clock = Clock.systemUTC())
          * Keeps [gauges] up to date, until cancelled: a look straight away, and then one every `Metrics:DatabaseGauges:Interval` (30 seconds unless it says
          * otherwise). Zero or less turns it off, which is what the tests do so that they don't overwrite each other's.
          */
-        suspend fun keepUpToDate(gauges: DatabaseGauges, db: Database, config: Configuration) {
+        suspend fun keepUpToDate(gauges: DatabaseGauges, repos: Repositories, config: Configuration) {
             val interval = config.getDuration("Metrics:DatabaseGauges:Interval", Duration.ofSeconds(30))
             if (interval <= Duration.ZERO) return
 
             while (true) {
                 try {
-                    gauges.refresh(db)
+                    gauges.refresh(repos)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

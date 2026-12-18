@@ -65,7 +65,7 @@ class OffboardingTests {
     private suspend fun membership(client: HttpClient, slug: String) =
         client.get("/Me").json().jsonObject.getValue("memberships").jsonArray.map { it.jsonObject }.single { it.getValue("tenantSlug").jsonPrimitive.content == slug }
 
-    private suspend fun suspendCommand(slug: String, suspended: Boolean): Int = SuspendCommand(factory.db).let { if (suspended) it.suspend(slug) else it.unsuspend(slug) }
+    private suspend fun suspendCommand(slug: String, suspended: Boolean): Int = SuspendCommand(factory.repos).let { if (suspended) it.suspend(slug) else it.unsuspend(slug) }
 
     @Test
     fun `An admin asks for it to be deleted and nobody can use it from then but nothing is lost`(): Unit = runBlocking {

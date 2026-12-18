@@ -53,9 +53,9 @@ class PurgeTests {
     @AfterAll
     fun close() = factory.close()
 
-    private fun purges() = TenantPurges(factory.db)
+    private fun purges() = TenantPurges(factory.repos)
 
-    private fun command() = PurgeTenantsCommand(factory.db)
+    private fun command() = PurgeTenantsCommand(factory.repos)
 
     /** An organisation with its bookings and the account of whoever a claim token is for. */
     private class Filled(val org: TestOrg, val bookingIds: List<UUID>, val claimant: UUID)

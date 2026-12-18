@@ -1,11 +1,9 @@
 package app.bookaspace.claims
 
-import app.bookaspace.data.Database
-import app.bookaspace.members.MemberRepository
+import app.bookaspace.data.Repositories
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.tenancy.MemberPhones
-import app.bookaspace.tenants.TenantRepository
 import java.time.Clock
 
 enum class PromotionOutcome {
@@ -23,9 +21,9 @@ enum class PromotionOutcome {
  * Member (see [MemberClaims]), and only admins can promote in the app, so this is how an imported organisation
  * gets its first admins back.
  */
-class MemberPromotions(db: Database, private val clock: Clock = Clock.systemUTC()) {
-    private val tenants = TenantRepository(db)
-    private val members = MemberRepository(db)
+class MemberPromotions(repos: Repositories, private val clock: Clock = Clock.systemUTC()) {
+    private val tenants = repos.tenants
+    private val members = repos.members
 
     suspend fun promote(tenantSlug: String, phone: String): PromotionOutcome {
         val tenant = tenants.findBySlug(tenantSlug) ?: return PromotionOutcome.NoSuchOrganization

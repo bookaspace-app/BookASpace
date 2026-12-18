@@ -2,9 +2,8 @@
 
 package app.bookaspace.outbox
 
-import app.bookaspace.data.Database
+import app.bookaspace.data.Repositories
 import app.bookaspace.tenants.CalendarConnectionStatus
-import app.bookaspace.tenants.TenantRepository
 import app.bookaspace.json.InstantSerializer
 import app.bookaspace.json.UuidSerializer
 import java.time.Instant
@@ -55,8 +54,8 @@ class CalendarBookingPayload(
     var force: Boolean = false,
 )
 
-class CalendarOutbox(db: Database, private val writer: OutboxWriter) {
-    private val tenants = TenantRepository(db)
+class CalendarOutbox(repos: Repositories, private val writer: OutboxWriter) {
+    private val tenants = repos.tenants
 
     /**
      * Says that the bookings' events in the tenant's calendar are out of date, if it has one that is
