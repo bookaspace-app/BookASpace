@@ -79,7 +79,7 @@ fun Route.botRoutes(core: CoreServices) {
                         message.chat,
                         "You've been successfully registered as ${member.displayName}!\n\n" +
                             "You may now use Telegram to authenticate with the Facility Booking System.\n\n" +
-                            "Make a booking <a href=\"https://3sib-bookaspace.from.sg\">here</a>.",
+                            "Make a booking <a href=\"https://bookaspace.app\">here</a>.",
                         ParseMode.Html,
                         ReplyMarkup.RemoveKeyboard,
                     )

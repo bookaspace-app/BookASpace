@@ -257,8 +257,8 @@ index.
   until admin screens ship (`ReferenceData:Sheets:Enabled`: the sheet decides membership, names,
   units, facilities and the roster, and the database keeps who is an admin, notification scope and
   the Telegram chat, since the sheet is no longer written to). Rollback within about 48 h: an
-  `export-legacy` command writes post-T0 bookings back as legacy blobs. The steps are in
-  [the runbook](../runbooks/cutover-1-database.md).
+  `export-legacy` command writes post-T0 bookings back as legacy blobs. This cutover is done, and its
+  runbook has been removed.
 - **Cutover 2 (identity)** flips web and API to Clerk in one release with no dual auth. Existing
   members claim their account: a broadcast to all legacy chat IDs links to `/claim/3sib`; after
   Clerk sign-in the bot deep link matches the chat to the unclaimed member's `LegacyChatId` and the

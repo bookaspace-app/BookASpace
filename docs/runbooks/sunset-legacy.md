@@ -1,6 +1,6 @@
 # Sunset: removing the phone number sign-in and Google as the store
 
-After [Cutover 1](cutover-1-database.md) (the database is the store) and [Cutover 2](cutover-2-accounts.md) (people sign in with Clerk and have taken
+After Cutover 1 (the database is the store) and [Cutover 2](cutover-2-accounts.md) (people sign in with Clerk and have taken
 over their places), what is left of the old version is code nobody uses, and a way back nobody should need. This is how to remove it, in small
 changes, and when it is safe to. See [ADR 0001](../adr/0001-clerk-multitenancy-tidb.md), whose last Phase 1 item this is.
 
