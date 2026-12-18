@@ -27,6 +27,7 @@ dependencies {
     api(libs.ktor.server.config.yaml)
     api(libs.ktor.client.core)
     api(libs.ktor.client.cio)
+    api(libs.ktor.client.content.negotiation)
     // Platform slice: CORS, compression, forwarded headers, OTLP export
     implementation(libs.ktor.server.cors)
     implementation(libs.ktor.server.compression)
@@ -40,6 +41,7 @@ dependencies {
     api(libs.ktor.server.request.validation)
     api(libs.ktor.server.rate.limit)
     api(libs.ktor.server.call.id)
+    api(libs.java.jwt)
     api(libs.jwks.rsa)
     api(libs.exposed.core)
     api(libs.exposed.java.time)

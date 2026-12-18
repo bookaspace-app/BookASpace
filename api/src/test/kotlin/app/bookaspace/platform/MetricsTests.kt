@@ -217,25 +217,17 @@ class MetricsTests {
         refused(null)
         assertEquals(0.0, sum("bookaspace.auth.failures"))
 
+        // What Ktor refuses (an expired token, a wrong signature or key or issuer, and what is not a token) is one reason, as it does not say more
         refused(clerk.token("user_a", validFor = Duration.ofMinutes(-5)))
-        assertEquals(1.0, sum("bookaspace.auth.failures", "reason" to "expired"))
-
         refused(clerk.token("user_b", signWith = ClerkTestIssuer.anotherKey()))
-        assertEquals(1.0, sum("bookaspace.auth.failures", "reason" to "signature"))
-
-        // A key that isn't one of Clerk's
         refused(clerk.token("user_c", signWith = SigningKey.Rsa(KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair(), "somebody-elses")))
-        assertEquals(1.0, sum("bookaspace.auth.failures", "reason" to "unknown_key"))
-
         refused(clerk.token("user_d", issuer = "https://someone-else.example"))
-        assertEquals(1.0, sum("bookaspace.auth.failures", "reason" to "issuer"))
+        refused("not.a.token")
+        assertEquals(5.0, sum("bookaspace.auth.failures", "reason" to "invalid"))
 
         refused(clerk.token("user_e", authorizedParty = "https://another-app.example"))
         refused(clerk.token("user_f", authorizedParty = null))
         assertEquals(2.0, sum("bookaspace.auth.failures", "reason" to "azp"))
-
-        refused("not.a.token")
-        assertEquals(1.0, sum("bookaspace.auth.failures", "reason" to "invalid"))
         assertEquals(7.0, sum("bookaspace.auth.failures"))
 
         // And one that is good is nothing to count

@@ -388,7 +388,7 @@ which organization it is, look in the audit log, at the `outbox_messages` table,
 | `bookaspace.bookings.made`, `.changed`, `.cancelled` | | Bookings, one for each slot |
 | `bookaspace.bookings.clashes` | | Requests to book or move refused because somebody else has the time |
 | `bookaspace.quota.refusals` | `limit` | An organization at a limit: `team-limit`, `facility-limit`, `member-limit` or `booking-limit` |
-| `bookaspace.auth.failures` | `reason` | Session tokens that were sent and refused: `expired`, `not_yet_valid`, `signature`, `unknown_key`, `issuer`, `azp`, `subject` or `invalid`. Having none is not a failure |
+| `bookaspace.auth.failures` | `reason` | Session tokens that were sent and refused: `azp` (not issued to one of `CLERK_AUTHORIZED_PARTIES`), `subject` or `invalid` (expired, wrongly signed, from an unknown key or issuer, or not a token). Having none is not a failure |
 | `bookaspace.webhooks.received` | `type`, `result` | Clerk's webhooks: `accepted`, `invalid_signature` or `not_configured`. A type that is not one of Clerk's is `other`, and one that was not signed is `unknown` |
 | `bookaspace.rate_limit.rejections` | `policy` | Requests refused for being too many, by which limit |
 | `bookaspace.tenants` (gauge) | `status` | Organizations: `Active`, `Suspended`, `PendingDeletion` |
@@ -405,8 +405,8 @@ What is worth being told about:
   Along with transactions that are `failed` in **`bookaspace.db.transaction.duration`**, and its 99th percentile (over a second), this is TiDB not coping.
 - **`bookaspace.calendar.connections{status="Failed"}` going up**: an organization's calendar was refused, and stays that way until somebody puts it right.
 - **`bookaspace.telegram.messages{result="failed"}` as a share of what is sent**. `blocked` is people who left, and is not a problem.
-- **`bookaspace.auth.failures{reason="unknown_key"}` or `{reason="azp"}`**: Clerk's keys are not being fetched, or the web app is at an address `CLERK_AUTHORIZED_PARTIES` does not have. `expired` is
-  normal, as people leave tabs open. **`bookaspace.webhooks.received{result="invalid_signature"}`** is the wrong `CLERK_WEBHOOK_SECRET`, or someone trying.
+- **`bookaspace.auth.failures{reason="azp"}`**: the web app is at an address `CLERK_AUTHORIZED_PARTIES` does not have. A lot of `invalid` is Clerk's keys not being fetched, or tokens that ran out, which is
+  normal in small numbers, as people leave tabs open. **`bookaspace.webhooks.received{result="invalid_signature"}`** is the wrong `CLERK_WEBHOOK_SECRET`, or someone trying.
 - **`bookaspace.rate_limit.rejections` and `bookaspace.quota.refusals`** suddenly high: somebody is trying to fill the system, or a limit is too low for what people do.
 - For whether it is being used: the rate of **`bookaspace.bookings.made`**, **`bookaspace.tenants.created`** and **`bookaspace.accounts.created`**, and **`bookaspace.tenants{status="Suspended"}`**.
 

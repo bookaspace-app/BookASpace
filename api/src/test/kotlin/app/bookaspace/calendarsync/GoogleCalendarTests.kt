@@ -1,5 +1,6 @@
 package app.bookaspace.calendarsync
 
+import app.bookaspace.app.HttpClients
 import app.bookaspace.calendarsync.GoogleOptions
 import app.bookaspace.testing.FakeGoogle
 import io.ktor.client.HttpClient
@@ -50,7 +51,7 @@ class GoogleCalendarTests {
         val google = FakeGoogle()
         google.tokenLifetimeSeconds = 3600
         val clock = MovableClock(Instant.parse("2026-01-01T00:00:00Z"))
-        HttpClient(google.engine).use { http ->
+        HttpClients.create(google.engine).use { http ->
             val tokens = ServiceAccountTokens(http, keyJson(), clock)
 
             assertEquals("fake-access-token", tokens.get())
@@ -88,9 +89,9 @@ class GoogleCalendarTests {
     @Test
     fun `Calls are made as the Google client made them, with the token`() = runBlocking {
         val google = FakeGoogle()
-        HttpClient(google.engine).use { http ->
+        HttpClients.create(google.engine).use { http ->
             val calendar = GoogleCalendar(http, ServiceAccountTokens(http, keyJson()))
-            val event = buildJsonObject { put("id", "abc123"); put("summary", "Hello") }
+            val event = CalendarEvent("abc123", summary = "Hello")
 
             calendar.insert("someone@group.calendar.google.com", event)
             calendar.update("someone@group.calendar.google.com", "abc123", event)
@@ -118,9 +119,9 @@ class GoogleCalendarTests {
         google.forbiddenCalendars.add("forbidden")
         google.rateLimitedCalendars.add("limited")
         google.failingCalendars.add("failing")
-        HttpClient(google.engine).use { http ->
+        HttpClients.create(google.engine).use { http ->
             val calendar = GoogleCalendar(http, null)
-            val event = buildJsonObject { put("id", "abc123") }
+            val event = CalendarEvent("abc123")
 
             val forbidden = assertFailsWith<GoogleApiException> { calendar.insert("forbidden", event) }
             assertEquals(403, forbidden.statusCode)

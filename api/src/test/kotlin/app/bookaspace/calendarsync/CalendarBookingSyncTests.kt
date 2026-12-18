@@ -1,5 +1,6 @@
 package app.bookaspace.calendarsync
 
+import app.bookaspace.app.HttpClients
 import app.bookaspace.bookings.Booking
 import app.bookaspace.bookings.BookingCalendarEvent
 import app.bookaspace.data.Database
@@ -155,7 +156,7 @@ class CalendarBookingSyncTests {
     private suspend fun setUp(connected: Boolean = true, metrics: BookASpaceMetrics = BookASpaceMetrics.noop()): Setup {
         val tenant = TestTenant.create()
         val google = FakeGoogle()
-        val http = HttpClient(google.engine).also { closeables += it }
+        val http = HttpClients.create(google.engine).also { closeables += it }
         val calendar = GoogleCalendar(http, null)
         val signal = OutboxSignal()
         val setup = Setup(tenant, google, calendar, signal, metrics)

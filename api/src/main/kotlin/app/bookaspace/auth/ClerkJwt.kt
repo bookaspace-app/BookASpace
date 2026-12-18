@@ -1,17 +1,7 @@
 package app.bookaspace.auth
 
 import app.bookaspace.app.CoreServices
-import com.auth0.jwk.JwkException
-import com.auth0.jwk.JwkProvider
 import com.auth0.jwk.JwkProviderBuilder
-import com.auth0.jwt.JWT
-import com.auth0.jwt.algorithms.Algorithm
-import com.auth0.jwt.exceptions.AlgorithmMismatchException
-import com.auth0.jwt.exceptions.InvalidClaimException
-import com.auth0.jwt.exceptions.JWTVerificationException
-import com.auth0.jwt.exceptions.SignatureVerificationException
-import com.auth0.jwt.exceptions.TokenExpiredException
-import java.security.interfaces.RSAPublicKey
 import com.auth0.jwt.interfaces.Payload
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -122,7 +112,7 @@ private fun AuthenticationConfig.clerk(core: CoreServices) {
         challenge { _, _ ->
             // A request with no token at all is not a token that was refused
             val sent = call.request.headers[HttpHeaders.Authorization] != null
-            if (sent) core.metrics.authFailures.add(1, tags("reason" to (call.attributes.getOrNull(RefusedBecause) ?: reasonOf(jwks, issuer, call.request.headers[HttpHeaders.Authorization]!!))))
+            if (sent) core.metrics.authFailures.add(1, tags("reason" to (call.attributes.getOrNull(RefusedBecause) ?: "invalid")))
             call.response.header(HttpHeaders.WWWAuthenticate, if (sent) "Bearer error=\"invalid_token\"" else "Bearer")
             call.respond(HttpStatusCode.Unauthorized)
         }
@@ -135,28 +125,6 @@ private fun ApplicationCall.refuse(reason: String): Principal? {
     attributes.put(RefusedBecause, reason)
     return null
 }
-
-/**
- * What is counted for a token that was refused: a few words that are ours (`expired`, `signature`, `unknown_key`, `issuer`, `invalid`). Ktor's `jwt` says only that the
- * token is not valid, so the token is looked at again, which is only done for the ones that were refused.
- */
-private fun reasonOf(jwks: JwkProvider, issuer: String, header: String): String =
-    try {
-        val jwt = JWT.decode(header.substringAfter(' ').trim())
-        val key = try { jwks.get(jwt.keyId).publicKey as RSAPublicKey } catch (_: JwkException) { return "unknown_key" }
-        JWT.require(Algorithm.RSA256(key, null)).withIssuer(issuer).acceptLeeway(30).build().verify(jwt)
-        "invalid"
-    } catch (_: TokenExpiredException) {
-        "expired"
-    } catch (_: SignatureVerificationException) {
-        "signature"
-    } catch (_: AlgorithmMismatchException) {
-        "signature"
-    } catch (_: InvalidClaimException) {
-        "issuer"
-    } catch (_: JWTVerificationException) {
-        "invalid"
-    }
 
 /** The claims of the token that are text, by their name: `sub`, `email`, `name`, `azp`, and the rest. */
 private fun claimsOf(payload: Payload): List<Pair<String, String>> =

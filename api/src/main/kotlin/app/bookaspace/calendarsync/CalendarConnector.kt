@@ -13,10 +13,8 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.put
 import org.slf4j.LoggerFactory
 
 /**
@@ -152,14 +150,13 @@ class CalendarConnector(
     private suspend fun writeCode(calendarId: String, eventId: String, code: String) {
         val start = clock.instant().atOffset(java.time.ZoneOffset.UTC)
         val body =
-            buildJsonObject {
-                put("id", eventId)
-                put("status", "confirmed")
-                put("summary", CalendarVerification.SUMMARY_PREFIX + code)
-                put("description", "Type this code in the organization settings to connect this calendar. It stops working after a short while.")
-                put("start", buildJsonObject { put("dateTime", CalendarBookingSync.rfc3339(start)); put("timeZone", JsonPrimitive("UTC")) })
-                put("end", buildJsonObject { put("dateTime", CalendarBookingSync.rfc3339(start.plusMinutes(30))); put("timeZone", JsonPrimitive("UTC")) })
-            }
+            CalendarEvent(
+                id = eventId,
+                summary = CalendarVerification.SUMMARY_PREFIX + code,
+                description = "Type this code in the organization settings to connect this calendar. It stops working after a short while.",
+                start = EventTime(CalendarBookingSync.rfc3339(start), "UTC"),
+                end = EventTime(CalendarBookingSync.rfc3339(start.plusMinutes(30)), "UTC"),
+            )
 
         calendar.upsert(calendarId, eventId, body)
     }

@@ -1,5 +1,6 @@
 package app.bookaspace.notifications
 
+import app.bookaspace.app.HttpClients
 import app.bookaspace.data.Repositories
 import app.bookaspace.bookings.Booking
 import app.bookaspace.data.Database
@@ -68,7 +69,7 @@ class TelegramBookingNotifierTests {
         lateinit var eiger: UUID
 
         fun notifier(throttle: TelegramThrottle = TelegramThrottle(), metrics: BookASpaceMetrics = BookASpaceMetrics.noop()): TelegramBookingNotifier {
-            val client = HttpClient(telegram.engine).also { http += it }
+            val client = HttpClients.create(telegram.engine).also { http += it }
             return TelegramBookingNotifier(tenant.repos, TelegramBotClient("123456:test-token", client), throttle, metrics)
         }
 

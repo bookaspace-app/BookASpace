@@ -1,5 +1,6 @@
 package app.bookaspace.notifications
 
+import app.bookaspace.app.HttpClients
 import app.bookaspace.accounts.Account
 import app.bookaspace.bookings.Booking
 import app.bookaspace.members.Member
@@ -31,7 +32,7 @@ import kotlinx.coroutines.runBlocking
  */
 class TelegramBookingNotifierDirectTests {
     private class Fixture(val tenant: TestTenant, val telegram: FakeTelegram, val booker: UUID, val facility: UUID) {
-        val http = HttpClient(telegram.engine)
+        val http = HttpClients.create(telegram.engine)
 
         fun notifier() = TelegramBookingNotifier(tenant.repos, TelegramBotClient("123456:test-token", http), TelegramThrottle(), BookASpaceMetrics.noop())
     }

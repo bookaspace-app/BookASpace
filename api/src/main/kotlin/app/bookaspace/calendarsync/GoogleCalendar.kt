@@ -1,6 +1,9 @@
 package app.bookaspace.calendarsync
 
+import com.auth0.jwt.JWT
+import com.auth0.jwt.algorithms.Algorithm
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.header
 import io.ktor.client.request.request
@@ -14,11 +17,10 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.http.appendPathSegments
+import io.ktor.http.contentType
 import io.ktor.http.takeFrom
-import io.ktor.http.withCharset
-import io.ktor.http.content.TextContent
 import java.security.KeyFactory
-import java.security.Signature
+import java.security.interfaces.RSAPrivateKey
 import java.security.spec.PKCS8EncodedKeySpec
 import java.time.Clock
 import java.time.Duration
@@ -26,16 +28,9 @@ import java.time.Instant
 import java.util.Base64
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 
 /**
  * Google refused a request, or couldn't be asked (`GoogleApiException`).
@@ -63,6 +58,34 @@ class GoogleApiException(val statusCode: Int, val reason: String?, message: Stri
     val isConflict: Boolean get() = statusCode == 409
 }
 
+/** The start or end of an event: the moment as it is on the clocks of the zone, and the zone's name. */
+@Serializable
+class EventTime(val dateTime: String, val timeZone: String)
+
+/** The parts of a Calendar v3 event that are written: `id` is the one the event is to have. */
+@Serializable
+class CalendarEvent(
+    val id: String,
+    val status: String = "confirmed",
+    val summary: String? = null,
+    val location: String? = null,
+    val description: String? = null,
+    val start: EventTime? = null,
+    val end: EventTime? = null,
+)
+
+/** What Google answers when it refuses: `{"error": {"code": 403, "message": "...", "errors": [{"message", "location", "reason", "domain"}]}}`. */
+@Serializable
+private class ErrorReply(val error: ErrorBody? = null)
+
+@Serializable
+private class ErrorBody(val code: Int? = null, val message: String? = null, val errors: List<ErrorDetail> = emptyList())
+
+@Serializable
+private class ErrorDetail(val message: String? = null, val location: String? = null, val reason: String? = null, val domain: String? = null)
+
+private val errorJson = Json { ignoreUnknownKeys = true }
+
 /**
  * The Google Calendar v3 REST API, which bookings are copied to for the organisations that connect a calendar: the three calls that are made
  * (`Events.Insert`, `Events.Update`, `Events.Delete`). The access token is for the service account in
@@ -70,10 +93,10 @@ class GoogleApiException(val statusCode: Int, val reason: String?, message: Stri
  */
 class GoogleCalendar(private val http: HttpClient, private val tokens: ServiceAccountTokens?, private val baseUrl: String = "https://www.googleapis.com") {
     /** `Events.Insert`: adds the event, whose `id` is the one it is to have. */
-    suspend fun insert(calendarId: String, event: JsonObject): JsonObject = send(HttpMethod.Post, calendarId, null, event)
+    suspend fun insert(calendarId: String, event: CalendarEvent) = send(HttpMethod.Post, calendarId, null, event)
 
     /** `Events.Update`: replaces the event, which brings back one that was deleted if the update says it is confirmed. */
-    suspend fun update(calendarId: String, eventId: String, event: JsonObject): JsonObject = send(HttpMethod.Put, calendarId, eventId, event)
+    suspend fun update(calendarId: String, eventId: String, event: CalendarEvent) = send(HttpMethod.Put, calendarId, eventId, event)
 
     /** `Events.Delete` */
     suspend fun delete(calendarId: String, eventId: String) {
@@ -81,7 +104,7 @@ class GoogleCalendar(private val http: HttpClient, private val tokens: ServiceAc
     }
 
     /** Updates the event, or adds it if it is not there. An event of that ID that was removed is still there as far as Google is concerned, and an update that says it is confirmed brings it back. */
-    suspend fun upsert(calendarId: String, eventId: String, event: JsonObject) {
+    suspend fun upsert(calendarId: String, eventId: String, event: CalendarEvent) {
         try {
             update(calendarId, eventId, event)
             return
@@ -106,7 +129,7 @@ class GoogleCalendar(private val http: HttpClient, private val tokens: ServiceAc
         }
     }
 
-    private suspend fun send(method: HttpMethod, calendarId: String, eventId: String?, body: JsonObject?): JsonObject {
+    private suspend fun send(method: HttpMethod, calendarId: String, eventId: String?, body: CalendarEvent?) {
         var response = sendOnce(method, calendarId, eventId, body)
         if (response.status == HttpStatusCode.Unauthorized && tokens != null) {
             // The token may have been taken back before it ran out: get another, once, as the Google client does
@@ -114,12 +137,10 @@ class GoogleCalendar(private val http: HttpClient, private val tokens: ServiceAc
             response = sendOnce(method, calendarId, eventId, body)
         }
 
-        val text = response.bodyAsText()
-        if (response.status.value !in 200..299) throw refusal(response.status, text)
-        return if (text.isBlank()) JsonObject(emptyMap()) else Json.parseToJsonElement(text).jsonObject
+        if (response.status.value !in 200..299) throw refusal(response.status, response.bodyAsText())
     }
 
-    private suspend fun sendOnce(method: HttpMethod, calendarId: String, eventId: String?, body: JsonObject?): HttpResponse {
+    private suspend fun sendOnce(method: HttpMethod, calendarId: String, eventId: String?, body: CalendarEvent?): HttpResponse {
         val token = tokens?.get()
         return http.request {
             this.method = method
@@ -131,7 +152,10 @@ class GoogleCalendar(private val http: HttpClient, private val tokens: ServiceAc
                 parameters.append("prettyPrint", "false")
             }
             if (token != null) header(HttpHeaders.Authorization, "Bearer $token")
-            if (body != null) setBody(TextContent(body.toString(), ContentType.Application.Json.withCharset(Charsets.UTF_8)))
+            if (body != null) {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            }
         }
     }
 
@@ -139,43 +163,46 @@ class GoogleCalendar(private val http: HttpClient, private val tokens: ServiceAc
      * The error Google's reply says, in the form that is kept as a calendar's last error.
      */
     private fun refusal(status: HttpStatusCode, text: String): GoogleApiException {
-        val error = runCatching { Json.parseToJsonElement(text).jsonObject["error"]?.jsonObject }.getOrNull()
+        val error = runCatching { errorJson.decodeFromString<ErrorReply>(text).error }.getOrNull()
         if (error == null) {
             return GoogleApiException(status.value, null, text.ifBlank { status.description })
         }
 
-        val message = error["message"]?.jsonPrimitive?.contentOrNull
-        val code = error["code"]?.jsonPrimitive?.contentOrNull ?: status.value.toString()
-        val errors = error["errors"]?.jsonArray?.map { it.jsonObject } ?: emptyList()
         val sb = StringBuilder("Google.Apis.Requests.RequestError\n")
-        sb.append(message).append(" [").append(code).append("]\n")
-        if (errors.isNotEmpty()) {
+        sb.append(error.message).append(" [").append(error.code ?: status.value).append("]\n")
+        if (error.errors.isNotEmpty()) {
             sb.append("Errors [\n")
-            for (e in errors) {
-                sb.append("\tMessage[").append(e["message"]?.jsonPrimitive?.contentOrNull)
-                    .append("] Location[").append(e["location"]?.jsonPrimitive?.contentOrNull ?: " - ").append(" - ")
-                    .append("] Reason[").append(e["reason"]?.jsonPrimitive?.contentOrNull)
-                    .append("] Domain[").append(e["domain"]?.jsonPrimitive?.contentOrNull)
-                    .append("]\n")
+            for (e in error.errors) {
+                sb.append("\tMessage[").append(e.message).append("] Location[").append(e.location ?: " - ").append(" - ").append("] Reason[").append(e.reason)
+                    .append("] Domain[").append(e.domain).append("]\n")
             }
             sb.append("]\n")
         }
 
-        return GoogleApiException(status.value, errors.firstOrNull()?.get("reason")?.jsonPrimitive?.contentOrNull, sb.toString())
+        return GoogleApiException(status.value, error.errors.firstOrNull()?.reason, sb.toString())
     }
 }
 
+/** The parts of the service account's key file that are used. */
+@Serializable
+private class ServiceAccountKey(
+    @SerialName("client_email") val clientEmail: String,
+    @SerialName("private_key") val privateKey: String,
+    @SerialName("token_uri") val tokenUri: String = "https://oauth2.googleapis.com/token",
+)
+
+@Serializable
+private class TokenReply(@SerialName("access_token") val accessToken: String, @SerialName("expires_in") val expiresIn: Long = 3600)
+
 /**
- * Access tokens for the service account, by the JWT bearer grant (RFC 7523): a JWT signed with the account's key (RS256) is exchanged at the token
+ * Access tokens for the service account, by the JWT bearer grant (RFC 7523): a JWT signed with the account's key (RS256, by `com.auth0.jwt`) is exchanged at the token
  * address of the key for a token that is good for an hour, which is kept until a minute before it runs out.
  *
  * @param keyJson The service account's key file.
  */
 class ServiceAccountTokens(private val http: HttpClient, keyJson: String, private val clock: Clock = Clock.systemUTC()) {
-    private val key = Json.parseToJsonElement(keyJson).jsonObject
-    private val clientEmail = key.getValue("client_email").jsonPrimitive.content
-    private val tokenUri = key["token_uri"]?.jsonPrimitive?.contentOrNull ?: "https://oauth2.googleapis.com/token"
-    private val privateKey by lazy { parsePrivateKey(key.getValue("private_key").jsonPrimitive.content) }
+    private val key = errorJson.decodeFromString<ServiceAccountKey>(keyJson)
+    private val privateKey by lazy { parsePrivateKey(key.privateKey) }
     private val mutex = Mutex()
 
     @Volatile
@@ -197,41 +224,25 @@ class ServiceAccountTokens(private val http: HttpClient, keyJson: String, privat
 
     private suspend fun fetch(): Pair<String, Instant> {
         val now = clock.instant()
-        val assertion = assertion(now)
-        val response = http.submitForm(tokenUri, Parameters.build { append("grant_type", GRANT_TYPE); append("assertion", assertion) })
-        val text = response.bodyAsText()
-        if (response.status.value !in 200..299) throw IllegalStateException("Google did not give an access token: ${response.status.value} $text")
-        val body = Json.parseToJsonElement(text).jsonObject
-        val token = body.getValue("access_token").jsonPrimitive.content
-        val lifetime = body["expires_in"]?.jsonPrimitive?.int ?: 3600
-        return token to now.plus(Duration.ofSeconds(lifetime.toLong())).minus(REFRESH_BEFORE)
+        val response = http.submitForm(key.tokenUri, Parameters.build { append("grant_type", GRANT_TYPE); append("assertion", assertion(now)) })
+        if (response.status.value !in 200..299) throw IllegalStateException("Google did not give an access token: ${response.status.value} ${response.bodyAsText()}")
+        val reply = response.body<TokenReply>()
+        return reply.accessToken to now.plusSeconds(reply.expiresIn).minus(REFRESH_BEFORE)
     }
 
-    private fun assertion(now: Instant): String {
-        val encoder = Base64.getUrlEncoder().withoutPadding()
+    /** The JWT that asks for a token: signed with the account's key (RS256), and good for an hour. */
+    private fun assertion(now: Instant): String =
+        JWT.create()
+            .withIssuer(key.clientEmail)
+            .withClaim("scope", SCOPES)
+            .withAudience(key.tokenUri)
+            .withIssuedAt(now)
+            .withExpiresAt(now.plusSeconds(3600))
+            .sign(Algorithm.RSA256(null, privateKey))
 
-        fun part(json: JsonElement) = encoder.encodeToString(json.toString().toByteArray(Charsets.UTF_8))
-        val header = buildJsonObject { put("alg", "RS256"); put("typ", "JWT") }
-        val claims =
-            buildJsonObject {
-                put("iss", clientEmail)
-                put("scope", SCOPES)
-                put("aud", tokenUri)
-                put("iat", now.epochSecond)
-                put("exp", now.epochSecond + 3600)
-            }
-        val signingInput = part(header) + "." + part(claims)
-        val signature = Signature.getInstance("SHA256withRSA").run {
-            initSign(privateKey)
-            update(signingInput.toByteArray(Charsets.US_ASCII))
-            sign()
-        }
-        return signingInput + "." + encoder.encodeToString(signature)
-    }
-
-    private fun parsePrivateKey(pem: String): java.security.PrivateKey {
+    private fun parsePrivateKey(pem: String): RSAPrivateKey {
         val base64 = pem.replace(Regex("-----[A-Z ]+-----"), "").replace(Regex("\\s"), "")
-        return KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(Base64.getDecoder().decode(base64)))
+        return KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(Base64.getDecoder().decode(base64))) as RSAPrivateKey
     }
 
     companion object {

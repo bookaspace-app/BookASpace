@@ -23,9 +23,6 @@ import java.time.format.DateTimeFormatterBuilder
 import java.time.temporal.ChronoField
 import java.util.Locale
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.slf4j.LoggerFactory
 
@@ -96,7 +93,7 @@ class CalendarBookingSync(
         repos.bookings.recordCalendarEvent(BookingCalendarEvent(bookingId, connection.calendarId, eventId, booking.revision, clock.instant()))
     }
 
-    private suspend fun buildEvent(booking: Booking, eventId: String): JsonObject {
+    private suspend fun buildEvent(booking: Booking, eventId: String): CalendarEvent {
         val tenant = checkNotNull(repos.tenants.find(booking.tenantId))
         val facility = repos.facilities.find(booking.tenantId, booking.facilityId)
         val bookedBy = repos.members.find(booking.tenantId, booking.bookedByMemberId)
@@ -104,27 +101,23 @@ class CalendarBookingSync(
         val team = teamId?.let { id -> repos.tenants.findTeam(booking.tenantId, id)?.name }
         val zone = TenantTimeZone.of(tenant)
 
-        return buildJsonObject {
-            put("id", eventId)
-            put("status", "confirmed")
-            put("summary", "${team ?: ""} ${booking.title}".trim())
-            val location = if (facility?.category.isNullOrBlank()) facility?.name else "${facility.name} (${facility.category})"
-            if (location != null) put("location", location)
-            put("start", eventDateTime(booking.startsAt, zone, tenant.timeZone))
-            put("end", eventDateTime(booking.endsAt, zone, tenant.timeZone))
-            put(
-                "description",
-                listOf(
-                    "Contact: ${booking.contactName ?: ""} / ${booking.contactPhone ?: ""}",
-                    "",
-                    "Booked by: ${team ?: ""} / ${bookedBy?.displayName ?: ""}",
-                    "Number: ${PhoneNumbers.toApi(bookedBy?.phone) ?: ""}",
-                    "",
-                    "Description:",
-                    booking.description ?: "",
-                ).joinToString("\n"),
-            )
-        }
+        val location = if (facility?.category.isNullOrBlank()) facility?.name else "${facility.name} (${facility.category})"
+        return CalendarEvent(
+            id = eventId,
+            summary = "${team ?: ""} ${booking.title}".trim(),
+            location = location,
+            start = eventTime(booking.startsAt, zone, tenant.timeZone),
+            end = eventTime(booking.endsAt, zone, tenant.timeZone),
+            description = listOf(
+                "Contact: ${booking.contactName ?: ""} / ${booking.contactPhone ?: ""}",
+                "",
+                "Booked by: ${team ?: ""} / ${bookedBy?.displayName ?: ""}",
+                "Number: ${PhoneNumbers.toApi(bookedBy?.phone) ?: ""}",
+                "",
+                "Description:",
+                booking.description ?: "",
+            ).joinToString("\n"),
+        )
     }
 
     private suspend fun markFailed(connection: CalendarConnection, e: GoogleApiException) {
@@ -147,11 +140,7 @@ class CalendarBookingSync(
 
     companion object {
         /** The start or end of an event: the moment as it is on the clocks of the tenant, and the zone's name. */
-        fun eventDateTime(at: Instant, zone: ZoneId, zoneName: String): JsonObject =
-            buildJsonObject {
-                put("dateTime", rfc3339(at.atZone(zone).toOffsetDateTime()))
-                put("timeZone", JsonPrimitive(zoneName))
-            }
+        fun eventTime(at: Instant, zone: ZoneId, zoneName: String): EventTime = EventTime(rfc3339(at.atZone(zone).toOffsetDateTime()), zoneName)
 
         /** A time as the Google client writes it: RFC 3339 with the offset, and milliseconds when there are any. */
         fun rfc3339(value: OffsetDateTime): String = RFC3339.format(value)
