@@ -3,32 +3,11 @@
 * Do not edit manually.
 */
 
+import type { BookingBody } from './BookingBody'
 import type { OrgBookingsPostSlot } from './OrgBookingsPostSlot'
 
-export type OrgBookingsPostRequest = {
-    /**
-     * @minLength 0
-     * @maxLength 100
-     * @type string
-    */
-    title: string;
-    /**
-     * @minLength 0
-     * @maxLength 2000
-     * @type string | undefined
-    */
-    description?: string | null;
-    /**
-     * @minLength 0
-     * @maxLength 200
-     * @type string | undefined
-    */
-    contactName?: string | null;
-    /**
-     * @minLength 0
-     * @maxLength 32
-     * @type string | undefined
-    */
-    contactPhone?: string | null;
+export type OrgBookingsPostRequest = (BookingBody & {
+    slots?: OrgBookingsPostSlot[];
+} & {
     slots: OrgBookingsPostSlot[];
-};
+});

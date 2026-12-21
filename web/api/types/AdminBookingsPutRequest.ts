@@ -3,9 +3,6 @@
 * Do not edit manually.
 */
 
-export type AdminBookingsPutRequest = {
-    title?: string | null;
-    description?: string | null;
-    contactName?: string | null;
-    contactPhone?: string | null;
-};
+import type { BookingBody } from './BookingBody'
+
+export type AdminBookingsPutRequest = (BookingBody & object);

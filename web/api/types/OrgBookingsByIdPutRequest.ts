@@ -3,41 +3,6 @@
 * Do not edit manually.
 */
 
-export type OrgBookingsByIdPutRequest = {
-    /**
-     * @minLength 0
-     * @maxLength 100
-     * @type string
-    */
-    title: string;
-    /**
-     * @minLength 0
-     * @maxLength 2000
-     * @type string | undefined
-    */
-    description?: string | null;
-    /**
-     * @minLength 0
-     * @maxLength 200
-     * @type string | undefined
-    */
-    contactName?: string | null;
-    /**
-     * @minLength 0
-     * @maxLength 32
-     * @type string | undefined
-    */
-    contactPhone?: string | null;
-    /**
-     * @description
-     * Format: `date-time`
-     * @type string | undefined
-    */
-    startDateTime?: Date | null;
-    /**
-     * @description
-     * Format: `date-time`
-     * @type string | undefined
-    */
-    endDateTime?: Date | null;
-};
+import type { BookingChangeBody } from './BookingChangeBody'
+
+export type OrgBookingsByIdPutRequest = (BookingChangeBody & object);

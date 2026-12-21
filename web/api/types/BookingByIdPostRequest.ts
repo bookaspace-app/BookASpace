@@ -3,26 +3,6 @@
 * Do not edit manually.
 */
 
-export type BookingByIdPostRequest = {
-    /**
-     * @minLength 0
-     * @maxLength 100
-     * @type string
-    */
-    title: string;
-    description?: string | null;
-    contactName?: string | null;
-    contactPhone?: string | null;
-    /**
-     * @description
-     * Format: `date-time`
-     * @type string | undefined
-    */
-    startDateTime?: Date | null;
-    /**
-     * @description
-     * Format: `date-time`
-     * @type string | undefined
-    */
-    endDateTime?: Date | null;
-};
+import type { BookingChangeBody } from './BookingChangeBody'
+
+export type BookingByIdPostRequest = (BookingChangeBody & object);

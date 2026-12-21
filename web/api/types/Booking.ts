@@ -3,9 +3,13 @@
 * Do not edit manually.
 */
 
-import type { RepositoryEntityOfGuid } from './RepositoryEntityOfGuid'
-
-export type Booking = (RepositoryEntityOfGuid & {
+export type Booking = {
+    /**
+     * @description
+     * Format: `guid`
+     * @type string | undefined
+    */
+    id?: string;
     /**
      * @description
      * Format: `date-time`
@@ -24,4 +28,4 @@ export type Booking = (RepositoryEntityOfGuid & {
     contactPhone?: string | null;
     facilityName?: string | null;
     userPhone?: string | null;
-});
+};
