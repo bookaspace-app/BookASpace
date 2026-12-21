@@ -69,7 +69,7 @@ public class ExportTests
         var memberships = body.GetProperty("memberships").EnumerateArray().ToList();
         await Assert.That(memberships.Select(m => m.GetProperty("organizationName").GetString())).IsEquivalentTo(["First Org", "Second Org"]);
         var inFirst = memberships.Single(m => m.GetProperty("organizationSlug").GetString() == first.Slug);
-        await Assert.That(inFirst.GetProperty("team").GetString()).IsEqualTo("Alpha");
+        await Assert.That(inFirst.GetProperty("teamName").GetString()).IsEqualTo("Alpha");
         await Assert.That(inFirst.GetProperty("phone").GetString()).IsEqualTo("+6590000001");
         await Assert.That(memberships.Single(m => m.GetProperty("organizationSlug").GetString() == second.Slug).GetProperty("status").GetString()).IsEqualTo("Pending");
 

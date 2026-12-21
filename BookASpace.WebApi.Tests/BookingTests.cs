@@ -74,7 +74,7 @@ public class BookingTests(DatabaseBookASpaceApiFactory factory)
 
         var listed = await Assert.That(await ListAsync()).HasSingleItem();
         await Assert.That(listed.GetProperty("id").GetGuid()).IsEqualTo(id);
-        await Assert.That(listed.GetProperty("title").GetString()).IsEqualTo("Range");
+        await Assert.That(listed.GetProperty("title").GetString()).IsEqualTo("Practice");
         await Assert.That(listed.GetProperty("user").GetProperty("name").GetString()).IsEqualTo("Booker");
 
         var updated = await _client.PostAsJsonAsync($"/booking/{id}", new { title = "Practice session" });

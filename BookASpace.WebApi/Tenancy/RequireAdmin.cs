@@ -17,7 +17,7 @@ public sealed class RequireAdmin : IPreProcessor<object>
 
         if (!context.HttpContext.RequestServices.GetRequiredService<ITenantContext>().IsAdmin)
         {
-            await Problem.SendAsync(context.HttpContext.Response, StatusCodes.Status403Forbidden, "Admins only", "Only an admin can do this.", "admin-only", ct);
+            await context.RefuseAsync("Only an admin can do this.", "admin-only", ct);
         }
     }
 }

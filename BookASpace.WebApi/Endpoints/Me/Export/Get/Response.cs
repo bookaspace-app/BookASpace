@@ -52,7 +52,7 @@ public class MembershipData
 
     public string? Phone { get; init; }
 
-    public string? Team { get; init; }
+    public string? TeamName { get; init; }
 
     public required MemberRole Role { get; init; }
 

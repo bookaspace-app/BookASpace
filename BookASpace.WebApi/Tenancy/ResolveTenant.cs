@@ -1,4 +1,5 @@
 using FastEndpoints;
+using FluentValidation.Results;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data.Entities;
 using SqlSugar;
@@ -48,19 +49,19 @@ public sealed class ResolveTenant : IPreProcessor<object>
 
         if (member.Status == MemberStatus.Pending)
         {
-            await Problem.SendAsync(response, StatusCodes.Status403Forbidden, "Waiting for approval", "An admin has to let you in first.", "pending", ct);
+            await context.RefuseAsync("An admin has to let you in first.", "pending", ct);
             return;
         }
 
         if (member.Status == MemberStatus.Active && tenant.Status == TenantStatus.PendingDeletion)
         {
-            await Problem.SendAsync(response, StatusCodes.Status403Forbidden, "Scheduled for deletion", "An admin asked for this organization to be deleted, and it can be restored until then.", "pending-deletion", ct);
+            await context.RefuseAsync("An admin asked for this organization to be deleted, and it can be restored until then.", "pending-deletion", ct);
             return;
         }
 
         if (member.Status != MemberStatus.Active || tenant.Status != TenantStatus.Active)
         {
-            await Problem.SendAsync(response, StatusCodes.Status403Forbidden, "Not available", "This organization is not available.", "unavailable", ct);
+            await context.RefuseAsync("This organization is not available.", "unavailable", ct);
             return;
         }
 
@@ -75,11 +76,11 @@ public sealed class ResolveTenant : IPreProcessor<object>
 /// A refusal that says why, in the form the rest of the API's errors are in, so that whoever reads it can tell it from a
 /// session that has run out, which is a 403 with nothing in it.
 /// </summary>
-internal static class Problem
+internal static class Refusals
 {
-    public static Task SendAsync(HttpResponse response, int status, string title, string detail, string code, CancellationToken ct)
+    public static Task RefuseAsync(this IPreProcessorContext<object> context, string reason, string code, CancellationToken ct)
     {
-        response.StatusCode = status;
-        return response.WriteAsJsonAsync(new { title, status, detail, code }, options: null, contentType: "application/problem+json", ct);
+        context.ValidationFailures.Add(new ValidationFailure(string.Empty, reason) { ErrorCode = code });
+        return context.HttpContext.Response.SendErrorsAsync(context.ValidationFailures, StatusCodes.Status403Forbidden, cancellation: ct);
     }
 }

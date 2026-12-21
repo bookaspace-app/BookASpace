@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using BookASpace.WebApi;
 using FastEndpoints;
 using FastEndpoints.Security;
 using FastEndpoints.Swagger;
@@ -160,6 +161,7 @@ builder.Services.AddFastEndpoints(options =>
 builder.Services.SwaggerDocument(options =>
 {
     options.EndpointFilter = ep => ep.EndpointTags?.Contains("Telegram") is false or null;
+    options.DocumentSettings = settings => settings.SchemaSettings.SchemaNameGenerator = new OpenApiSchemaNames();
 });
 
 // Booking lists grow with every booking and compress well

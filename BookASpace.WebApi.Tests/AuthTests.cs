@@ -46,7 +46,7 @@ public class AuthTests(DatabaseBookASpaceApiFactory factory)
         response.EnsureSuccessStatusCode();
         await Assert
             .That(response.Headers.GetValues("Set-Cookie"))
-            .Contains(c => c.StartsWith(".AspNetCore.Cookies="));
+            .Contains(c => c.StartsWith("bookaspace_session="));
         // The code can't be used again
         await Assert.That(Factory.StoredCodeCount).IsEqualTo(0);
     }

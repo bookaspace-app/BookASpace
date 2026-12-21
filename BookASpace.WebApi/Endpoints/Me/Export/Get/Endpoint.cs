@@ -69,7 +69,7 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : End
                         MemberId = m.Id,
                         DisplayName = m.DisplayName,
                         Phone = m.Phone,
-                        Team = m.TeamId is { } team ? teams.GetValueOrDefault(team) : null,
+                        TeamName = m.TeamId is { } team ? teams.GetValueOrDefault(team) : null,
                         Role = m.Role,
                         Status = m.Status,
                         NotificationScope = m.NotificationScope,

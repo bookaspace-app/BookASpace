@@ -172,7 +172,7 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
         await WaitForEventsAsync(1);
         var @event = factory.Google.Events(FakeGoogle.MainCalendar).Single();
         await Assert.That(@event["id"]!.GetValue<string>()).IsEqualTo(id.ToString("N"));
-        await Assert.That(@event["summary"]!.GetValue<string>()).IsEqualTo("Alpha Range");
+        await Assert.That(@event["summary"]!.GetValue<string>()).IsEqualTo("Alpha Practice");
 
         (await client.DeleteAsync($"/booking/{id}")).EnsureSuccessStatusCode();
 
