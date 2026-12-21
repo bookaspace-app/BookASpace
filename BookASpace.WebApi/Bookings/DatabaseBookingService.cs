@@ -200,7 +200,6 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
         row.ContactName = updated.ContactName;
         row.ContactPhone = updated.ContactPhone;
         row.UpdatedByMemberId = editor.Id;
-        row.UpdatedAt = now;
         row.Revision++;
 
         // Only these, so who made the booking can't be changed by it
@@ -215,7 +214,6 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
                 b.ContactName,
                 b.ContactPhone,
                 b.UpdatedByMemberId,
-                b.UpdatedAt,
                 b.Revision,
             })
             .ExecuteCommandAsync(cancellationToken);
@@ -256,7 +254,6 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
                 CancelledAt = now,
                 CancelledByMemberId = cancelledById,
                 UpdatedByMemberId = cancelledById,
-                UpdatedAt = now,
                 Revision = b.Revision + 1,
             })
             .Where(b => b.Id == id && b.TenantId == tenantId && b.CancelledAt == null)

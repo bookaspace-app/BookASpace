@@ -48,7 +48,7 @@ public sealed class ImportCommand
             }
 
             // The times the old rows had are copied as they are, so nothing stamps them
-            using var db = SqlSugarClientFactory.Create(target!, stampUpdatedAt: false);
+            using var db = SqlSugarClientFactory.Create(target!);
             using var old = new SourceDatabase(source!);
             Console.WriteLine(dryRun ? "Dry run: nothing will be written." : "Importing.");
             var report = new Importer(old, db, dryRun, Console.WriteLine).Run();

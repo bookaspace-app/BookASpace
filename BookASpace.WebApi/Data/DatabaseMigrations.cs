@@ -16,6 +16,18 @@ public static class DatabaseMigrations
     public static IReadOnlyList<string> Pending(string connectionString) =>
         Engine(connectionString).GetScriptsToExecute().Select(script => script.Name).ToList();
 
+    /// <summary>
+    /// Whether the server's clock zone is UTC. The database stamps <c>updated_at</c> itself, in that zone, and the API reads
+    /// every stored time as UTC.
+    /// </summary>
+    public static bool ServerIsUtc(string connectionString)
+    {
+        using var connection = new MySqlConnection(connectionString);
+        connection.Open();
+        using var command = new MySqlCommand("SELECT TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(), NOW())", connection);
+        return Convert.ToInt64(command.ExecuteScalar()) == 0;
+    }
+
     /// <summary>Creates the database if it is not there, which a fresh server does not have.</summary>
     public static void EnsureDatabase(string connectionString, IUpgradeLog log) =>
         DbUp.EnsureDatabase.For.MySqlDatabase(ForDbUp(connectionString), log);

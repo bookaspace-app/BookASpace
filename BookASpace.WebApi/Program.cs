@@ -235,6 +235,11 @@ if (app.Configuration.GetValue("Startup:ValidateDatabaseSchema", true))
     }
 
     app.Logger.LogInformation("Database migrations are up to date.");
+
+    if (!DatabaseMigrations.ServerIsUtc(databaseConnectionString))
+    {
+        throw new InvalidOperationException("The database server's time zone must be UTC: it stamps updated_at with its own clock. Set time_zone to '+00:00' on the server.");
+    }
 }
 
 await using (var scope = app.Services.CreateAsyncScope())

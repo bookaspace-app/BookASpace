@@ -3,7 +3,7 @@ CREATE TABLE accounts (
     clerk_user_id VARCHAR(64) NOT NULL,
     `name` VARCHAR(200) NULL,
     email VARCHAR(320) NULL,
-    created_at DATETIME(6) NOT NULL,
+    created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
     deleted_at DATETIME(6) NULL
 );
 ALTER TABLE accounts ADD CONSTRAINT ux_accounts_clerk_user_id UNIQUE (clerk_user_id);
@@ -19,8 +19,8 @@ CREATE TABLE tenants (
     requires_approval BOOLEAN DEFAULT TRUE NOT NULL,
     is_claiming_enabled BOOLEAN DEFAULT FALSE NOT NULL,
     created_by_account_id CHAR(36) NULL,
-    created_at DATETIME(6) NOT NULL,
-    updated_at DATETIME(6) NOT NULL,
+    created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
+    updated_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) NOT NULL,
     CONSTRAINT fk_tenants_created_by_account_id__id FOREIGN KEY (created_by_account_id) REFERENCES accounts(id) ON DELETE SET NULL ON UPDATE RESTRICT
 );
 ALTER TABLE tenants ADD CONSTRAINT ux_tenants_slug UNIQUE (slug);
@@ -28,7 +28,7 @@ CREATE TABLE teams (
     id CHAR(36) PRIMARY KEY,
     tenant_id CHAR(36) NOT NULL,
     `name` VARCHAR(100) NOT NULL,
-    created_at DATETIME(6) NOT NULL,
+    created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
     CONSTRAINT fk_teams_tenant_id__id FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE ON UPDATE RESTRICT
 );
 ALTER TABLE teams ADD CONSTRAINT ux_teams_tenant_name UNIQUE (tenant_id, `name`);
@@ -39,7 +39,7 @@ CREATE TABLE calendar_connections (
     last_error VARCHAR(1000) NULL,
     verification_code_hash VARCHAR(64) NULL,
     verification_expires_at DATETIME(6) NULL,
-    created_at DATETIME(6) NOT NULL,
+    created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
     CONSTRAINT fk_calendar_connections_tenant_id__id FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE ON UPDATE RESTRICT
 );
 CREATE TABLE members (
@@ -53,8 +53,8 @@ CREATE TABLE members (
     notification_scope VARCHAR(16) DEFAULT 'None' NOT NULL,
     status VARCHAR(16) DEFAULT 'Active' NOT NULL,
     legacy_telegram_chat_id VARCHAR(32) NULL,
-    created_at DATETIME(6) NOT NULL,
-    updated_at DATETIME(6) NOT NULL,
+    created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
+    updated_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) NOT NULL,
     CONSTRAINT fk_members_tenant_id__id FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE ON UPDATE RESTRICT,
     CONSTRAINT fk_members_account_id__id FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE SET NULL ON UPDATE RESTRICT,
     CONSTRAINT fk_members_team_id__id FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE SET NULL ON UPDATE RESTRICT
@@ -72,7 +72,7 @@ CREATE TABLE invites (
     uses INT DEFAULT 0 NOT NULL,
     revoked_at DATETIME(6) NULL,
     created_by_member_id CHAR(36) NULL,
-    created_at DATETIME(6) NOT NULL,
+    created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
     CONSTRAINT fk_invites_tenant_id__id FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE ON UPDATE RESTRICT,
     CONSTRAINT fk_invites_team_id__id FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE SET NULL ON UPDATE RESTRICT,
     CONSTRAINT fk_invites_created_by_member_id__id FOREIGN KEY (created_by_member_id) REFERENCES members(id) ON DELETE SET NULL ON UPDATE RESTRICT
@@ -97,8 +97,8 @@ CREATE TABLE facilities (
     `name` VARCHAR(100) NOT NULL,
     category VARCHAR(100) NULL,
     is_available_to_all BOOLEAN DEFAULT FALSE NOT NULL,
-    created_at DATETIME(6) NOT NULL,
-    updated_at DATETIME(6) NOT NULL,
+    created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
+    updated_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) NOT NULL,
     CONSTRAINT fk_facilities_tenant_id__id FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE ON UPDATE RESTRICT
 );
 ALTER TABLE facilities ADD CONSTRAINT ux_facilities_tenant_name UNIQUE (tenant_id, `name`);
@@ -125,8 +125,8 @@ CREATE TABLE bookings (
     team_id CHAR(36) NULL,
     batch_id CHAR(36) NULL,
     revision INT DEFAULT 1 NOT NULL,
-    created_at DATETIME(6) NOT NULL,
-    updated_at DATETIME(6) NOT NULL,
+    created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
+    updated_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) NOT NULL,
     cancelled_at DATETIME(6) NULL,
     CONSTRAINT fk_bookings_tenant_id__id FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE ON UPDATE RESTRICT,
     CONSTRAINT fk_bookings_facility_id__id FOREIGN KEY (facility_id) REFERENCES facilities(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
@@ -170,7 +170,7 @@ CREATE TABLE outbox_messages (
     next_attempt_at DATETIME(6) NOT NULL,
     locked_until DATETIME(6) NULL,
     locked_by CHAR(36) NULL,
-    created_at DATETIME(6) NOT NULL,
+    created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
     completed_at DATETIME(6) NULL,
     last_error VARCHAR(1000) NULL,
     CONSTRAINT fk_outbox_messages_tenant_id__id FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE ON UPDATE RESTRICT
@@ -192,7 +192,7 @@ CREATE INDEX ix_audit_entries_tenant_occurred ON audit_entries (tenant_id, occur
 CREATE TABLE login_codes (
     phone VARCHAR(32) PRIMARY KEY,
     code_hash VARCHAR(256) NOT NULL,
-    created_at DATETIME(6) NOT NULL
+    created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL
 );
 CREATE TABLE roster_entries (
     id CHAR(36) PRIMARY KEY,

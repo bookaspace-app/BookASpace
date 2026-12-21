@@ -1,6 +1,5 @@
 using BookASpace.WebApi.Telemetry;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using MySqlConnector;
 using SqlSugar;
 
@@ -22,8 +21,7 @@ namespace BookASpace.WebApi.Data;
 /// </remarks>
 public static class SqlSugarClientFactory
 {
-    /// <param name="stampUpdatedAt">Whether every update sets <c>updated_at</c>. The importer turns it off, as it copies the time the old row had.</param>
-    public static SqlSugarScope Create(string connectionString, bool stampUpdatedAt = true)
+    public static SqlSugarScope Create(string connectionString)
     {
         var config = new ConnectionConfig
         {
@@ -36,7 +34,7 @@ public static class SqlSugarClientFactory
             ConfigureExternalServices = new ConfigureExternalServices { EntityService = ConfigureColumn },
         };
 
-        return new SqlSugarScope(config, db => ConfigureUtcDateTimes(db, stampUpdatedAt));
+        return new SqlSugarScope(config, ConfigureUtcDateTimes);
     }
 
     /// <summary>
@@ -69,7 +67,7 @@ public static class SqlSugarClientFactory
         }.ConnectionString;
     }
 
-    private static void ConfigureUtcDateTimes(SqlSugarClient db, bool stampUpdatedAt)
+    private static void ConfigureUtcDateTimes(SqlSugarClient db)
     {
         // Parameterized SQL, including values captured in Where/SetColumns expressions
         db.Aop.OnExecutingChangeSql = (sql, parameters) =>
@@ -79,7 +77,7 @@ public static class SqlSugarClientFactory
                 parameter.Value = ToUtc(parameter.Value);
             }
 
-            return new KeyValuePair<string, SugarParameter[]>(stampUpdatedAt ? StampUpdatedAt(sql) : sql, parameters!);
+            return new KeyValuePair<string, SugarParameter[]>(sql, parameters!);
         };
 
         // How long each statement takes, and which fail: the first thing to look at when it is slow
@@ -90,36 +88,12 @@ public static class SqlSugarClientFactory
         // text instead of using parameters, so the entity values themselves have to be normalized
         db.Aop.DataExecuting = (value, entityInfo) =>
         {
-            if (stampUpdatedAt && entityInfo is { OperationType: DataFilterType.UpdateByObject, PropertyName: "UpdatedAt" })
-            {
-                entityInfo.SetValue(DateTimeOffset.UtcNow);
-            }
-            else if (value is DateTimeOffset { Offset.Ticks: not 0 } dateTimeOffset)
+            if (value is DateTimeOffset { Offset.Ticks: not 0 } dateTimeOffset)
             {
                 entityInfo.SetValue(dateTimeOffset.ToUniversalTime());
             }
         };
     }
-
-    private static readonly Regex UpdateStatement = new(@"^\s*UPDATE\s+`(?<table>\w+)`\s+SET\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
-    /// <summary>The tables whose entity has an <c>UpdatedAt</c>.</summary>
-    private static readonly HashSet<string> TablesWithUpdatedAt = typeof(SqlSugarClientFactory)
-        .Assembly.GetTypes()
-        .Where(type => type.GetProperty("UpdatedAt") is not null && type.GetCustomAttribute<SugarTable>() is not null)
-        .Select(type => type.GetCustomAttribute<SugarTable>()!.TableName)
-        .ToHashSet();
-
-    /// <summary>
-    /// Makes every update of a row that has an <c>updated_at</c> set it, so no caller has to remember to. It is done on the
-    /// statement because <c>SetColumns</c> does not go through <c>DataExecuting</c>.
-    /// </summary>
-    private static string StampUpdatedAt(string sql) =>
-        UpdateStatement.Match(sql) is { Success: true } match
-        && TablesWithUpdatedAt.Contains(match.Groups["table"].Value)
-        && !sql.Contains("`updated_at`", StringComparison.Ordinal)
-            ? sql.Insert(match.Length, " `updated_at` = UTC_TIMESTAMP(6),")
-            : sql;
 
     /// <summary>What a statement does, which is few enough values to tag by: never the statement, which has what people typed in it.</summary>
     internal static string OperationOf(string? sql)

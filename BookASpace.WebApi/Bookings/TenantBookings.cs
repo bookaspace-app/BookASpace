@@ -234,7 +234,6 @@ public sealed class TenantBookings(ISqlSugarClient sql, OutboxSignal signal)
         row.ContactName = details.ContactName;
         row.ContactPhone = details.ContactPhone;
         row.UpdatedByMemberId = editor.Id;
-        row.UpdatedAt = DateTimeOffset.UtcNow;
         row.Revision++;
 
         // Only these, so who made the booking, and what for, can't be changed by it
@@ -248,7 +247,6 @@ public sealed class TenantBookings(ISqlSugarClient sql, OutboxSignal signal)
                 b.ContactName,
                 b.ContactPhone,
                 b.UpdatedByMemberId,
-                b.UpdatedAt,
                 b.Revision,
             })
             .ExecuteCommandAsync(ct);
@@ -291,7 +289,6 @@ public sealed class TenantBookings(ISqlSugarClient sql, OutboxSignal signal)
                 CancelledAt = now,
                 CancelledByMemberId = cancelledById,
                 UpdatedByMemberId = cancelledById,
-                UpdatedAt = now,
                 Revision = b.Revision + 1,
             })
             .Where(b => b.Id == bookingId && b.TenantId == tenantId && b.CancelledAt == null)

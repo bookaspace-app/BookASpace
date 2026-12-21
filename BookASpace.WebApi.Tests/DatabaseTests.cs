@@ -1,3 +1,5 @@
+using BookASpace.WebApi.Data;
+using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tests.Data;
 using SqlSugar;
 
@@ -69,6 +71,33 @@ public class DatabaseTests
         // The booking rules depend on both, see docs/adr/spikes/s3-tidb-concurrency
         await Assert.That(await db.Ado.GetStringAsync("SELECT @@transaction_isolation")).IsEqualTo("REPEATABLE-READ");
         await Assert.That(await db.Ado.GetStringAsync("SELECT @@tidb_txn_mode")).IsEqualTo("pessimistic");
+    }
+
+    [Test]
+    public async Task The_database_sets_updated_at_on_every_update_unless_the_update_names_it()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        await database.MigrateAsync();
+        var db = database.CreateClient();
+        var tenantId = Guid.NewGuid();
+        var old = new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        await db.Insertable(new Tenant { Id = tenantId, Slug = "demo", Name = "Demo", CreatedAt = old, UpdatedAt = old }).ExecuteCommandAsync();
+
+        await db.Updateable<Tenant>().SetColumns(t => new Tenant { Name = "Renamed" }).Where(t => t.Id == tenantId).ExecuteCommandAsync();
+        var stamped = (await db.Queryable<Tenant>().FirstAsync(t => t.Id == tenantId)).UpdatedAt;
+        await Assert.That(stamped).IsGreaterThan(DateTimeOffset.UtcNow.AddMinutes(-1));
+        await Assert.That(stamped).IsLessThanOrEqualTo(DateTimeOffset.UtcNow.AddSeconds(1));
+
+        await db.Updateable<Tenant>().SetColumns(t => new Tenant { Name = "Again", UpdatedAt = old }).Where(t => t.Id == tenantId).ExecuteCommandAsync();
+        await Assert.That((await db.Queryable<Tenant>().FirstAsync(t => t.Id == tenantId)).UpdatedAt).IsEqualTo(old);
+    }
+
+    [Test]
+    public async Task The_database_server_works_in_utc()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+
+        await Assert.That(DatabaseMigrations.ServerIsUtc(database.ConnectionString)).IsTrue();
     }
 
     [SugarTable("stamps")]
