@@ -203,11 +203,11 @@ Telegram is where a person is told about bookings, connected to their account fr
 
 **Claiming** moves people from the old sign-in (phone number and a Telegram code) to Clerk accounts. The import from the
 previous version made them `Unclaimed` members with no account, and kept the Telegram chat the old version sent their codes
-to (`LegacyChatId`). A signed-in user claims their member row like this:
+to (`legacy_telegram_chat_id`). A signed-in user claims their member row like this:
 
 1. `GET /claims/{slug}` checks they can (404 if claiming is off, or they are a member already).
 2. `POST /claims/{slug}/start` returns `https://t.me/<bot>?start=claim_<token>`, valid once for ten minutes.
-3. They open it in Telegram. The bot gives their account the unclaimed member whose `LegacyChatId` is the chat it came from,
+3. They open it in Telegram. The bot gives their account the unclaimed member whose `legacy_telegram_chat_id` is the chat it came from,
    and connects that chat for notifications.
 
 The member keeps its phone, team and notification scope, but its role is always **member**, even for old admins: the old bot
