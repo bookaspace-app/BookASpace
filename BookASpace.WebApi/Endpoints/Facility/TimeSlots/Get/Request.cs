@@ -11,5 +11,5 @@ public class Request
     public DateTimeOffset EndTime { get; set; }
 
     [RouteParam]
-    public string Name { get; set; }
+    public string Name { get; set; } = string.Empty;
 }
