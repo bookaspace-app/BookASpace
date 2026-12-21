@@ -253,7 +253,7 @@ index.
   `export-legacy` command writes post-T0 bookings back as legacy blobs.
 
 - **Cutover 2 (identity)** flips web and API to Clerk in one release with no dual auth. Existing
-  members claim their account: a broadcast to all legacy chat IDs links to `/claim/3sib`; after
+  members claim their account: a broadcast to all legacy chat IDs links to `/claim/demo`; after
   Clerk sign-in the bot deep link matches the chat to the unclaimed member's `LegacyChatId` and the
   server sets `TenantMember.UserId`. Claim endpoints sit outside the tenant group. Legacy admins are
   not carried over automatically (legacy chat bindings may have been tampered with, see below); a

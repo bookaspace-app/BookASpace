@@ -11,7 +11,10 @@ public sealed class DefaultTenant(ISqlSugarClient sql, IConfiguration configurat
 {
     private Tenant? _tenant;
 
-    public string Slug => configuration["Storage:TenantSlug"] ?? "3sib";
+    public string Slug =>
+        configuration["Storage:TenantSlug"] is { Length: > 0 } slug
+            ? slug
+            : throw new InvalidOperationException("Storage:TenantSlug is required for the phone number sign-in: the slug of the organization it is for.");
 
     public async Task<Guid> GetIdAsync(CancellationToken cancellationToken = default) =>
         (await GetAsync(cancellationToken)).Id;

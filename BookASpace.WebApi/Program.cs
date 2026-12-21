@@ -169,29 +169,17 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options =>
     options.Level = CompressionLevel.Fastest
 );
 
+// The apps that may call the API from a browser, such as https://bookaspace.app. A * stands for one subdomain
 builder.Services.AddCors(options =>
-{
     options.AddDefaultPolicy(policy =>
-    {
-        if (builder.Environment.IsDevelopment())
-        {
-            policy.WithOrigins("http://localhost:3000");
-            policy.WithOrigins("https://*.asse.devtunnels.ms");
-        }
-        else
-        {
-            policy.WithOrigins("https://*.3sib-bookaspace.pages.dev");
-            policy.WithOrigins("https://3sib-bookaspace.pages.dev");
-            policy.WithOrigins("https://bookaspace.app");
-        }
-
         policy
+            .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
             .AllowCredentials()
             .AllowAnyHeader()
             .AllowAnyMethod()
-            .SetIsOriginAllowedToAllowWildcardSubdomains();
-    });
-});
+            .SetIsOriginAllowedToAllowWildcardSubdomains()
+    )
+);
 
 #endregion
 

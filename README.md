@@ -89,7 +89,7 @@ together: tenants, teams, members, facilities, invites) and in the services that
 sync, claims, Telegram links, sign-in). Endpoints, validators and response builders never use it: they ask a repository or a service.
 
 What is booked with the phone number sign-in, and its users, facilities, roster and login codes, belong to the tenant
-named by `Storage:TenantSlug` (`3sib` by default), which has to exist.
+named by `Storage:TenantSlug`, which has to be set and has to exist (`appsettings.Development.json` uses `demo`).
 
 A facility is never booked twice, including by requests at the same moment: booking, or moving a booking onto a
 facility, first locks the facility's row, then looks for a clash with a locking read. Cancelling keeps the booking,
@@ -212,7 +212,7 @@ to (`legacy_telegram_chat_id`). A signed-in user claims their member row like th
 
 The member keeps its phone, team and notification scope, but its role is always **member**, even for old admins: the old bot
 let anyone link their chat to another person's number, so the chat is not trusted with admin rights. Make the admins with
-`dotnet BookASpace.DbMigrator.dll promote-admin --tenant 3sib --phone +6591234567` once they have claimed.
+`dotnet BookASpace.DbMigrator.dll promote-admin --tenant demo --phone +6591234567` once they have claimed.
 `Tenant.ClaimingEnabled` is on for organizations the importer made, and can be turned off but not back on. See
 [Cutover 2](docs/runbooks/cutover-2-accounts.md).
 
