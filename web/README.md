@@ -134,4 +134,4 @@ pnpm install
 pnpm --filter bookaspace-web dev
 ```
 
-`docker compose up --build` starts it too, with the API and the database. The package is `bookaspace-web`. Its other scripts are in `package.json`: `build`, `generate`, `preview`, `codegen`, `lint`, `test` and `test:e2e`.
+The package is `bookaspace-web`. Its other scripts are in `package.json`: `build`, `generate`, `preview`, `codegen`, `lint`, `test` and `test:e2e`.

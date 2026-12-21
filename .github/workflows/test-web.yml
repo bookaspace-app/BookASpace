@@ -30,7 +30,7 @@ jobs:
       - run: pnpm --filter bookaspace-web lint
       # Slots, and time zones, worked out without a browser
       - run: pnpm --filter bookaspace-web test
-      # The build that is deployed until the switch to accounts: it has to keep working
+      # The phone number build: it has to keep working
       - run: pnpm --filter bookaspace-web build
       - run: pnpm --filter bookaspace-web exec playwright install --with-deps chromium
       # The pages for accounts, in a browser, with the API answered by the tests (Playwright, with @nuxt/test-utils)

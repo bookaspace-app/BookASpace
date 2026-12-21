@@ -13,7 +13,7 @@ before, and each has a gate.
 
 All of these, and written down as done:
 
-1. **Both cutovers have been in production for at least four weeks** without going back, and the old build of the web app has had no visits in the
+1. **The database and the accounts have been in production for at least four weeks** without going back, and the old build of the web app has had no visits in the
    last two (look at the access logs for `/booking`, `/profile` and `/auth/*`).
 2. **Everybody who is still coming has taken their place.** Count who hasn't, for each organization that came from before:
 
@@ -90,14 +90,14 @@ previous version of the API fails when the columns are gone.
 
 ### 6. The words
 
-Remove the old sections from the README, tick the ADR, and move this runbook and the two cutovers into an archive folder, so that what is in `docs/runbooks`
+Remove the old sections from the README, tick the ADR, and move this runbook and the cutover runbook into an archive folder, so that what is in `docs/runbooks`
 is what somebody running the system needs now.
 
 ## Rolling back
 
 | After | To go back |
 |---|---|
-| Nothing done | `Storage__Provider=Google`, the old build of the web app, and `export-legacy` for what was booked in the database since. |
+| Nothing done | Nothing was removed, so nothing needs restoring. |
 | Step 1 | As above, and the old build of the app comes from version control. |
 | Step 2 | The old endpoints come back from version control, and then as above. |
 | Step 3 | **Not by configuration.** Restore the code from version control, and the Sheets and Calendar from the archive, and import what was booked since by hand. Better not to. |

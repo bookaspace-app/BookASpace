@@ -1,7 +1,7 @@
 # Cutover 2: from Telegram codes to Clerk accounts
 
 Today people sign in with their phone number and a code the bot sends them on Telegram. After this cutover they sign in with
-a Clerk account instead. Run it once the database is the store (`Storage__Provider=Database`). See
+a Clerk account instead. Run it once the data is in the database (see the README). See
 [ADR 0001](../adr/0001-clerk-multitenancy-tidb.md).
 
 ## What claiming is for
