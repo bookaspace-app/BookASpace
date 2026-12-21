@@ -7,6 +7,8 @@ using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Bookings;
 using BookASpace.WebApi.CalendarSync;
 using BookASpace.WebApi.Data;
+using BookASpace.WebApi.Data.Repositories;
+using BookASpace.WebApi.Endpoints.Org.Bookings;
 using BookASpace.WebApi.Endpoints.Auth;
 using BookASpace.WebApi.Events;
 using BookASpace.WebApi.Health;
@@ -142,6 +144,13 @@ builder.Services.AddScoped<IOutboxHandler, TelegramBookingNotifier>();
 builder.Services.AddScoped<IOutboxHandler, CalendarBookingSync>();
 // What admins do to an organization, such as connecting its calendar, is written down, with Clerk or without
 builder.Services.AddScoped<AuditLog>();
+builder.Services.AddScoped<Database>();
+builder.Services.AddScoped<TenantRepository>();
+builder.Services.AddScoped<TeamRepository>();
+builder.Services.AddScoped<MemberRepository>();
+builder.Services.AddScoped<FacilityRepository>();
+builder.Services.AddScoped<InviteRepository>();
+builder.Services.AddScoped<BookingViews>();
 builder.Services.AddScoped<CalendarConnector>();
 builder.Services.Configure<CalendarSyncOptions>(builder.Configuration.GetSection("CalendarSync"));
 builder.Services.AddHostedService<CalendarReconciler>();
@@ -212,28 +221,20 @@ builder.Services.AddBookASpaceRateLimiting(builder.Configuration);
 
 var app = builder.Build();
 
-// A version whose schema hasn't been applied yet should fail here, before it takes any traffic. The
-// migrator applies it, see BookASpace.DbMigrator
-if (
-    app.Services.GetService<ISqlSugarClient>() is { } database
-    && app.Configuration.GetValue("Startup:ValidateDatabaseSchema", true)
-)
+// A version whose migrations haven't been applied yet should fail here, before it takes any traffic. The
+// migrator applies them, see BookASpace.DbMigrator
+if (app.Configuration.GetValue("Startup:ValidateDatabaseSchema", true))
 {
-    // Off this context, so the client it opens is not the one every hosted service would otherwise inherit
-    var problems = await SqlSugarContext.RunIsolatedAsync(() => SchemaValidator.FindProblems(database));
-    if (problems.Count > 0)
+    var pending = DatabaseMigrations.Pending(databaseConnectionString);
+    if (pending.Count > 0)
     {
-        app.Logger.LogCritical(
-            "Database schema does not match what this version needs: {Problems}",
-            string.Join("; ", problems)
-        );
         throw new InvalidOperationException(
-            "Database schema does not match what this version needs. Apply it with BookASpace.DbMigrator before starting the API. "
-                + string.Join("; ", problems)
+            "The database is missing migrations that this version needs. Apply them with BookASpace.DbMigrator before starting the API: "
+                + string.Join(", ", pending)
         );
     }
 
-    app.Logger.LogInformation("Database schema validation passed.");
+    app.Logger.LogInformation("Database migrations are up to date.");
 }
 
 await using (var scope = app.Services.CreateAsyncScope())

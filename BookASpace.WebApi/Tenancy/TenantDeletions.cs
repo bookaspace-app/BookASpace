@@ -81,7 +81,7 @@ public sealed class TenantDeletions(ISqlSugarClient sql, IOptions<TenantLimits> 
         var tenantId = tenant.Id;
         var admin = MemberRole.Admin;
         var active = MemberStatus.Active;
-        var member = await sql.Queryable<TenantMember>().FirstAsync(m => m.TenantId == tenantId && m.UserId == accountId && m.Role == admin && m.Status == active, ct);
+        var member = await sql.Queryable<TenantMember>().FirstAsync(m => m.TenantId == tenantId && m.AccountId == accountId && m.Role == admin && m.Status == active, ct);
         return member is null ? null : (tenant, member);
     }
 }

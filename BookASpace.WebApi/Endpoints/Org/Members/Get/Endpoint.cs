@@ -1,14 +1,14 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Members.Get;
 
 /// <summary>Everyone in the organization, for its admins to manage, including those waiting to be let in.</summary>
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql) : Endpoint<Request, List<MemberResponse>>
+public class Endpoint(ITenantContext tenantContext, MemberRepository members) : Endpoint<Request, List<MemberResponse>>
 {
     public override void Configure()
     {
@@ -21,13 +21,8 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql) : Endpo
     public override async Task HandleAsync(Request req, CancellationToken ct)
     {
         var tenantId = tenantContext.Tenant.Id;
-        var removed = MemberStatus.Removed;
-        var includeRemoved = req.IncludeRemoved;
-        var members = await sql.Queryable<TenantMember>()
-            .Where(m => m.TenantId == tenantId && (includeRemoved || m.Status != removed))
-            .OrderBy(m => m.DisplayName)
-            .ToListAsync(ct);
+        var list = await members.ListAsync(tenantId, req.IncludeRemoved, ct);
 
-        await Send.OkAsync(members.Select(MemberResponse.From).ToList(), ct);
+        await Send.OkAsync(list.Select(MemberResponse.From).ToList(), ct);
     }
 }

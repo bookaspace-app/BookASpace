@@ -81,7 +81,6 @@ public sealed class CalendarConnector(
             return Refuse(StatusCodes.Status503ServiceUnavailable, "Google Calendar didn't answer. Try again in a moment.", "calendar-unavailable");
         }
 
-        var id = own?.Id ?? Guid.NewGuid();
         var createdAt = own?.CreatedAt ?? DateTimeOffset.UtcNow;
         try
         {
@@ -90,7 +89,6 @@ public sealed class CalendarConnector(
             {
                 await sql.Insertable(new CalendarConnection
                     {
-                        Id = id,
                         TenantId = tenantId,
                         CalendarId = calendarId,
                         Status = CalendarConnectionStatus.Pending,
@@ -111,7 +109,7 @@ public sealed class CalendarConnector(
                         VerificationCodeHash = hash,
                         VerificationExpiresAt = expires,
                     })
-                    .Where(c => c.Id == id && c.TenantId == tenantId && c.Status != CalendarConnectionStatus.Active)
+                    .Where(c => c.TenantId == tenantId && c.Status != CalendarConnectionStatus.Active)
                     .ExecuteCommandAsync(ct);
                 if (updated == 0)
                 {
@@ -120,7 +118,7 @@ public sealed class CalendarConnector(
                 }
             }
 
-            await audit.WriteAsync(tenantId, actorMemberId, "calendar.started", "Asked to connect a Google Calendar.", "calendar", id, ct);
+            await audit.WriteAsync(tenantId, actorMemberId, "calendar.started", "Asked to connect a Google Calendar.", "calendar", tenantId, ct);
             tran.CommitTran();
         }
         catch (Exception e) when (e.IsDuplicate())
@@ -151,7 +149,6 @@ public sealed class CalendarConnector(
         return new CalendarAttempt(
             new CalendarConnection
             {
-                Id = id,
                 TenantId = tenantId,
                 CalendarId = calendarId,
                 Status = CalendarConnectionStatus.Pending,
@@ -175,7 +172,6 @@ public sealed class CalendarConnector(
             return Refuse(StatusCodes.Status400BadRequest, "That code is not the one in the calendar, or it has run out. Start again.", "code-wrong", "code");
         }
 
-        var id = connection.Id;
         var hash = connection.VerificationCodeHash;
         using (var tran = sql.Ado.UseTran())
         {
@@ -187,14 +183,14 @@ public sealed class CalendarConnector(
                     VerificationCodeHash = null,
                     VerificationExpiresAt = null,
                 })
-                .Where(c => c.Id == id && c.TenantId == tenantId && c.Status == CalendarConnectionStatus.Pending && c.VerificationCodeHash == hash)
+                .Where(c => c.TenantId == tenantId && c.Status == CalendarConnectionStatus.Pending && c.VerificationCodeHash == hash)
                 .ExecuteCommandAsync(ct);
             if (updated == 0)
             {
                 return Refuse(StatusCodes.Status400BadRequest, "There is no code waiting. Ask to connect the calendar first.", "code-missing", "code");
             }
 
-            await audit.WriteAsync(tenantId, actorMemberId, "calendar.connected", "Connected a Google Calendar, and bookings are copied to it.", "calendar", id, ct);
+            await audit.WriteAsync(tenantId, actorMemberId, "calendar.connected", "Connected a Google Calendar, and bookings are copied to it.", "calendar", tenantId, ct);
             tran.CommitTran();
         }
 
@@ -226,8 +222,8 @@ public sealed class CalendarConnector(
 
         await DeleteQuietlyAsync(connection.CalendarId, CalendarVerification.EventId(tenantId), ct);
         using var tran = sql.Ado.UseTran();
-        await sql.Deleteable<CalendarConnection>().Where(c => c.Id == connection.Id && c.TenantId == tenantId).ExecuteCommandAsync(ct);
-        await audit.WriteAsync(tenantId, actorMemberId, "calendar.disconnected", "Stopped copying bookings to the Google Calendar.", "calendar", connection.Id, ct);
+        await sql.Deleteable<CalendarConnection>().Where(c => c.TenantId == tenantId).ExecuteCommandAsync(ct);
+        await audit.WriteAsync(tenantId, actorMemberId, "calendar.disconnected", "Stopped copying bookings to the Google Calendar.", "calendar", tenantId, ct);
         tran.CommitTran();
     }
 

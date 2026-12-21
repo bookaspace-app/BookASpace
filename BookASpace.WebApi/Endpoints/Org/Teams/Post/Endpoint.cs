@@ -1,14 +1,14 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
 using DataTeam = BookASpace.WebApi.Data.Entities.Team;
 
 namespace BookASpace.WebApi.Endpoints.Org.Teams.Post;
 
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQuotas quotas, AuditLog audit) : Endpoint<Request, TeamResponse>
+public class Endpoint(ITenantContext tenantContext, TeamRepository teams, TenantQuotas quotas, AuditLog audit) : Endpoint<Request, TeamResponse>
 {
     public override void Configure()
     {
@@ -30,7 +30,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
         var team = new DataTeam { Id = Guid.NewGuid(), TenantId = tenantContext.Tenant.Id, Name = req.Name.Trim() };
         try
         {
-            await sql.Insertable(team).ExecuteCommandAsync(ct);
+            await teams.AddAsync(team, ct);
         }
         catch (Exception e) when (e.IsDuplicate())
         {

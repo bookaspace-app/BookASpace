@@ -96,15 +96,15 @@ public class OrgTeamsTests
         var (_, gone) = await org.AddMemberAsync("Left", status: MemberStatus.Removed, teamId: empty);
         var facilityId = Guid.NewGuid();
         Factory.Db.Insertable(new DataFacility { Id = facilityId, TenantId = org.TenantId, Name = "Hall" }).ExecuteCommand();
-        Factory.Db.Insertable(new FacilityTeamAccess { Id = Guid.NewGuid(), TenantId = org.TenantId, FacilityId = facilityId, TeamId = empty }).ExecuteCommand();
+        Factory.Db.Insertable(new FacilityTeam { FacilityId = facilityId, TeamId = empty }).ExecuteCommand();
         Factory.Db.Insertable(
                 new DataBooking
                 {
                     Id = Guid.NewGuid(),
                     TenantId = org.TenantId,
                     FacilityId = facilityId,
-                    StartUtc = DateTimeOffset.UtcNow.AddDays(1),
-                    EndUtc = DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
+                    StartsAt = DateTimeOffset.UtcNow.AddDays(1),
+                    EndsAt = DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
                     Title = "Lesson",
                     BookedByMemberId = memberId,
                     TeamId = withBookings,
@@ -121,7 +121,7 @@ public class OrgTeamsTests
         await Assert.That(bookings).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(none).HasStatus(HttpStatusCode.NoContent);
         await Assert.That(Factory.Db.Queryable<DataTeam>().Any(u => u.Id == empty)).IsFalse();
-        await Assert.That(Factory.Db.Queryable<FacilityTeamAccess>().Any(a => a.TeamId == empty)).IsFalse();
+        await Assert.That(Factory.Db.Queryable<FacilityTeam>().Any(a => a.TeamId == empty)).IsFalse();
         await Assert.That(Factory.Db.Queryable<TenantMember>().First(m => m.Id == gone).TeamId).IsNull();
         await Assert.That(Factory.Db.Queryable<DataTeam>().Count(u => u.TenantId == org.TenantId)).IsEqualTo(2);
     }

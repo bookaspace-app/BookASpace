@@ -20,7 +20,7 @@ public class DatabaseFacilityRepository(ISqlSugarClient sql, DefaultTenant tenan
             .ToListAsync(cancellationToken);
         var teams = (await sql.Queryable<Data.Entities.Team>().Where(u => u.TenantId == tenantId).ToListAsync(cancellationToken))
             .ToDictionary(u => u.Id, u => u.Name);
-        var access = (await sql.Queryable<FacilityTeamAccess>().Where(a => a.TenantId == tenantId).ToListAsync(cancellationToken))
+        var access = (await sql.Queryable<FacilityTeam, Data.Entities.Facility>((a, f) => a.FacilityId == f.Id).Where((a, f) => f.TenantId == tenantId).Select((a, f) => a).ToListAsync(cancellationToken))
             .ToLookup(a => a.FacilityId, a => teams.GetValueOrDefault(a.TeamId));
 
         return facilities.Select(f => ToFacility(f, access[f.Id].OfType<string>().Order().ToList())).ToList();
@@ -50,6 +50,6 @@ public class DatabaseFacilityRepository(ISqlSugarClient sql, DefaultTenant tenan
         {
             Name = facility.Name,
             Category = facility.Category,
-            Scope = facility.AvailableToAll ? ["All"] : teamNames.Count > 0 ? teamNames : null,
+            Scope = facility.IsAvailableToAll ? ["All"] : teamNames.Count > 0 ? teamNames : null,
         };
 }

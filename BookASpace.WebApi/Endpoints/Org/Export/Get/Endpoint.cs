@@ -1,13 +1,11 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
+using BookASpace.WebApi.Bookings;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.RateLimiting;
 using BookASpace.WebApi.Tenancy;
 using Microsoft.AspNetCore.RateLimiting;
-using SqlSugar;
-using DataBooking = BookASpace.WebApi.Data.Entities.Booking;
-using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
-using DataTeam = BookASpace.WebApi.Data.Entities.Team;
 
 namespace BookASpace.WebApi.Endpoints.Org.Export.Get;
 
@@ -16,7 +14,7 @@ namespace BookASpace.WebApi.Endpoints.Org.Export.Get;
 /// and it is limited and written in its history, as it has the phone numbers of everyone in it.
 /// </summary>
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLog audit) : EndpointWithoutRequest<Response>
+public class Endpoint(ITenantContext tenantContext, TeamRepository teamRepository, FacilityRepository facilityRepository, MemberRepository memberRepository, InviteRepository inviteRepository, TenantBookings bookingRepository, AuditLog audit) : EndpointWithoutRequest<Response>
 {
     public override void Configure()
     {
@@ -32,13 +30,13 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
         var tenant = tenantContext.Tenant;
         var tenantId = tenant.Id;
 
-        var teams = await sql.Queryable<DataTeam>().Where(u => u.TenantId == tenantId).OrderBy(u => u.Name).ToListAsync(ct);
-        var facilities = await sql.Queryable<DataFacility>().Where(f => f.TenantId == tenantId).OrderBy(f => f.Name).ToListAsync(ct);
-        var access = (await sql.Queryable<FacilityTeamAccess>().Where(a => a.TenantId == tenantId).ToListAsync(ct)).ToLookup(a => a.FacilityId, a => a.TeamId);
-        var members = await sql.Queryable<TenantMember>().Where(m => m.TenantId == tenantId).OrderBy(m => m.DisplayName).ToListAsync(ct);
-        var bookings = await sql.Queryable<DataBooking>().Where(b => b.TenantId == tenantId).OrderBy(b => b.StartUtc).OrderBy(b => b.Id).ToListAsync(ct);
-        var invites = await sql.Queryable<TenantInvite>().Where(i => i.TenantId == tenantId).OrderBy(i => i.CreatedAt).ToListAsync(ct);
-        var history = await sql.Queryable<AuditEntry>().Where(e => e.TenantId == tenantId).OrderBy(e => e.At).ToListAsync(ct);
+        var teams = await teamRepository.ListAsync(tenantId, ct);
+        var facilities = await facilityRepository.ListAsync(tenantId, ct);
+        var access = await facilityRepository.TeamAccessAsync(tenantId, ct);
+        var members = await memberRepository.ListAsync(tenantId, includeRemoved: true, ct);
+        var bookings = await bookingRepository.ListEveryAsync(tenantId, ct);
+        var invites = await inviteRepository.ListAsync(tenantId, ct);
+        var history = await audit.ListAsync(tenantId, ct);
 
         // Taking a copy of everybody's phone numbers is something to be able to see was done, and by whom
         await audit.WriteAsync(tenantId, tenantContext.Member.Id, "tenant.exported", "Downloaded a copy of the organization's data.", "tenant", tenantId, ct);
@@ -55,11 +53,11 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
                     TimeZone = tenant.TimeZone,
                     DefaultCountryCode = tenant.DefaultCountryCode,
                     SlotMinutes = tenant.SlotMinutes,
-                    RequireApproval = tenant.RequireApproval,
+                    RequireApproval = tenant.RequiresApproval,
                     CreatedAt = tenant.CreatedAt,
                 },
                 Teams = teams.Select(u => new TeamData { Id = u.Id, Name = u.Name }).ToList(),
-                Facilities = facilities.Select(f => new FacilityData { Id = f.Id, Name = f.Name, Category = f.Category, AvailableToAll = f.AvailableToAll, TeamIds = access[f.Id].ToList() }).ToList(),
+                Facilities = facilities.Select(f => new FacilityData { Id = f.Id, Name = f.Name, Category = f.Category, AvailableToAll = f.IsAvailableToAll, TeamIds = access[f.Id].ToList() }).ToList(),
                 Members = members
                     .Select(m => new MemberData
                     {
@@ -70,7 +68,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
                         Role = m.Role,
                         Status = m.Status,
                         NotificationScope = m.NotificationScope,
-                        HasAccount = m.UserId is not null,
+                        HasAccount = m.AccountId is not null,
                         CreatedAt = m.CreatedAt,
                     })
                     .ToList(),
@@ -79,8 +77,8 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
                     {
                         Id = b.Id,
                         FacilityId = b.FacilityId,
-                        Start = b.StartUtc,
-                        End = b.EndUtc,
+                        Start = b.StartsAt,
+                        End = b.EndsAt,
                         Title = b.Title,
                         Description = b.Description,
                         ContactName = b.ContactName,
@@ -97,7 +95,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
                     })
                     .ToList(),
                 Invites = invites.Select(i => new InviteData { Id = i.Id, Role = i.Role, TeamId = i.TeamId, ExpiresAt = i.ExpiresAt, MaxUses = i.MaxUses, Uses = i.Uses, RevokedAt = i.RevokedAt, CreatedAt = i.CreatedAt }).ToList(),
-                History = history.Select(e => new AuditData { At = e.At, ActorMemberId = e.ActorMemberId, Action = e.Action, Summary = e.Summary, TargetType = e.TargetType, TargetId = e.TargetId }).ToList(),
+                History = history.Select(e => new AuditData { At = e.OccurredAt, ActorMemberId = e.ActorMemberId, Action = e.Action, Summary = e.Summary, TargetType = e.TargetType, TargetId = e.TargetId }).ToList(),
             },
             ct
         );

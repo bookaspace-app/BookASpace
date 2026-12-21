@@ -6,10 +6,13 @@ namespace BookASpace.WebApi.Bookings;
 /// <summary>Who can do what with bookings of an organization, and when they can start and end.</summary>
 public static class BookingRules
 {
+    /// <summary>The longest title a booking can have, which is also the length of its column.</summary>
+    public const int MaxTitleLength = 100;
+
     /// <summary>Admins can book anything. Others can book what is available to all, and what their team has been given.</summary>
     public static bool CanBook(TenantMember member, DataFacility facility, IReadOnlySet<Guid> teamsWithAccess) =>
         member.Role == MemberRole.Admin
-        || facility.AvailableToAll
+        || facility.IsAvailableToAll
         || (member.TeamId is { } team && teamsWithAccess.Contains(team));
 
     /// <summary>

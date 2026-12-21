@@ -1,13 +1,13 @@
 using FastEndpoints;
+using BookASpace.WebApi.Endpoints.Org.Bookings;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Bookings;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Bookings.ById.Get;
 
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantBookings bookings) : Endpoint<Request, BookingResponse>
+public class Endpoint(ITenantContext tenantContext, BookingViews views, TenantBookings bookings) : Endpoint<Request, BookingResponse>
 {
     public override void Configure()
     {
@@ -25,6 +25,6 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
             return;
         }
 
-        await Send.OkAsync((await BookingViews.ToResponsesAsync(sql, tenantContext, [row], ct)).Single(), ct);
+        await Send.OkAsync((await views.ToResponsesAsync(tenantContext, [row], ct)).Single(), ct);
     }
 }

@@ -85,8 +85,8 @@ public sealed class TelegramBookingNotifier(
                 .Select(b => new BookingSummary(
                     b.Id,
                     facilities.GetValueOrDefault(b.FacilityId)?.Name ?? "Unknown facility",
-                    TimeZoneInfo.ConvertTime(b.StartUtc, zone),
-                    TimeZoneInfo.ConvertTime(b.EndUtc, zone),
+                    TimeZoneInfo.ConvertTime(b.StartsAt, zone),
+                    TimeZoneInfo.ConvertTime(b.EndsAt, zone),
                     facilities.GetValueOrDefault(b.FacilityId)?.Category
                 ))
                 .ToList(),
@@ -118,7 +118,7 @@ public sealed class TelegramBookingNotifier(
             )
             .Where(m => !payload.Delivered.Contains(m.Id))
             .OrderBy(m => m.CreatedAt)
-            .Select(m => new Recipient(m, chats.GetValueOrDefault(m.Id), m.UserId is { } userId && inSeveral.Contains(userId) ? heading + text : text))
+            .Select(m => new Recipient(m, chats.GetValueOrDefault(m.Id), m.AccountId is { } userId && inSeveral.Contains(userId) ? heading + text : text))
             .Where(r => !string.IsNullOrWhiteSpace(r.Chat))
             .ToList();
 
@@ -129,21 +129,21 @@ public sealed class TelegramBookingNotifier(
     private async Task<Dictionary<Guid, string>> ChatsOfAsync(IEnumerable<TenantMember> members, CancellationToken cancellationToken)
     {
         var people = members.ToList();
-        var userIds = people.Where(m => m.UserId is not null).Select(m => m.UserId).Distinct().ToList();
+        var userIds = people.Where(m => m.AccountId is not null).Select(m => m.AccountId!.Value).Distinct().ToList();
         var links = userIds.Count == 0
             ? new Dictionary<Guid, string>()
-            : (await sql.Queryable<TelegramLink>().Where(l => userIds.Contains(l.UserId) && l.ChatId != null).ToListAsync(cancellationToken)).ToDictionary(l => l.UserId, l => l.ChatId!);
+            : (await sql.Queryable<TelegramLink>().Where(l => userIds.Contains(l.AccountId)).ToListAsync(cancellationToken)).ToDictionary(l => l.AccountId, l => l.ChatId);
 
         var chats = new Dictionary<Guid, string>();
         foreach (var member in people)
         {
-            if (member.UserId is { } userId && links.TryGetValue(userId, out var linked))
+            if (member.AccountId is { } userId && links.TryGetValue(userId, out var linked))
             {
                 chats[member.Id] = linked;
             }
-            else if (!string.IsNullOrWhiteSpace(member.LegacyChatId))
+            else if (!string.IsNullOrWhiteSpace(member.LegacyTelegramChatId))
             {
-                chats[member.Id] = member.LegacyChatId;
+                chats[member.Id] = member.LegacyTelegramChatId;
             }
         }
 
@@ -153,15 +153,15 @@ public sealed class TelegramBookingNotifier(
     /// <summary>The accounts that belong to more than one organization, who are told which one a booking is in.</summary>
     private async Task<HashSet<Guid>> InSeveralOrganizationsAsync(IEnumerable<TenantMember> members, CancellationToken cancellationToken)
     {
-        var userIds = members.Where(m => m.UserId is not null).Select(m => m.UserId).Distinct().ToList();
+        var userIds = members.Where(m => m.AccountId is not null).Select(m => m.AccountId!.Value).Distinct().ToList();
         if (userIds.Count == 0)
         {
             return [];
         }
 
         var active = MemberStatus.Active;
-        var memberships = await sql.Queryable<TenantMember>().Where(m => userIds.Contains(m.UserId) && m.Status == active).Select(m => new { m.UserId, m.TenantId }).ToListAsync(cancellationToken);
-        return memberships.GroupBy(m => m.UserId!.Value).Where(g => g.Select(m => m.TenantId).Distinct().Count() > 1).Select(g => g.Key).ToHashSet();
+        var memberships = await sql.Queryable<TenantMember>().Where(m => userIds.Contains(m.AccountId!.Value) && m.Status == active).Select(m => new { m.AccountId, m.TenantId }).ToListAsync(cancellationToken);
+        return memberships.GroupBy(m => m.AccountId!.Value).Where(g => g.Select(m => m.TenantId).Distinct().Count() > 1).Select(g => g.Key).ToHashSet();
     }
 
     private sealed record Recipient(TenantMember Member, string? Chat, string Text);

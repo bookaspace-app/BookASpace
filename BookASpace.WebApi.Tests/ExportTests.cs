@@ -46,8 +46,8 @@ public class ExportTests
         var strangerBooking = await BookAsync(stranger, first.Slug, hall, 8, "Not Sam's");
 
         // They are in a second organization too, waiting to be let in, and have linked Telegram
-        Factory.Db.Insertable(new TenantMember { Id = Guid.NewGuid(), TenantId = second.TenantId, UserId = accountId, DisplayName = "Sam T", Status = MemberStatus.Pending }).ExecuteCommand();
-        Factory.Db.Insertable(new TelegramLink { Id = Guid.NewGuid(), UserId = accountId, ChatId = "424242", LinkedAt = DateTimeOffset.UtcNow }).ExecuteCommand();
+        Factory.Db.Insertable(new TenantMember { Id = Guid.NewGuid(), TenantId = second.TenantId, AccountId = accountId, DisplayName = "Sam T", Status = MemberStatus.Pending }).ExecuteCommand();
+        Factory.Db.Insertable(new TelegramLink { AccountId = accountId, ChatId = "424242", LinkedAt = DateTimeOffset.UtcNow }).ExecuteCommand();
         var kept = await BookAsync(person, first.Slug, hall, 3, "Circuit");
         var cancelled = await BookAsync(person, first.Slug, hall, 4, "Cancelled one");
         (await person.DeleteAsync($"/t/{first.Slug}/bookings/{cancelled}")).EnsureSuccessStatusCode();

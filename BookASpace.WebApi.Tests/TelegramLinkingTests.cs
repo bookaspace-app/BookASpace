@@ -30,7 +30,7 @@ public class TelegramLinkingTests
 
     private static async Task<bool> LinkedAsync(HttpClient client) => (await client.GetFromJsonAsync<JsonElement>("/me/telegram")).GetProperty("linked").GetBoolean();
 
-    private TelegramLink? LinkOf(HttpClient client, Guid accountId) => Factory.Db.Queryable<TelegramLink>().First(l => l.UserId == accountId);
+    private TelegramLink? LinkOf(HttpClient client, Guid accountId) => Factory.Db.Queryable<TelegramLink>().First(l => l.AccountId == accountId);
 
     private string LastMessageTo(long chat) => Factory.Telegram.Messages.Last(m => m.ChatId == chat).Text;
 
@@ -47,8 +47,8 @@ public class TelegramLinkingTests
         await Assert.That(url).StartsWith("https://t.me/bookaspace_test_bot?start=");
         await Assert.That(made.GetProperty("expiresAt").GetDateTimeOffset()).IsLessThan(DateTimeOffset.UtcNow.AddMinutes(11));
         await Assert.That(await LinkedAsync(client)).IsFalse();
-        var stored = LinkOf(client, accountId)!;
-        await Assert.That(stored.TokenHash).IsNotNull().And.IsNotEqualTo(token);
+        var stored = Factory.Db.Queryable<TelegramLinkToken>().First(t => t.AccountId == accountId)!;
+        await Assert.That(stored.TokenHash).IsNotEqualTo(token);
 
         var opened = await BotAsync(Update($"/start {token}", chat: 5551));
 
@@ -56,8 +56,7 @@ public class TelegramLinkingTests
         await Assert.That(await LinkedAsync(client)).IsTrue();
         var linked = LinkOf(client, accountId)!;
         await Assert.That(linked.ChatId).IsEqualTo("5551");
-        await Assert.That(linked.LinkedAt).IsNotNull();
-        await Assert.That(linked.TokenHash).IsNull();
+        await Assert.That(Factory.Db.Queryable<TelegramLinkToken>().Any(t => t.AccountId == accountId)).IsFalse();
         await Assert.That(LastMessageTo(5551)).Contains("Connected to Linker");
     }
 
@@ -83,7 +82,7 @@ public class TelegramLinkingTests
         var client = Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId(), "Linker");
         var accountId = await Factory.AccountIdOfAsync(client);
         var token = await StartAsync(client);
-        Factory.Db.Updateable<TelegramLink>().SetColumns(l => new TelegramLink { TokenExpiresAt = DateTimeOffset.UtcNow.AddSeconds(-5) }).Where(l => l.UserId == accountId).ExecuteCommand();
+        Factory.Db.Updateable<TelegramLinkToken>().SetColumns(t => new TelegramLinkToken { ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(-5) }).Where(t => t.AccountId == accountId).ExecuteCommand();
 
         (await BotAsync(Update($"/start {token}", chat: 5554))).EnsureSuccessStatusCode();
         (await BotAsync(Update($"/start {new string('a', 43)}", chat: 5554))).EnsureSuccessStatusCode();
@@ -130,7 +129,7 @@ public class TelegramLinkingTests
         (await BotAsync(Update($"/start {replacement}", chat: 5559))).EnsureSuccessStatusCode();
 
         await Assert.That(LinkOf(client, accountId)!.ChatId).IsEqualTo("5559");
-        await Assert.That(Factory.Db.Queryable<TelegramLink>().Count(l => l.UserId == accountId)).IsEqualTo(1);
+        await Assert.That(Factory.Db.Queryable<TelegramLink>().Count(l => l.AccountId == accountId)).IsEqualTo(1);
     }
 
     [Test]
@@ -189,7 +188,7 @@ public class TelegramLinkingTests
         var responses = await Task.WhenAll(requests);
 
         await Assert.That(responses.Select(r => r.StatusCode).Distinct()).IsEquivalentTo([HttpStatusCode.OK]);
-        await Assert.That(Factory.Db.Queryable<TelegramLink>().Count(l => l.UserId == accountId)).IsEqualTo(1);
+        await Assert.That(Factory.Db.Queryable<TelegramLinkToken>().Count(l => l.AccountId == accountId)).IsEqualTo(1);
     }
 
     [Test]
@@ -223,10 +222,10 @@ public class TelegramLinkingTests
     {
         var client = Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId(), phone);
         var accountId = await Factory.AccountIdOfAsync(client);
-        Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { UserId = accountId }).Where(m => m.Id == Factory.MemberIdOf(phone)).ExecuteCommand();
+        Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { AccountId = accountId }).Where(m => m.Id == Factory.MemberIdOf(phone)).ExecuteCommand();
         if (chat is not null)
         {
-            Factory.Db.Insertable(new TelegramLink { Id = Guid.NewGuid(), UserId = accountId, ChatId = chat, LinkedAt = DateTimeOffset.UtcNow }).ExecuteCommand();
+            Factory.Db.Insertable(new TelegramLink { AccountId = accountId, ChatId = chat, LinkedAt = DateTimeOffset.UtcNow }).ExecuteCommand();
         }
 
         return client;
@@ -273,7 +272,7 @@ public class TelegramLinkingTests
         // Also in another organization
         var other = await Factory.CreateOrgAsync();
         var accountId = await Factory.AccountIdOfAsync(everyone);
-        Factory.Db.Insertable(new TenantMember { Id = Guid.NewGuid(), TenantId = other.TenantId, UserId = accountId, DisplayName = "Elsewhere", Status = MemberStatus.Active }).ExecuteCommand();
+        Factory.Db.Insertable(new TenantMember { Id = Guid.NewGuid(), TenantId = other.TenantId, AccountId = accountId, DisplayName = "Elsewhere", Status = MemberStatus.Active }).ExecuteCommand();
 
         (await booker.PostAsJsonAsync($"/t/{Factory.Slug}/bookings", Book(Hall))).EnsureSuccessStatusCode();
 

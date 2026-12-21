@@ -59,7 +59,7 @@ public class CalendarBookingSyncTests
         public Guid Booker { get; set; }
 
         public void Connect(string calendarId = CalendarId) =>
-            Tenant.Db.Insertable(new CalendarConnection { Id = Guid.NewGuid(), TenantId = Tenant.TenantId, CalendarId = calendarId }).ExecuteCommand();
+            Tenant.Db.Insertable(new CalendarConnection { TenantId = Tenant.TenantId, CalendarId = calendarId }).ExecuteCommand();
 
         public IReadOnlyList<System.Text.Json.Nodes.JsonObject> Events(string calendarId = CalendarId) => Google.Events(calendarId);
 

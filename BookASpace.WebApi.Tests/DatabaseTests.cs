@@ -16,12 +16,12 @@ public class DatabaseTests
     {
         await using var database = await TestDatabase.CreateAsync();
         var db = database.CreateClient();
-        db.CodeFirst.InitTables<Stamp>();
+        await db.Ado.ExecuteCommandAsync("CREATE TABLE stamps (id INT PRIMARY KEY, `at` DATETIME NOT NULL)");
 
         await db.Insertable(new Stamp { Id = 1, At = Singapore9Am }).ExecuteCommandAsync();
 
         // The database holds the UTC wall clock time...
-        await Assert.That(await db.Ado.GetStringAsync("SELECT CAST(At AS CHAR) FROM Stamp WHERE Id = 1"))
+        await Assert.That(await db.Ado.GetStringAsync("SELECT CAST(`at` AS CHAR) FROM stamps WHERE id = 1"))
             .IsEqualTo("2026-03-07 01:00:00");
         // ...and it comes back as the same instant, in UTC
         var stamp = await db.Queryable<Stamp>().FirstAsync(s => s.Id == 1);
@@ -34,7 +34,7 @@ public class DatabaseTests
     {
         await using var database = await TestDatabase.CreateAsync();
         var db = database.CreateClient();
-        db.CodeFirst.InitTables<Stamp>();
+        await db.Ado.ExecuteCommandAsync("CREATE TABLE stamps (id INT PRIMARY KEY, `at` DATETIME NOT NULL)");
         await db.Insertable(new Stamp { Id = 1, At = Utc1Am }).ExecuteCommandAsync();
 
         // SqlSugar reads captured values from locals, but not from private fields
@@ -49,7 +49,7 @@ public class DatabaseTests
     {
         await using var database = await TestDatabase.CreateAsync();
         var db = database.CreateClient();
-        db.CodeFirst.InitTables<Stamp>();
+        await db.Ado.ExecuteCommandAsync("CREATE TABLE stamps (id INT PRIMARY KEY, `at` DATETIME NOT NULL)");
 
         using (db.Ado.UseTran())
         {
@@ -71,7 +71,7 @@ public class DatabaseTests
         await Assert.That(await db.Ado.GetStringAsync("SELECT @@tidb_txn_mode")).IsEqualTo("pessimistic");
     }
 
-    [SugarTable("Stamp")]
+    [SugarTable("stamps")]
     private class Stamp
     {
         [SugarColumn(IsPrimaryKey = true)]

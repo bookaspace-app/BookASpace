@@ -66,11 +66,11 @@ public class DatabaseUserRepository(ISqlSugarClient sql, DefaultTenant tenant) :
             throw new InvalidOperationException("The user is not a member.");
         }
 
-        member.LegacyChatId = string.IsNullOrWhiteSpace(entity.TelegramChatId) ? null : entity.TelegramChatId;
+        member.LegacyTelegramChatId = string.IsNullOrWhiteSpace(entity.TelegramChatId) ? null : entity.TelegramChatId;
         member.Role = entity.IsAdmin ? MemberRole.Admin : MemberRole.Member;
         member.NotificationScope = ToScope(entity.NotificationGroup);
         await sql.Updateable(member)
-            .UpdateColumns(m => new { m.LegacyChatId, m.Role, m.NotificationScope })
+            .UpdateColumns(m => new { m.LegacyTelegramChatId, m.Role, m.NotificationScope })
             .ExecuteCommandAsync(cancellationToken);
 
         return entity;
@@ -91,7 +91,7 @@ public class DatabaseUserRepository(ISqlSugarClient sql, DefaultTenant tenant) :
             TeamName = member.TeamId is { } teamId && teams.TryGetValue(teamId, out var team) ? team : null,
             Name = member.DisplayName,
             Phone = PhoneNumbers.ToApi(member.Phone),
-            TelegramChatId = member.LegacyChatId,
+            TelegramChatId = member.LegacyTelegramChatId,
             NotificationGroup = member.NotificationScope.ToString(),
             IsAdmin = member.Role == MemberRole.Admin,
         };

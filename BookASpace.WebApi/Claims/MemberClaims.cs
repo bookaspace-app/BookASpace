@@ -21,7 +21,7 @@ public enum ClaimOutcome
     Unavailable = 3,
 
     /// <summary>
-    /// No unclaimed member has this chat as their <see cref="TenantMember.LegacyChatId"/>, or more than one does. The token
+    /// No unclaimed member has this chat as their <see cref="TenantMember.LegacyTelegramChatId"/>, or more than one does. The token
     /// is not used up, so it can still be opened from the right chat.
     /// </summary>
     NoMemberForChat = 4,
@@ -39,15 +39,15 @@ public sealed record ClaimResult(ClaimOutcome Outcome, string? MemberName = null
 /// <remarks>
 /// <para>
 /// The old version knew people by phone number and sent their login codes to a Telegram chat, which the import kept as
-/// <see cref="TenantMember.LegacyChatId"/>. To claim, a signed-in user asks for a one-time Telegram link
+/// <see cref="TenantMember.LegacyTelegramChatId"/>. To claim, a signed-in user asks for a one-time Telegram link
 /// (<see cref="StartAsync"/>) and opens it. Telegram then sends <c>/start claim_&lt;token&gt;</c> to the bot from their chat,
-/// and <see cref="CompleteAsync"/> gives the account the member whose <c>LegacyChatId</c> is that chat. Being able to send from
+/// and <see cref="CompleteAsync"/> gives the account the member whose <c>LegacyTelegramChatId</c> is that chat. Being able to send from
 /// the chat is the proof of identity.
 /// </para>
 /// <para>
 /// The member keeps their phone, team and notification settings, but always becomes a <see cref="MemberRole.Member"/>, even
 /// if they were an admin. The old bot let anyone link their chat to another person's phone number, so a
-/// <c>LegacyChatId</c> is not trusted with admin rights. Admins are made with <see cref="MemberPromotions"/>.
+/// <c>LegacyTelegramChatId</c> is not trusted with admin rights. Admins are made with <see cref="MemberPromotions"/>.
 /// See docs/runbooks/cutover-2-accounts.md.
 /// </para>
 /// </remarks>
@@ -65,14 +65,14 @@ public sealed class MemberClaims(ISqlSugarClient sql, TelegramBotClient bot, IOp
     /// </summary>
     public async Task<Tenant?> ClaimableAsync(string slug, Guid userId, CancellationToken ct)
     {
-        var tenant = await sql.Queryable<Tenant>().FirstAsync(t => t.Slug == slug && t.ClaimingEnabled && t.Status == TenantStatus.Active, ct);
+        var tenant = await sql.Queryable<Tenant>().FirstAsync(t => t.Slug == slug && t.IsClaimingEnabled && t.Status == TenantStatus.Active, ct);
         if (tenant is null)
         {
             return null;
         }
 
         var tenantId = tenant.Id;
-        return await sql.Queryable<TenantMember>().AnyAsync(m => m.TenantId == tenantId && m.UserId == userId, ct) ? null : tenant;
+        return await sql.Queryable<TenantMember>().AnyAsync(m => m.TenantId == tenantId && m.AccountId == userId, ct) ? null : tenant;
     }
 
     /// <summary>
@@ -85,8 +85,8 @@ public sealed class MemberClaims(ISqlSugarClient sql, TelegramBotClient bot, IOp
         var expiresAt = DateTimeOffset.UtcNow.Add(TokenLifetime);
         var tenantId = tenant.Id;
 
-        await sql.Deleteable<MemberClaimToken>().Where(t => t.UserId == userId && t.TenantId == tenantId && t.UsedAt == null).ExecuteCommandAsync(ct);
-        await sql.Insertable(new MemberClaimToken { Id = Guid.NewGuid(), UserId = userId, TenantId = tenantId, TokenHash = InviteTokens.Hash(token), ExpiresAt = expiresAt }).ExecuteCommandAsync(ct);
+        await sql.Deleteable<MemberClaimToken>().Where(t => t.AccountId == userId && t.TenantId == tenantId && t.UsedAt == null).ExecuteCommandAsync(ct);
+        await sql.Insertable(new MemberClaimToken { Id = Guid.NewGuid(), AccountId = userId, TenantId = tenantId, TokenHash = InviteTokens.Hash(token), ExpiresAt = expiresAt }).ExecuteCommandAsync(ct);
 
         var username = await identity.UsernameAsync(bot, options, ct);
         return new Started($"https://t.me/{username}?start={StartPrefix}{token}", expiresAt);
@@ -94,7 +94,7 @@ public sealed class MemberClaims(ISqlSugarClient sql, TelegramBotClient bot, IOp
 
     /// <summary>
     /// Called by the bot when <paramref name="chatId"/> sends <c>/start claim_&lt;token&gt;</c>. Attaches the account the token was made
-    /// for to the unclaimed member whose <c>LegacyChatId</c> is <paramref name="chatId"/>, and uses up the token.
+    /// for to the unclaimed member whose <c>LegacyTelegramChatId</c> is <paramref name="chatId"/>, and uses up the token.
     /// </summary>
     public async Task<ClaimResult> CompleteAsync(string token, string chatId, CancellationToken ct)
     {
@@ -126,7 +126,7 @@ public sealed class MemberClaims(ISqlSugarClient sql, TelegramBotClient bot, IOp
             }
 
             var tenantId = claim.TenantId;
-            var tenant = await sql.Queryable<Tenant>().FirstAsync(t => t.Id == tenantId && t.ClaimingEnabled && t.Status == TenantStatus.Active, ct);
+            var tenant = await sql.Queryable<Tenant>().FirstAsync(t => t.Id == tenantId && t.IsClaimingEnabled && t.Status == TenantStatus.Active, ct);
             if (tenant is null)
             {
                 return new Completed(ClaimOutcome.Unavailable);
@@ -135,7 +135,7 @@ public sealed class MemberClaims(ISqlSugarClient sql, TelegramBotClient bot, IOp
             // Locked, so that if several accounts open their links from this chat at the same moment, only one gets the member
             var unclaimed = MemberStatus.Unclaimed;
             var places = await sql.Queryable<TenantMember>()
-                .Where(m => m.TenantId == tenantId && m.LegacyChatId == chatId && m.UserId == null && m.Status == unclaimed)
+                .Where(m => m.TenantId == tenantId && m.LegacyTelegramChatId == chatId && m.AccountId == null && m.Status == unclaimed)
                 .TranLock(DbLockType.Wait)
                 .ToListAsync(ct);
             if (places.Count != 1)
@@ -145,11 +145,11 @@ public sealed class MemberClaims(ISqlSugarClient sql, TelegramBotClient bot, IOp
             }
 
             var place = places[0];
-            var userId = claim.UserId;
+            var userId = claim.AccountId;
             var claimId = claim.Id;
             // Always Member, never Admin: see the remarks on the class
             await sql.Updateable<TenantMember>()
-                .SetColumns(m => new TenantMember { UserId = userId, Status = MemberStatus.Active, Role = MemberRole.Member })
+                .SetColumns(m => new TenantMember { AccountId = userId, Status = MemberStatus.Active, Role = MemberRole.Member })
                 .Where(m => m.Id == place.Id)
                 .ExecuteCommandAsync(ct);
             await sql.Updateable<MemberClaimToken>().SetColumns(t => new MemberClaimToken { UsedAt = now }).Where(t => t.Id == claimId).ExecuteCommandAsync(ct);

@@ -32,6 +32,6 @@ public class MemberResponse
             Role = member.Role,
             NotificationScope = member.NotificationScope,
             Status = member.Status,
-            HasAccount = member.UserId is not null,
+            HasAccount = member.AccountId is not null,
         };
 }

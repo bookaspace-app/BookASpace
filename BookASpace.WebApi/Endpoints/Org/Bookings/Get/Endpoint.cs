@@ -1,8 +1,8 @@
 using FastEndpoints;
+using BookASpace.WebApi.Endpoints.Org.Bookings;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Bookings;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Bookings.Get;
 
@@ -12,7 +12,7 @@ namespace BookASpace.WebApi.Endpoints.Org.Bookings.Get;
 /// at most <see cref="MaxDays"/> days.
 /// </summary>
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantBookings bookings) : Endpoint<Request, List<BookingResponse>>
+public class Endpoint(ITenantContext tenantContext, BookingViews views, TenantBookings bookings) : Endpoint<Request, List<BookingResponse>>
 {
     public const int DefaultDays = 31;
     public const int MaxDays = 93;
@@ -34,7 +34,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
         if (req.From is null && req.To is null)
         {
             var all = await bookings.ListAllAsync(tenant.Id, req.FacilityId, bookedBy, ct);
-            await Send.OkAsync(await BookingViews.ToResponsesAsync(sql, tenantContext, all, ct), ct);
+            await Send.OkAsync(await views.ToResponsesAsync(tenantContext, all, ct), ct);
             return;
         }
 
@@ -62,6 +62,6 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
             return;
         }
 
-        await Send.OkAsync(await BookingViews.ToResponsesAsync(sql, tenantContext, rows, ct), ct);
+        await Send.OkAsync(await views.ToResponsesAsync(tenantContext, rows, ct), ct);
     }
 }

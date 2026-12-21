@@ -1,9 +1,9 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Members.Post;
 
@@ -12,7 +12,7 @@ namespace BookASpace.WebApi.Endpoints.Org.Members.Post;
 /// organization from the moment they sign in and claim it, which is what an account still to be matched is for.
 /// </summary>
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQuotas quotas, AuditLog audit) : Endpoint<Request, MemberResponse>
+public class Endpoint(ITenantContext tenantContext, MemberRepository members, TeamRepository teams, TenantQuotas quotas, AuditLog audit) : Endpoint<Request, MemberResponse>
 {
     public override void Configure()
     {
@@ -33,7 +33,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
             return;
         }
 
-        if (!await MemberChecks.TeamIsInAsync(sql, tenant.Id, req.TeamId, ct))
+        if (!await teams.ExistsAsync(tenant.Id, req.TeamId, ct))
         {
             AddError(r => r.TeamId!, "That isn't one of this organization's teams.", "team-unknown");
             await Send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
@@ -61,7 +61,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
 
         try
         {
-            await sql.Insertable(member).ExecuteCommandAsync(ct);
+            await members.AddAsync(member, ct);
             await audit.WriteAsync(tenant.Id, tenantContext.Member.Id, "member.added", "Added a person by their phone number.", "member", member.Id, ct);
         }
         catch (Exception e) when (e.IsDuplicate())

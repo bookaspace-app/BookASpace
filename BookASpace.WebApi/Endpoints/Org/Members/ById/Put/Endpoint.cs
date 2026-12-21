@@ -1,9 +1,9 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Members.ById.Put;
 
@@ -13,7 +13,7 @@ namespace BookASpace.WebApi.Endpoints.Org.Members.ById.Put;
 /// </summary>
 /// <remarks>The organization always keeps an admin: the change that would take the last one is refused.</remarks>
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQuotas quotas, AuditLog audit) : Endpoint<Request, MemberResponse>
+public class Endpoint(ITenantContext tenantContext, MemberRepository members, TeamRepository teams, Database database, TenantQuotas quotas, AuditLog audit) : Endpoint<Request, MemberResponse>
 {
     public override void Configure()
     {
@@ -41,7 +41,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
             }
         }
 
-        if (!await MemberChecks.TeamIsInAsync(sql, tenantId, req.TeamId, ct))
+        if (!await teams.ExistsAsync(tenantId, req.TeamId, ct))
         {
             AddError(r => r.TeamId!, "That isn't one of this organization's teams.", "team-unknown");
             await Send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
@@ -50,12 +50,12 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
 
         try
         {
-            using var tran = sql.Ado.UseTran();
+            using var tran = database.BeginTransaction();
 
             // The admins are locked before anything is decided from them, or two admins making each other members
             // at the same moment would each see the other still there
-            var admins = await MemberChecks.LockActiveAdminsAsync(sql, tenantId, ct);
-            var member = await sql.Queryable<TenantMember>().Where(m => m.Id == id && m.TenantId == tenantId).TranLock(DbLockType.Wait).FirstAsync(ct);
+            var admins = await members.LockActiveAdminsAsync(tenantId, ct);
+            var member = await members.FindLockedAsync(tenantId, id, ct);
             if (member is null)
             {
                 await Send.NotFoundAsync(ct);
@@ -70,7 +70,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
                 return;
             }
 
-            var status = req.Membership == MembershipState.Removed ? MemberStatus.Removed : member.UserId is null ? MemberStatus.Unclaimed : MemberStatus.Active;
+            var status = req.Membership == MembershipState.Removed ? MemberStatus.Removed : member.AccountId is null ? MemberStatus.Unclaimed : MemberStatus.Active;
             if (status == MemberStatus.Unclaimed && phone is null)
             {
                 AddError(r => r.Phone!, "Someone who hasn't signed in yet is found by their phone number, so it can't be left out.", "phone-needed");
@@ -90,24 +90,14 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
             var teamId = req.TeamId;
             var role = req.Role;
             var scope = req.NotificationScope;
-            await sql.Updateable<TenantMember>()
-                .SetColumns(m => new TenantMember
-                {
-                    DisplayName = displayName,
-                    Phone = phone,
-                    TeamId = teamId,
-                    Role = role,
-                    NotificationScope = scope,
-                    Status = status,
-                })
-                .Where(m => m.Id == id && m.TenantId == tenantId)
-                .ExecuteCommandAsync(ct);
+            await members.UpdateAsync(tenantId, id, displayName, phone, teamId, role, scope, status, ct);
+
             if (MemberAudit.Describe(member, status, displayName, phone, teamId, role, scope) is var (action, summary))
             {
                 await audit.WriteAsync(tenantId, tenantContext.Member.Id, action, summary, "member", id, ct);
             }
 
-            tran.CommitTran();
+            tran.Commit();
 
             member.DisplayName = displayName;
             member.Phone = phone;

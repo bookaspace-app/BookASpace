@@ -12,7 +12,7 @@ namespace BookASpace.WebApi.Data.Entities;
 /// <see cref="LockedBy"/> and <see cref="LockedUntil"/> in a single statement. A dispatcher that dies
 /// simply lets its lease run out.
 /// </remarks>
-[SugarIndex("IX_OutboxMessage_Status_NextAttemptAt", nameof(Status), OrderByType.Asc, nameof(NextAttemptAt), OrderByType.Asc)]
+[SugarTable("outbox_messages")]
 public class OutboxMessage
 {
     [SugarColumn(IsPrimaryKey = true)]
@@ -21,11 +21,9 @@ public class OutboxMessage
     public Guid TenantId { get; set; }
 
     /// <summary>What it is, which says what handles it, such as <c>telegram.booking</c>.</summary>
-    [SugarColumn(Length = 64)]
     public string Type { get; set; } = null!;
 
     /// <summary>JSON, whose shape depends on <see cref="Type"/>.</summary>
-    [SugarColumn(ColumnDataType = "text")]
     public string Payload { get; set; } = null!;
 
     public OutboxStatus Status { get; set; } = OutboxStatus.Pending;
@@ -39,25 +37,19 @@ public class OutboxMessage
     /// second would be dated a moment ahead and not be due when looked for, and messages written in the same
     /// second would have no order.
     /// </remarks>
-    [SugarColumn(ColumnDataType = "datetime(6)")]
     public DateTimeOffset NextAttemptAt { get; set; } = DateTimeOffset.UtcNow;
 
     /// <summary>Someone has it until then, and if they haven't finished by then anyone else may take it.</summary>
-    [SugarColumn(ColumnDataType = "datetime(6)", IsNullable = true)]
     public DateTimeOffset? LockedUntil { get; set; }
 
     /// <summary>Who has it. Only they can say it is done or failed, so a dispatcher that was too slow can't undo the one that took over.</summary>
-    [SugarColumn(IsNullable = true)]
     public Guid? LockedBy { get; set; }
 
-    [SugarColumn(ColumnDataType = "datetime(6)")]
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
-    [SugarColumn(ColumnDataType = "datetime(6)", IsNullable = true)]
     public DateTimeOffset? CompletedAt { get; set; }
 
     /// <summary>Why it last failed, or why it was given up on.</summary>
-    [SugarColumn(Length = 1000, IsNullable = true)]
     public string? LastError { get; set; }
 }
 

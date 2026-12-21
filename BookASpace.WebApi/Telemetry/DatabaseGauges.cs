@@ -83,9 +83,9 @@ public static class DatabaseGauges
             .GroupBy(m => m.Type)
             .Select(m => new TypeCount { Type = m.Type, Count = SqlFunc.AggregateCount(m.Id) })
             .ToListAsync(cancellationToken);
-        var tenants = await sql.Queryable<Tenant>().GroupBy(t => t.Status).Select(t => new StatusCount { Status = (int)t.Status, Count = SqlFunc.AggregateCount(t.Id) }).ToListAsync(cancellationToken);
-        var members = await sql.Queryable<TenantMember>().GroupBy(m => m.Status).Select(m => new StatusCount { Status = (int)m.Status, Count = SqlFunc.AggregateCount(m.Id) }).ToListAsync(cancellationToken);
-        var calendars = await sql.Queryable<CalendarConnection>().GroupBy(c => c.Status).Select(c => new StatusCount { Status = (int)c.Status, Count = SqlFunc.AggregateCount(c.Id) }).ToListAsync(cancellationToken);
+        var tenants = await sql.Queryable<Tenant>().GroupBy(t => t.Status).Select(t => new StatusCount { Status = SqlFunc.ToString(t.Status), Count = SqlFunc.AggregateCount(t.Id) }).ToListAsync(cancellationToken);
+        var members = await sql.Queryable<TenantMember>().GroupBy(m => m.Status).Select(m => new StatusCount { Status = SqlFunc.ToString(m.Status), Count = SqlFunc.AggregateCount(m.Id) }).ToListAsync(cancellationToken);
+        var calendars = await sql.Queryable<CalendarConnection>().GroupBy(c => c.Status).Select(c => new StatusCount { Status = SqlFunc.ToString(c.Status), Count = SqlFunc.AggregateCount(c.TenantId) }).ToListAsync(cancellationToken);
 
         // Every state is reported, including when there is none, so that a line doesn't disappear when it goes to 0
         _current = new DatabaseSnapshot(
@@ -101,7 +101,7 @@ public static class DatabaseGauges
 
     private static Dictionary<string, long> Every<T>(List<StatusCount> counts)
         where T : struct, Enum =>
-        Enum.GetValues<T>().ToDictionary(status => status.ToString(), status => counts.Where(c => c.Status == Convert.ToInt32(status)).Sum(c => (long)c.Count));
+        Enum.GetValues<T>().ToDictionary(status => status.ToString(), status => counts.Where(c => c.Status == status.ToString()).Sum(c => (long)c.Count));
 
     private sealed class TypeCount
     {
@@ -114,7 +114,7 @@ public static class DatabaseGauges
 
     private sealed class StatusCount
     {
-        public int Status { get; set; }
+        public string Status { get; set; } = string.Empty;
 
         public int Count { get; set; }
     }

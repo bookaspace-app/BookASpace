@@ -298,8 +298,8 @@ public class TenantBookingsTests
             Id = past,
             TenantId = org.TenantId,
             FacilityId = hall,
-            StartUtc = At(-20, 9).ToUniversalTime(),
-            EndUtc = At(-20, 10).ToUniversalTime(),
+            StartsAt = At(-20, 9).ToUniversalTime(),
+            EndsAt = At(-20, 10).ToUniversalTime(),
             Title = "Past",
             BookedByMemberId = Factory.Db.Queryable<TenantMember>().First(m => m.TenantId == org.TenantId).Id,
         }).ExecuteCommand();
@@ -358,7 +358,7 @@ public class TenantBookingsTests
         var first = Stored(id);
         await Assert.That(first.Title).IsEqualTo("Changed");
         await Assert.That(first.ContactPhone).IsEqualTo("81234567");
-        await Assert.That(first.StartUtc).IsEqualTo(At(3, 10).ToUniversalTime());
+        await Assert.That(first.StartsAt).IsEqualTo(At(3, 10).ToUniversalTime());
         await Assert.That(first.Revision).IsEqualTo(2);
         await Assert.That(first.UpdatedByMemberId).IsEqualTo(bookerId);
 
@@ -368,7 +368,7 @@ public class TenantBookingsTests
         var second = Stored(id);
         await Assert.That(second.BookedByMemberId).IsEqualTo(bookerId);
         await Assert.That(second.UpdatedByMemberId).IsEqualTo(colleagueId);
-        await Assert.That(second.StartUtc).IsEqualTo(At(3, 10).ToUniversalTime());
+        await Assert.That(second.StartsAt).IsEqualTo(At(3, 10).ToUniversalTime());
         await Assert.That(second.FacilityId).IsEqualTo(hall);
         await Assert.That(second.Revision).IsEqualTo(3);
         var body = await byColleague.Content.ReadFromJsonAsync<JsonElement>();
@@ -416,7 +416,7 @@ public class TenantBookingsTests
 
         await Assert.That(response).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(await response.Content.ReadAsStringAsync()).Contains(first.ToString());
-        await Assert.That(Stored(second).StartUtc).IsEqualTo(At(3, 11).ToUniversalTime());
+        await Assert.That(Stored(second).StartsAt).IsEqualTo(At(3, 11).ToUniversalTime());
         await Assert.That(Stored(second).Title).IsEqualTo("Lesson");
         // Nor can it move onto itself: a longer booking that overlaps only its own old time is fine
         await Assert.That(await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/bookings/{second}", new { title = "Longer", startDateTime = At(3, 11), endDateTime = At(3, 13) })).HasStatus(HttpStatusCode.OK);
@@ -439,8 +439,8 @@ public class TenantBookingsTests
                         Id = id,
                         TenantId = org.TenantId,
                         FacilityId = hall,
-                        StartUtc = start.ToUniversalTime(),
-                        EndUtc = end.ToUniversalTime(),
+                        StartsAt = start.ToUniversalTime(),
+                        EndsAt = end.ToUniversalTime(),
                         Title = "Lesson",
                         BookedByMemberId = Factory.Db.Queryable<TenantMember>().First(m => m.TenantId == org.TenantId).Id,
                     }
@@ -465,9 +465,9 @@ public class TenantBookingsTests
         await Assert.That(await moveStart.Content.ReadAsStringAsync()).Contains("started");
         await Assert.That(endInPast).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(extend).HasStatus(HttpStatusCode.OK);
-        await Assert.That(Stored(underway).EndUtc).IsEqualTo(hour.AddHours(4).ToUniversalTime());
+        await Assert.That(Stored(underway).EndsAt).IsEqualTo(hour.AddHours(4).ToUniversalTime());
         await Assert.That(rename).HasStatus(HttpStatusCode.OK);
-        await Assert.That(Stored(over).StartUtc).IsEqualTo(hour.AddHours(-3).ToUniversalTime());
+        await Assert.That(Stored(over).StartsAt).IsEqualTo(hour.AddHours(-3).ToUniversalTime());
     }
 
     [Test]

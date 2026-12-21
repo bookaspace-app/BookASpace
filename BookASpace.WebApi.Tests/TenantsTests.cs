@@ -34,7 +34,7 @@ public class TenantsTests
                 {
                     Id = Guid.NewGuid(),
                     TenantId = tenant.Id,
-                    UserId = accountId,
+                    AccountId = accountId,
                     DisplayName = "A Member",
                     Role = role,
                     Status = status,
@@ -65,7 +65,7 @@ public class TenantsTests
 
         var stored = Factory.Db.Queryable<Tenant>().First(t => t.Slug == slug);
         await Assert.That(stored.Name).IsEqualTo("Founders' Club");
-        await Assert.That(stored.RequireApproval).IsTrue();
+        await Assert.That(stored.RequiresApproval).IsTrue();
         await Assert.That(stored.Status).IsEqualTo(TenantStatus.Active);
     }
 
@@ -94,7 +94,7 @@ public class TenantsTests
         using var client = ClientFor(NewUser());
 
         await Assert.That(await CreateAsync(client, slug)).HasStatus(HttpStatusCode.BadRequest);
-        await Assert.That(Factory.Db.Queryable<Tenant>().Count(t => t.CreatedByUserId != null && t.Slug == slug)).IsEqualTo(0);
+        await Assert.That(Factory.Db.Queryable<Tenant>().Count(t => t.CreatedByAccountId != null && t.Slug == slug)).IsEqualTo(0);
     }
 
     [Test]
@@ -210,7 +210,7 @@ public class TenantsTests
             await Assert.That(statuses.Count(s => s == HttpStatusCode.Created)).IsEqualTo(3);
             await Assert.That(statuses.Count(s => s == HttpStatusCode.Forbidden)).IsEqualTo(5);
             var accountId = Factory.Db.Queryable<UserAccount>().First(a => a.ClerkUserId == userId).Id;
-            await Assert.That(Factory.Db.Queryable<Tenant>().Count(t => t.CreatedByUserId == accountId)).IsEqualTo(3);
+            await Assert.That(Factory.Db.Queryable<Tenant>().Count(t => t.CreatedByAccountId == accountId)).IsEqualTo(3);
         }
         finally
         {
@@ -313,7 +313,7 @@ public class TenantsTests
         await Assert.That(change).HasStatus(HttpStatusCode.NotFound);
         var stored = Factory.Db.Queryable<Tenant>().First(t => t.Slug == theirs);
         await Assert.That(stored.Name).IsEqualTo("Theirs");
-        await Assert.That(stored.RequireApproval).IsTrue();
+        await Assert.That(stored.RequiresApproval).IsTrue();
     }
 
     [Test]
@@ -338,7 +338,7 @@ public class TenantsTests
         var stored = Factory.Db.Queryable<Tenant>().First(t => t.Slug == slug);
         await Assert.That(stored.Name).IsEqualTo("After");
         await Assert.That(stored.Slug).IsEqualTo(slug);
-        await Assert.That(stored.CreatedByUserId).IsNotNull();
+        await Assert.That(stored.CreatedByAccountId).IsNotNull();
     }
 
     [Test]
@@ -380,6 +380,6 @@ public class TenantsTests
         await Assert.That(change).HasStatus(HttpStatusCode.Forbidden);
         var stored = Factory.Db.Queryable<Tenant>().First(t => t.Slug == slug);
         await Assert.That(stored.Name).IsEqualTo("Before");
-        await Assert.That(stored.RequireApproval).IsTrue();
+        await Assert.That(stored.RequiresApproval).IsTrue();
     }
 }

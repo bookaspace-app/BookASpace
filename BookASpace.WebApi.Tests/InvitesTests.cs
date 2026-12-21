@@ -232,7 +232,7 @@ public class InvitesTests
 
         await Assert.That((await first.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString()).IsEqualTo("Active");
         await Assert.That(await second.Content.ReadFromJsonAsync<JsonElement>()).IsNotNull();
-        var members = Factory.Db.Queryable<TenantMember>().Where(m => m.TenantId == org.TenantId && m.UserId != null && m.DisplayName != "Founder").ToList();
+        var members = Factory.Db.Queryable<TenantMember>().Where(m => m.TenantId == org.TenantId && m.AccountId != null && m.DisplayName != "Founder").ToList();
         await Assert.That(members.Select(m => m.DisplayName)).IsEquivalentTo(["Plain Name", "Chosen Name"]);
         await Assert.That(members.All(m => m.Role == MemberRole.Admin && m.TeamId == team && m.Status == MemberStatus.Active)).IsTrue();
         await Assert.That(await plain.GetAsync($"/t/{org.Slug}/settings")).HasStatus(HttpStatusCode.OK);

@@ -30,7 +30,7 @@ public static class MemberNames
 
         var accountId = account.Id;
         var removed = MemberStatus.Removed;
-        var places = await sql.Queryable<TenantMember>().Where(m => m.UserId == accountId && m.DisplayName == before && m.Status != removed).ToListAsync(ct);
+        var places = await sql.Queryable<TenantMember>().Where(m => m.AccountId == accountId && m.DisplayName == before && m.Status != removed).ToListAsync(ct);
         foreach (var place in places)
         {
             var id = place.Id;

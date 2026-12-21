@@ -1,12 +1,11 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
+using BookASpace.WebApi.TelegramLinks;
+using BookASpace.WebApi.Bookings;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
-using SqlSugar;
-using DataBooking = BookASpace.WebApi.Data.Entities.Booking;
-using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
-using DataTeam = BookASpace.WebApi.Data.Entities.Team;
 
 namespace BookASpace.WebApi.Endpoints.Me.Export.Get;
 
@@ -15,7 +14,7 @@ namespace BookASpace.WebApi.Endpoints.Me.Export.Get;
 /// booked. A copy of it, as a file to download, is theirs to ask for. It is limited, as it takes some finding.
 /// </summary>
 [RequiresClerk]
-public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : EndpointWithoutRequest<Response>
+public class Endpoint(ICurrentAccount currentAccount, TelegramLinker telegram, MemberRepository memberRepository, TenantRepository tenantRepository, TeamRepository teamRepository, FacilityRepository facilityRepository, TenantBookings bookings) : EndpointWithoutRequest<Response>
 {
     public override void Configure()
     {
@@ -34,21 +33,16 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : End
         }
 
         var accountId = account.Id;
-        var link = await sql.Queryable<TelegramLink>().FirstAsync(l => l.UserId == accountId, ct);
-        var members = await sql.Queryable<TenantMember>().Where(m => m.UserId == accountId).ToListAsync(ct);
+        var link = await telegram.FindAsync(accountId, ct);
+        var members = await memberRepository.ListOfAccountAsync(accountId, includeRemoved: true, ct);
         var memberIds = members.Select(m => m.Id).ToList();
         var tenantIds = members.Select(m => m.TenantId).Distinct().ToList();
 
-        var tenants = tenantIds.Count == 0 ? [] : (await sql.Queryable<Tenant>().Where(t => tenantIds.Contains(t.Id)).ToListAsync(ct)).ToDictionary(t => t.Id);
-        var teams = tenantIds.Count == 0 ? [] : (await sql.Queryable<DataTeam>().Where(u => tenantIds.Contains(u.TenantId)).ToListAsync(ct)).ToDictionary(u => u.Id, u => u.Name);
-        var facilities = tenantIds.Count == 0 ? [] : (await sql.Queryable<DataFacility>().Where(f => tenantIds.Contains(f.TenantId)).ToListAsync(ct)).ToDictionary(f => f.Id, f => f.Name);
-        var made = memberIds.Count == 0 ? [] : await sql.Queryable<DataBooking>().Where(b => memberIds.Contains(b.BookedByMemberId)).OrderBy(b => b.StartUtc).ToListAsync(ct);
-        var touched = memberIds.Count == 0
-            ? []
-            : await sql.Queryable<DataBooking>()
-                .Where(b => !memberIds.Contains(b.BookedByMemberId) && ((b.CancelledByMemberId != null && memberIds.Contains(b.CancelledByMemberId.Value)) || (b.UpdatedByMemberId != null && memberIds.Contains(b.UpdatedByMemberId.Value))))
-                .OrderBy(b => b.StartUtc)
-                .ToListAsync(ct);
+        var tenants = await tenantRepository.ListAsync(tenantIds, ct);
+        var teams = (await teamRepository.ListOfAsync(tenantIds, ct)).ToDictionary(t => t.Key, t => t.Value.Name);
+        var facilities = (await facilityRepository.ListOfAsync(tenantIds, ct)).ToDictionary(f => f.Key, f => f.Value.Name);
+        var made = await bookings.ListMadeByAsync(memberIds, ct);
+        var touched = await bookings.ListChangedByAsync(memberIds, ct);
 
         string SlugOf(Guid tenantId) => tenants.TryGetValue(tenantId, out var tenant) ? tenant.Slug : string.Empty;
         string? FacilityOf(Guid id) => facilities.GetValueOrDefault(id);
@@ -59,7 +53,7 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : End
             {
                 GeneratedAt = DateTimeOffset.UtcNow,
                 Account = new AccountData { Id = account.Id, Name = account.Name, Email = account.Email, CreatedAt = account.CreatedAt },
-                Telegram = new TelegramData { Linked = link?.ChatId is not null, ChatId = link?.ChatId, LinkedAt = link?.LinkedAt },
+                Telegram = new TelegramData { Linked = link is not null, ChatId = link?.ChatId, LinkedAt = link?.LinkedAt },
                 Memberships = members
                     .Where(m => tenants.ContainsKey(m.TenantId))
                     .Select(m => new MembershipData
@@ -83,8 +77,8 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : End
                         OrganizationSlug = SlugOf(b.TenantId),
                         Id = b.Id,
                         Facility = FacilityOf(b.FacilityId),
-                        Start = b.StartUtc,
-                        End = b.EndUtc,
+                        Start = b.StartsAt,
+                        End = b.EndsAt,
                         Title = b.Title,
                         Description = b.Description,
                         ContactName = b.ContactName,
@@ -99,8 +93,8 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : End
                         OrganizationSlug = SlugOf(b.TenantId),
                         Id = b.Id,
                         Facility = FacilityOf(b.FacilityId),
-                        Start = b.StartUtc,
-                        End = b.EndUtc,
+                        Start = b.StartsAt,
+                        End = b.EndsAt,
                         What = b.CancelledByMemberId is { } by && memberIds.Contains(by) ? "cancelled" : "changed",
                     })
                     .ToList(),

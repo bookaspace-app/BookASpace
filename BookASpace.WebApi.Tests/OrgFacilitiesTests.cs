@@ -22,7 +22,7 @@ public class OrgFacilitiesTests
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
     }
 
-    private List<Guid> AccessOf(Guid facilityId) => Factory.Db.Queryable<FacilityTeamAccess>().Where(a => a.FacilityId == facilityId).Select(a => a.TeamId).ToList();
+    private List<Guid> AccessOf(Guid facilityId) => Factory.Db.Queryable<FacilityTeam>().Where(a => a.FacilityId == facilityId).Select(a => a.TeamId).ToList();
 
     [Test]
     public async Task An_admin_makes_a_facility_that_is_open_to_everyone_or_to_some_teams()
@@ -59,7 +59,7 @@ public class OrgFacilitiesTests
         var toAll = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/facilities/{id}", new { name = "Gym 2", availableToAll = true, teamIds = Array.Empty<Guid>() });
         await Assert.That(toAll).HasStatus(HttpStatusCode.OK);
         var stored = Factory.Db.Queryable<DataFacility>().First(f => f.Id == id);
-        await Assert.That(stored.AvailableToAll).IsTrue();
+        await Assert.That(stored.IsAvailableToAll).IsTrue();
         await Assert.That(stored.Category).IsNull();
         await Assert.That(AccessOf(id)).IsEmpty();
     }
@@ -80,7 +80,7 @@ public class OrgFacilitiesTests
         await Assert.That(duplicate).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(await duplicate.Content.ReadAsStringAsync()).Contains("facility-exists");
         await Assert.That(Factory.Db.Queryable<DataFacility>().Count(f => f.TenantId == org.TenantId)).IsEqualTo(1);
-        await Assert.That(Factory.Db.Queryable<DataFacility>().First(f => f.Id == id).AvailableToAll).IsFalse();
+        await Assert.That(Factory.Db.Queryable<DataFacility>().First(f => f.Id == id).IsAvailableToAll).IsFalse();
         await Assert.That(AccessOf(id)).IsEquivalentTo([alpha]);
     }
 
@@ -101,7 +101,7 @@ public class OrgFacilitiesTests
         await Assert.That(change).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(Factory.Db.Queryable<DataFacility>().Count(f => f.TenantId == org.TenantId)).IsEqualTo(1);
         await Assert.That(AccessOf(id)).IsEquivalentTo([mine]);
-        await Assert.That(Factory.Db.Queryable<FacilityTeamAccess>().Any(a => a.TeamId == theirs)).IsFalse();
+        await Assert.That(Factory.Db.Queryable<FacilityTeam>().Any(a => a.TeamId == theirs)).IsFalse();
     }
 
     [Test]
@@ -119,8 +119,8 @@ public class OrgFacilitiesTests
                     Id = Guid.NewGuid(),
                     TenantId = org.TenantId,
                     FacilityId = used,
-                    StartUtc = DateTimeOffset.UtcNow.AddDays(-1),
-                    EndUtc = DateTimeOffset.UtcNow.AddDays(-1).AddHours(1),
+                    StartsAt = DateTimeOffset.UtcNow.AddDays(-1),
+                    EndsAt = DateTimeOffset.UtcNow.AddDays(-1).AddHours(1),
                     Title = "Lesson",
                     BookedByMemberId = memberId,
                     CancelledAt = DateTimeOffset.UtcNow,
@@ -135,7 +135,7 @@ public class OrgFacilitiesTests
         await Assert.That(await keeps.Content.ReadAsStringAsync()).Contains("facility-in-use");
         await Assert.That(goes).HasStatus(HttpStatusCode.NoContent);
         await Assert.That(Factory.Db.Queryable<DataFacility>().Where(f => f.TenantId == org.TenantId).Select(f => f.Name).ToList()).IsEquivalentTo(["Used"]);
-        await Assert.That(Factory.Db.Queryable<FacilityTeamAccess>().Any(a => a.FacilityId == unused)).IsFalse();
+        await Assert.That(Factory.Db.Queryable<FacilityTeam>().Any(a => a.FacilityId == unused)).IsFalse();
     }
 
     [Test]

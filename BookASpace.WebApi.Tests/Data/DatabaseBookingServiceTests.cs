@@ -100,7 +100,7 @@ public class DatabaseBookingServiceTests
         await Assert.That(row.ContactPhone).IsEqualTo("6598765432");
         await Assert.That(row.Revision).IsEqualTo(1);
         await Assert.That(row.BatchId).IsNull();
-        await Assert.That(row.StartUtc).IsEqualTo(At(8));
+        await Assert.That(row.StartsAt).IsEqualTo(At(8));
     }
 
     [Test]
@@ -270,7 +270,7 @@ public class DatabaseBookingServiceTests
 
         await Assert.That(result.Updated).IsNull();
         await Assert.That(result.ClashesWith).IsEqualTo(other.Id);
-        await Assert.That(setup.Row(booking.Id).StartUtc).IsEqualTo(At(8));
+        await Assert.That(setup.Row(booking.Id).StartsAt).IsEqualTo(At(8));
         await Assert.That(setup.Row(booking.Id).Revision).IsEqualTo(1);
     }
 
@@ -286,7 +286,7 @@ public class DatabaseBookingServiceTests
         var result = await setup.Service.UpdateAsync(move, BookerPhone, checkForClash: true);
 
         await Assert.That(result.Updated).IsNotNull();
-        await Assert.That(setup.Row(booking.Id).StartUtc).IsEqualTo(At(9));
+        await Assert.That(setup.Row(booking.Id).StartsAt).IsEqualTo(At(9));
     }
 
     [Test]
@@ -501,7 +501,7 @@ public class DatabaseBookingServiceTests
             await Assert.That(results.Count(r => r.Succeeded)).IsEqualTo(1);
             var tenantId = setup.Tenant.TenantId;
             var start = At(8, day);
-            await Assert.That(setup.Tenant.Db.Queryable<DataBooking>().Count(b => b.TenantId == tenantId && b.StartUtc == start)).IsEqualTo(1);
+            await Assert.That(setup.Tenant.Db.Queryable<DataBooking>().Count(b => b.TenantId == tenantId && b.StartsAt == start)).IsEqualTo(1);
         }
     }
 

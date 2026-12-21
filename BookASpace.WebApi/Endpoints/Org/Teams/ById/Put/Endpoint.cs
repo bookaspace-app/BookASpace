@@ -1,14 +1,13 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
-using DataTeam = BookASpace.WebApi.Data.Entities.Team;
 
 namespace BookASpace.WebApi.Endpoints.Org.Teams.ById.Put;
 
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLog audit) : Endpoint<Request, TeamResponse>
+public class Endpoint(ITenantContext tenantContext, TeamRepository teams, AuditLog audit) : Endpoint<Request, TeamResponse>
 {
     public override void Configure()
     {
@@ -23,7 +22,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
         var tenantId = tenantContext.Tenant.Id;
         var id = req.Id;
         var name = req.Name.Trim();
-        var team = await sql.Queryable<DataTeam>().FirstAsync(u => u.Id == id && u.TenantId == tenantId, ct);
+        var team = await teams.FindAsync(tenantId, id, ct);
         if (team is null)
         {
             await Send.NotFoundAsync(ct);
@@ -32,7 +31,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
 
         try
         {
-            await sql.Updateable<DataTeam>().SetColumns(u => new DataTeam { Name = name }).Where(u => u.Id == id && u.TenantId == tenantId).ExecuteCommandAsync(ct);
+            await teams.RenameAsync(tenantId, id, name, ct);
         }
         catch (Exception e) when (e.IsDuplicate())
         {

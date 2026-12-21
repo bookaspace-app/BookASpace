@@ -35,7 +35,7 @@ public class OrgMembersTests
         var stored = Stored(member.GetProperty("id").GetGuid());
         await Assert.That(stored.TeamId).IsEqualTo(team);
         await Assert.That(stored.NotificationScope).IsEqualTo(NotificationScope.Team);
-        await Assert.That(stored.UserId).IsNull();
+        await Assert.That(stored.AccountId).IsNull();
     }
 
     [Test]
@@ -159,7 +159,7 @@ public class OrgMembersTests
         await Assert.That(stored.Role).IsEqualTo(MemberRole.Admin);
         await Assert.That(stored.NotificationScope).IsEqualTo(NotificationScope.All);
         await Assert.That(stored.Status).IsEqualTo(MemberStatus.Active);
-        await Assert.That(stored.UserId).IsNotNull();
+        await Assert.That(stored.AccountId).IsNotNull();
     }
 
     [Test]

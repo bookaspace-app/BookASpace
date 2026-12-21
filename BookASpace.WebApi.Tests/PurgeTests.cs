@@ -42,10 +42,10 @@ public class PurgeTests
         (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Booking(hall, 4))).EnsureSuccessStatusCode();
         (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { })).EnsureSuccessStatusCode();
         var bookingId = Factory.Db.Queryable<Booking>().First(b => b.TenantId == org.TenantId).Id;
-        Factory.Db.Insertable(new BookingCalendarEvent { BookingId = bookingId, TenantId = org.TenantId, CalendarId = "cal", EventId = "event" }).ExecuteCommand();
-        Factory.Db.Insertable(new CalendarConnection { Id = Guid.NewGuid(), TenantId = org.TenantId, CalendarId = "cal" }).ExecuteCommand();
+        Factory.Db.Insertable(new BookingCalendarEvent { BookingId = bookingId, CalendarId = "cal", EventId = "event" }).ExecuteCommand();
+        Factory.Db.Insertable(new CalendarConnection { TenantId = org.TenantId, CalendarId = "cal" }).ExecuteCommand();
         Factory.Db.Insertable(new RosterEntry { Id = Guid.NewGuid(), TenantId = org.TenantId, Name = "Rostered", Phone = "+6590000009" }).ExecuteCommand();
-        Factory.Db.Insertable(new MemberClaimToken { Id = Guid.NewGuid(), UserId = Guid.NewGuid(), TenantId = org.TenantId, TokenHash = Guid.NewGuid().ToString("N"), ExpiresAt = DateTimeOffset.UtcNow.AddHours(1) }).ExecuteCommand();
+        Factory.Db.Insertable(new MemberClaimToken { Id = Guid.NewGuid(), AccountId = await Factory.AccountIdOfAsync(org.Admin), TenantId = org.TenantId, TokenHash = Guid.NewGuid().ToString("N"), ExpiresAt = DateTimeOffset.UtcNow.AddHours(1) }).ExecuteCommand();
         return org;
     }
 
@@ -54,7 +54,17 @@ public class PurgeTests
         TenantPurges
             .TenantOwned.ToDictionary(
                 type => type.Name,
-                type => Factory.Db.Ado.GetInt($"SELECT COUNT(*) FROM `{Factory.Db.EntityMaintenance.GetEntityInfo(type).DbTableName}` WHERE `TenantId` = @id", new SqlSugar.SugarParameter("@id", org.TenantId))
+                type =>
+                {
+                    var table = Factory.Db.EntityMaintenance.GetEntityInfo(type).DbTableName;
+                    // These two have no tenant_id of their own: they belong to the organization through their parent
+                    var sql = type == typeof(BookingCalendarEvent)
+                        ? $"SELECT COUNT(*) FROM `{table}` e JOIN `bookings` b ON b.id = e.booking_id WHERE b.tenant_id = @id"
+                        : type == typeof(FacilityTeam)
+                            ? $"SELECT COUNT(*) FROM `{table}` e JOIN `facilities` f ON f.id = e.facility_id WHERE f.tenant_id = @id"
+                            : $"SELECT COUNT(*) FROM `{table}` WHERE `tenant_id` = @id";
+                    return Factory.Db.Ado.GetInt(sql, new SqlSugar.SugarParameter("@id", org.TenantId));
+                }
             );
 
     private async Task AskAsync(TestOrg org, bool due)
@@ -72,10 +82,11 @@ public class PurgeTests
     public async Task Everything_with_a_tenant_id_is_deleted_with_the_organization()
     {
         var owned = TenantPurges.TenantOwned.ToHashSet();
-        var withTenantId = SchemaDifferenceInspector.GetEntityTypes().Where(t => t.GetProperty("TenantId")?.PropertyType == typeof(Guid)).ToList();
+        var withTenantId = typeof(BookASpace.WebApi.Data.Entities.Tenant).Assembly.GetTypes().Where(t => t.Namespace == "BookASpace.WebApi.Data.Entities" && t.IsClass).Where(t => t.GetProperty("TenantId")?.PropertyType == typeof(Guid)).ToList();
 
         await Assert.That(withTenantId.Where(t => !owned.Contains(t)).Select(t => t.Name)).IsEmpty();
-        await Assert.That(owned.Where(t => !withTenantId.Contains(t)).Select(t => t.Name)).IsEmpty();
+        // These two belong to the organization through their parent, and the database deletes them with it
+        await Assert.That(owned.Where(t => !withTenantId.Contains(t) && t != typeof(BookingCalendarEvent) && t != typeof(FacilityTeam)).Select(t => t.Name)).IsEmpty();
     }
 
     [Test]

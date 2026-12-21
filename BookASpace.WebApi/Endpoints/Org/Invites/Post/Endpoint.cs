@@ -1,10 +1,10 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Endpoints.Org.Members;
 using BookASpace.WebApi.Tenancy;
 using Microsoft.Extensions.Options;
-using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Invites.Post;
 
@@ -13,7 +13,7 @@ namespace BookASpace.WebApi.Endpoints.Org.Invites.Post;
 /// off, so a link that is shared further than it should be exposes nothing.
 /// </summary>
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, IOptions<TenantLimits> limits, AuditLog audit) : Endpoint<Request, Response>
+public class Endpoint(ITenantContext tenantContext, InviteRepository invites, TeamRepository teams, IOptions<TenantLimits> limits, AuditLog audit) : Endpoint<Request, Response>
 {
     public override void Configure()
     {
@@ -28,14 +28,14 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, IOption
         var tenantId = tenantContext.Tenant.Id;
         var now = DateTimeOffset.UtcNow;
 
-        if (!await MemberChecks.TeamIsInAsync(sql, tenantId, req.TeamId, ct))
+        if (!await teams.ExistsAsync(tenantId, req.TeamId, ct))
         {
             AddError(r => r.TeamId!, "That isn't one of this organization's teams.", "team-unknown");
             await Send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
             return;
         }
 
-        var active = await sql.Queryable<TenantInvite>().CountAsync(i => i.TenantId == tenantId && i.RevokedAt == null && i.ExpiresAt > now && i.Uses < i.MaxUses, ct);
+        var active = await invites.CountActiveAsync(tenantId, now, ct);
         if (active >= limits.Value.MaxActiveInvites)
         {
             AddError($"There can be {limits.Value.MaxActiveInvites} invite links at a time. Revoke one that isn't needed.", "invite-limit");
@@ -56,7 +56,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, IOption
             CreatedByMemberId = tenantContext.Member.Id,
             CreatedAt = now,
         };
-        await sql.Insertable(invite).ExecuteCommandAsync(ct);
+        await invites.AddAsync(invite, ct);
         await audit.WriteAsync(
             tenantId,
             tenantContext.Member.Id,

@@ -56,7 +56,7 @@ public sealed class TestDatabase : IAsyncDisposable
     private static async Task<TestDatabase> CreateSharedAsync()
     {
         var database = await CreateAsync();
-        database.CreateClient().CodeFirst.InitTables(SchemaDifferenceInspector.GetEntityTypes());
+        await database.MigrateAsync();
         return database;
     }
 
@@ -66,6 +66,13 @@ public sealed class TestDatabase : IAsyncDisposable
         var database = new TestDatabase(await ServerAsync(), $"bookaspace_test_{Guid.NewGuid():N}");
         await database.ExecuteOnServerAsync($"CREATE DATABASE `{database.Name}`");
         return database;
+    }
+
+    /// <summary>Applies the migrations, the way the migrator does.</summary>
+    public Task MigrateAsync()
+    {
+        var result = DatabaseMigrations.Apply(ConnectionString);
+        return result.Successful ? Task.CompletedTask : Task.FromException(result.Error);
     }
 
     /// <summary>A SqlSugar client the way the API creates it.</summary>

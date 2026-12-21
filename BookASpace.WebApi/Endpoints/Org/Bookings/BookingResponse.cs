@@ -1,10 +1,9 @@
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Bookings;
 using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
 using DataBooking = BookASpace.WebApi.Data.Entities.Booking;
-using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
 
 namespace BookASpace.WebApi.Endpoints.Org.Bookings;
 
@@ -49,17 +48,17 @@ public class Person
     public Guid? TeamId { get; init; }
 }
 
-public static class BookingViews
+public sealed class BookingViews(FacilityRepository facilityRepository, MemberRepository memberRepository)
 {
     /// <summary>Bookings as the caller sees them: with the facility and people named, and times in the organization's zone.</summary>
-    public static async Task<List<BookingResponse>> ToResponsesAsync(ISqlSugarClient sql, ITenantContext context, IReadOnlyList<DataBooking> rows, CancellationToken ct)
+    public async Task<List<BookingResponse>> ToResponsesAsync(ITenantContext context, IReadOnlyList<DataBooking> rows, CancellationToken ct)
     {
         var tenant = context.Tenant;
         var tenantId = tenant.Id;
         var zone = TenantTimeZone.Of(tenant);
-        var facilities = (await sql.Queryable<DataFacility>().Where(f => f.TenantId == tenantId).ToListAsync(ct)).ToDictionary(f => f.Id);
+        var facilities = (await facilityRepository.ListAsync(tenantId, ct)).ToDictionary(f => f.Id);
         // Including those who have left: what they booked is still theirs
-        var members = (await sql.Queryable<TenantMember>().Where(m => m.TenantId == tenantId).ToListAsync(ct)).ToDictionary(m => m.Id);
+        var members = await memberRepository.ByIdAsync(tenantId, ct);
 
         Person? PersonOf(Guid? id) =>
             id is { } memberId && members.TryGetValue(memberId, out var m) ? new Person { MemberId = m.Id, DisplayName = m.DisplayName, TeamId = m.TeamId } : null;
@@ -73,8 +72,8 @@ public static class BookingViews
                     Id = row.Id,
                     FacilityId = row.FacilityId,
                     FacilityName = facilities.GetValueOrDefault(row.FacilityId)?.Name,
-                    StartDateTime = TimeZoneInfo.ConvertTime(row.StartUtc, zone),
-                    EndDateTime = TimeZoneInfo.ConvertTime(row.EndUtc, zone),
+                    StartDateTime = TimeZoneInfo.ConvertTime(row.StartsAt, zone),
+                    EndDateTime = TimeZoneInfo.ConvertTime(row.EndsAt, zone),
                     Title = row.Title,
                     Description = row.Description,
                     ContactName = row.ContactName,

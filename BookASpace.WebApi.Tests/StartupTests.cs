@@ -23,7 +23,7 @@ public class StartupTests
     }
 
     [Test]
-    public async Task The_api_does_not_start_against_a_database_that_is_missing_the_schema()
+    public async Task The_api_does_not_start_against_a_database_that_is_missing_migrations()
     {
         await using var database = await TestDatabase.CreateAsync();
         await using var factory = Factory(database.ConnectionString);
@@ -31,14 +31,14 @@ public class StartupTests
         var exception = await Assert.That(() => factory.CreateClient()).Throws<InvalidOperationException>();
 
         await Assert.That(exception!.Message).Contains("BookASpace.DbMigrator");
-        await Assert.That(exception.Message).Contains("Table Booking is missing");
+        await Assert.That(exception.Message).Contains("V001__initial_schema.sql");
     }
 
     [Test]
-    public async Task The_api_starts_once_the_schema_has_been_applied()
+    public async Task The_api_starts_once_the_migrations_have_been_applied()
     {
         await using var database = await TestDatabase.CreateAsync();
-        database.CreateClient().CodeFirst.InitTables(SchemaDifferenceInspector.GetEntityTypes());
+        await database.MigrateAsync();
         await using var factory = Factory(database.ConnectionString);
 
         using var client = factory.CreateClient();

@@ -69,7 +69,7 @@ public sealed class ResolveTenant : IPreProcessor<object>
     }
 
     private static Task<TenantMember?> FindMemberAsync(ISqlSugarClient sql, Guid tenantId, Guid accountId, CancellationToken ct) =>
-        sql.Queryable<TenantMember>().FirstAsync(m => m.TenantId == tenantId && m.UserId == accountId, ct)!;
+        sql.Queryable<TenantMember>().FirstAsync(m => m.TenantId == tenantId && m.AccountId == accountId, ct)!;
 }
 
 /// <summary>

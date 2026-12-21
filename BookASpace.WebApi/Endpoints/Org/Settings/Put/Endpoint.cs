@@ -1,13 +1,13 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Settings.Put;
 
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLog audit) : Endpoint<Request, Get.Response>
+public class Endpoint(ITenantContext tenantContext, TenantRepository tenants, AuditLog audit) : Endpoint<Request, Get.Response>
 {
     public override void Configure()
     {
@@ -20,8 +20,8 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
     public override async Task HandleAsync(Request req, CancellationToken ct)
     {
         var id = tenantContext.Tenant.Id;
-        var claimEnabled = req.ClaimingEnabled ?? tenantContext.Tenant.ClaimingEnabled;
-        if (claimEnabled && !tenantContext.Tenant.ClaimingEnabled)
+        var claimEnabled = req.ClaimingEnabled ?? tenantContext.Tenant.IsClaimingEnabled;
+        if (claimEnabled && !tenantContext.Tenant.IsClaimingEnabled)
         {
             AddError(r => r.ClaimingEnabled!, "Claiming places can be turned off, and not on again.", "claim-cannot-enable");
             await Send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
@@ -31,18 +31,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
         var name = req.Name.Trim();
         var timeZone = req.TimeZone.Trim();
         var countryCode = req.DefaultCountryCode.Trim();
-        await sql.Updateable<Tenant>()
-            .SetColumns(t => new Tenant
-            {
-                Name = name,
-                TimeZone = timeZone,
-                DefaultCountryCode = countryCode,
-                SlotMinutes = req.SlotMinutes,
-                RequireApproval = req.RequireApproval,
-                ClaimingEnabled = claimEnabled,
-            })
-            .Where(t => t.Id == id)
-            .ExecuteCommandAsync(ct);
+        await tenants.UpdateSettingsAsync(id, name, timeZone, countryCode, req.SlotMinutes, req.RequireApproval, claimEnabled, ct);
 
         var before = tenantContext.Tenant;
         var changes = new (bool Changed, string What)[]
@@ -51,8 +40,8 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
             (timeZone != before.TimeZone, "time zone"),
             (countryCode != before.DefaultCountryCode, "calling code"),
             (req.SlotMinutes != before.SlotMinutes, "shortest booking"),
-            (req.RequireApproval != before.RequireApproval, "whether people who join wait to be let in"),
-            (claimEnabled != before.ClaimingEnabled, "claiming places from the previous version"),
+            (req.RequireApproval != before.RequiresApproval, "whether people who join wait to be let in"),
+            (claimEnabled != before.IsClaimingEnabled, "claiming places from the previous version"),
         }
             .Where(c => c.Changed)
             .Select(c => c.What)

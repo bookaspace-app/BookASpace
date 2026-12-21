@@ -143,8 +143,8 @@ public sealed class CalendarBookingSync(ISqlSugarClient sql, CalendarService cal
             Status = "confirmed",
             Summary = $"{team} {booking.Title}".Trim(),
             Location = string.IsNullOrWhiteSpace(facility?.Category) ? facility?.Name : $"{facility.Name} ({facility.Category})",
-            Start = new EventDateTime { DateTimeDateTimeOffset = TimeZoneInfo.ConvertTime(booking.StartUtc, zone), TimeZone = tenant.TimeZone },
-            End = new EventDateTime { DateTimeDateTimeOffset = TimeZoneInfo.ConvertTime(booking.EndUtc, zone), TimeZone = tenant.TimeZone },
+            Start = new EventDateTime { DateTimeDateTimeOffset = TimeZoneInfo.ConvertTime(booking.StartsAt, zone), TimeZone = tenant.TimeZone },
+            End = new EventDateTime { DateTimeDateTimeOffset = TimeZoneInfo.ConvertTime(booking.EndsAt, zone), TimeZone = tenant.TimeZone },
             Description = $"""
                 Contact: {booking.ContactName} / {booking.ContactPhone}
 
@@ -182,7 +182,6 @@ public sealed class CalendarBookingSync(ISqlSugarClient sql, CalendarService cal
                         new BookingCalendarEvent
                         {
                             BookingId = bookingId,
-                            TenantId = booking.TenantId,
                             CalendarId = calendarId,
                             EventId = eventId,
                             SyncedRevision = revision,
@@ -216,13 +215,13 @@ public sealed class CalendarBookingSync(ISqlSugarClient sql, CalendarService cal
 
     private async Task MarkFailedAsync(CalendarConnection connection, GoogleApiException e, CancellationToken cancellationToken)
     {
-        var id = connection.Id;
+        var tenantId = connection.TenantId;
         var active = CalendarConnectionStatus.Active;
         var error = $"{(int)e.HttpStatusCode} {e.Message}";
         error = error.Length <= 1000 ? error : error[..1000];
         var stopped = await sql.Updateable<CalendarConnection>()
             .SetColumns(c => new CalendarConnection { Status = CalendarConnectionStatus.Failed, LastError = error })
-            .Where(c => c.Id == id && c.Status == active)
+            .Where(c => c.TenantId == tenantId && c.Status == active)
             .ExecuteCommandAsync(cancellationToken);
         if (stopped > 0)
         {

@@ -1,14 +1,14 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Audit.Get;
 
 /// <summary>What has been done to the organization, the latest first, for its admins. People are named as they are now: somebody whose account was erased is a former member.</summary>
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql) : Endpoint<Request, List<Response>>
+public class Endpoint(ITenantContext tenantContext, AuditLog audit, MemberRepository members) : Endpoint<Request, List<Response>>
 {
     public const int DefaultLimit = 50;
     public const int MaxLimit = 200;
@@ -27,17 +27,10 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql) : Endpo
         var limit = Math.Clamp(req.Limit ?? DefaultLimit, 1, MaxLimit);
         var before = req.Before;
 
-        var entries = await sql.Queryable<AuditEntry>()
-            .Where(e => e.TenantId == tenantId)
-            .WhereIF(before is not null, e => e.At < before)
-            .OrderByDescending(e => e.At)
-            .Take(limit)
-            .ToListAsync(ct);
+        var entries = await audit.ListLatestAsync(tenantId, before, limit, ct);
 
         var memberIds = entries.SelectMany(e => new[] { e.ActorMemberId, e.TargetType == "member" ? e.TargetId : null }).Where(id => id is not null).Select(id => id!.Value).Distinct().ToList();
-        var names = memberIds.Count == 0
-            ? []
-            : (await sql.Queryable<TenantMember>().Where(m => m.TenantId == tenantId && memberIds.Contains(m.Id)).Select(m => new { m.Id, m.DisplayName }).ToListAsync(ct)).ToDictionary(m => m.Id, m => m.DisplayName);
+        var names = await members.NamesAsync(tenantId, memberIds, ct);
 
         Person? Named(Guid? id) => id is { } known && names.TryGetValue(known, out var name) ? new Person { MemberId = known, DisplayName = name } : null;
 
@@ -46,7 +39,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql) : Endpo
                 .Select(e => new Response
                 {
                     Id = e.Id,
-                    At = e.At,
+                    At = e.OccurredAt,
                     Actor = Named(e.ActorMemberId),
                     Action = e.Action,
                     Summary = e.Summary,

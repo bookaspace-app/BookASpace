@@ -154,7 +154,7 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
     [Test]
     public async Task Bookings_are_copied_to_the_tenants_calendar_when_it_has_one()
     {
-        factory.Db.Insertable(new CalendarConnection { Id = Guid.NewGuid(), TenantId = factory.TenantId, CalendarId = FakeGoogle.MainCalendar }).ExecuteCommand();
+        factory.Db.Insertable(new CalendarConnection { TenantId = factory.TenantId, CalendarId = FakeGoogle.MainCalendar }).ExecuteCommand();
         using var client = factory.CreateClientFor(Users.Booker);
 
         var created = await client.PostAsJsonAsync(

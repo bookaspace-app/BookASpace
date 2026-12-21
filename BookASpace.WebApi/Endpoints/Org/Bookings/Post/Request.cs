@@ -1,3 +1,4 @@
+using BookASpace.WebApi.Endpoints.Org.Bookings;
 namespace BookASpace.WebApi.Endpoints.Org.Bookings.Post;
 
 public class Request

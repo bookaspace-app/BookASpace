@@ -43,7 +43,7 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
         var tenantId = snapshot.Tenant.Id;
         var rows = await sql.Queryable<DataBooking>()
             .Where(b => b.TenantId == tenantId && b.CancelledAt == null)
-            .OrderBy(b => b.StartUtc)
+            .OrderBy(b => b.StartsAt)
             .ToListAsync(cancellationToken);
 
         return rows.Select(snapshot.ToBooking).ToList();
@@ -88,8 +88,8 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
         var existing = await FindBookingsBetweenAsync(
             tenantId,
             facilityIds,
-            rows.Min(r => r.StartUtc),
-            rows.Max(r => r.EndUtc),
+            rows.Min(r => r.StartsAt),
+            rows.Max(r => r.EndsAt),
             excluding: null,
             cancellationToken
         );
@@ -171,11 +171,11 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
             throw new KeyNotFoundException($"Booking {bookingId} does not exist.");
         }
 
-        var start = updated.StartDateTime?.ToUniversalTime() ?? row.StartUtc;
-        var end = updated.EndDateTime?.ToUniversalTime() ?? row.EndUtc;
+        var start = updated.StartDateTime?.ToUniversalTime() ?? row.StartsAt;
+        var end = updated.EndDateTime?.ToUniversalTime() ?? row.EndsAt;
 
         // Work out here whether the time moved. The caller's copy can be stale.
-        var moved = row.FacilityId != facility.Id || row.StartUtc != start || row.EndUtc != end;
+        var moved = row.FacilityId != facility.Id || row.StartsAt != start || row.EndsAt != end;
         if (checkForClash || moved)
         {
             var clash = (
@@ -189,12 +189,12 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
         }
 
         var now = DateTimeOffset.UtcNow;
-        var previousStart = row.StartUtc;
-        var previousEnd = row.EndUtc;
+        var previousStart = row.StartsAt;
+        var previousEnd = row.EndsAt;
         var timeChanged = previousStart != start || previousEnd != end;
         row.FacilityId = facility.Id;
-        row.StartUtc = start;
-        row.EndUtc = end;
+        row.StartsAt = start;
+        row.EndsAt = end;
         row.Title = updated.Title ?? string.Empty;
         row.Description = updated.Description;
         row.ContactName = updated.ContactName;
@@ -208,8 +208,8 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
             .UpdateColumns(b => new
             {
                 b.FacilityId,
-                b.StartUtc,
-                b.EndUtc,
+                b.StartsAt,
+                b.EndsAt,
                 b.Title,
                 b.Description,
                 b.ContactName,
@@ -335,8 +335,8 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
                 Id = Guid.NewGuid(),
                 TenantId = tenant.Id,
                 FacilityId = facility.Id,
-                StartUtc = booking.StartDateTime!.Value.ToUniversalTime(),
-                EndUtc = booking.EndDateTime!.Value.ToUniversalTime(),
+                StartsAt = booking.StartDateTime!.Value.ToUniversalTime(),
+                EndsAt = booking.EndDateTime!.Value.ToUniversalTime(),
                 Title = booking.Title ?? string.Empty,
                 Description = booking.Description,
                 ContactName = booking.ContactName,
@@ -355,8 +355,8 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
             {
                 Id = row.Id,
                 FacilityName = _facilitiesById.TryGetValue(row.FacilityId, out var facility) ? facility.Name : null,
-                StartDateTime = TimeZoneInfo.ConvertTime(row.StartUtc, zone),
-                EndDateTime = TimeZoneInfo.ConvertTime(row.EndUtc, zone),
+                StartDateTime = TimeZoneInfo.ConvertTime(row.StartsAt, zone),
+                EndDateTime = TimeZoneInfo.ConvertTime(row.EndsAt, zone),
                 Title = row.Title,
                 Description = row.Description,
                 ContactName = row.ContactName,

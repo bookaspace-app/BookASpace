@@ -77,8 +77,8 @@ public class OrgCalendarTests
             Id = bookingId,
             TenantId = org.TenantId,
             FacilityId = org.AddFacility("Hall"),
-            StartUtc = DateTimeOffset.UtcNow.AddHours(1),
-            EndUtc = DateTimeOffset.UtcNow.AddHours(2),
+            StartsAt = DateTimeOffset.UtcNow.AddHours(1),
+            EndsAt = DateTimeOffset.UtcNow.AddHours(2),
             Title = "Courtyard",
             BookedByMemberId = memberId,
         }).ExecuteCommand();

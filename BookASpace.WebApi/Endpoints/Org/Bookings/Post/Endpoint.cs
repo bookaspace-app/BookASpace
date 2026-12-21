@@ -1,18 +1,18 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
+using BookASpace.WebApi.Endpoints.Org.Bookings;
 using FluentValidation.Results;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Bookings;
 using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
-using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
 
 namespace BookASpace.WebApi.Endpoints.Org.Bookings.Post;
 
 /// <summary>Books one or several slots as the caller.</summary>
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantBookings bookings, TenantQuotas quotas) : Endpoint<Request, List<BookingResponse>>
+public class Endpoint(ITenantContext tenantContext, FacilityRepository facilityRepository, BookingViews views, TenantBookings bookings, TenantQuotas quotas) : Endpoint<Request, List<BookingResponse>>
 {
     public override void Configure()
     {
@@ -28,8 +28,8 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
         var zone = TenantTimeZone.Of(tenant);
         var now = DateTimeOffset.UtcNow;
 
-        var facilities = (await sql.Queryable<DataFacility>().Where(f => f.TenantId == tenant.Id).ToListAsync(ct)).ToDictionary(f => f.Id);
-        var access = (await sql.Queryable<FacilityTeamAccess>().Where(a => a.TenantId == tenant.Id).ToListAsync(ct)).ToLookup(a => a.FacilityId, a => a.TeamId);
+        var facilities = (await facilityRepository.ListAsync(tenant.Id, ct)).ToDictionary(f => f.Id);
+        var access = await facilityRepository.TeamAccessAsync(tenant.Id, ct);
 
         for (var i = 0; i < req.Slots.Count; i++)
         {
@@ -86,7 +86,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
             return;
         }
 
-        await Send.ResponseAsync(await BookingViews.ToResponsesAsync(sql, tenantContext, result.Created, ct), StatusCodes.Status201Created, ct);
+        await Send.ResponseAsync(await views.ToResponsesAsync(tenantContext, result.Created, ct), StatusCodes.Status201Created, ct);
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

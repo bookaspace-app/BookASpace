@@ -1,13 +1,13 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data.Entities;
-using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Me.Get;
 
 /// <summary>Who is signed in, and which organizations they are in: what the app needs to decide where to take them.</summary>
 [RequiresClerk]
-public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : EndpointWithoutRequest<Response>
+public class Endpoint(ICurrentAccount currentAccount, MemberRepository members, TenantRepository tenantRepository) : EndpointWithoutRequest<Response>
 {
     public override void Configure()
     {
@@ -25,12 +25,8 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : End
         }
 
         var accountId = account.Id;
-        var removed = MemberStatus.Removed;
-        var members = await sql.Queryable<TenantMember>().Where(m => m.UserId == accountId && m.Status != removed).ToListAsync(ct);
-        var tenantIds = members.Select(m => m.TenantId).Distinct().ToList();
-        var tenants = tenantIds.Count == 0
-            ? new Dictionary<Guid, Tenant>()
-            : (await sql.Queryable<Tenant>().Where(t => tenantIds.Contains(t.Id)).ToListAsync(ct)).ToDictionary(t => t.Id);
+        var places = await members.ListOfAccountAsync(accountId, includeRemoved: false, ct);
+        var tenants = await tenantRepository.ListAsync(places.Select(m => m.TenantId).Distinct().ToList(), ct);
 
         await Send.OkAsync(
             new Response
@@ -38,7 +34,7 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : End
                 Id = account.Id,
                 Name = account.Name,
                 Email = account.Email,
-                Memberships = members
+                Memberships = places
                     .Where(m => tenants.ContainsKey(m.TenantId))
                     .Select(m => new Membership
                     {

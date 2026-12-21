@@ -18,7 +18,6 @@ var app = ConsoleApp
                 configuration.GetConnectionString("db")
                 ?? throw new InvalidOperationException("ConnectionStrings:db is required.");
 
-            services.AddSingleton(new DatabaseTarget(connectionString));
             services.AddSingleton<ISqlSugarClient>(_ => SqlSugarClientFactory.Create(connectionString));
             services.AddScoped<MemberPromotions>();
             services.AddScoped<TenantSuspensions>();
@@ -31,7 +30,6 @@ var app = ConsoleApp
         logging.AddConsole();
     });
 
-app.Add<DiffCommand>();
 app.Add<ApplyCommand>();
 app.Add<PromoteAdminCommand>();
 app.Add<SuspendCommand>();

@@ -1,3 +1,4 @@
+using BookASpace.WebApi.Bookings;
 using FastEndpoints;
 using FluentValidation;
 
@@ -7,7 +8,7 @@ public class Validator : Validator<Request>
 {
     public Validator()
     {
-        RuleFor(r => r.Title).NotEmpty().MaximumLength(100);
+        RuleFor(r => r.Title).NotEmpty().MaximumLength(BookingRules.MaxTitleLength);
         RuleFor(r => r.Description).MaximumLength(2000);
         RuleFor(r => r.ContactName).MaximumLength(200);
         RuleFor(r => r.ContactPhone).MaximumLength(32);

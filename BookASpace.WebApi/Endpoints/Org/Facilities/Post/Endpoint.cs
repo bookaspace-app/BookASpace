@@ -1,15 +1,15 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
 using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
 
 namespace BookASpace.WebApi.Endpoints.Org.Facilities.Post;
 
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQuotas quotas, AuditLog audit) : Endpoint<Request, FacilityResponse>
+public class Endpoint(ITenantContext tenantContext, FacilityRepository facilities, TeamRepository teams, Database database, TenantQuotas quotas, AuditLog audit) : Endpoint<Request, FacilityResponse>
 {
     public override void Configure()
     {
@@ -30,7 +30,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
         }
 
         var teamIds = req.TeamIds.Distinct().ToList();
-        if (!await FacilityResponse.AllTeamsAreInAsync(sql, tenantId, teamIds, ct))
+        if (!await teams.AllExistAsync(tenantId, teamIds, ct))
         {
             AddError(r => r.TeamIds, "One of the teams isn't one of this organization's.", "team-unknown");
             await Send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
@@ -43,20 +43,16 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
             TenantId = tenantId,
             Name = req.Name.Trim(),
             Category = string.IsNullOrWhiteSpace(req.Category) ? null : req.Category.Trim(),
-            AvailableToAll = req.AvailableToAll,
+            IsAvailableToAll = req.AvailableToAll,
         };
 
         try
         {
-            using var tran = sql.Ado.UseTran();
-            await sql.Insertable(facility).ExecuteCommandAsync(ct);
-            if (teamIds.Count > 0)
-            {
-                await sql.Insertable(teamIds.Select(teamId => new FacilityTeamAccess { Id = Guid.NewGuid(), TenantId = tenantId, FacilityId = facility.Id, TeamId = teamId }).ToList()).ExecuteCommandAsync(ct);
-            }
+            using var tran = database.BeginTransaction();
+            await facilities.AddAsync(facility, teamIds, ct);
 
             await audit.WriteAsync(tenantId, tenantContext.Member.Id, "facility.created", $"Added the facility {facility.Name}.", "facility", facility.Id, ct);
-            tran.CommitTran();
+            tran.Commit();
         }
         catch (Exception e) when (e.IsDuplicate())
         {

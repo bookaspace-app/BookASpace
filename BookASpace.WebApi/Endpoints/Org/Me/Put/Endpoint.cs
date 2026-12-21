@@ -1,8 +1,8 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Me.Put;
 
@@ -11,7 +11,7 @@ namespace BookASpace.WebApi.Endpoints.Org.Me.Put;
 /// their account again has it follow that name once more (see <see cref="MemberNames"/>).
 /// </summary>
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLog audit) : Endpoint<Request, Get.Me>
+public class Endpoint(ITenantContext tenantContext, MemberRepository members, AuditLog audit) : Endpoint<Request, Get.Me>
 {
     public override void Configure()
     {
@@ -28,10 +28,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
         var displayName = req.DisplayName.Trim();
         if (displayName != member.DisplayName)
         {
-            await sql.Updateable<TenantMember>()
-                .SetColumns(m => new TenantMember { DisplayName = displayName })
-                .Where(m => m.Id == id && m.TenantId == tenantId)
-                .ExecuteCommandAsync(ct);
+            await members.RenameAsync(tenantId, id, displayName, ct);
             await audit.WriteAsync(tenantId, id, "member.renamed", "Changed their name.", "member", id, ct);
         }
 

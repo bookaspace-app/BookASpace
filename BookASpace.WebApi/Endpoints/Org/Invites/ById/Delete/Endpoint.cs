@@ -1,14 +1,14 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Invites.ById.Delete;
 
 /// <summary>Stops a link working. Those who joined with it stay.</summary>
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLog audit) : Endpoint<Request>
+public class Endpoint(ITenantContext tenantContext, InviteRepository invites, AuditLog audit) : Endpoint<Request>
 {
     public override void Configure()
     {
@@ -23,15 +23,14 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
         var tenantId = tenantContext.Tenant.Id;
         var id = req.Id;
         var now = DateTimeOffset.UtcNow;
-        if (!await sql.Queryable<TenantInvite>().AnyAsync(i => i.Id == id && i.TenantId == tenantId, ct))
+        if (!await invites.ExistsAsync(tenantId, id, ct))
         {
             await Send.NotFoundAsync(ct);
             return;
         }
 
         // One that is already revoked keeps the time it was
-        var stopped = await sql.Updateable<TenantInvite>().SetColumns(i => new TenantInvite { RevokedAt = now }).Where(i => i.Id == id && i.TenantId == tenantId && i.RevokedAt == null).ExecuteCommandAsync(ct);
-        if (stopped > 0)
+        if (await invites.RevokeAsync(tenantId, id, now, ct))
         {
             await audit.WriteAsync(tenantId, tenantContext.Member.Id, "invite.stopped", "Stopped an invite link.", "invite", id, ct);
         }

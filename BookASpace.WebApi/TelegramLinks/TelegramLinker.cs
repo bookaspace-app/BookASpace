@@ -36,23 +36,23 @@ public sealed class TelegramLinker(ISqlSugarClient sql, TelegramBotClient bot, I
     public sealed record Status(bool Linked, DateTimeOffset? LinkedAt);
 
     /// <summary>A link to open in Telegram. It replaces one that hasn't been used, and doesn't touch the chat that is linked already until it is.</summary>
-    public async Task<Started> StartAsync(Guid userId, CancellationToken ct)
+    public async Task<Started> StartAsync(Guid accountId, CancellationToken ct)
     {
         var token = InviteTokens.Generate();
         var hash = InviteTokens.Hash(token);
         var expiresAt = DateTimeOffset.UtcNow.Add(TokenLifetime);
 
-        var updated = await SetTokenAsync(userId, hash, expiresAt, ct);
+        var updated = await SetTokenAsync(accountId, hash, expiresAt, ct);
         if (updated == 0)
         {
             try
             {
-                await sql.Insertable(new TelegramLink { Id = Guid.NewGuid(), UserId = userId, TokenHash = hash, TokenExpiresAt = expiresAt }).ExecuteCommandAsync(ct);
+                await sql.Insertable(new TelegramLinkToken { AccountId = accountId, TokenHash = hash, ExpiresAt = expiresAt }).ExecuteCommandAsync(ct);
             }
             catch (Exception e) when (e.IsDuplicate())
             {
                 // Asked twice at the same moment, and the other made the row
-                await SetTokenAsync(userId, hash, expiresAt, ct);
+                await SetTokenAsync(accountId, hash, expiresAt, ct);
             }
         }
 
@@ -60,17 +60,19 @@ public sealed class TelegramLinker(ISqlSugarClient sql, TelegramBotClient bot, I
         return new Started(token, $"https://t.me/{username}?start={token}", expiresAt);
     }
 
-    public async Task<Status> GetAsync(Guid userId, CancellationToken ct)
+    public Task<TelegramLink?> FindAsync(Guid accountId, CancellationToken ct) => sql.Queryable<TelegramLink>().FirstAsync(l => l.AccountId == accountId, ct)!;
+
+    public async Task<Status> GetAsync(Guid accountId, CancellationToken ct)
     {
-        var link = await sql.Queryable<TelegramLink>().FirstAsync(l => l.UserId == userId, ct);
-        return new Status(link?.ChatId is not null, link?.LinkedAt);
+        var link = await FindAsync(accountId, ct);
+        return new Status(link is not null, link?.LinkedAt);
     }
 
-    public async Task UnlinkAsync(Guid userId, CancellationToken ct) =>
-        await sql.Updateable<TelegramLink>()
-            .SetColumns(l => new TelegramLink { ChatId = null, LinkedAt = null, TokenHash = null, TokenExpiresAt = null })
-            .Where(l => l.UserId == userId)
-            .ExecuteCommandAsync(ct);
+    public async Task UnlinkAsync(Guid accountId, CancellationToken ct)
+    {
+        await sql.Deleteable<TelegramLink>().Where(l => l.AccountId == accountId).ExecuteCommandAsync(ct);
+        await sql.Deleteable<TelegramLinkToken>().Where(t => t.AccountId == accountId).ExecuteCommandAsync(ct);
+    }
 
     /// <summary>
     /// Links the chat to whoever asked for the token, if it is one that is waiting and hasn't run out, and the token
@@ -81,23 +83,21 @@ public sealed class TelegramLinker(ISqlSugarClient sql, TelegramBotClient bot, I
     {
         var hash = InviteTokens.Hash(token);
         var now = DateTimeOffset.UtcNow;
-        Guid userId;
+        Guid accountId;
 
         try
         {
             using var tran = sql.Ado.UseTran();
-            var link = await sql.Queryable<TelegramLink>().Where(l => l.TokenHash == hash && l.TokenExpiresAt > now).TranLock(DbLockType.Wait).FirstAsync(ct);
-            if (link is null)
+            var waiting = await sql.Queryable<TelegramLinkToken>().Where(t => t.TokenHash == hash && t.ExpiresAt > now).TranLock(DbLockType.Wait).FirstAsync(ct);
+            if (waiting is null)
             {
                 return null;
             }
 
-            userId = link.UserId;
-            await sql.Updateable<TelegramLink>().SetColumns(l => new TelegramLink { ChatId = null, LinkedAt = null }).Where(l => l.ChatId == chatId && l.UserId != userId).ExecuteCommandAsync(ct);
-            await sql.Updateable<TelegramLink>()
-                .SetColumns(l => new TelegramLink { ChatId = chatId, LinkedAt = now, TokenHash = null, TokenExpiresAt = null })
-                .Where(l => l.Id == link.Id)
-                .ExecuteCommandAsync(ct);
+            accountId = waiting.AccountId;
+            await sql.Deleteable<TelegramLink>().Where(l => l.ChatId == chatId || l.AccountId == accountId).ExecuteCommandAsync(ct);
+            await sql.Insertable(new TelegramLink { AccountId = accountId, ChatId = chatId, LinkedAt = now }).ExecuteCommandAsync(ct);
+            await sql.Deleteable<TelegramLinkToken>().Where(t => t.AccountId == accountId).ExecuteCommandAsync(ct);
             tran.CommitTran();
             BookASpaceMetrics.TelegramLinked.Add(1);
         }
@@ -107,7 +107,7 @@ public sealed class TelegramLinker(ISqlSugarClient sql, TelegramBotClient bot, I
             return null;
         }
 
-        var account = await sql.Queryable<UserAccount>().FirstAsync(a => a.Id == userId, ct);
+        var account = await sql.Queryable<UserAccount>().FirstAsync(a => a.Id == accountId, ct);
         return account?.Name ?? account?.Email ?? "your account";
     }
 
@@ -115,27 +115,17 @@ public sealed class TelegramLinker(ISqlSugarClient sql, TelegramBotClient bot, I
     /// Connects the chat to the account for notifications, unless the account already has a chat connected or another
     /// account has this chat. Used after a claim, where the chat has just proved who the user is.
     /// </summary>
-    public async Task LinkIfNoneAsync(Guid userId, string chatId, CancellationToken ct)
+    public async Task LinkIfNoneAsync(Guid accountId, string chatId, CancellationToken ct)
     {
         try
         {
-            var taken = await sql.Queryable<TelegramLink>().AnyAsync(l => l.ChatId == chatId, ct);
-            var link = await sql.Queryable<TelegramLink>().FirstAsync(l => l.UserId == userId, ct);
-            if (taken || link?.ChatId is not null)
+            if (await sql.Queryable<TelegramLink>().AnyAsync(l => l.ChatId == chatId || l.AccountId == accountId, ct))
             {
                 return;
             }
 
-            var now = DateTimeOffset.UtcNow;
-            if (link is null)
-            {
-                await sql.Insertable(new TelegramLink { Id = Guid.NewGuid(), UserId = userId, ChatId = chatId, LinkedAt = now }).ExecuteCommandAsync(ct);
-                BookASpaceMetrics.TelegramLinked.Add(1);
-            }
-            else if (await sql.Updateable<TelegramLink>().SetColumns(l => new TelegramLink { ChatId = chatId, LinkedAt = now }).Where(l => l.Id == link.Id && l.ChatId == null).ExecuteCommandAsync(ct) > 0)
-            {
-                BookASpaceMetrics.TelegramLinked.Add(1);
-            }
+            await sql.Insertable(new TelegramLink { AccountId = accountId, ChatId = chatId, LinkedAt = DateTimeOffset.UtcNow }).ExecuteCommandAsync(ct);
+            BookASpaceMetrics.TelegramLinked.Add(1);
         }
         catch (Exception e) when (e.IsDuplicate())
         {
@@ -143,6 +133,6 @@ public sealed class TelegramLinker(ISqlSugarClient sql, TelegramBotClient bot, I
         }
     }
 
-    private Task<int> SetTokenAsync(Guid userId, string hash, DateTimeOffset expiresAt, CancellationToken ct) =>
-        sql.Updateable<TelegramLink>().SetColumns(l => new TelegramLink { TokenHash = hash, TokenExpiresAt = expiresAt }).Where(l => l.UserId == userId).ExecuteCommandAsync(ct);
+    private Task<int> SetTokenAsync(Guid accountId, string hash, DateTimeOffset expiresAt, CancellationToken ct) =>
+        sql.Updateable<TelegramLinkToken>().SetColumns(t => new TelegramLinkToken { TokenHash = hash, ExpiresAt = expiresAt }).Where(t => t.AccountId == accountId).ExecuteCommandAsync(ct);
 }

@@ -31,7 +31,7 @@ public sealed class AccountErasure(ISqlSugarClient sql, ILogger<AccountErasure> 
             }
 
             var userId = account.Id;
-            var places = await sql.Queryable<TenantMember>().Where(m => m.UserId == userId).TranLock(DbLockType.Wait).ToListAsync(ct);
+            var places = await sql.Queryable<TenantMember>().Where(m => m.AccountId == userId).TranLock(DbLockType.Wait).ToListAsync(ct);
             tenantIds = places.Select(m => m.TenantId).Distinct().ToList();
 
             await sql.Updateable<UserAccount>().SetColumns(a => new UserAccount { DeletedAt = now, Name = null, Email = null }).Where(a => a.Id == userId).ExecuteCommandAsync(ct);
@@ -41,15 +41,15 @@ public sealed class AccountErasure(ISqlSugarClient sql, ILogger<AccountErasure> 
                 {
                     DisplayName = FormerMemberName,
                     Phone = null,
-                    LegacyChatId = null,
+                    LegacyTelegramChatId = null,
                     Role = MemberRole.Member,
                     NotificationScope = NotificationScope.None,
                     Status = MemberStatus.Removed,
                 })
-                .Where(m => m.UserId == userId)
+                .Where(m => m.AccountId == userId)
                 .ExecuteCommandAsync(ct);
-            await sql.Deleteable<TelegramLink>().Where(l => l.UserId == userId).ExecuteCommandAsync(ct);
-            await sql.Deleteable<MemberClaimToken>().Where(t => t.UserId == userId).ExecuteCommandAsync(ct);
+            await sql.Deleteable<TelegramLink>().Where(l => l.AccountId == userId).ExecuteCommandAsync(ct);
+            await sql.Deleteable<MemberClaimToken>().Where(t => t.AccountId == userId).ExecuteCommandAsync(ct);
             tran.CommitTran();
         }
 

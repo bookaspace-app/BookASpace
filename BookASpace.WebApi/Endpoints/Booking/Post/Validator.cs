@@ -1,3 +1,4 @@
+using BookASpace.WebApi.Bookings;
 using FastEndpoints;
 using FluentValidation;
 
@@ -23,6 +24,6 @@ public class Validator : Validator<Request>
             .Must(s => s.Minute % 30 == 0)
             .WithMessage("Duration must be in 30 minute intervals");
 
-        RuleFor(r => r.Title).NotEmpty().MaximumLength(100);
+        RuleFor(r => r.Title).NotEmpty().MaximumLength(BookingRules.MaxTitleLength);
     }
 }

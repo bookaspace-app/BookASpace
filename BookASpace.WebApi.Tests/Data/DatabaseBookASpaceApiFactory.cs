@@ -63,10 +63,10 @@ public class DatabaseBookASpaceApiFactory : BookASpaceApiFactory
     private void AddFacility(string name, string category, bool all, params string[] teams)
     {
         var id = Guid.NewGuid();
-        _db.Insertable(new DataFacility { Id = id, TenantId = _tenantId, Name = name, Category = category, AvailableToAll = all }).ExecuteCommand();
+        _db.Insertable(new DataFacility { Id = id, TenantId = _tenantId, Name = name, Category = category, IsAvailableToAll = all }).ExecuteCommand();
         foreach (var team in teams)
         {
-            _db.Insertable(new FacilityTeamAccess { Id = Guid.NewGuid(), TenantId = _tenantId, FacilityId = id, TeamId = _teams[team] }).ExecuteCommand();
+            _db.Insertable(new FacilityTeam { FacilityId = id, TeamId = _teams[team] }).ExecuteCommand();
         }
     }
 
@@ -87,7 +87,7 @@ public class DatabaseBookASpaceApiFactory : BookASpaceApiFactory
                     TeamId = teamId,
                     DisplayName = name,
                     Phone = PhoneNumbers.ToStored(phone),
-                    LegacyChatId = string.IsNullOrEmpty(telegramChatId) ? null : telegramChatId,
+                    LegacyTelegramChatId = string.IsNullOrEmpty(telegramChatId) ? null : telegramChatId,
                     NotificationScope = Enum.Parse<NotificationScope>(notificationGroup, ignoreCase: true),
                     Role = isAdmin ? MemberRole.Admin : MemberRole.Member,
                 }
@@ -134,8 +134,8 @@ public class DatabaseBookASpaceApiFactory : BookASpaceApiFactory
                     Id = booking.Id == Guid.Empty ? Guid.NewGuid() : booking.Id,
                     TenantId = _tenantId,
                     FacilityId = facilities[booking.FacilityName!].Id,
-                    StartUtc = booking.StartDateTime!.Value.ToUniversalTime(),
-                    EndUtc = booking.EndDateTime!.Value.ToUniversalTime(),
+                    StartsAt = booking.StartDateTime!.Value.ToUniversalTime(),
+                    EndsAt = booking.EndDateTime!.Value.ToUniversalTime(),
                     Title = booking.Title ?? string.Empty,
                     Description = booking.Description,
                     ContactName = booking.ContactName,
@@ -166,24 +166,24 @@ public class DatabaseBookASpaceApiFactory : BookASpaceApiFactory
     public string? TelegramChatIdOf(string phone)
     {
         var stored = PhoneNumbers.ToStored(phone);
-        return _db.Queryable<TenantMember>().First(m => m.TenantId == _tenantId && m.Phone == stored).LegacyChatId;
+        return _db.Queryable<TenantMember>().First(m => m.TenantId == _tenantId && m.Phone == stored).LegacyTelegramChatId;
     }
 
     /// <summary>
     /// Login codes are for a phone number, not a tenant, so ones left by an earlier test would still be
     /// there, and stop the next from asking for another.
     /// </summary>
-    public void ClearLoginCodes() => _db.Deleteable<LoginOtp>().ExecuteCommand();
+    public void ClearLoginCodes() => _db.Deleteable<LoginCode>().ExecuteCommand();
 
     /// <summary>How many login codes are stored.</summary>
-    public int StoredCodeCount => _db.Queryable<LoginOtp>().Count();
+    public int StoredCodeCount => _db.Queryable<LoginCode>().Count();
 
     /// <summary>Makes the login code that was sent to the phone look like it was sent a while ago.</summary>
     public void AgeCode(string phone, TimeSpan age)
     {
         var stored = PhoneNumbers.ToStored(phone);
         var at = DateTimeOffset.UtcNow.Subtract(age);
-        _db.Updateable<LoginOtp>().SetColumns(o => new LoginOtp { CreatedAt = at }).Where(o => o.Phone == stored).ExecuteCommand();
+        _db.Updateable<LoginCode>().SetColumns(o => new LoginCode { CreatedAt = at }).Where(o => o.Phone == stored).ExecuteCommand();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

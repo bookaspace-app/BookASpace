@@ -17,7 +17,7 @@ public class MemberNamesTests
     [ClassDataSource<ClerkBookASpaceApiFactory>]
     public required ClerkBookASpaceApiFactory Factory { get; init; }
 
-    private string NameIn(Guid tenantId, Guid accountId) => Factory.Db.Queryable<TenantMember>().First(m => m.TenantId == tenantId && m.UserId == accountId).DisplayName;
+    private string NameIn(Guid tenantId, Guid accountId) => Factory.Db.Queryable<TenantMember>().First(m => m.TenantId == tenantId && m.AccountId == accountId).DisplayName;
 
     private int Renames(Guid tenantId) => Factory.Db.Queryable<AuditEntry>().Count(e => e.TenantId == tenantId && e.Action == "member.renamed");
 
@@ -43,9 +43,9 @@ public class MemberNamesTests
         Factory.Db.Insertable(
                 new List<TenantMember>
                 {
-                    new TenantMember { Id = Guid.NewGuid(), TenantId = different, UserId = accountId, DisplayName = "Tan", Status = MemberStatus.Active },
-                    new TenantMember { Id = Guid.NewGuid(), TenantId = waiting, UserId = accountId, DisplayName = "Tan Ah Kow", Status = MemberStatus.Pending },
-                    new TenantMember { Id = Guid.NewGuid(), TenantId = left, UserId = accountId, DisplayName = "Tan Ah Kow", Status = MemberStatus.Removed },
+                    new TenantMember { Id = Guid.NewGuid(), TenantId = different, AccountId = accountId, DisplayName = "Tan", Status = MemberStatus.Active },
+                    new TenantMember { Id = Guid.NewGuid(), TenantId = waiting, AccountId = accountId, DisplayName = "Tan Ah Kow", Status = MemberStatus.Pending },
+                    new TenantMember { Id = Guid.NewGuid(), TenantId = left, AccountId = accountId, DisplayName = "Tan Ah Kow", Status = MemberStatus.Removed },
                 }
             )
             .ExecuteCommand();

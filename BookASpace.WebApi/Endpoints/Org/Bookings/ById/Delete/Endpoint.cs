@@ -1,15 +1,15 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Bookings;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Bookings.ById.Delete;
 
 /// <summary>Cancels a booking, which is kept. Its own booker, anyone in their team and admins can.</summary>
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantBookings bookings) : Endpoint<Request>
+public class Endpoint(ITenantContext tenantContext, MemberRepository members, TenantBookings bookings) : Endpoint<Request>
 {
     public override void Configure()
     {
@@ -30,7 +30,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
         }
 
         var bookedById = row.BookedByMemberId;
-        var bookedBy = await sql.Queryable<TenantMember>().FirstAsync(m => m.Id == bookedById && m.TenantId == tenant.Id, ct);
+        var bookedBy = await members.FindAsync(tenant.Id, bookedById, ct);
         if (!BookingRules.CanManage(member, bookedBy))
         {
             AddError("You can only cancel bookings made by you or your team.", "not-yours");

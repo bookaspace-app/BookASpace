@@ -1,6 +1,5 @@
 using FluentValidation;
 using BookASpace.WebApi.Data.Entities;
-using SqlSugar;
 using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
 
 namespace BookASpace.WebApi.Endpoints.Org.Facilities;
@@ -24,25 +23,9 @@ public class FacilityResponse
             Id = facility.Id,
             Name = facility.Name,
             Category = facility.Category,
-            AvailableToAll = facility.AvailableToAll,
+            AvailableToAll = facility.IsAvailableToAll,
             TeamIds = teamIds.Order().ToList(),
         };
-
-    /// <summary>
-    /// Whether all of the teams are the organization's own. Anything else would be a facility open to a team in
-    /// another organization, which would then see it.
-    /// </summary>
-    public static async Task<bool> AllTeamsAreInAsync(ISqlSugarClient sql, Guid tenantId, IReadOnlyCollection<Guid> teamIds, CancellationToken ct)
-    {
-        if (teamIds.Count == 0)
-        {
-            return true;
-        }
-
-        var ids = teamIds.ToList();
-        var known = await sql.Queryable<Data.Entities.Team>().Where(u => u.TenantId == tenantId && ids.Contains(u.Id)).CountAsync(ct);
-        return known == ids.Count;
-    }
 }
 
 /// <summary>What is sent to make or change a facility.</summary>

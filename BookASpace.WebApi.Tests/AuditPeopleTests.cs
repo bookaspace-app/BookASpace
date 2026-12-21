@@ -49,7 +49,7 @@ public class AuditPeopleTests
         var client = factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId(), name);
         (await client.PostAsJsonAsync($"/invites/{token}/accept", new { })).EnsureSuccessStatusCode();
         var accountId = await factory.AccountIdOfAsync(client);
-        return (client, factory.Db.Queryable<TenantMember>().First(m => m.TenantId == org.TenantId && m.UserId == accountId).Id);
+        return (client, factory.Db.Queryable<TenantMember>().First(m => m.TenantId == org.TenantId && m.AccountId == accountId).Id);
     }
 
     [Test]

@@ -77,7 +77,7 @@ public sealed class TestTenant
                     TeamId = teamId,
                     Role = role,
                     Status = status,
-                    LegacyChatId = telegramChatId,
+                    LegacyTelegramChatId = telegramChatId,
                     NotificationScope = scope,
                 }
             )
@@ -88,10 +88,10 @@ public sealed class TestTenant
     public Guid AddFacility(string name, bool all = false, params Guid[] teams)
     {
         var id = Guid.NewGuid();
-        Db.Insertable(new DataFacility { Id = id, TenantId = TenantId, Name = name, Category = "Category", AvailableToAll = all }).ExecuteCommand();
+        Db.Insertable(new DataFacility { Id = id, TenantId = TenantId, Name = name, Category = "Category", IsAvailableToAll = all }).ExecuteCommand();
         foreach (var team in teams)
         {
-            Db.Insertable(new FacilityTeamAccess { Id = Guid.NewGuid(), TenantId = TenantId, FacilityId = id, TeamId = team }).ExecuteCommand();
+            Db.Insertable(new FacilityTeam { FacilityId = id, TeamId = team }).ExecuteCommand();
         }
 
         return id;

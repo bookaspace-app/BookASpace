@@ -45,8 +45,8 @@ internal static class BookingLocks
                 b.TenantId == tenantId
                 && facilityIds.Contains(b.FacilityId)
                 && b.CancelledAt == null
-                && b.StartUtc < to
-                && b.EndUtc > from
+                && b.StartsAt < to
+                && b.EndsAt > from
                 && b.Id != except
             )
             .TranLock(DbLockType.Wait)

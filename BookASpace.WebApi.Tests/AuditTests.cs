@@ -160,7 +160,7 @@ public class AuditTests
                         TenantId = org.TenantId,
                         Action = "team.created",
                         Summary = $"Added the team {i}.",
-                        At = start.AddSeconds(i),
+                        OccurredAt = start.AddSeconds(i),
                     })
                     .ToList()
             )

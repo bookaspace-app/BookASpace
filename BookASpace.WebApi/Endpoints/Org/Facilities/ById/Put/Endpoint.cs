@@ -1,16 +1,15 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
-using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
 
 namespace BookASpace.WebApi.Endpoints.Org.Facilities.ById.Put;
 
 /// <summary>Replaces what a facility is called, how it is grouped and who can book it.</summary>
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLog audit) : Endpoint<Request, FacilityResponse>
+public class Endpoint(ITenantContext tenantContext, FacilityRepository facilities, TeamRepository teams, Database database, AuditLog audit) : Endpoint<Request, FacilityResponse>
 {
     public override void Configure()
     {
@@ -29,7 +28,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
         var category = string.IsNullOrWhiteSpace(req.Category) ? null : req.Category.Trim();
         var availableToAll = req.AvailableToAll;
 
-        if (!await FacilityResponse.AllTeamsAreInAsync(sql, tenantId, teamIds, ct))
+        if (!await teams.AllExistAsync(tenantId, teamIds, ct))
         {
             AddError(r => r.TeamIds, "One of the teams isn't one of this organization's.", "team-unknown");
             await Send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
@@ -38,25 +37,16 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
 
         try
         {
-            using var tran = sql.Ado.UseTran();
+            using var tran = database.BeginTransaction();
             // Locked like it is when somebody books it, so a change and a booking are one after the other
-            var facility = await sql.Queryable<DataFacility>().Where(f => f.Id == id && f.TenantId == tenantId).TranLock(DbLockType.Wait).FirstAsync(ct);
+            var facility = await facilities.FindLockedAsync(tenantId, id, ct);
             if (facility is null)
             {
                 await Send.NotFoundAsync(ct);
                 return;
             }
 
-            await sql.Updateable<DataFacility>()
-                .SetColumns(f => new DataFacility { Name = name, Category = category, AvailableToAll = availableToAll })
-                .Where(f => f.Id == id && f.TenantId == tenantId)
-                .ExecuteCommandAsync(ct);
-            await sql.Deleteable<FacilityTeamAccess>().Where(a => a.FacilityId == id && a.TenantId == tenantId).ExecuteCommandAsync(ct);
-            if (teamIds.Count > 0)
-            {
-                await sql.Insertable(teamIds.Select(teamId => new FacilityTeamAccess { Id = Guid.NewGuid(), TenantId = tenantId, FacilityId = id, TeamId = teamId }).ToList()).ExecuteCommandAsync(ct);
-            }
-
+            await facilities.UpdateAsync(tenantId, id, name, category, availableToAll, teamIds, ct);
             await audit.WriteAsync(
                 tenantId,
                 tenantContext.Member.Id,
@@ -66,10 +56,10 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
                 id,
                 ct
             );
-            tran.CommitTran();
+            tran.Commit();
             facility.Name = name;
             facility.Category = category;
-            facility.AvailableToAll = availableToAll;
+            facility.IsAvailableToAll = availableToAll;
             await Send.OkAsync(FacilityResponse.From(facility, teamIds), ct);
         }
         catch (Exception e) when (e.IsDuplicate())

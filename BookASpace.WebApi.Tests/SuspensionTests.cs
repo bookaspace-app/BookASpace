@@ -123,12 +123,12 @@ public class SuspensionTests
     {
         var org = await Factory.CreateOrgAsync(orgName: "Listed Org");
         var quiet = await Factory.CreateOrgAsync();
-        await org.AddMemberAsync();
+        var (_, memberId) = await org.AddMemberAsync();
         await org.AddMemberAsync(status: MemberStatus.Removed);
         var hall = org.AddFacility("Hall");
-        Factory.Db.Insertable(new DataBooking { Id = Guid.NewGuid(), TenantId = org.TenantId, FacilityId = hall, StartUtc = DateTimeOffset.UtcNow.AddDays(3), EndUtc = DateTimeOffset.UtcNow.AddDays(3).AddHours(1), Title = "New", CreatedAt = DateTimeOffset.UtcNow })
+        Factory.Db.Insertable(new DataBooking { Id = Guid.NewGuid(), TenantId = org.TenantId, FacilityId = hall, BookedByMemberId = memberId, StartsAt = DateTimeOffset.UtcNow.AddDays(3), EndsAt = DateTimeOffset.UtcNow.AddDays(3).AddHours(1), Title = "New", CreatedAt = DateTimeOffset.UtcNow })
             .ExecuteCommand();
-        Factory.Db.Insertable(new DataBooking { Id = Guid.NewGuid(), TenantId = org.TenantId, FacilityId = hall, StartUtc = DateTimeOffset.UtcNow.AddDays(4), EndUtc = DateTimeOffset.UtcNow.AddDays(4).AddHours(1), Title = "Old", CreatedAt = DateTimeOffset.UtcNow.AddDays(-3) })
+        Factory.Db.Insertable(new DataBooking { Id = Guid.NewGuid(), TenantId = org.TenantId, FacilityId = hall, BookedByMemberId = memberId, StartsAt = DateTimeOffset.UtcNow.AddDays(4), EndsAt = DateTimeOffset.UtcNow.AddDays(4).AddHours(1), Title = "Old", CreatedAt = DateTimeOffset.UtcNow.AddDays(-3) })
             .ExecuteCommand();
         await Command().Suspend(quiet.Slug);
 

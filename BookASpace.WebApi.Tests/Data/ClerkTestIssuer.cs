@@ -176,7 +176,7 @@ public sealed class TestOrg(ClerkBookASpaceApiFactory factory, string slug, Guid
                 {
                     Id = id,
                     TenantId = TenantId,
-                    UserId = accountId,
+                    AccountId = accountId,
                     DisplayName = name,
                     Role = role,
                     Status = status,
@@ -191,10 +191,10 @@ public sealed class TestOrg(ClerkBookASpaceApiFactory factory, string slug, Guid
     public Guid AddFacility(string name, bool availableToAll = true, params Guid[] teamIds)
     {
         var id = Guid.NewGuid();
-        factory.Db.Insertable(new BookASpace.WebApi.Data.Entities.Facility { Id = id, TenantId = TenantId, Name = name, AvailableToAll = availableToAll }).ExecuteCommand();
+        factory.Db.Insertable(new BookASpace.WebApi.Data.Entities.Facility { Id = id, TenantId = TenantId, Name = name, IsAvailableToAll = availableToAll }).ExecuteCommand();
         foreach (var teamId in teamIds)
         {
-            factory.Db.Insertable(new FacilityTeamAccess { Id = Guid.NewGuid(), TenantId = TenantId, FacilityId = id, TeamId = teamId }).ExecuteCommand();
+            factory.Db.Insertable(new FacilityTeam { FacilityId = id, TeamId = teamId }).ExecuteCommand();
         }
 
         return id;

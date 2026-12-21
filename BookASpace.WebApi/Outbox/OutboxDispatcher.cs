@@ -120,11 +120,11 @@ public sealed class OutboxDispatcher(
         {
             new("@token", token),
             new("@until", now + options.Value.LeaseDuration),
-            new("@pending", (int)OutboxStatus.Pending),
+            new("@pending", OutboxStatus.Pending.ToString()),
             new("@now", now),
             new("@maxAttempts", options.Value.MaxAttempts),
             new("@limit", options.Value.BatchSize),
-            new("@active", (int)TenantStatus.Active),
+            new("@active", TenantStatus.Active.ToString()),
         };
         if (tenantId is { } onlyTenant)
         {
@@ -133,15 +133,15 @@ public sealed class OutboxDispatcher(
 
         var claimed = await sql.Ado.ExecuteCommandAsync(
             $"""
-            UPDATE OutboxMessage
-            SET LockedBy = @token, LockedUntil = @until, Attempts = Attempts + 1
-            WHERE Status = @pending
-              AND NextAttemptAt <= @now
-              AND (LockedUntil IS NULL OR LockedUntil < @now)
-              AND Attempts < @maxAttempts
-              AND NOT EXISTS (SELECT 1 FROM Tenant WHERE Tenant.Id = OutboxMessage.TenantId AND Tenant.Status <> @active)
-              {(tenantId is null ? "" : "AND TenantId = @tenantId")}
-            ORDER BY NextAttemptAt, CreatedAt
+            UPDATE outbox_messages
+            SET locked_by = @token, locked_until = @until, attempts = attempts + 1
+            WHERE status = @pending
+              AND next_attempt_at <= @now
+              AND (locked_until IS NULL OR locked_until < @now)
+              AND attempts < @maxAttempts
+              AND NOT EXISTS (SELECT 1 FROM tenants WHERE tenants.id = outbox_messages.tenant_id AND tenants.status <> @active)
+              {(tenantId is null ? "" : "AND tenant_id = @tenantId")}
+            ORDER BY next_attempt_at, created_at
             LIMIT @limit
             """,
             parameters
@@ -339,9 +339,9 @@ public sealed class OutboxDispatcher(
         {
             var parameters = new List<SugarParameter>
             {
-                new("@skipped", (int)OutboxStatus.Skipped),
-                new("@pending", (int)OutboxStatus.Pending),
-                new("@active", (int)TenantStatus.Active),
+                new("@skipped", OutboxStatus.Skipped.ToString()),
+                new("@pending", OutboxStatus.Pending.ToString()),
+                new("@active", TenantStatus.Active.ToString()),
                 new("@now", now),
                 new("@reason", "Skipped: the organization could not be used, so nobody was told."),
                 new("@type", type),
@@ -353,13 +353,13 @@ public sealed class OutboxDispatcher(
 
             var skipped = await sql.Ado.ExecuteCommandAsync(
                 $"""
-                UPDATE OutboxMessage
-                SET Status = @skipped, CompletedAt = @now, LockedBy = NULL, LockedUntil = NULL, LastError = @reason
-                WHERE Status = @pending
-                  AND (LockedUntil IS NULL OR LockedUntil < @now)
-                  AND Type = @type
-                  AND EXISTS (SELECT 1 FROM Tenant WHERE Tenant.Id = OutboxMessage.TenantId AND Tenant.Status <> @active)
-                  {(tenantId is null ? "" : "AND TenantId = @tenantId")}
+                UPDATE outbox_messages
+                SET status = @skipped, completed_at = @now, locked_by = NULL, locked_until = NULL, last_error = @reason
+                WHERE status = @pending
+                  AND (locked_until IS NULL OR locked_until < @now)
+                  AND `type` = @type
+                  AND EXISTS (SELECT 1 FROM tenants WHERE tenants.id = outbox_messages.tenant_id AND tenants.status <> @active)
+                  {(tenantId is null ? "" : "AND tenant_id = @tenantId")}
                 """,
                 parameters
             );

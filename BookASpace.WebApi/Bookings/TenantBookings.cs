@@ -41,7 +41,7 @@ public sealed class TenantBookings(ISqlSugarClient sql, OutboxSignal signal)
             .Where(b => b.TenantId == tenantId && b.CancelledAt == null)
             .WhereIF(facilityId is not null, b => b.FacilityId == facilityId)
             .WhereIF(bookedByMemberId is not null, b => b.BookedByMemberId == bookedByMemberId)
-            .OrderBy(b => b.StartUtc)
+            .OrderBy(b => b.StartsAt)
             .OrderBy(b => b.Id)
             .ToListAsync(ct);
 
@@ -57,11 +57,42 @@ public sealed class TenantBookings(ISqlSugarClient sql, OutboxSignal signal)
     )
     {
         var query = sql.Queryable<DataBooking>()
-            .Where(b => b.TenantId == tenantId && b.CancelledAt == null && b.StartUtc < to && b.EndUtc > from)
+            .Where(b => b.TenantId == tenantId && b.CancelledAt == null && b.StartsAt < to && b.EndsAt > from)
             .WhereIF(facilityId is not null, b => b.FacilityId == facilityId)
             .WhereIF(bookedByMemberId is not null, b => b.BookedByMemberId == bookedByMemberId);
 
-        return await query.OrderBy(b => b.StartUtc).OrderBy(b => b.Id).Take(limit).ToListAsync(ct);
+        return await query.OrderBy(b => b.StartsAt).OrderBy(b => b.Id).Take(limit).ToListAsync(ct);
+    }
+
+    /// <summary>Every booking of the organization, cancelled ones too, earliest first.</summary>
+    public Task<List<DataBooking>> ListEveryAsync(Guid tenantId, CancellationToken ct) =>
+        sql.Queryable<DataBooking>().Where(b => b.TenantId == tenantId).OrderBy(b => b.StartsAt).OrderBy(b => b.Id).ToListAsync(ct);
+
+    /// <summary>What the members booked, in any organization, earliest first.</summary>
+    public async Task<List<DataBooking>> ListMadeByAsync(IReadOnlyCollection<Guid> memberIds, CancellationToken ct)
+    {
+        if (memberIds.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = memberIds.ToList();
+        return await sql.Queryable<DataBooking>().Where(b => ids.Contains(b.BookedByMemberId)).OrderBy(b => b.StartsAt).ToListAsync(ct);
+    }
+
+    /// <summary>The bookings of others that the members changed or cancelled, earliest first.</summary>
+    public async Task<List<DataBooking>> ListChangedByAsync(IReadOnlyCollection<Guid> memberIds, CancellationToken ct)
+    {
+        if (memberIds.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = memberIds.ToList();
+        return await sql.Queryable<DataBooking>()
+            .Where(b => !ids.Contains(b.BookedByMemberId) && ((b.CancelledByMemberId != null && ids.Contains(b.CancelledByMemberId.Value)) || (b.UpdatedByMemberId != null && ids.Contains(b.UpdatedByMemberId.Value))))
+            .OrderBy(b => b.StartsAt)
+            .ToListAsync(ct);
     }
 
     public Task<DataBooking?> FindAsync(Guid tenantId, Guid id, CancellationToken ct) =>
@@ -95,8 +126,8 @@ public sealed class TenantBookings(ISqlSugarClient sql, OutboxSignal signal)
                 Id = Guid.NewGuid(),
                 TenantId = tenantId,
                 FacilityId = slot.FacilityId,
-                StartUtc = slot.Start.ToUniversalTime(),
-                EndUtc = slot.End.ToUniversalTime(),
+                StartsAt = slot.Start.ToUniversalTime(),
+                EndsAt = slot.End.ToUniversalTime(),
                 Title = details.Title,
                 Description = details.Description,
                 ContactName = details.ContactName,
@@ -115,7 +146,7 @@ public sealed class TenantBookings(ISqlSugarClient sql, OutboxSignal signal)
         using var tran = sql.Ado.UseTran();
         await BookingLocks.LockFacilitiesAsync(sql, tenantId, facilityIds, ct);
 
-        var existing = await BookingLocks.FindBookingsBetweenAsync(sql, tenantId, facilityIds, rows.Min(r => r.StartUtc), rows.Max(r => r.EndUtc), excluding: null, ct);
+        var existing = await BookingLocks.FindBookingsBetweenAsync(sql, tenantId, facilityIds, rows.Min(r => r.StartsAt), rows.Max(r => r.EndsAt), excluding: null, ct);
         var conflicts = FindConflicts(rows, existing);
         if (conflicts.Count > 0)
         {
@@ -179,11 +210,11 @@ public sealed class TenantBookings(ISqlSugarClient sql, OutboxSignal signal)
             return new TenantUpdateResult(null, null, NotFound: true);
         }
 
-        var newStart = start?.ToUniversalTime() ?? row.StartUtc;
-        var newEnd = end?.ToUniversalTime() ?? row.EndUtc;
+        var newStart = start?.ToUniversalTime() ?? row.StartsAt;
+        var newEnd = end?.ToUniversalTime() ?? row.EndsAt;
 
         // Work out here whether the time moved. The caller's copy can be stale.
-        var timeChanged = row.StartUtc != newStart || row.EndUtc != newEnd;
+        var timeChanged = row.StartsAt != newStart || row.EndsAt != newEnd;
         if (timeChanged)
         {
             var clash = (await BookingLocks.FindBookingsBetweenAsync(sql, tenantId, [row.FacilityId], newStart, newEnd, excluding: bookingId, ct)).FirstOrDefault();
@@ -194,10 +225,10 @@ public sealed class TenantBookings(ISqlSugarClient sql, OutboxSignal signal)
             }
         }
 
-        var previousStart = row.StartUtc;
-        var previousEnd = row.EndUtc;
-        row.StartUtc = newStart;
-        row.EndUtc = newEnd;
+        var previousStart = row.StartsAt;
+        var previousEnd = row.EndsAt;
+        row.StartsAt = newStart;
+        row.EndsAt = newEnd;
         row.Title = details.Title;
         row.Description = details.Description;
         row.ContactName = details.ContactName;
@@ -210,8 +241,8 @@ public sealed class TenantBookings(ISqlSugarClient sql, OutboxSignal signal)
         await sql.Updateable(row)
             .UpdateColumns(b => new
             {
-                b.StartUtc,
-                b.EndUtc,
+                b.StartsAt,
+                b.EndsAt,
                 b.Title,
                 b.Description,
                 b.ContactName,
@@ -290,7 +321,7 @@ public sealed class TenantBookings(ISqlSugarClient sql, OutboxSignal signal)
     /// </summary>
     private static List<BookingConflict> FindConflicts(IReadOnlyList<DataBooking> bookings, IReadOnlyList<DataBooking> existing)
     {
-        static bool Overlap(DataBooking a, DataBooking b) => a.FacilityId == b.FacilityId && a.StartUtc < b.EndUtc && a.EndUtc > b.StartUtc;
+        static bool Overlap(DataBooking a, DataBooking b) => a.FacilityId == b.FacilityId && a.StartsAt < b.EndsAt && a.EndsAt > b.StartsAt;
 
         var conflicts = new List<BookingConflict>();
         for (var i = 0; i < bookings.Count; i++)

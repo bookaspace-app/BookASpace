@@ -25,8 +25,8 @@ public class Endpoint(ITenantContext tenantContext) : EndpointWithoutRequest<Res
                 TimeZone = tenant.TimeZone,
                 DefaultCountryCode = tenant.DefaultCountryCode,
                 SlotMinutes = tenant.SlotMinutes,
-                RequireApproval = tenant.RequireApproval,
-                ClaimingEnabled = tenant.ClaimingEnabled,
+                RequireApproval = tenant.RequiresApproval,
+                ClaimingEnabled = tenant.IsClaimingEnabled,
             },
             ct
         );

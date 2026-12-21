@@ -5,11 +5,9 @@ namespace BookASpace.WebApi.Data.Entities;
 
 /// <summary>
 /// Someone who belongs to a tenant, and the one bookings are made by. Until they sign in with an
-/// account of their own <see cref="UserId"/> is empty, which is how existing members are carried over.
+/// account of their own <see cref="AccountId"/> is empty, which is how existing members are carried over.
 /// </summary>
-[SugarIndex("UX_TenantMember_TenantId_Phone", nameof(TenantId), OrderByType.Asc, nameof(Phone), OrderByType.Asc, IsUnique = true)]
-[SugarIndex("UX_TenantMember_TenantId_UserId", nameof(TenantId), OrderByType.Asc, nameof(UserId), OrderByType.Asc, IsUnique = true)]
-[SugarIndex("IX_TenantMember_UserId", nameof(UserId), OrderByType.Asc)]
+[SugarTable("members")]
 public class TenantMember
 {
     [SugarColumn(IsPrimaryKey = true)]
@@ -18,17 +16,13 @@ public class TenantMember
     public Guid TenantId { get; set; }
 
     /// <summary>The account they sign in with, once there is one.</summary>
-    [SugarColumn(IsNullable = true)]
-    public Guid? UserId { get; set; }
+    public Guid? AccountId { get; set; }
 
-    [SugarColumn(Length = 200)]
     public string DisplayName { get; set; } = null!;
 
     /// <summary>In E.164 form, such as +6591234567. Members can be reached, and until they have an account found, by it.</summary>
-    [SugarColumn(Length = 32, IsNullable = true)]
     public string? Phone { get; set; }
 
-    [SugarColumn(ColumnName = "UnitId", IsNullable = true)]
     public Guid? TeamId { get; set; }
 
     public MemberRole Role { get; set; } = MemberRole.Member;
@@ -39,10 +33,11 @@ public class TenantMember
     public MemberStatus Status { get; set; } = MemberStatus.Active;
 
     /// <summary>The Telegram chat linked to the phone number, from before members had accounts.</summary>
-    [SugarColumn(Length = 32, IsNullable = true)]
-    public string? LegacyChatId { get; set; }
+    public string? LegacyTelegramChatId { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]

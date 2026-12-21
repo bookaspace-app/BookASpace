@@ -1,10 +1,11 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
+using BookASpace.WebApi.Endpoints.Org.Bookings;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Bookings;
 using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
-using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Bookings.ById.Put;
 
@@ -13,7 +14,7 @@ namespace BookASpace.WebApi.Endpoints.Org.Bookings.ById.Put;
 /// for. Its own booker, anyone in their team and admins can change it.
 /// </summary>
 [RequiresClerk]
-public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantBookings bookings) : Endpoint<Request, BookingResponse>
+public class Endpoint(ITenantContext tenantContext, MemberRepository members, BookingViews views, TenantBookings bookings) : Endpoint<Request, BookingResponse>
 {
     public override void Configure()
     {
@@ -34,7 +35,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
         }
 
         var bookedById = row.BookedByMemberId;
-        var bookedBy = await sql.Queryable<TenantMember>().FirstAsync(m => m.Id == bookedById && m.TenantId == tenant.Id, ct);
+        var bookedBy = await members.FindAsync(tenant.Id, bookedById, ct);
         if (!BookingRules.CanManage(member, bookedBy))
         {
             AddError("You can only change bookings made by you or your team.", "not-yours");
@@ -44,9 +45,9 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
 
         var start = req.StartDateTime?.ToUniversalTime();
         var end = req.EndDateTime?.ToUniversalTime();
-        if ((start ?? row.StartUtc) != row.StartUtc || (end ?? row.EndUtc) != row.EndUtc)
+        if ((start ?? row.StartsAt) != row.StartsAt || (end ?? row.EndsAt) != row.EndsAt)
         {
-            ValidateTimeChange(row.StartUtc, row.EndUtc, start!.Value, end!.Value, TenantTimeZone.Of(tenant), tenant.SlotMinutes);
+            ValidateTimeChange(row.StartsAt, row.EndsAt, start!.Value, end!.Value, TenantTimeZone.Of(tenant), tenant.SlotMinutes);
             ThrowIfAnyErrors();
         }
 
@@ -65,7 +66,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
             return;
         }
 
-        await Send.OkAsync((await BookingViews.ToResponsesAsync(sql, tenantContext, [saved], ct)).Single(), ct);
+        await Send.OkAsync((await views.ToResponsesAsync(tenantContext, [saved], ct)).Single(), ct);
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

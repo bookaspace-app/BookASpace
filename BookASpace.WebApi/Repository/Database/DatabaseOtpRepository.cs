@@ -10,7 +10,7 @@ namespace BookASpace.WebApi.Repository.Database;
 public class DatabaseOtpRepository(ISqlSugarClient sql) : IOtpRepository
 {
     public async Task<List<Otp>> GetListAsync(CancellationToken cancellationToken = default) =>
-        (await sql.Queryable<LoginOtp>().ToListAsync(cancellationToken)).Select(ToOtp).ToList();
+        (await sql.Queryable<LoginCode>().ToListAsync(cancellationToken)).Select(ToOtp).ToList();
 
     public async Task<Otp?> FindAsync(Expression<Func<Otp, bool>> predicate, CancellationToken cancellationToken = default) =>
         (await GetListAsync(cancellationToken)).SingleOrDefault(predicate.Compile());
@@ -21,9 +21,8 @@ public class DatabaseOtpRepository(ISqlSugarClient sql) : IOtpRepository
     public async Task<Otp> InsertAsync(Otp entity, CancellationToken cancellationToken = default)
     {
         await sql.Insertable(
-                new LoginOtp
+                new LoginCode
                 {
-                    Id = Guid.NewGuid(),
                     Phone = PhoneNumbers.ToStored(entity.Phone)!,
                     CodeHash = entity.Code!,
                     CreatedAt = entity.CreatedAt ?? DateTimeOffset.UtcNow,
@@ -39,8 +38,8 @@ public class DatabaseOtpRepository(ISqlSugarClient sql) : IOtpRepository
         var phone = PhoneNumbers.ToStored(entity.Phone)!;
         var code = entity.Code!;
         var createdAt = entity.CreatedAt ?? DateTimeOffset.UtcNow;
-        await sql.Updateable<LoginOtp>()
-            .SetColumns(o => new LoginOtp { CodeHash = code, CreatedAt = createdAt })
+        await sql.Updateable<LoginCode>()
+            .SetColumns(o => new LoginCode { CodeHash = code, CreatedAt = createdAt })
             .Where(o => o.Phone == phone)
             .ExecuteCommandAsync(cancellationToken);
 
@@ -52,10 +51,10 @@ public class DatabaseOtpRepository(ISqlSugarClient sql) : IOtpRepository
         foreach (var otp in (await GetListAsync(cancellationToken)).Where(predicate.Compile()))
         {
             var phone = PhoneNumbers.ToStored(otp.Phone)!;
-            await sql.Deleteable<LoginOtp>().Where(o => o.Phone == phone).ExecuteCommandAsync(cancellationToken);
+            await sql.Deleteable<LoginCode>().Where(o => o.Phone == phone).ExecuteCommandAsync(cancellationToken);
         }
     }
 
-    private static Otp ToOtp(LoginOtp otp) =>
+    private static Otp ToOtp(LoginCode otp) =>
         new() { Phone = PhoneNumbers.ToApi(otp.Phone), Code = otp.CodeHash, CreatedAt = otp.CreatedAt };
 }

@@ -331,7 +331,7 @@ public class MetricsTests
         var active = await Factory.CreateOrgAsync();
         var suspended = await Factory.CreateOrgAsync();
         db.Updateable<Tenant>().SetColumns(t => new Tenant { Status = TenantStatus.Suspended }).Where(t => t.Id == suspended.TenantId).ExecuteCommand();
-        db.Insertable(new CalendarConnection { Id = Guid.NewGuid(), TenantId = active.TenantId, CalendarId = "somebody@example.com", Status = CalendarConnectionStatus.Failed }).ExecuteCommand();
+        db.Insertable(new CalendarConnection { TenantId = active.TenantId, CalendarId = "somebody@example.com", Status = CalendarConnectionStatus.Failed }).ExecuteCommand();
 
         // Two waiting for an active organization, one of which is late; one for a suspended one; and two that were given up on
         await OutboxWriter.EnqueueAsync(db, active.TenantId, type, new { });

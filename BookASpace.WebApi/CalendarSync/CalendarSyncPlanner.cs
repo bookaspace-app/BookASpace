@@ -44,10 +44,10 @@ public static class CalendarSyncPlanner
         var since = DateTimeOffset.UtcNow - HistoryKept;
         var calendarId = connection.CalendarId;
         var bookings = await sql.Queryable<Booking>()
-            .Where(b => b.TenantId == tenantId && b.CancelledAt == null && b.EndUtc > since)
+            .Where(b => b.TenantId == tenantId && b.CancelledAt == null && b.EndsAt > since)
             .Select(b => new { b.Id, b.Revision })
             .ToListAsync(cancellationToken);
-        var sent = (await sql.Queryable<BookingCalendarEvent>().Where(s => s.TenantId == tenantId && s.CalendarId == calendarId).ToListAsync(cancellationToken))
+        var sent = (await sql.Queryable<BookingCalendarEvent, Booking>((s, b) => s.BookingId == b.Id).Where((s, b) => b.TenantId == tenantId && s.CalendarId == calendarId).Select((s, b) => s).ToListAsync(cancellationToken))
             .ToDictionary(s => s.BookingId, s => s.SyncedRevision);
 
         var outOfDate = bookings

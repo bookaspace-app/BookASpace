@@ -1,4 +1,6 @@
 using FastEndpoints;
+using BookASpace.WebApi.Data.Repositories;
+using BookASpace.WebApi.Data;
 using BookASpace.WebApi.RateLimiting;
 using BookASpace.WebApi.Telemetry;
 using Microsoft.AspNetCore.RateLimiting;
@@ -6,13 +8,12 @@ using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
 using Microsoft.Extensions.Options;
-using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Tenants.Post;
 
 /// <summary>Anyone signed in can make an organization, and becomes its admin.</summary>
 [RequiresClerk]
-public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql, IOptions<TenantLimits> limits, AuditLog audit) : Endpoint<Request, Response>
+public class Endpoint(ICurrentAccount currentAccount, TenantRepository tenants, MemberRepository members, Database database, IOptions<TenantLimits> limits, AuditLog audit) : Endpoint<Request, Response>
 {
     public override void Configure()
     {
@@ -46,13 +47,13 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql, IOpti
             Name = req.Name.Trim(),
             TimeZone = string.IsNullOrWhiteSpace(req.TimeZone) ? "UTC" : req.TimeZone.Trim(),
             DefaultCountryCode = string.IsNullOrWhiteSpace(req.DefaultCountryCode) ? "65" : req.DefaultCountryCode.Trim(),
-            CreatedByUserId = accountId,
+            CreatedByAccountId = accountId,
         };
         var admin = new TenantMember
         {
             Id = Guid.NewGuid(),
             TenantId = tenant.Id,
-            UserId = accountId,
+            AccountId = accountId,
             DisplayName = MemberNames.Of(account) ?? "Admin",
             Role = MemberRole.Admin,
             Status = MemberStatus.Active,
@@ -60,13 +61,9 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql, IOpti
 
         try
         {
-            using var tran = sql.Ado.UseTran();
+            using var tran = database.BeginTransaction();
 
-            // Counting the tenants they have made is only right if nobody else is making one for them at the
-            // same moment, so the account is locked first, and what they have is read with a locking read, as a
-            // plain one would see how things were when the transaction began
-            await sql.Queryable<UserAccount>().Where(a => a.Id == accountId).TranLock(DbLockType.Wait).FirstAsync(ct);
-            var made = (await sql.Queryable<Tenant>().Where(t => t.CreatedByUserId == accountId).Select(t => t.Id).TranLock(DbLockType.Wait).ToListAsync(ct)).Count;
+            var made = await tenants.CountMadeByLockedAsync(accountId, ct);
             if (made >= limits.Value.MaxTenantsPerUser)
             {
                 AddError($"You can make up to {limits.Value.MaxTenantsPerUser} organizations.", "tenant-limit");
@@ -74,10 +71,10 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql, IOpti
                 return;
             }
 
-            await sql.Insertable(tenant).ExecuteCommandAsync(ct);
-            await sql.Insertable(admin).ExecuteCommandAsync(ct);
+            await tenants.AddAsync(tenant, ct);
+            await members.AddAsync(admin, ct);
             await audit.WriteAsync(tenant.Id, admin.Id, "tenant.created", "Made the organization.", "tenant", tenant.Id, ct);
-            tran.CommitTran();
+            tran.Commit();
             BookASpaceMetrics.TenantsCreated.Add(1);
         }
         catch (Exception e) when (e.Message.Contains("Duplicate", StringComparison.OrdinalIgnoreCase))

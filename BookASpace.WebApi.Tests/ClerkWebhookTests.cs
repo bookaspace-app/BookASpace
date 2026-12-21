@@ -41,14 +41,14 @@ public class ClerkWebhookTests
         var leaver = Factory.ClientFor(userId, "Leaver");
         var accountId = await Factory.AccountIdOfAsync(leaver);
         var placeId = Guid.NewGuid();
-        Factory.Db.Insertable(new TenantMember { Id = placeId, TenantId = org.TenantId, UserId = accountId, DisplayName = "Leaver", Phone = "+6591234567", LegacyChatId = "4242", Role = MemberRole.Admin, NotificationScope = NotificationScope.All, Status = MemberStatus.Active }).ExecuteCommand();
+        Factory.Db.Insertable(new TenantMember { Id = placeId, TenantId = org.TenantId, AccountId = accountId, DisplayName = "Leaver", Phone = "+6591234567", LegacyTelegramChatId = "4242", Role = MemberRole.Admin, NotificationScope = NotificationScope.All, Status = MemberStatus.Active }).ExecuteCommand();
         var otherPlace = Guid.NewGuid();
-        Factory.Db.Insertable(new TenantMember { Id = otherPlace, TenantId = other.TenantId, UserId = accountId, DisplayName = "Leaver", Status = MemberStatus.Pending }).ExecuteCommand();
-        Factory.Db.Insertable(new TelegramLink { Id = Guid.NewGuid(), UserId = accountId, ChatId = "777001", LinkedAt = DateTimeOffset.UtcNow }).ExecuteCommand();
-        Factory.Db.Insertable(new MemberClaimToken { Id = Guid.NewGuid(), UserId = accountId, TenantId = org.TenantId, TokenHash = new string('a', 64), ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5) }).ExecuteCommand();
+        Factory.Db.Insertable(new TenantMember { Id = otherPlace, TenantId = other.TenantId, AccountId = accountId, DisplayName = "Leaver", Status = MemberStatus.Pending }).ExecuteCommand();
+        Factory.Db.Insertable(new TelegramLink { AccountId = accountId, ChatId = "777001", LinkedAt = DateTimeOffset.UtcNow }).ExecuteCommand();
+        Factory.Db.Insertable(new MemberClaimToken { Id = Guid.NewGuid(), AccountId = accountId, TenantId = org.TenantId, TokenHash = new string('a', 64), ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5) }).ExecuteCommand();
         var facility = org.AddFacility("Hall");
         var bookingId = Guid.NewGuid();
-        Factory.Db.Insertable(new DataBooking { Id = bookingId, TenantId = org.TenantId, FacilityId = facility, StartUtc = DateTimeOffset.UtcNow.AddDays(1), EndUtc = DateTimeOffset.UtcNow.AddDays(1).AddHours(1), Title = "Lesson", BookedByMemberId = placeId }).ExecuteCommand();
+        Factory.Db.Insertable(new DataBooking { Id = bookingId, TenantId = org.TenantId, FacilityId = facility, StartsAt = DateTimeOffset.UtcNow.AddDays(1), EndsAt = DateTimeOffset.UtcNow.AddDays(1).AddHours(1), Title = "Lesson", BookedByMemberId = placeId }).ExecuteCommand();
         var bystander = Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId(), "Bystander");
         var bystanderAccount = await Factory.AccountIdOfAsync(bystander);
 
@@ -62,13 +62,13 @@ public class ClerkWebhookTests
         var place = Factory.Db.Queryable<TenantMember>().First(m => m.Id == placeId);
         await Assert.That(place.DisplayName).IsEqualTo("Former member");
         await Assert.That(place.Phone).IsNull();
-        await Assert.That(place.LegacyChatId).IsNull();
+        await Assert.That(place.LegacyTelegramChatId).IsNull();
         await Assert.That(place.Role).IsEqualTo(MemberRole.Member);
         await Assert.That(place.NotificationScope).IsEqualTo(NotificationScope.None);
         await Assert.That(place.Status).IsEqualTo(MemberStatus.Removed);
         await Assert.That(Factory.Db.Queryable<TenantMember>().First(m => m.Id == otherPlace).Status).IsEqualTo(MemberStatus.Removed);
-        await Assert.That(Factory.Db.Queryable<TelegramLink>().Any(l => l.UserId == accountId)).IsFalse();
-        await Assert.That(Factory.Db.Queryable<MemberClaimToken>().Any(t => t.UserId == accountId)).IsFalse();
+        await Assert.That(Factory.Db.Queryable<TelegramLink>().Any(l => l.AccountId == accountId)).IsFalse();
+        await Assert.That(Factory.Db.Queryable<MemberClaimToken>().Any(t => t.AccountId == accountId)).IsFalse();
         // The booking is still theirs, as a former member
         var listed = await org.Admin.GetFromJsonAsync<System.Text.Json.JsonElement>($"/t/{org.Slug}/bookings?from={Uri.EscapeDataString(DateTimeOffset.UtcNow.ToString("O"))}&to={Uri.EscapeDataString(DateTimeOffset.UtcNow.AddDays(3).ToString("O"))}");
         await Assert.That(listed.EnumerateArray().Single().GetProperty("bookedBy").GetProperty("displayName").GetString()).IsEqualTo("Former member");

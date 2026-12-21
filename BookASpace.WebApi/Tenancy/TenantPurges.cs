@@ -40,7 +40,7 @@ public sealed class TenantPurges(ISqlSugarClient sql)
         typeof(BookingCalendarEvent),
         typeof(Booking),
         typeof(CalendarConnection),
-        typeof(FacilityTeamAccess),
+        typeof(FacilityTeam),
         typeof(DataFacility),
         typeof(MemberClaimToken),
         typeof(OutboxMessage),
@@ -79,10 +79,10 @@ public sealed class TenantPurges(ISqlSugarClient sql)
         var deleted = new Dictionary<string, int>
         {
             [nameof(AuditEntry)] = await Run<AuditEntry>(q => q.Where(e => e.TenantId == id), d => d.Where(e => e.TenantId == id), dryRun, ct),
-            [nameof(BookingCalendarEvent)] = await Run<BookingCalendarEvent>(q => q.Where(e => e.TenantId == id), d => d.Where(e => e.TenantId == id), dryRun, ct),
+            [nameof(BookingCalendarEvent)] = await Run<BookingCalendarEvent>(q => q.Where(e => SqlFunc.Subqueryable<Booking>().Where(b => b.Id == e.BookingId && b.TenantId == id).Any()), d => d.Where(e => SqlFunc.Subqueryable<Booking>().Where(b => b.Id == e.BookingId && b.TenantId == id).Any()), dryRun, ct),
             [nameof(Booking)] = await Run<Booking>(q => q.Where(b => b.TenantId == id), d => d.Where(b => b.TenantId == id), dryRun, ct),
             [nameof(CalendarConnection)] = await Run<CalendarConnection>(q => q.Where(c => c.TenantId == id), d => d.Where(c => c.TenantId == id), dryRun, ct),
-            [nameof(FacilityTeamAccess)] = await Run<FacilityTeamAccess>(q => q.Where(a => a.TenantId == id), d => d.Where(a => a.TenantId == id), dryRun, ct),
+            [nameof(FacilityTeam)] = await Run<FacilityTeam>(q => q.Where(a => SqlFunc.Subqueryable<DataFacility>().Where(f => f.Id == a.FacilityId && f.TenantId == id).Any()), d => d.Where(a => SqlFunc.Subqueryable<DataFacility>().Where(f => f.Id == a.FacilityId && f.TenantId == id).Any()), dryRun, ct),
             [nameof(DataFacility)] = await Run<DataFacility>(q => q.Where(f => f.TenantId == id), d => d.Where(f => f.TenantId == id), dryRun, ct),
             [nameof(MemberClaimToken)] = await Run<MemberClaimToken>(q => q.Where(c => c.TenantId == id), d => d.Where(c => c.TenantId == id), dryRun, ct),
             [nameof(OutboxMessage)] = await Run<OutboxMessage>(q => q.Where(m => m.TenantId == id), d => d.Where(m => m.TenantId == id), dryRun, ct),
