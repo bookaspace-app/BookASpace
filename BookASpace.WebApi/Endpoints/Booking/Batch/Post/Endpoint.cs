@@ -29,9 +29,9 @@ public class Endpoint(
         var phone = User.ClaimValue("Phone");
 
         var user = await userRepository.GetAsync(u => u.Phone == phone, ct);
-        if (user.Unit is null)
+        if (user.TeamName is null)
         {
-            throw new Exception("User must have unit specified in order to book facilities.");
+            throw new Exception("User must have team specified in order to book facilities.");
         }
 
         var facilities = await facilityRepository.GetListAsync(ct);
@@ -42,7 +42,7 @@ public class Endpoint(
             {
                 AddSlotError(i, $"{req.Slots[i].FacilityName} does not exist", "EX12");
             }
-            else if (!facility.AvailableForAll && !facility.Scope.Contains(user.Unit))
+            else if (!facility.AvailableForAll && !facility.Scope.Contains(user.TeamName))
             {
                 AddSlotError(i, $"You do not have permission to book {facility.Name}", "EX13");
             }
@@ -55,11 +55,11 @@ public class Endpoint(
             {
                 StartDateTime = slot.StartDateTime,
                 EndDateTime = slot.EndDateTime,
-                Conduct = req.Conduct,
+                Title = req.Title,
                 Description = req.Description,
                 FacilityName = slot.FacilityName,
-                PocName = req.PocName,
-                PocPhone = req.PocPhone,
+                ContactName = req.ContactName,
+                ContactPhone = req.ContactPhone,
                 UserPhone = phone,
             })
             .ToList();
@@ -93,10 +93,10 @@ public class Endpoint(
                 {
                     Id = booking.Id,
                     FacilityName = booking.FacilityName,
-                    Conduct = booking.Conduct,
+                    Title = booking.Title,
                     Description = booking.Description,
-                    PocName = booking.PocName,
-                    PocPhone = booking.PocPhone,
+                    ContactName = booking.ContactName,
+                    ContactPhone = booking.ContactPhone,
                     StartDateTime = booking.StartDateTime,
                     EndDateTime = booking.EndDateTime,
                     UserPhone = booking.UserPhone,

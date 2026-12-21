@@ -40,10 +40,10 @@ public class Endpoint(
             {
                 Id = booking.Id,
                 FacilityName = booking.FacilityName,
-                Conduct = booking.Conduct,
+                Title = booking.Title,
                 Description = booking.Description,
-                PocName = booking.PocName,
-                PocPhone = booking.PocPhone,
+                ContactName = booking.ContactName,
+                ContactPhone = booking.ContactPhone,
                 StartDateTime = booking.StartDateTime,
                 EndDateTime = booking.EndDateTime,
                 User = users.GetValueOrDefault(booking.UserPhone ?? string.Empty),

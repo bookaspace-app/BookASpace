@@ -9,7 +9,7 @@ using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
 
 namespace BookASpace.WebApi.Tests;
 
-/// <summary>The facilities of an organisation, and which units can book them.</summary>
+/// <summary>The facilities of an organization, and which teams can book them.</summary>
 public class OrgFacilitiesTests
 {
     [ClassDataSource<ClerkBookASpaceApiFactory>]
@@ -22,24 +22,24 @@ public class OrgFacilitiesTests
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
     }
 
-    private List<Guid> AccessOf(Guid facilityId) => Factory.Db.Queryable<FacilityUnitAccess>().Where(a => a.FacilityId == facilityId).Select(a => a.UnitId).ToList();
+    private List<Guid> AccessOf(Guid facilityId) => Factory.Db.Queryable<FacilityTeamAccess>().Where(a => a.FacilityId == facilityId).Select(a => a.TeamId).ToList();
 
     [Test]
-    public async Task An_admin_makes_a_facility_that_is_open_to_everyone_or_to_some_units()
+    public async Task An_admin_makes_a_facility_that_is_open_to_everyone_or_to_some_teams()
     {
         var org = await Factory.CreateOrgAsync();
-        var alpha = org.AddUnit("Alpha");
-        var bravo = org.AddUnit("Bravo");
+        var alpha = org.AddTeam("Alpha");
+        var bravo = org.AddTeam("Bravo");
 
-        var open = await MakeAsync(org.Admin, org.Slug, new { name = "Parade Square", @group = "Outdoor", availableToAll = true, unitIds = Array.Empty<Guid>() });
-        var limited = await MakeAsync(org.Admin, org.Slug, new { name = " Gym ", availableToAll = false, unitIds = new[] { alpha, bravo, alpha } });
+        var open = await MakeAsync(org.Admin, org.Slug, new { name = "Courtyard", category = "Outdoor", availableToAll = true, teamIds = Array.Empty<Guid>() });
+        var limited = await MakeAsync(org.Admin, org.Slug, new { name = " Gym ", availableToAll = false, teamIds = new[] { alpha, bravo, alpha } });
 
         var listed = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Facilities");
         var byName = listed.EnumerateArray().ToDictionary(f => f.GetProperty("name").GetString()!);
-        await Assert.That(byName.Keys).IsEquivalentTo(["Gym", "Parade Square"]);
-        await Assert.That(byName["Parade Square"].GetProperty("availableToAll").GetBoolean()).IsTrue();
-        await Assert.That(byName["Parade Square"].GetProperty("group").GetString()).IsEqualTo("Outdoor");
-        await Assert.That(byName["Gym"].GetProperty("unitIds").EnumerateArray().Select(u => u.GetGuid())).IsEquivalentTo([alpha, bravo]);
+        await Assert.That(byName.Keys).IsEquivalentTo(["Gym", "Courtyard"]);
+        await Assert.That(byName["Courtyard"].GetProperty("availableToAll").GetBoolean()).IsTrue();
+        await Assert.That(byName["Courtyard"].GetProperty("category").GetString()).IsEqualTo("Outdoor");
+        await Assert.That(byName["Gym"].GetProperty("teamIds").EnumerateArray().Select(u => u.GetGuid())).IsEquivalentTo([alpha, bravo]);
         await Assert.That(AccessOf(limited)).IsEquivalentTo([alpha, bravo]);
         await Assert.That(AccessOf(open)).IsEmpty();
     }
@@ -48,19 +48,19 @@ public class OrgFacilitiesTests
     public async Task Changing_a_facility_replaces_who_can_book_it()
     {
         var org = await Factory.CreateOrgAsync();
-        var alpha = org.AddUnit("Alpha");
-        var bravo = org.AddUnit("Bravo");
-        var id = await MakeAsync(org.Admin, org.Slug, new { name = "Gym", availableToAll = false, unitIds = new[] { alpha } });
+        var alpha = org.AddTeam("Alpha");
+        var bravo = org.AddTeam("Bravo");
+        var id = await MakeAsync(org.Admin, org.Slug, new { name = "Gym", availableToAll = false, teamIds = new[] { alpha } });
 
-        var toBravo = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{id}", new { name = "Gym 2", @group = "Indoor", availableToAll = false, unitIds = new[] { bravo } });
+        var toBravo = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{id}", new { name = "Gym 2", category = "Indoor", availableToAll = false, teamIds = new[] { bravo } });
         await Assert.That(toBravo).HasStatus(HttpStatusCode.OK);
         await Assert.That(AccessOf(id)).IsEquivalentTo([bravo]);
 
-        var toAll = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{id}", new { name = "Gym 2", availableToAll = true, unitIds = Array.Empty<Guid>() });
+        var toAll = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{id}", new { name = "Gym 2", availableToAll = true, teamIds = Array.Empty<Guid>() });
         await Assert.That(toAll).HasStatus(HttpStatusCode.OK);
         var stored = Factory.Db.Queryable<DataFacility>().First(f => f.Id == id);
         await Assert.That(stored.AvailableToAll).IsTrue();
-        await Assert.That(stored.Group).IsNull();
+        await Assert.That(stored.Category).IsNull();
         await Assert.That(AccessOf(id)).IsEmpty();
     }
 
@@ -68,12 +68,12 @@ public class OrgFacilitiesTests
     public async Task What_will_not_do_is_refused_and_changes_nothing()
     {
         var org = await Factory.CreateOrgAsync();
-        var alpha = org.AddUnit("Alpha");
-        var id = await MakeAsync(org.Admin, org.Slug, new { name = "Gym", availableToAll = false, unitIds = new[] { alpha } });
+        var alpha = org.AddTeam("Alpha");
+        var id = await MakeAsync(org.Admin, org.Slug, new { name = "Gym", availableToAll = false, teamIds = new[] { alpha } });
 
-        var noName = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Facilities", new { name = " ", availableToAll = true, unitIds = Array.Empty<Guid>() });
-        var both = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{id}", new { name = "Gym", availableToAll = true, unitIds = new[] { alpha } });
-        var duplicate = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Facilities", new { name = "Gym", availableToAll = true, unitIds = Array.Empty<Guid>() });
+        var noName = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Facilities", new { name = " ", availableToAll = true, teamIds = Array.Empty<Guid>() });
+        var both = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{id}", new { name = "Gym", availableToAll = true, teamIds = new[] { alpha } });
+        var duplicate = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Facilities", new { name = "Gym", availableToAll = true, teamIds = Array.Empty<Guid>() });
 
         await Assert.That(noName).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(both).HasStatus(HttpStatusCode.BadRequest);
@@ -85,32 +85,32 @@ public class OrgFacilitiesTests
     }
 
     [Test]
-    public async Task A_unit_of_another_organisation_cannot_be_given_access()
+    public async Task A_team_of_another_organization_cannot_be_given_access()
     {
         var org = await Factory.CreateOrgAsync();
         var other = await Factory.CreateOrgAsync();
-        var theirs = other.AddUnit("Theirs");
-        var mine = org.AddUnit("Mine");
-        var id = await MakeAsync(org.Admin, org.Slug, new { name = "Gym", availableToAll = false, unitIds = new[] { mine } });
+        var theirs = other.AddTeam("Theirs");
+        var mine = org.AddTeam("Mine");
+        var id = await MakeAsync(org.Admin, org.Slug, new { name = "Gym", availableToAll = false, teamIds = new[] { mine } });
 
-        var create = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Facilities", new { name = "Hall", availableToAll = false, unitIds = new[] { theirs } });
-        var change = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{id}", new { name = "Gym", availableToAll = false, unitIds = new[] { mine, theirs } });
+        var create = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Facilities", new { name = "Hall", availableToAll = false, teamIds = new[] { theirs } });
+        var change = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{id}", new { name = "Gym", availableToAll = false, teamIds = new[] { mine, theirs } });
 
         await Assert.That(create).HasStatus(HttpStatusCode.BadRequest);
-        await Assert.That(await create.Content.ReadAsStringAsync()).Contains("unit-unknown");
+        await Assert.That(await create.Content.ReadAsStringAsync()).Contains("team-unknown");
         await Assert.That(change).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(Factory.Db.Queryable<DataFacility>().Count(f => f.TenantId == org.TenantId)).IsEqualTo(1);
         await Assert.That(AccessOf(id)).IsEquivalentTo([mine]);
-        await Assert.That(Factory.Db.Queryable<FacilityUnitAccess>().Any(a => a.UnitId == theirs)).IsFalse();
+        await Assert.That(Factory.Db.Queryable<FacilityTeamAccess>().Any(a => a.TeamId == theirs)).IsFalse();
     }
 
     [Test]
     public async Task A_facility_nothing_was_booked_on_is_deleted_with_who_could_book_it_and_one_that_was_is_kept()
     {
         var org = await Factory.CreateOrgAsync();
-        var alpha = org.AddUnit("Alpha");
-        var unused = await MakeAsync(org.Admin, org.Slug, new { name = "Unused", availableToAll = false, unitIds = new[] { alpha } });
-        var used = await MakeAsync(org.Admin, org.Slug, new { name = "Used", availableToAll = true, unitIds = Array.Empty<Guid>() });
+        var alpha = org.AddTeam("Alpha");
+        var unused = await MakeAsync(org.Admin, org.Slug, new { name = "Unused", availableToAll = false, teamIds = new[] { alpha } });
+        var used = await MakeAsync(org.Admin, org.Slug, new { name = "Used", availableToAll = true, teamIds = Array.Empty<Guid>() });
         var (_, memberId) = await org.AddMemberAsync();
         // A booking that was cancelled is still one, as it is kept
         Factory.Db.Insertable(
@@ -121,7 +121,7 @@ public class OrgFacilitiesTests
                     FacilityId = used,
                     StartUtc = DateTimeOffset.UtcNow.AddDays(-1),
                     EndUtc = DateTimeOffset.UtcNow.AddDays(-1).AddHours(1),
-                    Conduct = "Lesson",
+                    Title = "Lesson",
                     BookedByMemberId = memberId,
                     CancelledAt = DateTimeOffset.UtcNow,
                 }
@@ -135,7 +135,7 @@ public class OrgFacilitiesTests
         await Assert.That(await keeps.Content.ReadAsStringAsync()).Contains("facility-in-use");
         await Assert.That(goes).HasStatus(HttpStatusCode.NoContent);
         await Assert.That(Factory.Db.Queryable<DataFacility>().Where(f => f.TenantId == org.TenantId).Select(f => f.Name).ToList()).IsEquivalentTo(["Used"]);
-        await Assert.That(Factory.Db.Queryable<FacilityUnitAccess>().Any(a => a.FacilityId == unused)).IsFalse();
+        await Assert.That(Factory.Db.Queryable<FacilityTeamAccess>().Any(a => a.FacilityId == unused)).IsFalse();
     }
 
     [Test]
@@ -143,8 +143,8 @@ public class OrgFacilitiesTests
     {
         var org = await Factory.CreateOrgAsync();
         var (member, _) = await org.AddMemberAsync();
-        var id = await MakeAsync(org.Admin, org.Slug, new { name = "Gym", availableToAll = true, unitIds = Array.Empty<Guid>() });
-        var body = new { name = "Mine", availableToAll = true, unitIds = Array.Empty<Guid>() };
+        var id = await MakeAsync(org.Admin, org.Slug, new { name = "Gym", availableToAll = true, teamIds = Array.Empty<Guid>() });
+        var body = new { name = "Mine", availableToAll = true, teamIds = Array.Empty<Guid>() };
 
         var responses = new[]
         {
@@ -159,15 +159,15 @@ public class OrgFacilitiesTests
     }
 
     [Test]
-    public async Task A_facility_of_another_organisation_is_not_seen_or_changed()
+    public async Task A_facility_of_another_organization_is_not_seen_or_changed()
     {
         var org = await Factory.CreateOrgAsync();
         var other = await Factory.CreateOrgAsync();
-        await MakeAsync(org.Admin, org.Slug, new { name = "Mine", availableToAll = true, unitIds = Array.Empty<Guid>() });
-        var theirs = await MakeAsync(other.Admin, other.Slug, new { name = "Theirs", availableToAll = true, unitIds = Array.Empty<Guid>() });
+        await MakeAsync(org.Admin, org.Slug, new { name = "Mine", availableToAll = true, teamIds = Array.Empty<Guid>() });
+        var theirs = await MakeAsync(other.Admin, other.Slug, new { name = "Theirs", availableToAll = true, teamIds = Array.Empty<Guid>() });
 
         var listed = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Facilities");
-        var change = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{theirs}", new { name = "Taken", availableToAll = true, unitIds = Array.Empty<Guid>() });
+        var change = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{theirs}", new { name = "Taken", availableToAll = true, teamIds = Array.Empty<Guid>() });
         var delete = await org.Admin.DeleteAsync($"/t/{org.Slug}/Facilities/{theirs}");
 
         await Assert.That(listed.EnumerateArray().Select(f => f.GetProperty("name").GetString())).IsEquivalentTo(["Mine"]);

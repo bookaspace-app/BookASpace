@@ -18,7 +18,7 @@ public class InviteResponse
 
     public required MemberRole Role { get; init; }
 
-    public Guid? UnitId { get; init; }
+    public Guid? TeamId { get; init; }
 
     public required DateTimeOffset ExpiresAt { get; init; }
 
@@ -35,7 +35,7 @@ public class InviteResponse
         {
             Id = invite.Id,
             Role = invite.Role,
-            UnitId = invite.UnitId,
+            TeamId = invite.TeamId,
             ExpiresAt = invite.ExpiresAt,
             MaxUses = invite.MaxUses,
             Uses = invite.Uses,

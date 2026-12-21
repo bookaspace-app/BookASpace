@@ -4,7 +4,7 @@ using SqlSugar;
 namespace BookASpace.WebApi.Data.Entities;
 
 /// <summary>
-/// An organisation that uses the system, such as a unit. Everything else belongs to one.
+/// An organization that uses the system, such as a team. Everything else belongs to one.
 /// </summary>
 [SugarIndex("UX_Tenant_Slug", nameof(Slug), OrderByType.Asc, IsUnique = true)]
 [SugarIndex("IX_Tenant_CreatedByUserId", nameof(CreatedByUserId), OrderByType.Asc)]
@@ -48,7 +48,8 @@ public class Tenant
     /// <see cref="BookASpace.WebApi.Claims.MemberClaims"/>). The importer turns it on; admins turn it off about three months after
     /// Cutover 2. It can never be turned back on from the app.
     /// </summary>
-    public bool LegacyClaimEnabled { get; set; }
+    [SugarColumn(ColumnName = "LegacyClaimEnabled")]
+    public bool ClaimingEnabled { get; set; }
 
     /// <summary>Who made it, when someone signed up and created it. Empty when it was carried over from before.</summary>
     [SugarColumn(IsNullable = true)]

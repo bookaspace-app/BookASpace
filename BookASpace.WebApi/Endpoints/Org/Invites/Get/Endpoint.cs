@@ -6,7 +6,7 @@ using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Invites.Get;
 
-/// <summary>The invite links the organisation has made, the latest 100, and whether each still works. The links themselves aren't kept, only shown when made.</summary>
+/// <summary>The invite links the organization has made, the latest 100, and whether each still works. The links themselves aren't kept, only shown when made.</summary>
 [RequiresClerk]
 public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql) : EndpointWithoutRequest<List<InviteResponse>>
 {

@@ -4,7 +4,7 @@ using SqlSugar;
 namespace BookASpace.WebApi.Tenancy;
 
 /// <summary>
-/// Writes down what admins do, for the organisation's admins to look at. It is written where the thing is done, in the same
+/// Writes down what admins do, for the organization's admins to look at. It is written where the thing is done, in the same
 /// transaction if there is one, so that what is shown is what happened. The summary is in words and has no name of a person in it.
 /// </summary>
 public sealed class AuditLog(ISqlSugarClient sql)

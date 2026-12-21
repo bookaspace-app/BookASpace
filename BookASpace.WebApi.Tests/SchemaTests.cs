@@ -30,7 +30,7 @@ public class SchemaTests
         await Assert
             .That(names)
             .IsEquivalentTo(
-                ["AuditEntry", "Booking", "BookingCalendarEvent", "CalendarConnection", "Facility", "FacilityUnitAccess", "LoginOtp", "MemberClaimToken", "OutboxMessage", "RosterEntry", "TelegramLink", "Tenant", "TenantInvite", "TenantMember", "Unit", "UserAccount"]
+                ["AuditEntry", "Booking", "BookingCalendarEvent", "CalendarConnection", "Facility", "FacilityTeamAccess", "LoginOtp", "MemberClaimToken", "OutboxMessage", "RosterEntry", "TelegramLink", "Tenant", "TenantInvite", "TenantMember", "Team", "UserAccount"]
             );
     }
 
@@ -163,12 +163,12 @@ public class SchemaTests
             FacilityId = Guid.NewGuid(),
             StartUtc = start,
             EndUtc = start.AddHours(2),
-            Conduct = "Section training",
+            Title = "Section training",
             Description = "Bring water",
-            PocName = "3SG Tan",
-            PocPhone = "+6598765432",
+            ContactName = "Tan",
+            ContactPhone = "+6598765432",
             BookedByMemberId = Guid.NewGuid(),
-            UnitId = Guid.NewGuid(),
+            TeamId = Guid.NewGuid(),
             BatchId = Guid.NewGuid(),
         };
 
@@ -178,8 +178,8 @@ public class SchemaTests
         await Assert.That(stored.StartUtc).IsEqualTo(start);
         await Assert.That(stored.StartUtc.Offset).IsEqualTo(TimeSpan.Zero);
         await Assert.That(stored.EndUtc).IsEqualTo(start.AddHours(2));
-        await Assert.That(stored.PocName).IsEqualTo("3SG Tan");
-        await Assert.That(stored.PocPhone).IsEqualTo("+6598765432");
+        await Assert.That(stored.ContactName).IsEqualTo("Tan");
+        await Assert.That(stored.ContactPhone).IsEqualTo("+6598765432");
         await Assert.That(stored.BookedByMemberId).IsEqualTo(booking.BookedByMemberId);
         await Assert.That(stored.UpdatedByMemberId).IsNull();
         await Assert.That(stored.CancelledAt).IsNull();

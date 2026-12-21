@@ -1,4 +1,4 @@
-namespace BookASpace.WebApi.Endpoints.Org.Units.Post;
+namespace BookASpace.WebApi.Endpoints.Org.Teams.Post;
 
 public class Request
 {

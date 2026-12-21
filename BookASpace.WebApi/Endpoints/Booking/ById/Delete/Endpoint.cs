@@ -32,10 +32,10 @@ public class Endpoint(
         var bookedBy = await userRepository.FindAsync(u => u.Phone == booking.UserPhone, ct);
         var currentUser = await userRepository.GetAsync(u => u.Phone == phone, ct);
 
-        // Anyone in the same unit can cancel each other's bookings. Admins can cancel any booking.
+        // Anyone in the same team can cancel each other's bookings. Admins can cancel any booking.
         if (!currentUser.IsAdmin && !currentUser.CanManageBookingsOf(bookedBy))
         {
-            AddError("You can only cancel bookings made by your unit.");
+            AddError("You can only cancel bookings made by your team.");
             await Send.ErrorsAsync(StatusCodes.Status403Forbidden, ct);
             return;
         }
@@ -46,10 +46,10 @@ public class Endpoint(
             {
                 Id = booking.Id,
                 FacilityName = booking.FacilityName,
-                Conduct = booking.Conduct,
+                Title = booking.Title,
                 Description = booking.Description,
-                PocName = booking.PocName,
-                PocPhone = booking.PocPhone,
+                ContactName = booking.ContactName,
+                ContactPhone = booking.ContactPhone,
                 StartDateTime = booking.StartDateTime,
                 EndDateTime = booking.EndDateTime,
                 UserPhone = booking.UserPhone,

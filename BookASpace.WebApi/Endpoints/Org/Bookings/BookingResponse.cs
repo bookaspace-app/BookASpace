@@ -16,19 +16,19 @@ public class BookingResponse
 
     public string? FacilityName { get; init; }
 
-    /// <summary>In the organisation's time zone.</summary>
+    /// <summary>In the organization's time zone.</summary>
     public required DateTimeOffset StartDateTime { get; init; }
 
     public required DateTimeOffset EndDateTime { get; init; }
 
-    public required string Conduct { get; init; }
+    public required string Title { get; init; }
 
     public string? Description { get; init; }
 
     /// <summary>The point of contact, as it was written when the booking was made or last changed.</summary>
-    public string? PocName { get; init; }
+    public string? ContactName { get; init; }
 
-    public string? PocPhone { get; init; }
+    public string? ContactPhone { get; init; }
 
     /// <summary>Who made it, which never changes.</summary>
     public required Person BookedBy { get; init; }
@@ -46,12 +46,12 @@ public class Person
 
     public required string DisplayName { get; init; }
 
-    public Guid? UnitId { get; init; }
+    public Guid? TeamId { get; init; }
 }
 
 public static class BookingViews
 {
-    /// <summary>Bookings as the caller sees them: with the facility and people named, and times in the organisation's zone.</summary>
+    /// <summary>Bookings as the caller sees them: with the facility and people named, and times in the organization's zone.</summary>
     public static async Task<List<BookingResponse>> ToResponsesAsync(ISqlSugarClient sql, ITenantContext context, IReadOnlyList<DataBooking> rows, CancellationToken ct)
     {
         var tenant = context.Tenant;
@@ -62,7 +62,7 @@ public static class BookingViews
         var members = (await sql.Queryable<TenantMember>().Where(m => m.TenantId == tenantId).ToListAsync(ct)).ToDictionary(m => m.Id);
 
         Person? PersonOf(Guid? id) =>
-            id is { } memberId && members.TryGetValue(memberId, out var m) ? new Person { MemberId = m.Id, DisplayName = m.DisplayName, UnitId = m.UnitId } : null;
+            id is { } memberId && members.TryGetValue(memberId, out var m) ? new Person { MemberId = m.Id, DisplayName = m.DisplayName, TeamId = m.TeamId } : null;
 
         return rows
             .Select(row =>
@@ -75,10 +75,10 @@ public static class BookingViews
                     FacilityName = facilities.GetValueOrDefault(row.FacilityId)?.Name,
                     StartDateTime = TimeZoneInfo.ConvertTime(row.StartUtc, zone),
                     EndDateTime = TimeZoneInfo.ConvertTime(row.EndUtc, zone),
-                    Conduct = row.Conduct,
+                    Title = row.Title,
                     Description = row.Description,
-                    PocName = row.PocName,
-                    PocPhone = row.PocPhone,
+                    ContactName = row.ContactName,
+                    ContactPhone = row.ContactPhone,
                     BookedBy = PersonOf(row.BookedByMemberId) ?? new Person { MemberId = row.BookedByMemberId, DisplayName = "Unknown" },
                     UpdatedBy = PersonOf(row.UpdatedByMemberId),
                     CanManage = BookingRules.CanManage(context.Member, bookedBy),

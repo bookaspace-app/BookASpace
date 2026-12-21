@@ -83,7 +83,7 @@ public class Endpoint(
                         """
                         Thank you!
 
-                        Your number has not been whitelisted. Please approach your unit S3 for whitelisting.
+                        Your number has not been whitelisted. Please approach your team S3 for whitelisting.
                         """,
                         replyMarkup: new ReplyKeyboardRemove(),
                         cancellationToken: ct
@@ -103,7 +103,7 @@ public class Endpoint(
 
                     You may now use Telegram to authenticate with the Facility Booking System.
 
-                    Make a booking <a href="https://3sib-bookaspace.from.sg">here</a>.
+                    Make a booking <a href="https://bookaspace.app">here</a>.
                     """,
                     ParseMode.Html,
                     replyMarkup: new ReplyKeyboardRemove(),
@@ -117,7 +117,7 @@ public class Endpoint(
                 await client.SendMessage(
                     req.Message.Chat,
                     """
-                    <b>Welcome to 3SIB Facility Booking System</b>
+                    <b>Welcome to the Facility Booking System</b>
 
                     Please link your Telegram account clicking the button below =)
                     """,

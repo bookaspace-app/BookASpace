@@ -7,7 +7,7 @@ using SqlSugar;
 namespace BookASpace.WebApi.Endpoints.Org.Bookings.Get;
 
 /// <summary>
-/// The bookings of an organisation, earliest first, cancelled ones left out. With no <c>from</c> and no <c>to</c>,
+/// The bookings of an organization, earliest first, cancelled ones left out. With no <c>from</c> and no <c>to</c>,
 /// every one of them, which is what the list shows. With a window, those that share any time with it. A window is
 /// at most <see cref="MaxDays"/> days.
 /// </summary>

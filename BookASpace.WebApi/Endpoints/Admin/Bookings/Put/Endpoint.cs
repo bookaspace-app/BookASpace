@@ -10,10 +10,10 @@ public class Request
 {
     [RouteParam]
     public Guid Id { get; set; }
-    public string? Conduct { get; set; }
+    public string? Title { get; set; }
     public string? Description { get; set; }
-    public string? PocName { get; set; }
-    public string? PocPhone { get; set; }
+    public string? ContactName { get; set; }
+    public string? ContactPhone { get; set; }
 }
 
 public class Endpoint(
@@ -48,10 +48,10 @@ public class Endpoint(
             throw new Exception("Booking does not exist.");
         }
 
-        booking.Conduct = req.Conduct;
+        booking.Title = req.Title;
         booking.Description = req.Description;
-        booking.PocName = req.PocName;
-        booking.PocPhone = req.PocPhone;
+        booking.ContactName = req.ContactName;
+        booking.ContactPhone = req.ContactPhone;
 
         await bookingService.UpdateAsync(booking, phone, checkForClash: false, ct);
 
@@ -60,10 +60,10 @@ public class Endpoint(
             {
                 Id = booking.Id,
                 FacilityName = booking.FacilityName,
-                Conduct = booking.Conduct,
+                Title = booking.Title,
                 Description = booking.Description,
-                PocName = booking.PocName,
-                PocPhone = booking.PocPhone,
+                ContactName = booking.ContactName,
+                ContactPhone = booking.ContactPhone,
                 StartDateTime = booking.StartDateTime,
                 EndDateTime = booking.EndDateTime,
                 UserPhone = booking.UserPhone,

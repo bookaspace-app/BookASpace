@@ -1,7 +1,7 @@
 using FastEndpoints;
 using FluentValidation;
 
-namespace BookASpace.WebApi.Endpoints.Org.Units.Post;
+namespace BookASpace.WebApi.Endpoints.Org.Teams.ById.Put;
 
 public class Validator : Validator<Request>
 {

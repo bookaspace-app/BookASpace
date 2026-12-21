@@ -10,7 +10,7 @@ using DataBooking = BookASpace.WebApi.Data.Entities.Booking;
 namespace BookASpace.WebApi.Bookings;
 
 /// <summary>What is written on a booking, apart from when and where.</summary>
-public sealed record BookingDetails(string Conduct, string? Description, string? PocName, string? PocPhone);
+public sealed record BookingDetails(string Title, string? Description, string? ContactName, string? ContactPhone);
 
 public sealed record NewSlot(Guid FacilityId, DateTimeOffset Start, DateTimeOffset End);
 
@@ -25,8 +25,8 @@ public sealed record TenantCreateResult(IReadOnlyList<DataBooking> Created, IRea
 public sealed record TenantUpdateResult(DataBooking? Updated, Guid? ClashesWith, bool NotFound = false);
 
 /// <summary>
-/// The bookings of an organisation, made by its members. Who is making a change, and which organisation, are
-/// given, never looked up here, and every read and write is of that organisation's bookings only.
+/// The bookings of an organization, made by its members. Who is making a change, and which organization, are
+/// given, never looked up here, and every read and write is of that organization's bookings only.
 /// </summary>
 /// <remarks>
 /// The facility is never booked twice at the same time for the same reason as in
@@ -97,12 +97,12 @@ public sealed class TenantBookings(ISqlSugarClient sql, OutboxSignal signal)
                 FacilityId = slot.FacilityId,
                 StartUtc = slot.Start.ToUniversalTime(),
                 EndUtc = slot.End.ToUniversalTime(),
-                Conduct = details.Conduct,
+                Title = details.Title,
                 Description = details.Description,
-                PocName = details.PocName,
-                PocPhone = details.PocPhone,
+                ContactName = details.ContactName,
+                ContactPhone = details.ContactPhone,
                 BookedByMemberId = booker.Id,
-                UnitId = booker.UnitId,
+                TeamId = booker.TeamId,
                 BatchId = batchId,
                 Revision = 1,
                 CreatedAt = now,
@@ -198,10 +198,10 @@ public sealed class TenantBookings(ISqlSugarClient sql, OutboxSignal signal)
         var previousEnd = row.EndUtc;
         row.StartUtc = newStart;
         row.EndUtc = newEnd;
-        row.Conduct = details.Conduct;
+        row.Title = details.Title;
         row.Description = details.Description;
-        row.PocName = details.PocName;
-        row.PocPhone = details.PocPhone;
+        row.ContactName = details.ContactName;
+        row.ContactPhone = details.ContactPhone;
         row.UpdatedByMemberId = editor.Id;
         row.UpdatedAt = DateTimeOffset.UtcNow;
         row.Revision++;
@@ -212,10 +212,10 @@ public sealed class TenantBookings(ISqlSugarClient sql, OutboxSignal signal)
             {
                 b.StartUtc,
                 b.EndUtc,
-                b.Conduct,
+                b.Title,
                 b.Description,
-                b.PocName,
-                b.PocPhone,
+                b.ContactName,
+                b.ContactPhone,
                 b.UpdatedByMemberId,
                 b.UpdatedAt,
                 b.Revision,

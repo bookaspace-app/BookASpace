@@ -17,7 +17,7 @@ public enum PromotionOutcome
 
 /// <summary>
 /// Makes an active member an admin, for whoever runs the system (the <c>promote-admin</c> command). A claim always gives the role
-/// Member (see <see cref="MemberClaims"/>), and only admins can promote in the app, so this is how an imported organisation
+/// Member (see <see cref="MemberClaims"/>), and only admins can promote in the app, so this is how an imported organization
 /// gets its first admins back.
 /// </summary>
 public sealed class MemberPromotions(ISqlSugarClient sql)

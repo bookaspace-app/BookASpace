@@ -76,7 +76,7 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql, Tenan
             TenantId = invite.TenantId,
             UserId = accountId,
             DisplayName = string.IsNullOrWhiteSpace(req.DisplayName) ? MemberNames.Of(account) ?? "Member" : req.DisplayName.Trim(),
-            UnitId = invite.UnitId,
+            TeamId = invite.TeamId,
             Role = invite.Role,
             Status = tenant.RequireApproval ? MemberStatus.Pending : MemberStatus.Active,
         };

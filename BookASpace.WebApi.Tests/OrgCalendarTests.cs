@@ -79,7 +79,7 @@ public class OrgCalendarTests
             FacilityId = org.AddFacility("Hall"),
             StartUtc = DateTimeOffset.UtcNow.AddHours(1),
             EndUtc = DateTimeOffset.UtcNow.AddHours(2),
-            Conduct = "Parade",
+            Title = "Courtyard",
             BookedByMemberId = memberId,
         }).ExecuteCommand();
 

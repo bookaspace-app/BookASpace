@@ -37,10 +37,10 @@ public class TelegramBookingNotifierTests
             FacilityName = facility,
             StartDateTime = At(from, days),
             EndDateTime = At(to, days),
-            Conduct = "Section training",
+            Title = "Section training",
             Description = "Bring water",
-            PocName = "SGT Poc",
-            PocPhone = "6598765432",
+            ContactName = "Contact Person",
+            ContactPhone = "6598765432",
             UserPhone = BookerPhone,
         };
 
@@ -78,21 +78,21 @@ public class TelegramBookingNotifierTests
     private static async Task<Setup> SetUpAsync()
     {
         var tenant = await TestTenant.CreateAsync();
-        var alpha = tenant.AddUnit("Alpha");
-        var bravo = tenant.AddUnit("Bravo");
-        var charlie = tenant.AddUnit("Charlie");
+        var alpha = tenant.AddTeam("Alpha");
+        var bravo = tenant.AddTeam("Bravo");
+        var charlie = tenant.AddTeam("Charlie");
         var setup = new Setup(tenant, new FakeTelegram())
         {
             Service = tenant.BookingServiceFor(await tenant.NewClientAsync()),
-            Booker = tenant.AddMember("CPT Booker", "+" + BookerPhone, alpha, telegramChatId: "1001", scope: NotificationScope.None),
-            Colleague = tenant.AddMember("LTA Colleague", "+" + ColleaguePhone, alpha, telegramChatId: "1002", scope: NotificationScope.Unit),
+            Booker = tenant.AddMember("Booker", "+" + BookerPhone, alpha, telegramChatId: "1001", scope: NotificationScope.None),
+            Colleague = tenant.AddMember("Colleague", "+" + ColleaguePhone, alpha, telegramChatId: "1002", scope: NotificationScope.Team),
         };
-        tenant.AddMember("3SG Everyone", "+6591000003", bravo, telegramChatId: "1003", scope: NotificationScope.All);
-        tenant.AddMember("PTE Other Unit", "+6591000004", bravo, telegramChatId: "1004", scope: NotificationScope.Unit);
-        tenant.AddMember("MAJ Not Interested", "+6591000005", charlie, telegramChatId: "1005", scope: NotificationScope.None);
-        tenant.AddMember("PTE No Telegram", "+6591000006", alpha, scope: NotificationScope.Unit);
-        tenant.AddMember("PTE Left", "+6591000007", alpha, status: MemberStatus.Removed, telegramChatId: "1006", scope: NotificationScope.All);
-        tenant.AddFacility("Eiger", all: true);
+        tenant.AddMember("Everyone", "+6591000003", bravo, telegramChatId: "1003", scope: NotificationScope.All);
+        tenant.AddMember("Other Team", "+6591000004", bravo, telegramChatId: "1004", scope: NotificationScope.Team);
+        tenant.AddMember("Not Interested", "+6591000005", charlie, telegramChatId: "1005", scope: NotificationScope.None);
+        tenant.AddMember("No Telegram", "+6591000006", alpha, scope: NotificationScope.Team);
+        tenant.AddMember("Left", "+6591000007", alpha, status: MemberStatus.Removed, telegramChatId: "1006", scope: NotificationScope.All);
+        tenant.AddFacility("Hall", all: true);
         tenant.AddFacility("Field", all: true);
         return setup;
     }
@@ -100,21 +100,21 @@ public class TelegramBookingNotifierTests
     private static List<long> Chats(FakeTelegram telegram) => telegram.Messages.Select(m => m.ChatId).Order().ToList();
 
     [Test]
-    public async Task The_booker_their_unit_and_everyone_who_asked_to_hear_are_told_and_nobody_else()
+    public async Task The_booker_their_team_and_everyone_who_asked_to_hear_are_told_and_nobody_else()
     {
         var setup = await SetUpAsync();
         await setup.CreateAsync(NewBooking("Field", 8, 10));
 
         await setup.HandleAsync(setup.Messages().Single());
 
-        // The booker (who asked for nothing), the unit's, the "All" one. Not another unit, not "None", not
+        // The booker (who asked for nothing), the team's, the "All" one. Not another team, not "None", not
         // someone with no Telegram, not someone who has left
         await Assert.That(Chats(setup.Telegram)).IsEquivalentTo([1001L, 1002L, 1003L]);
         var text = setup.Telegram.Messages.First().Text;
         await Assert.That(text).Contains("CREATED");
         await Assert.That(text).Contains("Field");
-        await Assert.That(text).Contains("Booked by: Alpha / CPT Booker, 6591000001");
-        await Assert.That(text).Contains("POC: SGT Poc, 6598765432");
+        await Assert.That(text).Contains("Booked by: Alpha / Booker, 6591000001");
+        await Assert.That(text).Contains("Contact: Contact Person, 6598765432");
     }
 
     [Test]
@@ -138,7 +138,7 @@ public class TelegramBookingNotifierTests
 
         await setup.HandleAsync(setup.Messages().Single());
 
-        // Their unit and the "All" one; there was nobody to tell in the booker's own chat
+        // Their team and the "All" one; there was nobody to tell in the booker's own chat
         await Assert.That(Chats(setup.Telegram)).IsEquivalentTo([1002L, 1003L]);
     }
 
@@ -189,7 +189,7 @@ public class TelegramBookingNotifierTests
         var text = setup.Telegram.Messages.First().Text;
         await Assert.That(text).Contains("UPDATED");
         await Assert.That(text).Contains("Was: ").And.Contains(" 08:00 – ").And.Contains(" 10:00");
-        await Assert.That(text).Contains("Updated by: Alpha / LTA Colleague, 6591000002");
+        await Assert.That(text).Contains("Updated by: Alpha / Colleague, 6591000002");
         await Assert.That(Chats(setup.Telegram)).IsEquivalentTo([1001L, 1002L, 1003L]);
     }
 
@@ -201,7 +201,7 @@ public class TelegramBookingNotifierTests
         await setup.CreateAsync(booking);
         var rename = NewBooking("Field", 8, 10);
         rename.Id = booking.Id;
-        rename.Conduct = "Renamed";
+        rename.Title = "Renamed";
 
         await setup.Service.UpdateAsync(rename, BookerPhone, checkForClash: false);
         await setup.HandleAsync(setup.Messages()[1]);
@@ -221,14 +221,14 @@ public class TelegramBookingNotifierTests
 
         var text = setup.Telegram.Messages.First().Text;
         await Assert.That(text).Contains("CANCELLED");
-        await Assert.That(text).Contains("Cancelled by: Alpha / LTA Colleague, 6591000002");
+        await Assert.That(text).Contains("Cancelled by: Alpha / Colleague, 6591000002");
     }
 
     [Test]
     public async Task Bookings_made_together_are_one_message_for_each_person()
     {
         var setup = await SetUpAsync();
-        await setup.CreateAsync(NewBooking("Field", 8, 10, days: 10), NewBooking("Eiger", 8, 10, days: 11), NewBooking("Field", 8, 10, days: 12));
+        await setup.CreateAsync(NewBooking("Field", 8, 10, days: 10), NewBooking("Hall", 8, 10, days: 11), NewBooking("Field", 8, 10, days: 12));
 
         await setup.HandleAsync(setup.Messages().Single());
 
@@ -298,7 +298,7 @@ public class TelegramBookingNotifierTests
     [Test]
     [Arguments(TenantStatus.Suspended)]
     [Arguments(TenantStatus.PendingDeletion)]
-    public async Task Nobody_is_told_about_an_organisation_that_cannot_be_used_and_what_was_not_sent_is_not_sent_later(TenantStatus status)
+    public async Task Nobody_is_told_about_an_organization_that_cannot_be_used_and_what_was_not_sent_is_not_sent_later(TenantStatus status)
     {
         var setup = await SetUpAsync();
         await setup.CreateAsync(NewBooking("Field", 8, 10));
@@ -315,13 +315,13 @@ public class TelegramBookingNotifierTests
         SetStatus(setup, TenantStatus.Active);
         await dispatcher.ProcessDueAsync();
         await Assert.That(setup.Telegram.Messages).IsEmpty();
-        await setup.CreateAsync(NewBooking("Eiger", 8, 10));
+        await setup.CreateAsync(NewBooking("Hall", 8, 10));
         await dispatcher.ProcessDueAsync();
         await Assert.That(Chats(setup.Telegram)).IsEquivalentTo([1001L, 1002L, 1003L]);
     }
 
     [Test]
-    public async Task A_message_taken_just_before_the_organisation_was_suspended_tells_nobody_either()
+    public async Task A_message_taken_just_before_the_organization_was_suspended_tells_nobody_either()
     {
         var setup = await SetUpAsync();
         await setup.CreateAsync(NewBooking("Field", 8, 10));
@@ -358,7 +358,7 @@ public class TelegramBookingNotifierTests
     }
 
     [Test]
-    public async Task Nobody_told_is_nothing_counted_for_an_organisation_that_cannot_be_used()
+    public async Task Nobody_told_is_nothing_counted_for_an_organization_that_cannot_be_used()
     {
         var setup = await SetUpAsync();
         await setup.CreateAsync(NewBooking("Field", 8, 10));

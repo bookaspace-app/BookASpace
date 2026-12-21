@@ -35,18 +35,18 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
             "/Booking",
             new
             {
-                conduct = "Range",
+                title = "Practice",
                 facilityName = "Field",
                 startDateTime = Midnight(3).AddHours(8),
                 endDateTime = Midnight(3).AddHours(10),
-                pocName = "CPT Booker",
-                pocPhone = "6591234567",
+                contactName = "Booker",
+                contactPhone = "6591234567",
             }
         );
         await Assert.That(created).HasStatus(HttpStatusCode.Created);
         var id = (await created.Content.ReadFromJsonAsync<Booking>())!.Id;
         (await client.GetAsync("/Booking")).EnsureSuccessStatusCode();
-        (await client.PostAsJsonAsync($"/Booking/{id}", new { conduct = "Range practice" })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync($"/Booking/{id}", new { title = "Practice session" })).EnsureSuccessStatusCode();
         (await client.DeleteAsync($"/Booking/{id}")).EnsureSuccessStatusCode();
 
         await Assert.That(factory.Google.Requests).IsEmpty();
@@ -60,29 +60,29 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
             "/Booking",
             new
             {
-                conduct = "Range",
+                title = "Practice",
                 facilityName = "Field",
                 startDateTime = Midnight(3).AddHours(8),
                 endDateTime = Midnight(3).AddHours(10),
-                pocName = "SGT Someone Else",
-                pocPhone = "6598765432",
+                contactName = "Someone Else",
+                contactPhone = "6598765432",
             }
         );
         var id = (await created.Content.ReadFromJsonAsync<Booking>())!.Id;
 
-        // Someone in the same unit changes it
-        using var colleague = factory.CreateClientFor(Users.SameUnit);
-        (await colleague.PostAsJsonAsync($"/Booking/{id}", new { conduct = "Range practice", pocName = "SGT Someone Else", pocPhone = "6598765432" }))
+        // Someone in the same team changes it
+        using var colleague = factory.CreateClientFor(Users.SameTeam);
+        (await colleague.PostAsJsonAsync($"/Booking/{id}", new { title = "Practice session", contactName = "Someone Else", contactPhone = "6598765432" }))
             .EnsureSuccessStatusCode();
 
         var row = factory.Db.Queryable<DataBooking>().Single(b => b.Id == id);
         var members = factory.Db.Queryable<TenantMember>().Where(m => m.TenantId == factory.TenantId).ToList();
-        await Assert.That(row.PocName).IsEqualTo("SGT Someone Else");
-        await Assert.That(row.PocPhone).IsEqualTo("6598765432");
-        await Assert.That(members.Single(m => m.Id == row.BookedByMemberId).DisplayName).IsEqualTo("CPT Booker");
-        await Assert.That(members.Single(m => m.Id == row.UpdatedByMemberId).DisplayName).IsEqualTo("LTA Same Unit");
+        await Assert.That(row.ContactName).IsEqualTo("Someone Else");
+        await Assert.That(row.ContactPhone).IsEqualTo("6598765432");
+        await Assert.That(members.Single(m => m.Id == row.BookedByMemberId).DisplayName).IsEqualTo("Booker");
+        await Assert.That(members.Single(m => m.Id == row.UpdatedByMemberId).DisplayName).IsEqualTo("Same Team");
         var listed = (await booker.GetFromJsonAsync<List<System.Text.Json.JsonElement>>("/Booking"))!.Single();
-        await Assert.That(listed.GetProperty("user").GetProperty("name").GetString()).IsEqualTo("CPT Booker");
+        await Assert.That(listed.GetProperty("user").GetProperty("name").GetString()).IsEqualTo("Booker");
     }
 
     [Test]
@@ -93,7 +93,7 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
             "/Booking",
             new
             {
-                conduct = "Range",
+                title = "Practice",
                 facilityName = "Field",
                 startDateTime = Midnight(3).AddHours(8),
                 endDateTime = Midnight(3).AddHours(10),
@@ -118,7 +118,7 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
             "/Booking",
             new
             {
-                conduct = "Range",
+                title = "Practice",
                 facilityName = "Field",
                 startDateTime = Midnight(3).AddHours(8),
                 endDateTime = Midnight(3).AddHours(10),
@@ -161,7 +161,7 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
             "/Booking",
             new
             {
-                conduct = "Range",
+                title = "Practice",
                 facilityName = "Field",
                 startDateTime = Midnight(3).AddHours(8),
                 endDateTime = Midnight(3).AddHours(10),

@@ -6,7 +6,7 @@ using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Audit.Get;
 
-/// <summary>What has been done to the organisation, the latest first, for its admins. People are named as they are now: somebody whose account was erased is a former member.</summary>
+/// <summary>What has been done to the organization, the latest first, for its admins. People are named as they are now: somebody whose account was erased is a former member.</summary>
 [RequiresClerk]
 public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql) : Endpoint<Request, List<Response>>
 {

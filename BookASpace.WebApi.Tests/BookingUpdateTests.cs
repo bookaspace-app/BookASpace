@@ -35,7 +35,7 @@ public class BookingUpdateTests(DatabaseBookASpaceApiFactory factory)
         {
             Id = Guid.NewGuid(),
             FacilityName = facility,
-            Conduct = "Section training",
+            Title = "Section training",
             StartDateTime = start,
             EndDateTime = end,
             UserPhone = userPhone,
@@ -49,15 +49,15 @@ public class BookingUpdateTests(DatabaseBookASpaceApiFactory factory)
         Guid id,
         DateTimeOffset? start,
         DateTimeOffset? end,
-        string conduct = "Section training"
+        string title = "Section training"
     ) =>
         client.PostAsJsonAsync(
             $"/Booking/{id}",
             new
             {
-                conduct,
-                pocName = "CPT Booker",
-                pocPhone = "6591234567",
+                title,
+                contactName = "Booker",
+                contactPhone = "6591234567",
                 startDateTime = start,
                 endDateTime = end,
             }
@@ -114,8 +114,8 @@ public class BookingUpdateTests(DatabaseBookASpaceApiFactory factory)
     public async Task Moving_onto_another_booking_is_rejected()
     {
         var booking = await AddBookingAsync("Field", Midnight(10).AddHours(8), Midnight(10).AddHours(10));
-        var other = await AddBookingAsync("Field", Midnight(10).AddHours(12), Midnight(10).AddHours(14), Users.OtherUnit);
-        await AddBookingAsync("Eiger", Midnight(10).AddHours(9), Midnight(10).AddHours(13));
+        var other = await AddBookingAsync("Field", Midnight(10).AddHours(12), Midnight(10).AddHours(14), Users.OtherTeam);
+        await AddBookingAsync("Hall", Midnight(10).AddHours(9), Midnight(10).AddHours(13));
 
         var response = await UpdateAsync(_client, booking.Id, Midnight(10).AddHours(9), Midnight(10).AddHours(13));
 
@@ -164,7 +164,7 @@ public class BookingUpdateTests(DatabaseBookASpaceApiFactory factory)
             booking.Id,
             booking.StartDateTime,
             booking.EndDateTime,
-            conduct: "Renamed"
+            title: "Renamed"
         );
         await Assert.That(details).HasStatus(HttpStatusCode.Created);
         await Assert.That(await TimesAsync(booking.Id)).IsEqualTo((booking.StartDateTime!.Value, booking.EndDateTime!.Value));
@@ -175,7 +175,7 @@ public class BookingUpdateTests(DatabaseBookASpaceApiFactory factory)
     {
         var booking = await AddBookingAsync("Field", Midnight(10).AddHours(8), Midnight(10).AddHours(10));
 
-        var response = await UpdateAsync(_client, booking.Id, null, null, conduct: "Renamed");
+        var response = await UpdateAsync(_client, booking.Id, null, null, title: "Renamed");
 
         await Assert.That(response).HasStatus(HttpStatusCode.Created);
         await Assert.That(await TimesAsync(booking.Id)).IsEqualTo((Midnight(10).AddHours(8), Midnight(10).AddHours(10)));
@@ -184,23 +184,23 @@ public class BookingUpdateTests(DatabaseBookASpaceApiFactory factory)
     }
 
     [Test]
-    public async Task Someone_in_the_same_unit_can_move_a_booking()
+    public async Task Someone_in_the_same_team_can_move_a_booking()
     {
         var booking = await AddBookingAsync("Field", Midnight(10).AddHours(8), Midnight(10).AddHours(10));
-        using var sameUnit = Factory.CreateClientFor(Users.SameUnit);
+        using var sameTeam = Factory.CreateClientFor(Users.SameTeam);
 
-        var response = await UpdateAsync(sameUnit, booking.Id, Midnight(10).AddHours(12), Midnight(10).AddHours(14));
+        var response = await UpdateAsync(sameTeam, booking.Id, Midnight(10).AddHours(12), Midnight(10).AddHours(14));
 
         await Assert.That(response).HasStatus(HttpStatusCode.Created);
     }
 
     [Test]
-    public async Task Other_units_cannot_update_a_booking()
+    public async Task Other_teams_cannot_update_a_booking()
     {
         var booking = await AddBookingAsync("Field", Midnight(10).AddHours(8), Midnight(10).AddHours(10));
-        using var otherUnit = Factory.CreateClientFor(Users.OtherUnit);
+        using var otherTeam = Factory.CreateClientFor(Users.OtherTeam);
 
-        var response = await UpdateAsync(otherUnit, booking.Id, Midnight(10).AddHours(12), Midnight(10).AddHours(14));
+        var response = await UpdateAsync(otherTeam, booking.Id, Midnight(10).AddHours(12), Midnight(10).AddHours(14));
 
         await Assert.That(response).HasStatus(HttpStatusCode.Forbidden);
         await Assert.That(await TimesAsync(booking.Id)).IsEqualTo((Midnight(10).AddHours(8), Midnight(10).AddHours(10)));

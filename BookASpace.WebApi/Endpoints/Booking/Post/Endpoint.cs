@@ -31,12 +31,12 @@ public class Endpoint(
         }
 
         var user = await userRepository.GetAsync(u => u.Phone == phone, ct);
-        if (user.Unit is null)
+        if (user.TeamName is null)
         {
-            throw new Exception("User must have unit specified in order to book facilities.");
+            throw new Exception("User must have team specified in order to book facilities.");
         }
 
-        if (!facility.AvailableForAll && !facility.Scope.Contains(user.Unit))
+        if (!facility.AvailableForAll && !facility.Scope.Contains(user.TeamName))
         {
             AddError(r => r.FacilityName, $"You do not have permission to book this facility");
             await Send.ErrorsAsync(cancellation: ct);
@@ -47,11 +47,11 @@ public class Endpoint(
         {
             StartDateTime = req.StartDateTime,
             EndDateTime = req.EndDateTime,
-            Conduct = req.Conduct,
+            Title = req.Title,
             Description = req.Description,
             FacilityName = req.FacilityName,
-            PocName = req.PocName,
-            PocPhone = req.PocPhone,
+            ContactName = req.ContactName,
+            ContactPhone = req.ContactPhone,
             UserPhone = phone,
         };
 
@@ -68,10 +68,10 @@ public class Endpoint(
             {
                 Id = booking.Id,
                 FacilityName = booking.FacilityName,
-                Conduct = booking.Conduct,
+                Title = booking.Title,
                 Description = booking.Description,
-                PocName = booking.PocName,
-                PocPhone = booking.PocPhone,
+                ContactName = booking.ContactName,
+                ContactPhone = booking.ContactPhone,
                 StartDateTime = booking.StartDateTime,
                 EndDateTime = booking.EndDateTime,
                 UserPhone = booking.UserPhone,

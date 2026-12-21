@@ -13,7 +13,7 @@ using PurgeTenantsCommand = Migrator::BookASpace.DbMigrator.Commands.PurgeTenant
 
 namespace BookASpace.WebApi.Tests;
 
-/// <summary>An organisation that was asked to be deleted being deleted for good, with everything of it and nothing of anybody else's.</summary>
+/// <summary>An organization that was asked to be deleted being deleted for good, with everything of it and nothing of anybody else's.</summary>
 public class PurgeTests
 {
     [ClassDataSource<ClerkBookASpaceApiFactory>]
@@ -25,17 +25,17 @@ public class PurgeTests
 
     private static object Booking(Guid facilityId, int day) => new
     {
-        conduct = "Lesson",
+        title = "Lesson",
         slots = new[] { new { facilityId, startDateTime = DateTimeOffset.UtcNow.Date.AddDays(day).AddHours(2), endDateTime = DateTimeOffset.UtcNow.Date.AddDays(day).AddHours(3) } },
     };
 
-    /// <summary>An organisation with one of everything that belongs to one, made mostly the way it would be.</summary>
+    /// <summary>An organization with one of everything that belongs to one, made mostly the way it would be.</summary>
     private async Task<TestOrg> FilledOrgAsync(string name)
     {
         var org = await Factory.CreateOrgAsync(orgName: name);
-        var unit = org.AddUnit("Alpha");
-        var hall = org.AddFacility("Hall", availableToAll: false, unit);
-        await org.AddMemberAsync("Member", unitId: unit);
+        var team = org.AddTeam("Alpha");
+        var hall = org.AddFacility("Hall", availableToAll: false, team);
+        await org.AddMemberAsync("Member", teamId: team);
         await org.AddMemberAsync("Waiting", status: MemberStatus.Pending);
         await org.AddMemberAsync("Removed", status: MemberStatus.Removed);
         (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Booking(hall, 3))).EnsureSuccessStatusCode();
@@ -49,7 +49,7 @@ public class PurgeTests
         return org;
     }
 
-    /// <summary>How many of each thing belongs to the organisation.</summary>
+    /// <summary>How many of each thing belongs to the organization.</summary>
     private Dictionary<string, int> Owned(TestOrg org) =>
         TenantPurges
             .TenantOwned.ToDictionary(
@@ -69,7 +69,7 @@ public class PurgeTests
     private bool Exists(TestOrg org) => Factory.Db.Queryable<Tenant>().Any(t => t.Id == org.TenantId);
 
     [Test]
-    public async Task Everything_with_a_tenant_id_is_deleted_with_the_organisation()
+    public async Task Everything_with_a_tenant_id_is_deleted_with_the_organization()
     {
         var owned = TenantPurges.TenantOwned.ToHashSet();
         var withTenantId = SchemaDifferenceInspector.GetEntityTypes().Where(t => t.GetProperty("TenantId")?.PropertyType == typeof(Guid)).ToList();
@@ -79,7 +79,7 @@ public class PurgeTests
     }
 
     [Test]
-    public async Task An_organisation_that_is_due_is_deleted_with_everything_of_it_and_nothing_of_anybody_elses()
+    public async Task An_organization_that_is_due_is_deleted_with_everything_of_it_and_nothing_of_anybody_elses()
     {
         var doomed = await FilledOrgAsync("Doomed");
         var kept = await FilledOrgAsync("Kept");
@@ -107,7 +107,7 @@ public class PurgeTests
         await Assert.That(Exists(pendingNotDue)).IsTrue();
         await Assert.That(Owned(kept)).IsEquivalentTo(keptBefore);
         await Assert.That(Owned(pendingNotDue)).IsEquivalentTo(notDueBefore);
-        // People stay, and are told there is no such organisation
+        // People stay, and are told there is no such organization
         await Assert.That(Factory.Db.Queryable<UserAccount>().Any(a => a.Id == founderAccount)).IsTrue();
         await Assert.That(await doomed.Admin.GetAsync($"/t/{doomed.Slug}")).HasStatus(HttpStatusCode.NotFound);
         await Assert.That(await kept.Admin.GetAsync($"/t/{kept.Slug}")).HasStatus(HttpStatusCode.OK);
@@ -137,7 +137,7 @@ public class PurgeTests
             await Assert.That(await Command().Purge(org.Slug)).IsEqualTo(1);
         }
 
-        await Assert.That(await Command().Purge("no-such-organisation")).IsEqualTo(1);
+        await Assert.That(await Command().Purge("no-such-organization")).IsEqualTo(1);
 
         var before = Owned(dry);
         var said = await Purges().PurgeAsync(dry.Slug, DateTimeOffset.UtcNow, early: false, dryRun: true, CancellationToken.None);

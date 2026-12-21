@@ -7,16 +7,16 @@ namespace BookASpace.DbMigrator.Commands;
 public class SuspendCommand(ILogger<SuspendCommand> logger, TenantSuspensions suspensions)
 {
     /// <summary>
-    /// Stops an organisation being used: nobody in it can, its admins included, and nobody can join it with a link. Nothing is
-    /// deleted, and <c>unsuspend</c> undoes it. Exits with 1 if there is no such organisation.
+    /// Stops an organization being used: nobody in it can, its admins included, and nobody can join it with a link. Nothing is
+    /// deleted, and <c>unsuspend</c> undoes it. Exits with 1 if there is no such organization.
     /// </summary>
-    /// <param name="tenant">The slug of the organisation.</param>
+    /// <param name="tenant">The slug of the organization.</param>
     /// <param name="cancellationToken"></param>
     [Command("suspend")]
     public Task<int> Suspend(string tenant, CancellationToken cancellationToken = default) => Set(tenant, true, cancellationToken);
 
-    /// <summary>Lets an organisation that was suspended be used again. Exits with 1 if there is no such organisation.</summary>
-    /// <param name="tenant">The slug of the organisation.</param>
+    /// <summary>Lets an organization that was suspended be used again. Exits with 1 if there is no such organization.</summary>
+    /// <param name="tenant">The slug of the organization.</param>
     /// <param name="cancellationToken"></param>
     [Command("unsuspend")]
     public Task<int> Unsuspend(string tenant, CancellationToken cancellationToken = default) => Set(tenant, false, cancellationToken);
@@ -36,7 +36,7 @@ public class SuspendCommand(ILogger<SuspendCommand> logger, TenantSuspensions su
                 logger.LogError("{Tenant} is scheduled for deletion, so it can't be suspended or made active: its admins can restore it, and purge-tenants deletes it.", tenant);
                 return 1;
             default:
-                logger.LogError("There is no organisation {Tenant}.", tenant);
+                logger.LogError("There is no organization {Tenant}.", tenant);
                 return 1;
         }
     }

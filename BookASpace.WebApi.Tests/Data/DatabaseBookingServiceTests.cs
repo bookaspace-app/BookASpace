@@ -34,10 +34,10 @@ public class DatabaseBookingServiceTests
             FacilityName = facility,
             StartDateTime = At(from, days),
             EndDateTime = At(to, days),
-            Conduct = "Section training",
+            Title = "Section training",
             Description = "Bring water",
-            PocName = "CPT Booker",
-            PocPhone = "6598765432",
+            ContactName = "Booker",
+            ContactPhone = "6598765432",
             UserPhone = phone,
         };
 
@@ -71,12 +71,12 @@ public class DatabaseBookingServiceTests
     private static async Task<Setup> SetUpAsync(string timeZone = "Asia/Singapore")
     {
         var tenant = await TestTenant.CreateAsync(timeZone);
-        var alpha = tenant.AddUnit("Alpha");
-        var bravo = tenant.AddUnit("Bravo");
-        var booker = tenant.AddMember("CPT Booker", "+" + BookerPhone, alpha);
-        var colleague = tenant.AddMember("LTA Colleague", "+" + ColleaguePhone, bravo);
-        var leaver = tenant.AddMember("PTE Leaver", "+" + LeaverPhone, alpha, status: MemberStatus.Removed);
-        tenant.AddFacility("Eiger", all: true);
+        var alpha = tenant.AddTeam("Alpha");
+        var bravo = tenant.AddTeam("Bravo");
+        var booker = tenant.AddMember("Booker", "+" + BookerPhone, alpha);
+        var colleague = tenant.AddMember("Colleague", "+" + ColleaguePhone, bravo);
+        var leaver = tenant.AddMember("Leaver", "+" + LeaverPhone, alpha, status: MemberStatus.Removed);
+        tenant.AddFacility("Hall", all: true);
         tenant.AddFacility("Field", all: true);
         tenant.AddFacility("Gym", all: true);
 
@@ -84,7 +84,7 @@ public class DatabaseBookingServiceTests
     }
 
     [Test]
-    public async Task A_booking_is_stored_with_who_made_it_their_unit_and_the_point_of_contact()
+    public async Task A_booking_is_stored_with_who_made_it_their_team_and_the_point_of_contact()
     {
         var setup = await SetUpAsync();
         var booking = NewBooking("Field", 8, 10);
@@ -95,9 +95,9 @@ public class DatabaseBookingServiceTests
         await Assert.That(booking.Id).IsNotEqualTo(Guid.Empty);
         var row = setup.Row(booking.Id);
         await Assert.That(row.BookedByMemberId).IsEqualTo(setup.Booker);
-        await Assert.That(row.UnitId).IsEqualTo(setup.Alpha);
-        await Assert.That(row.PocName).IsEqualTo("CPT Booker");
-        await Assert.That(row.PocPhone).IsEqualTo("6598765432");
+        await Assert.That(row.TeamId).IsEqualTo(setup.Alpha);
+        await Assert.That(row.ContactName).IsEqualTo("Booker");
+        await Assert.That(row.ContactPhone).IsEqualTo("6598765432");
         await Assert.That(row.Revision).IsEqualTo(1);
         await Assert.That(row.BatchId).IsNull();
         await Assert.That(row.StartUtc).IsEqualTo(At(8));
@@ -238,8 +238,8 @@ public class DatabaseBookingServiceTests
         await setup.Service.CreateAsync([booking]);
         var changes = NewBooking("Field", 8, 10);
         changes.Id = booking.Id;
-        changes.Conduct = "Renamed";
-        changes.PocName = "LTA Colleague";
+        changes.Title = "Renamed";
+        changes.ContactName = "Colleague";
         changes.UserPhone = ColleaguePhone;
 
         var result = await setup.Service.UpdateAsync(changes, ColleaguePhone, checkForClash: false);
@@ -248,10 +248,10 @@ public class DatabaseBookingServiceTests
         await Assert.That(result.Updated!.UserPhone).IsEqualTo(BookerPhone);
         var row = setup.Row(booking.Id);
         await Assert.That(row.BookedByMemberId).IsEqualTo(setup.Booker);
-        await Assert.That(row.UnitId).IsEqualTo(setup.Alpha);
+        await Assert.That(row.TeamId).IsEqualTo(setup.Alpha);
         await Assert.That(row.UpdatedByMemberId).IsEqualTo(setup.Colleague);
-        await Assert.That(row.Conduct).IsEqualTo("Renamed");
-        await Assert.That(row.PocName).IsEqualTo("LTA Colleague");
+        await Assert.That(row.Title).IsEqualTo("Renamed");
+        await Assert.That(row.ContactName).IsEqualTo("Colleague");
         await Assert.That(row.Revision).IsEqualTo(2);
         await Assert.That(row.CreatedAt).IsLessThanOrEqualTo(row.UpdatedAt);
     }
@@ -312,7 +312,7 @@ public class DatabaseBookingServiceTests
         var booking = NewBooking("Field", 8, 10);
         await setup.Service.CreateAsync([booking]);
         await setup.Service.DeleteAsync(booking.Id, BookerPhone);
-        booking.Conduct = "Too late";
+        booking.Title = "Too late";
 
         await Assert.That(async () => await setup.Service.UpdateAsync(booking, BookerPhone, checkForClash: false)).Throws<KeyNotFoundException>();
         booking.Id = Guid.NewGuid();
@@ -340,11 +340,11 @@ public class DatabaseBookingServiceTests
         var setup = await SetUpAsync();
 
         await Assert.That(setup.Service.CanStore(NewBooking("Field", 8, 10))).IsTrue();
-        await Assert.That(setup.Service.CanStore(new Booking { Conduct = new string('a', 201) })).IsFalse();
+        await Assert.That(setup.Service.CanStore(new Booking { Title = new string('a', 201) })).IsFalse();
         await Assert.That(setup.Service.CanStore(new Booking { Description = new string('a', 2001) })).IsFalse();
         await Assert.That(setup.Service.CanStore(new Booking { Description = new string('a', 2000) })).IsTrue();
-        await Assert.That(setup.Service.CanStore(new Booking { PocName = new string('a', 201) })).IsFalse();
-        await Assert.That(setup.Service.CanStore(new Booking { PocPhone = new string('1', 33) })).IsFalse();
+        await Assert.That(setup.Service.CanStore(new Booking { ContactName = new string('a', 201) })).IsFalse();
+        await Assert.That(setup.Service.CanStore(new Booking { ContactPhone = new string('1', 33) })).IsFalse();
     }
 
     [Test]
@@ -352,7 +352,7 @@ public class DatabaseBookingServiceTests
     {
         var setup = await SetUpAsync();
         var tooLong = NewBooking("Field", 12, 14);
-        tooLong.Conduct = new string('a', 500);
+        tooLong.Title = new string('a', 500);
 
         // The database refuses the third, after the first two were written
         await Assert
@@ -399,7 +399,7 @@ public class DatabaseBookingServiceTests
         var setup = await SetUpAsync();
         await setup.Service.CreateAsync([NewBooking("Field", 8, 10)]);
         var tooLong = NewBooking("Field", 14, 16);
-        tooLong.Conduct = new string('a', 500);
+        tooLong.Title = new string('a', 500);
 
         await setup.Service.CreateAsync([NewBooking("Field", 9, 11)]);
         await Assert.That(async () => await setup.Service.CreateAsync([NewBooking("Field", 12, 13), tooLong])).Throws<Exception>();
@@ -416,7 +416,7 @@ public class DatabaseBookingServiceTests
         await setup.Service.CreateAsync([booking]);
         var rename = NewBooking("Field", 8, 10);
         rename.Id = booking.Id;
-        rename.Conduct = "Renamed";
+        rename.Title = "Renamed";
         var move = NewBooking("Field", 12, 14);
         move.Id = booking.Id;
 
@@ -540,7 +540,7 @@ public class DatabaseBookingServiceTests
             8,
             i =>
             {
-                var (first, second) = i % 2 == 0 ? ("Eiger", "Gym") : ("Gym", "Eiger");
+                var (first, second) = i % 2 == 0 ? ("Hall", "Gym") : ("Gym", "Hall");
                 return setup.Tenant.BookingServiceFor(client)
                     .CreateAsync([NewBooking(first, 8, 10, days: 30 + i), NewBooking(second, 8, 10, days: 30 + i), NewBooking(first, 12, 14, days: 30 + i)]);
             }

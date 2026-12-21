@@ -20,10 +20,10 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
     public override async Task HandleAsync(Request req, CancellationToken ct)
     {
         var id = tenantContext.Tenant.Id;
-        var claimEnabled = req.LegacyClaimEnabled ?? tenantContext.Tenant.LegacyClaimEnabled;
-        if (claimEnabled && !tenantContext.Tenant.LegacyClaimEnabled)
+        var claimEnabled = req.ClaimingEnabled ?? tenantContext.Tenant.ClaimingEnabled;
+        if (claimEnabled && !tenantContext.Tenant.ClaimingEnabled)
         {
-            AddError(r => r.LegacyClaimEnabled!, "Claiming places can be turned off, and not on again.", "claim-cannot-enable");
+            AddError(r => r.ClaimingEnabled!, "Claiming places can be turned off, and not on again.", "claim-cannot-enable");
             await Send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
             return;
         }
@@ -39,7 +39,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
                 DefaultCountryCode = countryCode,
                 SlotMinutes = req.SlotMinutes,
                 RequireApproval = req.RequireApproval,
-                LegacyClaimEnabled = claimEnabled,
+                ClaimingEnabled = claimEnabled,
             })
             .Where(t => t.Id == id)
             .ExecuteCommandAsync(ct);
@@ -52,7 +52,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
             (countryCode != before.DefaultCountryCode, "calling code"),
             (req.SlotMinutes != before.SlotMinutes, "shortest booking"),
             (req.RequireApproval != before.RequireApproval, "whether people who join wait to be let in"),
-            (claimEnabled != before.LegacyClaimEnabled, "claiming places from the previous version"),
+            (claimEnabled != before.ClaimingEnabled, "claiming places from the previous version"),
         }
             .Where(c => c.Changed)
             .Select(c => c.What)
@@ -70,7 +70,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
                 DefaultCountryCode = countryCode,
                 SlotMinutes = req.SlotMinutes,
                 RequireApproval = req.RequireApproval,
-                LegacyClaimEnabled = claimEnabled,
+                ClaimingEnabled = claimEnabled,
             },
             ct
         );

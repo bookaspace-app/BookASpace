@@ -6,12 +6,12 @@ using Microsoft.AspNetCore.RateLimiting;
 using SqlSugar;
 using DataBooking = BookASpace.WebApi.Data.Entities.Booking;
 using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
-using DataUnit = BookASpace.WebApi.Data.Entities.Unit;
+using DataTeam = BookASpace.WebApi.Data.Entities.Team;
 
 namespace BookASpace.WebApi.Endpoints.Me.Export.Get;
 
 /// <summary>
-/// Everything that is kept about the person signed in, to keep: who they are here, the organisations they are in, and what they
+/// Everything that is kept about the person signed in, to keep: who they are here, the organizations they are in, and what they
 /// booked. A copy of it, as a file to download, is theirs to ask for. It is limited, as it takes some finding.
 /// </summary>
 [RequiresClerk]
@@ -40,7 +40,7 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : End
         var tenantIds = members.Select(m => m.TenantId).Distinct().ToList();
 
         var tenants = tenantIds.Count == 0 ? [] : (await sql.Queryable<Tenant>().Where(t => tenantIds.Contains(t.Id)).ToListAsync(ct)).ToDictionary(t => t.Id);
-        var units = tenantIds.Count == 0 ? [] : (await sql.Queryable<DataUnit>().Where(u => tenantIds.Contains(u.TenantId)).ToListAsync(ct)).ToDictionary(u => u.Id, u => u.Name);
+        var teams = tenantIds.Count == 0 ? [] : (await sql.Queryable<DataTeam>().Where(u => tenantIds.Contains(u.TenantId)).ToListAsync(ct)).ToDictionary(u => u.Id, u => u.Name);
         var facilities = tenantIds.Count == 0 ? [] : (await sql.Queryable<DataFacility>().Where(f => tenantIds.Contains(f.TenantId)).ToListAsync(ct)).ToDictionary(f => f.Id, f => f.Name);
         var made = memberIds.Count == 0 ? [] : await sql.Queryable<DataBooking>().Where(b => memberIds.Contains(b.BookedByMemberId)).OrderBy(b => b.StartUtc).ToListAsync(ct);
         var touched = memberIds.Count == 0
@@ -69,7 +69,7 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : End
                         MemberId = m.Id,
                         DisplayName = m.DisplayName,
                         Phone = m.Phone,
-                        Unit = m.UnitId is { } unit ? units.GetValueOrDefault(unit) : null,
+                        Team = m.TeamId is { } team ? teams.GetValueOrDefault(team) : null,
                         Role = m.Role,
                         Status = m.Status,
                         NotificationScope = m.NotificationScope,
@@ -85,10 +85,10 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : End
                         Facility = FacilityOf(b.FacilityId),
                         Start = b.StartUtc,
                         End = b.EndUtc,
-                        Conduct = b.Conduct,
+                        Title = b.Title,
                         Description = b.Description,
-                        PocName = b.PocName,
-                        PocPhone = b.PocPhone,
+                        ContactName = b.ContactName,
+                        ContactPhone = b.ContactPhone,
                         MadeAt = b.CreatedAt,
                         CancelledAt = b.CancelledAt,
                     })

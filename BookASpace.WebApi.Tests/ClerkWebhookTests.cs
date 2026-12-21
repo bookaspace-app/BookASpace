@@ -48,7 +48,7 @@ public class ClerkWebhookTests
         Factory.Db.Insertable(new MemberClaimToken { Id = Guid.NewGuid(), UserId = accountId, TenantId = org.TenantId, TokenHash = new string('a', 64), ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5) }).ExecuteCommand();
         var facility = org.AddFacility("Hall");
         var bookingId = Guid.NewGuid();
-        Factory.Db.Insertable(new DataBooking { Id = bookingId, TenantId = org.TenantId, FacilityId = facility, StartUtc = DateTimeOffset.UtcNow.AddDays(1), EndUtc = DateTimeOffset.UtcNow.AddDays(1).AddHours(1), Conduct = "Lesson", BookedByMemberId = placeId }).ExecuteCommand();
+        Factory.Db.Insertable(new DataBooking { Id = bookingId, TenantId = org.TenantId, FacilityId = facility, StartUtc = DateTimeOffset.UtcNow.AddDays(1), EndUtc = DateTimeOffset.UtcNow.AddDays(1).AddHours(1), Title = "Lesson", BookedByMemberId = placeId }).ExecuteCommand();
         var bystander = Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId(), "Bystander");
         var bystanderAccount = await Factory.AccountIdOfAsync(bystander);
 

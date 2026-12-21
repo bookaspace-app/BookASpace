@@ -27,7 +27,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
     protected async Task<List<Booking>> CreateThreeAsync()
     {
         var response = await PostBatchAsync(
-            Slot("Eiger", Midnight(10), Midnight(11)),
+            Slot("Hall", Midnight(10), Midnight(11)),
             Slot("Field", Midnight(11).AddHours(8), Midnight(11).AddHours(12)),
             Slot("Field", Midnight(12).AddHours(8), Midnight(12).AddHours(12))
         );
@@ -50,10 +50,10 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
             "/Booking/Batch",
             new
             {
-                conduct = "Section training",
+                title = "Section training",
                 description = "Bring water",
-                pocName = "CPT Booker",
-                pocPhone = "6591234567",
+                contactName = "Booker",
+                contactPhone = "6591234567",
                 slots,
             }
         );
@@ -76,7 +76,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
     public async Task Creates_every_slot()
     {
         var response = await PostBatchAsync(
-            Slot("Eiger", Midnight(10), Midnight(11)),
+            Slot("Hall", Midnight(10), Midnight(11)),
             Slot("Field", Midnight(11).AddHours(8), Midnight(11).AddHours(12)),
             Slot("Field", Midnight(12).AddHours(8), Midnight(12).AddHours(12))
         );
@@ -85,10 +85,10 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
         var created = (await response.Content.ReadFromJsonAsync<List<Booking>>())!;
         await Assert.That(created).Count().IsEqualTo(3);
         await Assert.That(created).All(b => b.Id != Guid.Empty);
-        await Assert.That(created).All(b => b.Conduct == "Section training");
+        await Assert.That(created).All(b => b.Title == "Section training");
         await Assert
             .That(created.Select(b => b.FacilityName))
-            .IsEquivalentTo(new string?[] { "Eiger", "Field", "Field" }, CollectionOrdering.Matching);
+            .IsEquivalentTo(new string?[] { "Hall", "Field", "Field" }, CollectionOrdering.Matching);
         await Assert.That(created[0].StartDateTime).IsEqualTo(Midnight(10));
         await Assert.That(created[0].EndDateTime).IsEqualTo(Midnight(11));
 
@@ -99,7 +99,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
     public async Task Created_bookings_are_listed()
     {
         var response = await PostBatchAsync(
-            Slot("Eiger", Midnight(10), Midnight(11)),
+            Slot("Hall", Midnight(10), Midnight(11)),
             Slot("Field", Midnight(10), Midnight(11))
         );
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
@@ -112,9 +112,9 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
     public async Task Consecutive_whole_days_do_not_clash()
     {
         var response = await PostBatchAsync(
-            Slot("Eiger", Midnight(10), Midnight(11)),
-            Slot("Eiger", Midnight(11), Midnight(12)),
-            Slot("Eiger", Midnight(12), Midnight(13))
+            Slot("Hall", Midnight(10), Midnight(11)),
+            Slot("Hall", Midnight(11), Midnight(12)),
+            Slot("Hall", Midnight(12), Midnight(13))
         );
 
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
@@ -124,7 +124,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
     [Test]
     public async Task A_multi_day_slot_is_one_booking()
     {
-        var response = await PostBatchAsync(Slot("Eiger", Midnight(10), Midnight(13)));
+        var response = await PostBatchAsync(Slot("Hall", Midnight(10), Midnight(13)));
 
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
         var created = await Assert.That((await response.Content.ReadFromJsonAsync<List<Booking>>())!).HasSingleItem();
@@ -138,15 +138,15 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
         {
             Id = Guid.NewGuid(),
             FacilityName = "Field",
-            Conduct = "Existing",
+            Title = "Existing",
             StartDateTime = Midnight(11).AddHours(9),
             EndDateTime = Midnight(11).AddHours(10),
-            UserPhone = Users.SameUnit,
+            UserPhone = Users.SameTeam,
         };
         await Factory.AddBookingAsync(existing);
 
         var response = await PostBatchAsync(
-            Slot("Eiger", Midnight(11), Midnight(12)),
+            Slot("Hall", Midnight(11), Midnight(12)),
             Slot("Field", Midnight(11).AddHours(8), Midnight(11).AddHours(12))
         );
 
@@ -166,7 +166,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
     {
         var response = await PostBatchAsync(
             Slot("Field", Midnight(11).AddHours(8), Midnight(11).AddHours(12)),
-            Slot("Eiger", Midnight(11).AddHours(8), Midnight(11).AddHours(12)),
+            Slot("Hall", Midnight(11).AddHours(8), Midnight(11).AddHours(12)),
             Slot("Field", Midnight(11).AddHours(11), Midnight(11).AddHours(13))
         );
 
@@ -184,14 +184,14 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
         await Factory.AddBookingAsync(new Booking
         {
             Id = Guid.NewGuid(),
-            FacilityName = "Eiger",
+            FacilityName = "Hall",
             StartDateTime = Midnight(10).AddHours(7),
             EndDateTime = Midnight(10).AddHours(9),
-            UserPhone = Users.SameUnit,
+            UserPhone = Users.SameTeam,
         });
 
         var response = await PostBatchAsync(
-            Slot("Eiger", Midnight(10), Midnight(11)),
+            Slot("Hall", Midnight(10), Midnight(11)),
             Slot("Field", Midnight(10), Midnight(11)),
             Slot("Field", Midnight(10).AddHours(12), Midnight(10).AddHours(14))
         );
@@ -206,7 +206,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
     public async Task Facilities_the_user_may_not_book_fail_the_whole_batch()
     {
         var response = await PostBatchAsync(
-            Slot("Eiger", Midnight(10), Midnight(11)),
+            Slot("Hall", Midnight(10), Midnight(11)),
             Slot("Gym", Midnight(10), Midnight(11)),
             Slot("Moon Base", Midnight(10), Midnight(11))
         );
@@ -221,19 +221,19 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
     [Test]
     public async Task Invalid_slots_are_rejected()
     {
-        var past = await PostBatchAsync(Slot("Eiger", Midnight(-1), Midnight(0)));
+        var past = await PostBatchAsync(Slot("Hall", Midnight(-1), Midnight(0)));
         await Assert.That(past).HasStatus(HttpStatusCode.BadRequest);
         var pastError = await Assert.That(await ErrorsAsync(past)).HasSingleItem();
         await Assert.That(pastError.Reason).IsEqualTo("Start Date Time must be in the future");
         await Assert.That(pastError.Name).StartsWith("slots[0]");
 
-        var unaligned = await PostBatchAsync(Slot("Eiger", Midnight(10).AddMinutes(15), Midnight(11)));
+        var unaligned = await PostBatchAsync(Slot("Hall", Midnight(10).AddMinutes(15), Midnight(11)));
         await Assert.That(unaligned).HasStatus(HttpStatusCode.BadRequest);
         await Assert
             .That(await ErrorsAsync(unaligned))
             .Contains(e => e.Reason == "Duration must be in 30 minute intervals");
 
-        var backwards = await PostBatchAsync(Slot("Eiger", Midnight(11), Midnight(10)));
+        var backwards = await PostBatchAsync(Slot("Hall", Midnight(11), Midnight(10)));
         await Assert.That(backwards).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(await ErrorsAsync(backwards)).Contains(e => e.Reason == "End time must be after start time");
 
@@ -241,7 +241,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
         await Assert.That(empty).HasStatus(HttpStatusCode.BadRequest);
 
         var tooMany = await PostBatchAsync(
-            Enumerable.Range(0, 51).Select(i => Slot("Eiger", Midnight(10 + i), Midnight(11 + i))).ToArray()
+            Enumerable.Range(0, 51).Select(i => Slot("Hall", Midnight(10 + i), Midnight(11 + i))).ToArray()
         );
         await Assert.That(tooMany).HasStatus(HttpStatusCode.BadRequest);
         await Assert
@@ -252,11 +252,11 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
     }
 
     [Test]
-    public async Task Conduct_is_required()
+    public async Task Title_is_required()
     {
         var response = await _client.PostAsJsonAsync(
             "/Booking/Batch",
-            new { conduct = "", slots = new[] { Slot("Eiger", Midnight(10), Midnight(11)) } }
+            new { title = "", slots = new[] { Slot("Hall", Midnight(10), Midnight(11)) } }
         );
 
         await Assert.That(response).HasStatus(HttpStatusCode.BadRequest);
@@ -266,11 +266,11 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
     [Test]
     public async Task Concurrent_overlapping_batches_cannot_both_succeed()
     {
-        using var otherClient = Factory.CreateClientFor(Users.SameUnit);
+        using var otherClient = Factory.CreateClientFor(Users.SameTeam);
         var body = new
         {
-            conduct = "Race",
-            slots = new[] { Slot("Eiger", Midnight(10), Midnight(11)), Slot("Field", Midnight(10), Midnight(11)) },
+            title = "Race",
+            slots = new[] { Slot("Hall", Midnight(10), Midnight(11)), Slot("Field", Midnight(10), Midnight(11)) },
         };
 
         var responses = await Task.WhenAll(
@@ -287,7 +287,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
     public async Task Requires_a_signed_in_user()
     {
         using var anonymous = Factory.CreateClient();
-        var response = await anonymous.PostAsJsonAsync("/Booking/Batch", new { conduct = "x", slots = Array.Empty<object>() });
+        var response = await anonymous.PostAsJsonAsync("/Booking/Batch", new { title = "x", slots = Array.Empty<object>() });
 
         await Assert.That(response).HasStatus(HttpStatusCode.Unauthorized);
     }
@@ -295,14 +295,14 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
     [Test]
     public async Task Single_bookings_still_work_and_clash_with_batch_bookings()
     {
-        var batch = await PostBatchAsync(Slot("Eiger", Midnight(10), Midnight(11)));
+        var batch = await PostBatchAsync(Slot("Hall", Midnight(10), Midnight(11)));
         await Assert.That(batch).HasStatus(HttpStatusCode.OK);
 
         var single = await _client.PostAsJsonAsync(
             "/Booking",
             new
             {
-                conduct = "Single",
+                title = "Single",
                 facilityName = "Field",
                 startDateTime = Midnight(10).AddHours(8),
                 endDateTime = Midnight(10).AddHours(9),
@@ -314,8 +314,8 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
             "/Booking",
             new
             {
-                conduct = "Clash",
-                facilityName = "Eiger",
+                title = "Clash",
+                facilityName = "Hall",
                 startDateTime = Midnight(10).AddHours(8),
                 endDateTime = Midnight(10).AddHours(9),
             }
@@ -329,7 +329,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
     {
         var created = await CreateThreeAsync();
 
-        // One message to the booker, their unit and the "All" group, not one for each booking; none to other units
+        // One message to the booker, their team and the "All" group, not one for each booking; none to other teams
         var messages = await Factory.Telegram.WaitForMessagesAsync(3);
         await Task.Delay(300);
         messages = Factory.Telegram.Messages.ToList();
@@ -338,7 +338,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
         var texts = messages.Select(m => m.Text).ToList();
         await Assert.That(texts.All(t => t.Contains("CREATED") && t.Contains("3 bookings"))).IsTrue();
         // Each booking is listed, with a short reference
-        await Assert.That(texts.All(t => t.Contains("Eiger") && t.Contains("Field"))).IsTrue();
+        await Assert.That(texts.All(t => t.Contains("Hall") && t.Contains("Field"))).IsTrue();
         foreach (var booking in created)
         {
             await Assert.That(texts.All(t => t.Contains(booking.Id.ToString("N")[..8]))).IsTrue();

@@ -33,10 +33,10 @@ public class BookingTests(DatabaseBookASpaceApiFactory factory)
         {
             Id = Guid.NewGuid(),
             FacilityName = facility,
-            Conduct = "Existing",
+            Title = "Existing",
             StartDateTime = start,
             EndDateTime = end,
-            UserPhone = Users.SameUnit,
+            UserPhone = Users.SameTeam,
         };
 
     private Task<HttpResponseMessage> CreateAsync(string facility, DateTimeOffset start, DateTimeOffset end) =>
@@ -44,7 +44,7 @@ public class BookingTests(DatabaseBookASpaceApiFactory factory)
             "/Booking",
             new
             {
-                conduct = "Range",
+                title = "Practice",
                 facilityName = facility,
                 startDateTime = start,
                 endDateTime = end,
@@ -74,16 +74,16 @@ public class BookingTests(DatabaseBookASpaceApiFactory factory)
 
         var listed = await Assert.That(await ListAsync()).HasSingleItem();
         await Assert.That(listed.GetProperty("id").GetGuid()).IsEqualTo(id);
-        await Assert.That(listed.GetProperty("conduct").GetString()).IsEqualTo("Range");
-        await Assert.That(listed.GetProperty("user").GetProperty("name").GetString()).IsEqualTo("CPT Booker");
+        await Assert.That(listed.GetProperty("title").GetString()).IsEqualTo("Range");
+        await Assert.That(listed.GetProperty("user").GetProperty("name").GetString()).IsEqualTo("Booker");
 
-        var updated = await _client.PostAsJsonAsync($"/Booking/{id}", new { conduct = "Range practice" });
+        var updated = await _client.PostAsJsonAsync($"/Booking/{id}", new { title = "Practice session" });
         await Assert.That(updated).HasStatus(HttpStatusCode.Created);
         var relisted = await Assert.That(await ListAsync()).HasSingleItem();
-        await Assert.That(relisted.GetProperty("conduct").GetString()).IsEqualTo("Range practice");
+        await Assert.That(relisted.GetProperty("title").GetString()).IsEqualTo("Practice session");
         await Assert
-            .That((await _client.GetFromJsonAsync<JsonElement>($"/Booking/{id}")).GetProperty("conduct").GetString())
-            .IsEqualTo("Range practice");
+            .That((await _client.GetFromJsonAsync<JsonElement>($"/Booking/{id}")).GetProperty("title").GetString())
+            .IsEqualTo("Practice session");
 
         var deleted = await _client.DeleteAsync($"/Booking/{id}");
         await Assert.That(deleted).HasStatus(HttpStatusCode.NoContent);
@@ -96,7 +96,7 @@ public class BookingTests(DatabaseBookASpaceApiFactory factory)
     [Test]
     public async Task Bookings_by_people_who_are_no_longer_members_are_still_listed()
     {
-        var orphaned = Existing("Eiger", Midnight(5), Midnight(6));
+        var orphaned = Existing("Hall", Midnight(5), Midnight(6));
         orphaned.UserPhone = "6500000000";
         await AddExistingAsync(orphaned, Existing("Field", Midnight(5), Midnight(6)));
 
@@ -111,7 +111,7 @@ public class BookingTests(DatabaseBookASpaceApiFactory factory)
     [Test]
     public async Task Bookings_are_compressed()
     {
-        await AddExistingAsync(Existing("Eiger", Midnight(5), Midnight(6)));
+        await AddExistingAsync(Existing("Hall", Midnight(5), Midnight(6)));
         using var request = new HttpRequestMessage(HttpMethod.Get, "/Booking");
         request.Headers.AcceptEncoding.ParseAdd("br");
 
@@ -132,7 +132,7 @@ public class BookingTests(DatabaseBookASpaceApiFactory factory)
         var id = (await created.Content.ReadFromJsonAsync<Booking>())!.Id;
 
         var updated = await _client
-            .PostAsJsonAsync($"/Booking/{id}", new { conduct = "Range practice" })
+            .PostAsJsonAsync($"/Booking/{id}", new { title = "Practice session" })
             .WaitAsync(timeout);
         await Assert.That(updated).HasStatus(HttpStatusCode.Created);
 
@@ -142,7 +142,7 @@ public class BookingTests(DatabaseBookASpaceApiFactory factory)
         await Assert.That(Factory.Telegram.Messages).IsEmpty();
         Factory.Telegram.Resume();
 
-        // The booker, their unit and the "All" group hear about each change, in order
+        // The booker, their team and the "All" group hear about each change, in order
         var messages = await Factory.Telegram.WaitForMessagesAsync(9);
         await Assert.That(messages).Count().IsEqualTo(9);
         await Assert.That(messages.Take(3)).All().Satisfy(m => m.Text, text => text.Contains("CREATED"));
@@ -154,25 +154,25 @@ public class BookingTests(DatabaseBookASpaceApiFactory factory)
     public async Task Admins_see_edit_and_delete_bookings()
     {
         using var admin = Factory.CreateClientFor(Users.Admin);
-        var existing = Existing("Eiger", Midnight(5), Midnight(6));
+        var existing = Existing("Hall", Midnight(5), Midnight(6));
         await AddExistingAsync(existing);
 
         var listed = await Assert
             .That((await admin.GetFromJsonAsync<List<JsonElement>>("/Admin/Bookings"))!)
             .HasSingleItem();
-        await Assert.That(listed.GetProperty("user").GetProperty("name").GetString()).IsEqualTo("LTA Same Unit");
+        await Assert.That(listed.GetProperty("user").GetProperty("name").GetString()).IsEqualTo("Same Team");
 
-        var edited = await admin.PutAsJsonAsync($"/Admin/Bookings/{existing.Id}", new { conduct = "Edited" });
+        var edited = await admin.PutAsJsonAsync($"/Admin/Bookings/{existing.Id}", new { title = "Edited" });
         await Assert.That(edited).HasStatus(HttpStatusCode.OK);
         var relisted = await Assert.That(await ListAsync()).HasSingleItem();
-        await Assert.That(relisted.GetProperty("conduct").GetString()).IsEqualTo("Edited");
+        await Assert.That(relisted.GetProperty("title").GetString()).IsEqualTo("Edited");
 
         var deleted = await admin.DeleteAsync($"/Admin/Bookings/{existing.Id}");
         await Assert.That(deleted).HasStatus(HttpStatusCode.NoContent);
         await Assert.That(await ListAsync()).IsEmpty();
         await Factory.AssertStoredBookingsAsync(0);
 
-        // The booker, their unit and the "All" group hear about both changes
+        // The booker, their team and the "All" group hear about both changes
         await Assert.That(await Factory.Telegram.WaitForMessagesAsync(6)).Count().IsEqualTo(6);
     }
 }

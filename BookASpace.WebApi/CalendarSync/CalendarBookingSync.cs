@@ -10,7 +10,7 @@ using Google.Apis.Calendar.v3.Data;
 using SqlSugar;
 using DataBooking = BookASpace.WebApi.Data.Entities.Booking;
 using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
-using DataUnit = BookASpace.WebApi.Data.Entities.Unit;
+using DataTeam = BookASpace.WebApi.Data.Entities.Team;
 
 namespace BookASpace.WebApi.CalendarSync;
 
@@ -133,22 +133,22 @@ public sealed class CalendarBookingSync(ISqlSugarClient sql, CalendarService cal
         var tenant = await sql.Queryable<Tenant>().FirstAsync(t => t.Id == tenantId, cancellationToken);
         var facility = await sql.Queryable<DataFacility>().FirstAsync(f => f.Id == facilityId, cancellationToken);
         var bookedBy = await sql.Queryable<TenantMember>().FirstAsync(m => m.Id == bookedById, cancellationToken);
-        var unitId = booking.UnitId ?? bookedBy?.UnitId;
-        var unit = unitId is { } id ? (await sql.Queryable<DataUnit>().FirstAsync(u => u.Id == id, cancellationToken))?.Name : null;
+        var teamId = booking.TeamId ?? bookedBy?.TeamId;
+        var team = teamId is { } id ? (await sql.Queryable<DataTeam>().FirstAsync(u => u.Id == id, cancellationToken))?.Name : null;
         var zone = TenantTimeZone.Of(tenant);
 
         return new Event
         {
             Id = eventId,
             Status = "confirmed",
-            Summary = $"{unit} {booking.Conduct}".Trim(),
-            Location = string.IsNullOrWhiteSpace(facility?.Group) ? facility?.Name : $"{facility.Name} ({facility.Group})",
+            Summary = $"{team} {booking.Title}".Trim(),
+            Location = string.IsNullOrWhiteSpace(facility?.Category) ? facility?.Name : $"{facility.Name} ({facility.Category})",
             Start = new EventDateTime { DateTimeDateTimeOffset = TimeZoneInfo.ConvertTime(booking.StartUtc, zone), TimeZone = tenant.TimeZone },
             End = new EventDateTime { DateTimeDateTimeOffset = TimeZoneInfo.ConvertTime(booking.EndUtc, zone), TimeZone = tenant.TimeZone },
             Description = $"""
-                Point of contact: {booking.PocName} / {booking.PocPhone}
+                Contact: {booking.ContactName} / {booking.ContactPhone}
 
-                Booked by: {unit} / {bookedBy?.DisplayName}
+                Booked by: {team} / {bookedBy?.DisplayName}
                 Number: {PhoneNumbers.ToApi(bookedBy?.Phone)}
 
                 Description:

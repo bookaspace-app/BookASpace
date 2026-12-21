@@ -17,12 +17,12 @@ public enum SuspensionOutcome
     PendingDeletion = 4,
 }
 
-/// <summary>What is known of an organisation, for whoever runs the system to choose which to suspend.</summary>
+/// <summary>What is known of an organization, for whoever runs the system to choose which to suspend.</summary>
 public sealed record TenantSummary(string Slug, string Name, TenantStatus Status, int People, int BookingsInLastDay, DateTimeOffset CreatedAt);
 
 /// <summary>
-/// Stopping an organisation being used, and starting it again. This is for whoever runs the system, when one is being used
-/// to abuse it: nobody in a suspended organisation can use it, its admins included, and nothing is deleted.
+/// Stopping an organization being used, and starting it again. This is for whoever runs the system, when one is being used
+/// to abuse it: nobody in a suspended organization can use it, its admins included, and nothing is deleted.
 /// </summary>
 public sealed class TenantSuspensions(ISqlSugarClient sql)
 {
@@ -59,7 +59,7 @@ public sealed class TenantSuspensions(ISqlSugarClient sql)
         return SuspensionOutcome.Changed;
     }
 
-    /// <summary>Every organisation, the newest first, with how many people it has and how much it has been used.</summary>
+    /// <summary>Every organization, the newest first, with how many people it has and how much it has been used.</summary>
     public async Task<List<TenantSummary>> ListAsync(CancellationToken ct)
     {
         var since = DateTimeOffset.UtcNow.AddHours(-24);

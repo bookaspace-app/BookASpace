@@ -14,9 +14,9 @@ public class Facility
     public string Name { get; set; } = null!;
 
     /// <summary>What kind of facility it is, which facilities are grouped by when choosing one.</summary>
-    [SugarColumn(Length = 100, IsNullable = true)]
-    public string? Group { get; set; }
+    [SugarColumn(ColumnName = "Group", Length = 100, IsNullable = true)]
+    public string? Category { get; set; }
 
-    /// <summary>Whether every unit can book it. When false, only the units in <see cref="FacilityUnitAccess"/> can.</summary>
+    /// <summary>Whether every team can book it. When false, only the teams in <see cref="FacilityTeamAccess"/> can.</summary>
     public bool AvailableToAll { get; set; }
 }

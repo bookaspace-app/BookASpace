@@ -5,7 +5,7 @@ using BookASpace.WebApi.Repository.Database;
 using Microsoft.Extensions.Configuration;
 using SqlSugar;
 using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
-using DataUnit = BookASpace.WebApi.Data.Entities.Unit;
+using DataTeam = BookASpace.WebApi.Data.Entities.Team;
 
 namespace BookASpace.WebApi.Tests.Data;
 
@@ -49,17 +49,17 @@ public sealed class TestTenant
     public DatabaseBookingService BookingServiceFor(ISqlSugarClient db, OutboxSignal? signal = null) =>
         new(db, DefaultTenantFor(db), signal ?? new OutboxSignal());
 
-    public Guid AddUnit(string name)
+    public Guid AddTeam(string name)
     {
         var id = Guid.NewGuid();
-        Db.Insertable(new DataUnit { Id = id, TenantId = TenantId, Name = name }).ExecuteCommand();
+        Db.Insertable(new DataTeam { Id = id, TenantId = TenantId, Name = name }).ExecuteCommand();
         return id;
     }
 
     public Guid AddMember(
         string name,
         string? phone,
-        Guid? unitId = null,
+        Guid? teamId = null,
         MemberRole role = MemberRole.Member,
         MemberStatus status = MemberStatus.Active,
         string? telegramChatId = null,
@@ -74,7 +74,7 @@ public sealed class TestTenant
                     TenantId = TenantId,
                     DisplayName = name,
                     Phone = phone,
-                    UnitId = unitId,
+                    TeamId = teamId,
                     Role = role,
                     Status = status,
                     LegacyChatId = telegramChatId,
@@ -85,13 +85,13 @@ public sealed class TestTenant
         return id;
     }
 
-    public Guid AddFacility(string name, bool all = false, params Guid[] units)
+    public Guid AddFacility(string name, bool all = false, params Guid[] teams)
     {
         var id = Guid.NewGuid();
-        Db.Insertable(new DataFacility { Id = id, TenantId = TenantId, Name = name, Group = "Group", AvailableToAll = all }).ExecuteCommand();
-        foreach (var unit in units)
+        Db.Insertable(new DataFacility { Id = id, TenantId = TenantId, Name = name, Category = "Category", AvailableToAll = all }).ExecuteCommand();
+        foreach (var team in teams)
         {
-            Db.Insertable(new FacilityUnitAccess { Id = Guid.NewGuid(), TenantId = TenantId, FacilityId = id, UnitId = unit }).ExecuteCommand();
+            Db.Insertable(new FacilityTeamAccess { Id = Guid.NewGuid(), TenantId = TenantId, FacilityId = id, TeamId = team }).ExecuteCommand();
         }
 
         return id;

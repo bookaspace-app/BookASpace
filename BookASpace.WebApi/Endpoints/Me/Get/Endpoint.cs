@@ -5,7 +5,7 @@ using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Me.Get;
 
-/// <summary>Who is signed in, and which organisations they are in: what the app needs to decide where to take them.</summary>
+/// <summary>Who is signed in, and which organizations they are in: what the app needs to decide where to take them.</summary>
 [RequiresClerk]
 public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : EndpointWithoutRequest<Response>
 {

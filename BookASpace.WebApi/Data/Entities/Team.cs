@@ -7,7 +7,8 @@ namespace BookASpace.WebApi.Data.Entities;
 /// other's bookings.
 /// </summary>
 [SugarIndex("UX_Unit_TenantId_Name", nameof(TenantId), OrderByType.Asc, nameof(Name), OrderByType.Asc, IsUnique = true)]
-public class Unit
+[SugarTable("Unit")]
+public class Team
 {
     [SugarColumn(IsPrimaryKey = true)]
     public Guid Id { get; set; }

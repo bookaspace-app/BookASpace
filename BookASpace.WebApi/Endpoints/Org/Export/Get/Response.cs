@@ -8,7 +8,7 @@ public class Response
 
     public required OrganizationData Organization { get; init; }
 
-    public required List<UnitData> Units { get; init; }
+    public required List<TeamData> Teams { get; init; }
 
     public required List<FacilityData> Facilities { get; init; }
 
@@ -40,7 +40,7 @@ public class OrganizationData
     public required DateTimeOffset CreatedAt { get; init; }
 }
 
-public class UnitData
+public class TeamData
 {
     public required Guid Id { get; init; }
 
@@ -53,11 +53,11 @@ public class FacilityData
 
     public required string Name { get; init; }
 
-    public string? Group { get; init; }
+    public string? Category { get; init; }
 
     public required bool AvailableToAll { get; init; }
 
-    public required List<Guid> UnitIds { get; init; }
+    public required List<Guid> TeamIds { get; init; }
 }
 
 public class MemberData
@@ -68,7 +68,7 @@ public class MemberData
 
     public string? Phone { get; init; }
 
-    public Guid? UnitId { get; init; }
+    public Guid? TeamId { get; init; }
 
     public required MemberRole Role { get; init; }
 
@@ -92,19 +92,19 @@ public class BookingData
 
     public required DateTimeOffset End { get; init; }
 
-    public required string Conduct { get; init; }
+    public required string Title { get; init; }
 
     public string? Description { get; init; }
 
-    public string? PocName { get; init; }
+    public string? ContactName { get; init; }
 
-    public string? PocPhone { get; init; }
+    public string? ContactPhone { get; init; }
 
     public required Guid BookedByMemberId { get; init; }
 
     public Guid? UpdatedByMemberId { get; init; }
 
-    public Guid? UnitId { get; init; }
+    public Guid? TeamId { get; init; }
 
     public Guid? BatchId { get; init; }
 
@@ -125,7 +125,7 @@ public class InviteData
 
     public required MemberRole Role { get; init; }
 
-    public Guid? UnitId { get; init; }
+    public Guid? TeamId { get; init; }
 
     public required DateTimeOffset ExpiresAt { get; init; }
 

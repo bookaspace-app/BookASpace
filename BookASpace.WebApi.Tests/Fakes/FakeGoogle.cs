@@ -63,7 +63,7 @@ public class FakeGoogle
                     {
                         ["id"] = booking.Id.ToString("N"),
                         ["status"] = "confirmed",
-                        ["summary"] = booking.Conduct,
+                        ["summary"] = booking.Title,
                         ["start"] = new JsonObject
                         {
                             ["dateTime"] = Rfc3339(booking.StartDateTime!.Value),

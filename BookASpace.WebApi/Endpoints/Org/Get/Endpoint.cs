@@ -4,7 +4,7 @@ using BookASpace.WebApi.Tenancy;
 
 namespace BookASpace.WebApi.Endpoints.Org.Get;
 
-/// <summary>The organisation, and who the caller is in it.</summary>
+/// <summary>The organization, and who the caller is in it.</summary>
 [RequiresClerk]
 public class Endpoint(ITenantContext tenantContext) : EndpointWithoutRequest<Response>
 {

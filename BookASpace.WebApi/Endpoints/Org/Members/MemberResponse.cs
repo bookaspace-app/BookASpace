@@ -11,7 +11,7 @@ public class MemberResponse
     /// <summary>In the form it is stored, such as +6591234567.</summary>
     public string? Phone { get; init; }
 
-    public Guid? UnitId { get; init; }
+    public Guid? TeamId { get; init; }
 
     public required MemberRole Role { get; init; }
 
@@ -28,7 +28,7 @@ public class MemberResponse
             Id = member.Id,
             DisplayName = member.DisplayName,
             Phone = member.Phone,
-            UnitId = member.UnitId,
+            TeamId = member.TeamId,
             Role = member.Role,
             NotificationScope = member.NotificationScope,
             Status = member.Status,

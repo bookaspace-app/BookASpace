@@ -37,10 +37,10 @@ public class CalendarBookingSyncTests
             FacilityName = facility,
             StartDateTime = At(from, days),
             EndDateTime = At(to, days),
-            Conduct = "Section training",
+            Title = "Section training",
             Description = "Bring water",
-            PocName = "SGT Poc",
-            PocPhone = "6598765432",
+            ContactName = "Contact Person",
+            ContactPhone = "6598765432",
             UserPhone = BookerPhone,
         };
 
@@ -108,11 +108,11 @@ public class CalendarBookingSyncTests
         var google = new FakeGoogle();
         var calendar = new CalendarService(new BaseClientService.Initializer { ApplicationName = "Tests", HttpClientFactory = google.CreateHttpClientFactory() });
         var signal = new OutboxSignal();
-        var alpha = tenant.AddUnit("Alpha");
+        var alpha = tenant.AddTeam("Alpha");
         tenant.AddFacility("Field", all: true);
-        tenant.AddFacility("Eiger", all: true);
-        var setup = new Setup(tenant, google, calendar, signal) { Booker = tenant.AddMember("CPT Booker", "+" + BookerPhone, alpha) };
-        tenant.AddMember("LTA Colleague", "+" + ColleaguePhone, alpha);
+        tenant.AddFacility("Hall", all: true);
+        var setup = new Setup(tenant, google, calendar, signal) { Booker = tenant.AddMember("Booker", "+" + BookerPhone, alpha) };
+        tenant.AddMember("Colleague", "+" + ColleaguePhone, alpha);
         setup.Service = tenant.BookingServiceFor(await tenant.NewClientAsync(), signal);
         if (connected)
         {
@@ -134,9 +134,9 @@ public class CalendarBookingSyncTests
         var @event = await Assert.That(setup.Events()).HasSingleItem();
         await Assert.That(@event["id"]!.GetValue<string>()).IsEqualTo(booking.Id.ToString("N"));
         await Assert.That(@event["summary"]!.GetValue<string>()).IsEqualTo("Alpha Section training");
-        await Assert.That(@event["location"]!.GetValue<string>()).IsEqualTo("Field (Group)");
-        await Assert.That(@event["description"]!.GetValue<string>()).Contains("Point of contact: SGT Poc / 6598765432");
-        await Assert.That(@event["description"]!.GetValue<string>()).Contains("Booked by: Alpha / CPT Booker");
+        await Assert.That(@event["location"]!.GetValue<string>()).IsEqualTo("Field (Category)");
+        await Assert.That(@event["description"]!.GetValue<string>()).Contains("Contact: Contact Person / 6598765432");
+        await Assert.That(@event["description"]!.GetValue<string>()).Contains("Booked by: Alpha / Booker");
         await Assert.That(@event["description"]!.GetValue<string>()).Contains("Number: 6591000001");
         await Assert.That(@event["description"]!.GetValue<string>()).Contains("Bring water");
         await Assert.That(DateTimeOffset.Parse(@event["start"]!["dateTime"]!.GetValue<string>())).IsEqualTo(At(8));
@@ -156,7 +156,7 @@ public class CalendarBookingSyncTests
         await setup.DispatchAsync();
         var change = NewBooking("Field", 12, 14);
         change.Id = booking.Id;
-        change.Conduct = "Renamed";
+        change.Title = "Renamed";
 
         await setup.Service.UpdateAsync(change, ColleaguePhone, checkForClash: true);
         await setup.DispatchAsync();
@@ -177,7 +177,7 @@ public class CalendarBookingSyncTests
     public async Task Every_booking_in_a_batch_is_added()
     {
         var setup = await SetUpAsync();
-        var bookings = new[] { NewBooking("Field", 8, 10, 10), NewBooking("Eiger", 8, 10, 11), NewBooking("Field", 8, 10, 12) };
+        var bookings = new[] { NewBooking("Field", 8, 10, 10), NewBooking("Hall", 8, 10, 11), NewBooking("Field", 8, 10, 12) };
         await setup.Service.CreateAsync(bookings);
 
         await setup.DispatchAsync();
@@ -188,12 +188,12 @@ public class CalendarBookingSyncTests
     [Test]
     public async Task An_event_that_is_already_in_the_calendar_is_updated_not_added_a_second_time()
     {
-        // As with 3SIB's calendar, which already has events with the IDs bookings will keep
+        // As with BookASpace's calendar, which already has events with the IDs bookings will keep
         var setup = await SetUpAsync(connected: false);
         setup.Connect(FakeGoogle.CarbonCopyCalendar);
         var booking = NewBooking("Field", 8, 10);
         await setup.Service.CreateAsync([booking]);
-        setup.Google.AddBooking(new Booking { Id = booking.Id, Conduct = "Old title", FacilityName = "Field", StartDateTime = At(8), EndDateTime = At(10), UserPhone = BookerPhone });
+        setup.Google.AddBooking(new Booking { Id = booking.Id, Title = "Old title", FacilityName = "Field", StartDateTime = At(8), EndDateTime = At(10), UserPhone = BookerPhone });
         var added = setup.Google.Requests.Count(r => r.Method == HttpMethod.Post);
 
         await setup.DispatchAsync();
@@ -215,7 +215,7 @@ public class CalendarBookingSyncTests
         await Assert.That(setup.Events()).IsEmpty();
         var change = NewBooking("Field", 8, 10);
         change.Id = booking.Id;
-        change.Conduct = "Renamed";
+        change.Title = "Renamed";
 
         await setup.Service.UpdateAsync(change, BookerPhone, checkForClash: false);
         await setup.DispatchAsync();
@@ -329,7 +329,7 @@ public class CalendarBookingSyncTests
         setup.Google.Latency = TimeSpan.Zero;
         var change = NewBooking("Field", 8, 10);
         change.Id = booking.Id;
-        change.Conduct = "Renamed";
+        change.Title = "Renamed";
         await setup.Service.UpdateAsync(change, BookerPhone, checkForClash: false);
         await setup.DispatchAsync();
         await slow.WaitAsync(TimeSpan.FromSeconds(30));
@@ -352,7 +352,7 @@ public class CalendarBookingSyncTests
         setup.Connect(FakeGoogle.CarbonCopyCalendar);
         var booking = NewBooking("Field", 8, 10);
         await setup.Service.CreateAsync([booking]);
-        setup.Google.AddBooking(new Booking { Id = booking.Id, Conduct = "Old title", FacilityName = "Field", StartDateTime = At(8), EndDateTime = At(10), UserPhone = BookerPhone });
+        setup.Google.AddBooking(new Booking { Id = booking.Id, Title = "Old title", FacilityName = "Field", StartDateTime = At(8), EndDateTime = At(10), UserPhone = BookerPhone });
         await setup.Service.DeleteAsync(booking.Id, BookerPhone);
 
         await setup.DispatchAsync();
@@ -393,7 +393,7 @@ public class CalendarBookingSyncTests
     public async Task Bookings_made_before_the_calendar_was_connected_are_all_sent_when_it_is()
     {
         var setup = await SetUpAsync(connected: false);
-        var bookings = new[] { NewBooking("Field", 8, 10, 10), NewBooking("Eiger", 8, 10, 11), NewBooking("Field", 8, 10, 12) };
+        var bookings = new[] { NewBooking("Field", 8, 10, 10), NewBooking("Hall", 8, 10, 11), NewBooking("Field", 8, 10, 12) };
         await setup.Service.CreateAsync(bookings);
         await Assert.That(setup.Messages()).IsEmpty();
 
@@ -416,7 +416,7 @@ public class CalendarBookingSyncTests
         setup.Google.FailingCalendars.Add(CalendarId);
         var change = NewBooking("Field", 8, 10);
         change.Id = booking.Id;
-        change.Conduct = "Renamed";
+        change.Title = "Renamed";
         await setup.Service.UpdateAsync(change, BookerPhone, checkForClash: false);
         // Given up on, as if it had been out of reach for a long time
         setup.Tenant.Db.Updateable<OutboxMessage>().SetColumns(m => new OutboxMessage { Status = OutboxStatus.Dead }).Where(m => m.TenantId == setup.Tenant.TenantId && m.Status == OutboxStatus.Pending).ExecuteCommand();
@@ -533,7 +533,7 @@ public class CalendarBookingSyncTests
     [Test]
     [Arguments(TenantStatus.Suspended)]
     [Arguments(TenantStatus.PendingDeletion)]
-    public async Task Nothing_is_sent_to_the_calendar_of_an_organisation_that_cannot_be_used_and_it_catches_up_when_it_can_be(TenantStatus status)
+    public async Task Nothing_is_sent_to_the_calendar_of_an_organization_that_cannot_be_used_and_it_catches_up_when_it_can_be(TenantStatus status)
     {
         var setup = await SetUpAsync();
         await setup.Service.CreateAsync([NewBooking("Field", 8, 10)]);
@@ -554,7 +554,7 @@ public class CalendarBookingSyncTests
     }
 
     [Test]
-    public async Task What_puts_a_calendar_right_leaves_that_of_an_organisation_that_cannot_be_used_alone_until_it_can_be()
+    public async Task What_puts_a_calendar_right_leaves_that_of_an_organization_that_cannot_be_used_alone_until_it_can_be()
     {
         var setup = await SetUpAsync(connected: false);
         await setup.Service.CreateAsync([NewBooking("Field", 8, 10)]);

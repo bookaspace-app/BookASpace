@@ -7,11 +7,11 @@ namespace BookASpace.DbMigrator.Commands;
 public class PromoteAdminCommand(ILogger<PromoteAdminCommand> logger, MemberPromotions promotions)
 {
     /// <summary>
-    /// Makes a member an admin of an organisation. Claiming never gives admin rights, so after Cutover 2 this is how the old
+    /// Makes a member an admin of an organization. Claiming never gives admin rights, so after Cutover 2 this is how the old
     /// admins get them back (docs/runbooks/cutover-2-accounts.md). The member must have claimed first. Exits with 1 if it
     /// couldn't be done.
     /// </summary>
-    /// <param name="tenant">The slug of the organisation.</param>
+    /// <param name="tenant">The slug of the organization.</param>
     /// <param name="phone">The member's phone number: +6591234567, 6591234567 (as in the old sheet) or 9123 4567 (local).</param>
     /// <param name="cancellationToken"></param>
     [Command("promote-admin")]
@@ -27,7 +27,7 @@ public class PromoteAdminCommand(ILogger<PromoteAdminCommand> logger, MemberProm
                 logger.LogInformation("{Phone} is an admin of {Tenant} already.", phone, tenant);
                 return 0;
             case PromotionOutcome.NoSuchOrganization:
-                logger.LogError("There is no organisation {Tenant}.", tenant);
+                logger.LogError("There is no organization {Tenant}.", tenant);
                 return 1;
             case PromotionOutcome.NoSuchMember:
                 logger.LogError("There is nobody in {Tenant} with the number {Phone}.", tenant, phone);

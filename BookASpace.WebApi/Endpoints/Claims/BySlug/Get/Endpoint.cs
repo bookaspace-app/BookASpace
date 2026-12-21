@@ -7,8 +7,8 @@ using BookASpace.WebApi.Claims;
 namespace BookASpace.WebApi.Endpoints.Claims.BySlug.Get;
 
 /// <summary>
-/// Whether the signed-in user can claim an imported member in this organisation (see <see cref="MemberClaims"/>). Any reason
-/// they can't (no such organisation, claiming turned off, already a member) is the same 404.
+/// Whether the signed-in user can claim an imported member in this organization (see <see cref="MemberClaims"/>). Any reason
+/// they can't (no such organization, claiming turned off, already a member) is the same 404.
 /// </summary>
 [RequiresClerk]
 public class Endpoint(ICurrentAccount currentAccount, MemberClaims claims) : Endpoint<Request, Response>

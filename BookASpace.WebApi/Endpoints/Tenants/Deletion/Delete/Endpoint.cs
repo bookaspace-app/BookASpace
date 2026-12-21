@@ -4,7 +4,7 @@ using BookASpace.WebApi.Tenancy;
 
 namespace BookASpace.WebApi.Endpoints.Tenants.Deletion.Delete;
 
-/// <summary>An admin takes back asking for their organisation to be deleted, while it is still there.</summary>
+/// <summary>An admin takes back asking for their organization to be deleted, while it is still there.</summary>
 [RequiresClerk]
 public class Endpoint(ICurrentAccount currentAccount, TenantDeletions deletions) : Endpoint<Request>
 {

@@ -7,7 +7,7 @@ using Facility = BookASpace.WebApi.Entities.Facility;
 namespace BookASpace.WebApi.Repository.Database;
 
 /// <summary>
-/// Facilities from the tenant's, with the units that can book them as their scope.
+/// Facilities from the tenant's, with the teams that can book them as their scope.
 /// </summary>
 public class DatabaseFacilityRepository(ISqlSugarClient sql, DefaultTenant tenant) : IFacilityRepository
 {
@@ -18,10 +18,10 @@ public class DatabaseFacilityRepository(ISqlSugarClient sql, DefaultTenant tenan
             .Where(f => f.TenantId == tenantId)
             .OrderBy(f => f.Name)
             .ToListAsync(cancellationToken);
-        var units = (await sql.Queryable<Data.Entities.Unit>().Where(u => u.TenantId == tenantId).ToListAsync(cancellationToken))
+        var teams = (await sql.Queryable<Data.Entities.Team>().Where(u => u.TenantId == tenantId).ToListAsync(cancellationToken))
             .ToDictionary(u => u.Id, u => u.Name);
-        var access = (await sql.Queryable<FacilityUnitAccess>().Where(a => a.TenantId == tenantId).ToListAsync(cancellationToken))
-            .ToLookup(a => a.FacilityId, a => units.GetValueOrDefault(a.UnitId));
+        var access = (await sql.Queryable<FacilityTeamAccess>().Where(a => a.TenantId == tenantId).ToListAsync(cancellationToken))
+            .ToLookup(a => a.FacilityId, a => teams.GetValueOrDefault(a.TeamId));
 
         return facilities.Select(f => ToFacility(f, access[f.Id].OfType<string>().Order().ToList())).ToList();
     }
@@ -45,11 +45,11 @@ public class DatabaseFacilityRepository(ISqlSugarClient sql, DefaultTenant tenan
     /// A facility that nobody can book has no scope at all, which is different to one whose scope is
     /// empty, and is how the API has always told them apart.
     /// </summary>
-    private static Facility ToFacility(Data.Entities.Facility facility, List<string> unitNames) =>
+    private static Facility ToFacility(Data.Entities.Facility facility, List<string> teamNames) =>
         new()
         {
             Name = facility.Name,
-            Group = facility.Group,
-            Scope = facility.AvailableToAll ? ["All"] : unitNames.Count > 0 ? unitNames : null,
+            Category = facility.Category,
+            Scope = facility.AvailableToAll ? ["All"] : teamNames.Count > 0 ? teamNames : null,
         };
 }

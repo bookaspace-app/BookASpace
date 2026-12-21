@@ -24,14 +24,14 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
     {
         var tenantId = tenantContext.Tenant.Id;
         var id = req.Id;
-        var unitIds = req.UnitIds.Distinct().ToList();
+        var teamIds = req.TeamIds.Distinct().ToList();
         var name = req.Name.Trim();
-        var group = string.IsNullOrWhiteSpace(req.Group) ? null : req.Group.Trim();
+        var category = string.IsNullOrWhiteSpace(req.Category) ? null : req.Category.Trim();
         var availableToAll = req.AvailableToAll;
 
-        if (!await FacilityResponse.AllUnitsAreInAsync(sql, tenantId, unitIds, ct))
+        if (!await FacilityResponse.AllTeamsAreInAsync(sql, tenantId, teamIds, ct))
         {
-            AddError(r => r.UnitIds, "One of the units isn't one of this organisation's.", "unit-unknown");
+            AddError(r => r.TeamIds, "One of the teams isn't one of this organization's.", "team-unknown");
             await Send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
             return;
         }
@@ -48,13 +48,13 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
             }
 
             await sql.Updateable<DataFacility>()
-                .SetColumns(f => new DataFacility { Name = name, Group = group, AvailableToAll = availableToAll })
+                .SetColumns(f => new DataFacility { Name = name, Category = category, AvailableToAll = availableToAll })
                 .Where(f => f.Id == id && f.TenantId == tenantId)
                 .ExecuteCommandAsync(ct);
-            await sql.Deleteable<FacilityUnitAccess>().Where(a => a.FacilityId == id && a.TenantId == tenantId).ExecuteCommandAsync(ct);
-            if (unitIds.Count > 0)
+            await sql.Deleteable<FacilityTeamAccess>().Where(a => a.FacilityId == id && a.TenantId == tenantId).ExecuteCommandAsync(ct);
+            if (teamIds.Count > 0)
             {
-                await sql.Insertable(unitIds.Select(unitId => new FacilityUnitAccess { Id = Guid.NewGuid(), TenantId = tenantId, FacilityId = id, UnitId = unitId }).ToList()).ExecuteCommandAsync(ct);
+                await sql.Insertable(teamIds.Select(teamId => new FacilityTeamAccess { Id = Guid.NewGuid(), TenantId = tenantId, FacilityId = id, TeamId = teamId }).ToList()).ExecuteCommandAsync(ct);
             }
 
             await audit.WriteAsync(
@@ -68,9 +68,9 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
             );
             tran.CommitTran();
             facility.Name = name;
-            facility.Group = group;
+            facility.Category = category;
             facility.AvailableToAll = availableToAll;
-            await Send.OkAsync(FacilityResponse.From(facility, unitIds), ct);
+            await Send.OkAsync(FacilityResponse.From(facility, teamIds), ct);
         }
         catch (Exception e) when (e.IsDuplicate())
         {

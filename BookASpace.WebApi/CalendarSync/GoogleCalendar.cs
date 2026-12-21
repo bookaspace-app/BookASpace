@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace BookASpace.WebApi.CalendarSync;
 
-/// <summary>Google Calendar, which bookings are copied to for the organisations that connect a calendar.</summary>
+/// <summary>Google Calendar, which bookings are copied to for the organizations that connect a calendar.</summary>
 public static class GoogleCalendar
 {
     /// <summary>The client, made when first used from the service account in <see cref="GoogleOptions"/>.</summary>

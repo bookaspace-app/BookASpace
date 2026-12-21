@@ -17,7 +17,7 @@ public class BookingCancelTests(DatabaseBookASpaceApiFactory factory)
         {
             Id = Guid.NewGuid(),
             FacilityName = "Field",
-            Conduct = "Section training",
+            Title = "Section training",
             StartDateTime = start,
             EndDateTime = start.AddHours(2),
             UserPhone = userPhone,
@@ -44,11 +44,11 @@ public class BookingCancelTests(DatabaseBookASpaceApiFactory factory)
     }
 
     [Test]
-    public async Task Someone_in_the_same_unit_can_cancel_the_booking_and_the_booker_is_told_who()
+    public async Task Someone_in_the_same_team_can_cancel_the_booking_and_the_booker_is_told_who()
     {
         var booking = await AddBookingAsync();
 
-        var response = await CancelAsync(Users.SameUnit, booking.Id);
+        var response = await CancelAsync(Users.SameTeam, booking.Id);
 
         await Assert.That(response).HasStatus(HttpStatusCode.NoContent);
         await Factory.AssertStoredBookingsAsync(0);
@@ -56,16 +56,16 @@ public class BookingCancelTests(DatabaseBookASpaceApiFactory factory)
         var messages = await Factory.Telegram.WaitForMessagesAsync(3);
         var toBooker = await Assert.That(messages).HasSingleItem(m => m.ChatId == 1001);
         await Assert.That(toBooker.Text).Contains("CANCELLED");
-        await Assert.That(toBooker.Text).Contains("LTA Same Unit");
+        await Assert.That(toBooker.Text).Contains("Same Team");
         await Assert.That(toBooker.Text).Contains(booking.Id.ToString());
     }
 
     [Test]
-    public async Task Other_units_cannot_cancel_the_booking()
+    public async Task Other_teams_cannot_cancel_the_booking()
     {
         var booking = await AddBookingAsync();
 
-        var response = await CancelAsync(Users.OtherUnit, booking.Id);
+        var response = await CancelAsync(Users.OtherTeam, booking.Id);
 
         await Assert.That(response).HasStatus(HttpStatusCode.Forbidden);
         await Factory.AssertStoredBookingsAsync(1);

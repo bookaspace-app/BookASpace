@@ -32,10 +32,10 @@ namespace BookASpace.WebApi.Bookings;
 public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant tenant, OutboxSignal signal) : IBookingService
 {
     // The most each column holds, see the Booking entity
-    private const int ConductLength = 200;
+    private const int TitleLength = 200;
     private const int DescriptionLength = 2000;
-    private const int PocNameLength = 200;
-    private const int PocPhoneLength = 32;
+    private const int ContactNameLength = 200;
+    private const int ContactPhoneLength = 32;
 
     public async Task<List<Booking>> ListAsync(CancellationToken cancellationToken = default)
     {
@@ -60,10 +60,10 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
     }
 
     public bool CanStore(Booking booking) =>
-        (booking.Conduct?.Length ?? 0) <= ConductLength
+        (booking.Title?.Length ?? 0) <= TitleLength
         && (booking.Description?.Length ?? 0) <= DescriptionLength
-        && (booking.PocName?.Length ?? 0) <= PocNameLength
-        && (booking.PocPhone?.Length ?? 0) <= PocPhoneLength;
+        && (booking.ContactName?.Length ?? 0) <= ContactNameLength
+        && (booking.ContactPhone?.Length ?? 0) <= ContactPhoneLength;
 
     public Task<CreateResult> CreateAsync(
         IReadOnlyList<Booking> bookings,
@@ -195,10 +195,10 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
         row.FacilityId = facility.Id;
         row.StartUtc = start;
         row.EndUtc = end;
-        row.Conduct = updated.Conduct ?? string.Empty;
+        row.Title = updated.Title ?? string.Empty;
         row.Description = updated.Description;
-        row.PocName = updated.PocName;
-        row.PocPhone = updated.PocPhone;
+        row.ContactName = updated.ContactName;
+        row.ContactPhone = updated.ContactPhone;
         row.UpdatedByMemberId = editor.Id;
         row.UpdatedAt = now;
         row.Revision++;
@@ -210,10 +210,10 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
                 b.FacilityId,
                 b.StartUtc,
                 b.EndUtc,
-                b.Conduct,
+                b.Title,
                 b.Description,
-                b.PocName,
-                b.PocPhone,
+                b.ContactName,
+                b.ContactPhone,
                 b.UpdatedByMemberId,
                 b.UpdatedAt,
                 b.Revision,
@@ -337,12 +337,12 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
                 FacilityId = facility.Id,
                 StartUtc = booking.StartDateTime!.Value.ToUniversalTime(),
                 EndUtc = booking.EndDateTime!.Value.ToUniversalTime(),
-                Conduct = booking.Conduct ?? string.Empty,
+                Title = booking.Title ?? string.Empty,
                 Description = booking.Description,
-                PocName = booking.PocName,
-                PocPhone = booking.PocPhone,
+                ContactName = booking.ContactName,
+                ContactPhone = booking.ContactPhone,
                 BookedByMemberId = member.Id,
-                UnitId = member.UnitId,
+                TeamId = member.TeamId,
                 BatchId = batchId,
                 Revision = 1,
                 CreatedAt = now,
@@ -357,10 +357,10 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
                 FacilityName = _facilitiesById.TryGetValue(row.FacilityId, out var facility) ? facility.Name : null,
                 StartDateTime = TimeZoneInfo.ConvertTime(row.StartUtc, zone),
                 EndDateTime = TimeZoneInfo.ConvertTime(row.EndUtc, zone),
-                Conduct = row.Conduct,
+                Title = row.Title,
                 Description = row.Description,
-                PocName = row.PocName,
-                PocPhone = row.PocPhone,
+                ContactName = row.ContactName,
+                ContactPhone = row.ContactPhone,
                 UserPhone = _membersById.TryGetValue(row.BookedByMemberId, out var member) ? PhoneNumbers.ToApi(member.Phone) : null,
             };
     }

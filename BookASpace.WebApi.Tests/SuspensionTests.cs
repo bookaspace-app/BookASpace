@@ -14,7 +14,7 @@ using SuspendCommand = Migrator::BookASpace.DbMigrator.Commands.SuspendCommand;
 
 namespace BookASpace.WebApi.Tests;
 
-/// <summary>Whoever runs the system stopping an organisation being used, and letting it be again.</summary>
+/// <summary>Whoever runs the system stopping an organization being used, and letting it be again.</summary>
 public class SuspensionTests
 {
     [ClassDataSource<ClerkBookASpaceApiFactory>]
@@ -24,12 +24,12 @@ public class SuspensionTests
 
     private static object Booking(Guid facilityId) => new
     {
-        conduct = "Lesson",
+        title = "Lesson",
         slots = new[] { new { facilityId, startDateTime = DateTimeOffset.UtcNow.Date.AddDays(3).AddHours(2), endDateTime = DateTimeOffset.UtcNow.Date.AddDays(3).AddHours(3) } },
     };
 
     [Test]
-    public async Task A_suspended_organisation_cannot_be_used_by_anybody_in_it_and_nothing_in_it_is_lost()
+    public async Task A_suspended_organization_cannot_be_used_by_anybody_in_it_and_nothing_in_it_is_lost()
     {
         var org = await Factory.CreateOrgAsync();
         var other = await Factory.CreateOrgAsync();
@@ -63,7 +63,7 @@ public class SuspensionTests
         await Assert.That(await newcomer.GetAsync($"/Invites/{token}")).HasStatus(HttpStatusCode.NotFound);
         await Assert.That(await newcomer.PostAsJsonAsync($"/Invites/{token}/Accept", new { })).HasStatus(HttpStatusCode.NotFound);
 
-        // Others are not affected, and people can still say who they are, and are told the organisation is there
+        // Others are not affected, and people can still say who they are, and are told the organization is there
         await Assert.That(await other.Admin.GetAsync($"/t/{other.Slug}")).HasStatus(HttpStatusCode.OK);
         var me = await member.GetAsync("/Me");
         await Assert.That(me).HasStatus(HttpStatusCode.OK);
@@ -75,7 +75,7 @@ public class SuspensionTests
     }
 
     [Test]
-    public async Task An_organisation_that_is_unsuspended_is_as_it_was()
+    public async Task An_organization_that_is_unsuspended_is_as_it_was()
     {
         var org = await Factory.CreateOrgAsync();
         var (member, _) = await org.AddMemberAsync();
@@ -119,16 +119,16 @@ public class SuspensionTests
     }
 
     [Test]
-    public async Task The_list_says_which_organisations_there_are_with_how_they_are_being_used()
+    public async Task The_list_says_which_organizations_there_are_with_how_they_are_being_used()
     {
         var org = await Factory.CreateOrgAsync(orgName: "Listed Org");
         var quiet = await Factory.CreateOrgAsync();
         await org.AddMemberAsync();
         await org.AddMemberAsync(status: MemberStatus.Removed);
         var hall = org.AddFacility("Hall");
-        Factory.Db.Insertable(new DataBooking { Id = Guid.NewGuid(), TenantId = org.TenantId, FacilityId = hall, StartUtc = DateTimeOffset.UtcNow.AddDays(3), EndUtc = DateTimeOffset.UtcNow.AddDays(3).AddHours(1), Conduct = "New", CreatedAt = DateTimeOffset.UtcNow })
+        Factory.Db.Insertable(new DataBooking { Id = Guid.NewGuid(), TenantId = org.TenantId, FacilityId = hall, StartUtc = DateTimeOffset.UtcNow.AddDays(3), EndUtc = DateTimeOffset.UtcNow.AddDays(3).AddHours(1), Title = "New", CreatedAt = DateTimeOffset.UtcNow })
             .ExecuteCommand();
-        Factory.Db.Insertable(new DataBooking { Id = Guid.NewGuid(), TenantId = org.TenantId, FacilityId = hall, StartUtc = DateTimeOffset.UtcNow.AddDays(4), EndUtc = DateTimeOffset.UtcNow.AddDays(4).AddHours(1), Conduct = "Old", CreatedAt = DateTimeOffset.UtcNow.AddDays(-3) })
+        Factory.Db.Insertable(new DataBooking { Id = Guid.NewGuid(), TenantId = org.TenantId, FacilityId = hall, StartUtc = DateTimeOffset.UtcNow.AddDays(4), EndUtc = DateTimeOffset.UtcNow.AddDays(4).AddHours(1), Title = "Old", CreatedAt = DateTimeOffset.UtcNow.AddDays(-3) })
             .ExecuteCommand();
         await Command().Suspend(quiet.Slug);
 

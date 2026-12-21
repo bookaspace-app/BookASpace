@@ -9,7 +9,7 @@ namespace BookASpace.WebApi.Endpoints.Org.Members.Post;
 
 /// <summary>
 /// Adds someone by phone number who hasn't signed in, such as a person carried over from before. They belong to the
-/// organisation from the moment they sign in and claim it, which is what an account still to be matched is for.
+/// organization from the moment they sign in and claim it, which is what an account still to be matched is for.
 /// </summary>
 [RequiresClerk]
 public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQuotas quotas, AuditLog audit) : Endpoint<Request, MemberResponse>
@@ -33,9 +33,9 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
             return;
         }
 
-        if (!await MemberChecks.UnitIsInAsync(sql, tenant.Id, req.UnitId, ct))
+        if (!await MemberChecks.TeamIsInAsync(sql, tenant.Id, req.TeamId, ct))
         {
-            AddError(r => r.UnitId!, "That isn't one of this organisation's units.", "unit-unknown");
+            AddError(r => r.TeamId!, "That isn't one of this organization's teams.", "team-unknown");
             await Send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
             return;
         }
@@ -53,7 +53,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
             TenantId = tenant.Id,
             DisplayName = req.DisplayName.Trim(),
             Phone = phone,
-            UnitId = req.UnitId,
+            TeamId = req.TeamId,
             Role = req.Role,
             NotificationScope = req.NotificationScope,
             Status = MemberStatus.Unclaimed,
@@ -66,7 +66,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
         }
         catch (Exception e) when (e.IsDuplicate())
         {
-            AddError(r => r.Phone!, "Someone in this organisation has that number already.", "phone-taken");
+            AddError(r => r.Phone!, "Someone in this organization has that number already.", "phone-taken");
             await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
             return;
         }

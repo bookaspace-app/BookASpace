@@ -10,7 +10,7 @@ using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Tenants.Post;
 
-/// <summary>Anyone signed in can make an organisation, and becomes its admin.</summary>
+/// <summary>Anyone signed in can make an organization, and becomes its admin.</summary>
 [RequiresClerk]
 public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql, IOptions<TenantLimits> limits, AuditLog audit) : Endpoint<Request, Response>
 {
@@ -76,7 +76,7 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql, IOpti
 
             await sql.Insertable(tenant).ExecuteCommandAsync(ct);
             await sql.Insertable(admin).ExecuteCommandAsync(ct);
-            await audit.WriteAsync(tenant.Id, admin.Id, "tenant.created", "Made the organisation.", "tenant", tenant.Id, ct);
+            await audit.WriteAsync(tenant.Id, admin.Id, "tenant.created", "Made the organization.", "tenant", tenant.Id, ct);
             tran.CommitTran();
             BookASpaceMetrics.TenantsCreated.Add(1);
         }

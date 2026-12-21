@@ -16,8 +16,8 @@ public class BookingDeleteTests(DatabaseBookASpaceApiFactory factory)
     private readonly Booking _booking = new()
     {
         Id = Guid.NewGuid(),
-        FacilityName = "Eiger",
-        Conduct = "Section training",
+        FacilityName = "Hall",
+        Title = "Section training",
         StartDateTime = DateTimeOffset.UtcNow.AddDays(10),
         EndDateTime = DateTimeOffset.UtcNow.AddDays(10).AddHours(2),
         UserPhone = Users.Booker,
@@ -48,7 +48,7 @@ public class BookingDeleteTests(DatabaseBookASpaceApiFactory factory)
         await Assert.That(response).HasStatus(HttpStatusCode.NoContent);
         await AssertBookingIsGoneAsync();
 
-        // The booker, their unit and the "All" group; not other units
+        // The booker, their team and the "All" group; not other teams
         var messages = await Factory.Telegram.WaitForMessagesAsync(3);
         await Assert.That(messages.Select(m => m.ChatId)).IsEquivalentTo([1001L, 1002L, 1003L]);
         await Assert.That(messages).All().Satisfy(m => m.Text, text => text.Contains("CANCELLED"));

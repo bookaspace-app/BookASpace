@@ -11,7 +11,7 @@ public interface ICurrentAccount
 {
     /// <summary>
     /// Their account, or null if the request isn't signed in with Clerk, or the account has been deleted. A
-    /// name or email that has changed with Clerk is changed here, and in the organisations where they are still
+    /// name or email that has changed with Clerk is changed here, and in the organizations where they are still
     /// called by it (see <see cref="MemberNames"/>).
     /// </summary>
     Task<UserAccount?> GetAsync(CancellationToken cancellationToken = default);

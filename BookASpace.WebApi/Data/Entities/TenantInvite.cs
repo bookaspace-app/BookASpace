@@ -22,9 +22,9 @@ public class TenantInvite
     /// <summary>What whoever joins with it is.</summary>
     public MemberRole Role { get; set; } = MemberRole.Member;
 
-    /// <summary>The unit whoever joins with it is put in, if any.</summary>
-    [SugarColumn(IsNullable = true)]
-    public Guid? UnitId { get; set; }
+    /// <summary>The team whoever joins with it is put in, if any.</summary>
+    [SugarColumn(ColumnName = "UnitId", IsNullable = true)]
+    public Guid? TeamId { get; set; }
 
     public DateTimeOffset ExpiresAt { get; set; }
 

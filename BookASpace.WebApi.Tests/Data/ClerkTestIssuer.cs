@@ -112,7 +112,7 @@ public class ClerkBookASpaceApiFactory : DatabaseBookASpaceApiFactory
         return client;
     }
 
-    /// <summary>An organisation made the way anyone would, through the API, by someone who is then its admin.</summary>
+    /// <summary>An organization made the way anyone would, through the API, by someone who is then its admin.</summary>
     public async Task<TestOrg> CreateOrgAsync(string founderName = "Founder", string orgName = "Test Org")
     {
         var founder = ClientFor(NewUserId(), founderName);
@@ -150,7 +150,7 @@ public class ClerkBookASpaceApiFactory : DatabaseBookASpaceApiFactory
     }
 }
 
-/// <summary>An organisation made for a test, and its founder, who is its admin.</summary>
+/// <summary>An organization made for a test, and its founder, who is its admin.</summary>
 public sealed class TestOrg(ClerkBookASpaceApiFactory factory, string slug, Guid tenantId, HttpClient founder)
 {
     public string Slug { get; } = slug;
@@ -159,12 +159,12 @@ public sealed class TestOrg(ClerkBookASpaceApiFactory factory, string slug, Guid
 
     public HttpClient Admin { get; } = founder;
 
-    /// <summary>Someone signed in who belongs to the organisation, made one the way an invite would, for tests that aren't about how they got in.</summary>
+    /// <summary>Someone signed in who belongs to the organization, made one the way an invite would, for tests that aren't about how they got in.</summary>
     public async Task<(HttpClient Client, Guid MemberId)> AddMemberAsync(
         string name = "A Member",
         MemberRole role = MemberRole.Member,
         MemberStatus status = MemberStatus.Active,
-        Guid? unitId = null,
+        Guid? teamId = null,
         string? phone = null
     )
     {
@@ -180,7 +180,7 @@ public sealed class TestOrg(ClerkBookASpaceApiFactory factory, string slug, Guid
                     DisplayName = name,
                     Role = role,
                     Status = status,
-                    UnitId = unitId,
+                    TeamId = teamId,
                     Phone = phone,
                 }
             )
@@ -188,22 +188,22 @@ public sealed class TestOrg(ClerkBookASpaceApiFactory factory, string slug, Guid
         return (client, id);
     }
 
-    public Guid AddFacility(string name, bool availableToAll = true, params Guid[] unitIds)
+    public Guid AddFacility(string name, bool availableToAll = true, params Guid[] teamIds)
     {
         var id = Guid.NewGuid();
         factory.Db.Insertable(new BookASpace.WebApi.Data.Entities.Facility { Id = id, TenantId = TenantId, Name = name, AvailableToAll = availableToAll }).ExecuteCommand();
-        foreach (var unitId in unitIds)
+        foreach (var teamId in teamIds)
         {
-            factory.Db.Insertable(new FacilityUnitAccess { Id = Guid.NewGuid(), TenantId = TenantId, FacilityId = id, UnitId = unitId }).ExecuteCommand();
+            factory.Db.Insertable(new FacilityTeamAccess { Id = Guid.NewGuid(), TenantId = TenantId, FacilityId = id, TeamId = teamId }).ExecuteCommand();
         }
 
         return id;
     }
 
-    public Guid AddUnit(string name)
+    public Guid AddTeam(string name)
     {
         var id = Guid.NewGuid();
-        factory.Db.Insertable(new BookASpace.WebApi.Data.Entities.Unit { Id = id, TenantId = TenantId, Name = name }).ExecuteCommand();
+        factory.Db.Insertable(new BookASpace.WebApi.Data.Entities.Team { Id = id, TenantId = TenantId, Name = name }).ExecuteCommand();
         return id;
     }
 }

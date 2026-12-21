@@ -13,13 +13,13 @@ using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 using DataBooking = BookASpace.WebApi.Data.Entities.Booking;
 using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
-using DataUnit = BookASpace.WebApi.Data.Entities.Unit;
+using DataTeam = BookASpace.WebApi.Data.Entities.Team;
 
 namespace BookASpace.WebApi.Notifications;
 
 /// <summary>
 /// Tells people on Telegram that bookings were made, changed or cancelled: the booker, and whoever has
-/// asked to hear about everyone's bookings, or their unit's.
+/// asked to hear about everyone's bookings, or their team's.
 /// </summary>
 /// <remarks>
 /// Bookings made together are told about as one message. People with no Telegram are left out, and so are
@@ -40,7 +40,7 @@ public sealed class TelegramBookingNotifier(
 
     public string Type => MessageType;
 
-    /// <summary>Telling people is for the time it happens, and nobody is told about an organisation that can't be used.</summary>
+    /// <summary>Telling people is for the time it happens, and nobody is told about an organization that can't be used.</summary>
     public OutboxInactiveTenantPolicy WhenTenantInactive => OutboxInactiveTenantPolicy.Skip;
 
     public async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
@@ -68,7 +68,7 @@ public sealed class TelegramBookingNotifier(
 
         var facilities = (await sql.Queryable<DataFacility>().Where(f => f.TenantId == tenantId).ToListAsync(cancellationToken)).ToDictionary(f => f.Id);
         var members = (await sql.Queryable<TenantMember>().Where(m => m.TenantId == tenantId).ToListAsync(cancellationToken)).ToDictionary(m => m.Id);
-        var units = (await sql.Queryable<DataUnit>().Where(u => u.TenantId == tenantId).ToListAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Name);
+        var teams = (await sql.Queryable<DataTeam>().Where(u => u.TenantId == tenantId).ToListAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Name);
         var zone = TenantTimeZone.Of(tenant);
 
         // In the order they were made in, which the message lists them in
@@ -87,15 +87,15 @@ public sealed class TelegramBookingNotifier(
                     facilities.GetValueOrDefault(b.FacilityId)?.Name ?? "Unknown facility",
                     TimeZoneInfo.ConvertTime(b.StartUtc, zone),
                     TimeZoneInfo.ConvertTime(b.EndUtc, zone),
-                    facilities.GetValueOrDefault(b.FacilityId)?.Group
+                    facilities.GetValueOrDefault(b.FacilityId)?.Category
                 ))
                 .ToList(),
-            first.Conduct,
+            first.Title,
             first.Description,
-            first.PocName,
-            first.PocPhone,
+            first.ContactName,
+            first.ContactPhone,
             new Person(
-                actor.UnitId is { } unitId && units.TryGetValue(unitId, out var unitName) ? unitName : null,
+                actor.TeamId is { } teamId && teams.TryGetValue(teamId, out var teamName) ? teamName : null,
                 actor.DisplayName,
                 PhoneNumbers.ToApi(actor.Phone)
             ),
@@ -104,7 +104,7 @@ public sealed class TelegramBookingNotifier(
             first.BatchId
         );
 
-        var unit = first.UnitId ?? booker.UnitId;
+        var team = first.TeamId ?? booker.TeamId;
         var chats = await ChatsOfAsync(members.Values, cancellationToken);
         var inSeveral = await InSeveralOrganizationsAsync(members.Values, cancellationToken);
         var heading = $"<b>{WebUtility.HtmlEncode(tenant.Name)}</b>\n";
@@ -114,7 +114,7 @@ public sealed class TelegramBookingNotifier(
             .Where(m =>
                 m.Id == booker.Id
                 || m.NotificationScope == NotificationScope.All
-                || (m.NotificationScope == NotificationScope.Unit && unit is not null && m.UnitId == unit)
+                || (m.NotificationScope == NotificationScope.Team && team is not null && m.TeamId == team)
             )
             .Where(m => !payload.Delivered.Contains(m.Id))
             .OrderBy(m => m.CreatedAt)
@@ -150,7 +150,7 @@ public sealed class TelegramBookingNotifier(
         return chats;
     }
 
-    /// <summary>The accounts that belong to more than one organisation, who are told which one a booking is in.</summary>
+    /// <summary>The accounts that belong to more than one organization, who are told which one a booking is in.</summary>
     private async Task<HashSet<Guid>> InSeveralOrganizationsAsync(IEnumerable<TenantMember> members, CancellationToken cancellationToken)
     {
         var userIds = members.Where(m => m.UserId is not null).Select(m => m.UserId).Distinct().ToList();

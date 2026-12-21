@@ -10,7 +10,7 @@ public class Response
 
     public required TelegramData Telegram { get; init; }
 
-    /// <summary>Every organisation they are in, or were in, or asked to be.</summary>
+    /// <summary>Every organization they are in, or were in, or asked to be.</summary>
     public required List<MembershipData> Memberships { get; init; }
 
     /// <summary>What they booked, in any of them, cancelled or not.</summary>
@@ -52,7 +52,7 @@ public class MembershipData
 
     public string? Phone { get; init; }
 
-    public string? Unit { get; init; }
+    public string? Team { get; init; }
 
     public required MemberRole Role { get; init; }
 
@@ -75,13 +75,13 @@ public class BookingData
 
     public required DateTimeOffset End { get; init; }
 
-    public required string Conduct { get; init; }
+    public required string Title { get; init; }
 
     public string? Description { get; init; }
 
-    public string? PocName { get; init; }
+    public string? ContactName { get; init; }
 
-    public string? PocPhone { get; init; }
+    public string? ContactPhone { get; init; }
 
     public required DateTimeOffset MadeAt { get; init; }
 

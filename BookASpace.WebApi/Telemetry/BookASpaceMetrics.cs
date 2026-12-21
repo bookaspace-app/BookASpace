@@ -10,7 +10,7 @@ namespace BookASpace.WebApi.Telemetry;
 /// </summary>
 /// <remarks>
 /// <para>
-/// None of them is by organisation, so their number doesn't grow with the number of organisations. The tags have a few
+/// None of them is by organization, so their number doesn't grow with the number of organizations. The tags have a few
 /// values each, all of which are ours (a type of message, an outcome), never something a person typed.
 /// </para>
 /// <para>
@@ -29,7 +29,7 @@ public static class BookASpaceMetrics
 
     // The database
 
-    /// <summary>A transaction the database rejected and that was run again, labelled by the reason. A large increase means transactions are contending for the same rows.</summary>
+    /// <summary>A transaction the database rejected and that was run again, labeled by the reason. A large increase means transactions are contending for the same rows.</summary>
     public static readonly Counter<long> TransactionRetries = Meter.CreateCounter<long>("bookaspace.db.transaction.retries", "{retry}", "Transactions run again after the database turned them away");
 
     /// <summary>A transaction the database kept rejecting until the retries ran out. Above zero, a caller got an error.</summary>
@@ -50,8 +50,8 @@ public static class BookASpaceMetrics
     /// <summary>Requests to book or move something that were refused because somebody else has it.</summary>
     public static readonly Counter<long> BookingClashes = Meter.CreateCounter<long>("bookaspace.bookings.clashes", "{request}", "Requests refused because the time is taken");
 
-    /// <summary>An organisation past a limit on what it can hold or create, labelled by which limit.</summary>
-    public static readonly Counter<long> QuotaRefusals = Meter.CreateCounter<long>("bookaspace.quota.refusals", "{request}", "Requests refused because the organisation is at a limit");
+    /// <summary>An organization past a limit on what it can hold or create, labeled by which limit.</summary>
+    public static readonly Counter<long> QuotaRefusals = Meter.CreateCounter<long>("bookaspace.quota.refusals", "{request}", "Requests refused because the organization is at a limit");
 
     // Outbound
 
@@ -65,7 +65,7 @@ public static class BookASpaceMetrics
 
     public static readonly Histogram<double> TelegramSendDuration = Meter.CreateHistogram("bookaspace.telegram.send.duration", "s", "How long Telegram took to take a message", tags: null, SecondsAdvice);
 
-    /// <summary>An organisation's calendar that was refused by Google and so stopped being sent to, until somebody puts it right.</summary>
+    /// <summary>An organization's calendar that was refused by Google and so stopped being sent to, until somebody puts it right.</summary>
     public static readonly Counter<long> CalendarsFailed = Meter.CreateCounter<long>("bookaspace.calendar.connections.failed", "{connection}", "Calendars that Google refused, and were stopped");
 
     // Sign-in
@@ -80,7 +80,7 @@ public static class BookASpaceMetrics
 
     // Usage
 
-    public static readonly Counter<long> TenantsCreated = Meter.CreateCounter<long>("bookaspace.tenants.created", "{tenant}", "Organisations made");
+    public static readonly Counter<long> TenantsCreated = Meter.CreateCounter<long>("bookaspace.tenants.created", "{tenant}", "Organizations made");
 
     public static readonly Counter<long> AccountsCreated = Meter.CreateCounter<long>("bookaspace.accounts.created", "{account}", "Accounts made the first time somebody signed in");
 
@@ -88,7 +88,7 @@ public static class BookASpaceMetrics
 
     /// <summary>
     /// Joining with a link, by outcome: <c>joined</c>, <c>waiting</c> (for an admin), <c>already_in</c>, <c>full</c> (the
-    /// organisation is at its limit of people), <c>unusable</c> (ended, revoked or used up) or <c>not_found</c> (no such link; many of these are guessed).
+    /// organization is at its limit of people), <c>unusable</c> (ended, revoked or used up) or <c>not_found</c> (no such link; many of these are guessed).
     /// </summary>
     public static readonly Counter<long> InvitesUsed = Meter.CreateCounter<long>("bookaspace.invites.used", "{use}", "Invite links used, by outcome");
 

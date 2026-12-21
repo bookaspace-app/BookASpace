@@ -5,12 +5,12 @@ using SqlSugar;
 using Booking = BookASpace.WebApi.Entities.Booking;
 using DataBooking = BookASpace.WebApi.Data.Entities.Booking;
 using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
-using DataUnit = BookASpace.WebApi.Data.Entities.Unit;
+using DataTeam = BookASpace.WebApi.Data.Entities.Team;
 
 namespace BookASpace.WebApi.Tests.Data;
 
 /// <summary>
-/// The API with its database, seeded with an organisation of its own and the people (see <see cref="Users"/>) and
+/// The API with its database, seeded with an organization of its own and the people (see <see cref="Users"/>) and
 /// facilities the tests of the phone number sign-in book with.
 /// </summary>
 /// <remarks>
@@ -21,7 +21,7 @@ public class DatabaseBookASpaceApiFactory : BookASpaceApiFactory
     private readonly TestDatabase _database;
     private readonly SqlSugarScope _db;
     private readonly Guid _tenantId = Guid.NewGuid();
-    private readonly Dictionary<string, Guid> _units = new();
+    private readonly Dictionary<string, Guid> _teams = new();
 
     public DatabaseBookASpaceApiFactory()
     {
@@ -40,43 +40,43 @@ public class DatabaseBookASpaceApiFactory : BookASpaceApiFactory
     private void Seed()
     {
         _db.Insertable(new Tenant { Id = _tenantId, Slug = Slug, Name = "Test" }).ExecuteCommand();
-        foreach (var unit in new[] { "Alpha", "Bravo", "Charlie" })
+        foreach (var team in new[] { "Alpha", "Bravo", "Charlie" })
         {
             var id = Guid.NewGuid();
-            _units[unit] = id;
-            _db.Insertable(new DataUnit { Id = id, TenantId = _tenantId, Name = unit }).ExecuteCommand();
+            _teams[team] = id;
+            _db.Insertable(new DataTeam { Id = id, TenantId = _tenantId, Name = team }).ExecuteCommand();
         }
 
-        AddUser("Alpha", "CPT Booker", Users.Booker, "1001", "Unit");
-        AddUser("Alpha", "LTA Same Unit", Users.SameUnit, "1002", "Unit");
-        AddUser("Bravo", "3SG Everyone", Users.AllGroup, "1003", "All");
-        AddUser("Bravo", "PTE Other Unit", Users.OtherUnit, "1004", "Unit");
-        AddUser("Charlie", "MAJ Admin", Users.Admin, "1005", "None", isAdmin: true);
+        AddUser("Alpha", "Booker", Users.Booker, "1001", "Team");
+        AddUser("Alpha", "Same Team", Users.SameTeam, "1002", "Team");
+        AddUser("Bravo", "Everyone", Users.AllGroup, "1003", "All");
+        AddUser("Bravo", "Other Team", Users.OtherTeam, "1004", "Team");
+        AddUser("Charlie", "Admin", Users.Admin, "1005", "None", isAdmin: true);
 
-        AddFacility("Eiger", "Parade Square", all: true);
+        AddFacility("Hall", "Courtyard", all: true);
         AddFacility("Field", "Sports", "Alpha", "Bravo");
         AddFacility("Gym", "Sports", "Bravo");
     }
 
-    private void AddFacility(string name, string group, params string[] units) => AddFacility(name, group, all: false, units);
+    private void AddFacility(string name, string category, params string[] teams) => AddFacility(name, category, all: false, teams);
 
-    private void AddFacility(string name, string group, bool all, params string[] units)
+    private void AddFacility(string name, string category, bool all, params string[] teams)
     {
         var id = Guid.NewGuid();
-        _db.Insertable(new DataFacility { Id = id, TenantId = _tenantId, Name = name, Group = group, AvailableToAll = all }).ExecuteCommand();
-        foreach (var unit in units)
+        _db.Insertable(new DataFacility { Id = id, TenantId = _tenantId, Name = name, Category = category, AvailableToAll = all }).ExecuteCommand();
+        foreach (var team in teams)
         {
-            _db.Insertable(new FacilityUnitAccess { Id = Guid.NewGuid(), TenantId = _tenantId, FacilityId = id, UnitId = _units[unit] }).ExecuteCommand();
+            _db.Insertable(new FacilityTeamAccess { Id = Guid.NewGuid(), TenantId = _tenantId, FacilityId = id, TeamId = _teams[team] }).ExecuteCommand();
         }
     }
 
     /// <summary>Adds someone to the users, as if they were there before the test.</summary>
-    public void AddUser(string unit, string name, string phone, string? telegramChatId, string notificationGroup, bool isAdmin = false)
+    public void AddUser(string team, string name, string phone, string? telegramChatId, string notificationGroup, bool isAdmin = false)
     {
-        if (!_units.TryGetValue(unit, out var unitId))
+        if (!_teams.TryGetValue(team, out var teamId))
         {
-            unitId = _units[unit] = Guid.NewGuid();
-            _db.Insertable(new DataUnit { Id = unitId, TenantId = _tenantId, Name = unit }).ExecuteCommand();
+            teamId = _teams[team] = Guid.NewGuid();
+            _db.Insertable(new DataTeam { Id = teamId, TenantId = _tenantId, Name = team }).ExecuteCommand();
         }
 
         _db.Insertable(
@@ -84,7 +84,7 @@ public class DatabaseBookASpaceApiFactory : BookASpaceApiFactory
                 {
                     Id = Guid.NewGuid(),
                     TenantId = _tenantId,
-                    UnitId = unitId,
+                    TeamId = teamId,
                     DisplayName = name,
                     Phone = PhoneNumbers.ToStored(phone),
                     LegacyChatId = string.IsNullOrEmpty(telegramChatId) ? null : telegramChatId,
@@ -136,12 +136,12 @@ public class DatabaseBookASpaceApiFactory : BookASpaceApiFactory
                     FacilityId = facilities[booking.FacilityName!].Id,
                     StartUtc = booking.StartDateTime!.Value.ToUniversalTime(),
                     EndUtc = booking.EndDateTime!.Value.ToUniversalTime(),
-                    Conduct = booking.Conduct ?? string.Empty,
+                    Title = booking.Title ?? string.Empty,
                     Description = booking.Description,
-                    PocName = booking.PocName,
-                    PocPhone = booking.PocPhone,
+                    ContactName = booking.ContactName,
+                    ContactPhone = booking.ContactPhone,
                     BookedByMemberId = member.Id,
-                    UnitId = member.UnitId,
+                    TeamId = member.TeamId,
                     CreatedAt = now,
                     UpdatedAt = now,
                 }

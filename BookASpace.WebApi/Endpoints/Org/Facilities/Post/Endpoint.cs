@@ -29,10 +29,10 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
             return;
         }
 
-        var unitIds = req.UnitIds.Distinct().ToList();
-        if (!await FacilityResponse.AllUnitsAreInAsync(sql, tenantId, unitIds, ct))
+        var teamIds = req.TeamIds.Distinct().ToList();
+        if (!await FacilityResponse.AllTeamsAreInAsync(sql, tenantId, teamIds, ct))
         {
-            AddError(r => r.UnitIds, "One of the units isn't one of this organisation's.", "unit-unknown");
+            AddError(r => r.TeamIds, "One of the teams isn't one of this organization's.", "team-unknown");
             await Send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
             return;
         }
@@ -42,7 +42,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
             Id = Guid.NewGuid(),
             TenantId = tenantId,
             Name = req.Name.Trim(),
-            Group = string.IsNullOrWhiteSpace(req.Group) ? null : req.Group.Trim(),
+            Category = string.IsNullOrWhiteSpace(req.Category) ? null : req.Category.Trim(),
             AvailableToAll = req.AvailableToAll,
         };
 
@@ -50,9 +50,9 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
         {
             using var tran = sql.Ado.UseTran();
             await sql.Insertable(facility).ExecuteCommandAsync(ct);
-            if (unitIds.Count > 0)
+            if (teamIds.Count > 0)
             {
-                await sql.Insertable(unitIds.Select(unitId => new FacilityUnitAccess { Id = Guid.NewGuid(), TenantId = tenantId, FacilityId = facility.Id, UnitId = unitId }).ToList()).ExecuteCommandAsync(ct);
+                await sql.Insertable(teamIds.Select(teamId => new FacilityTeamAccess { Id = Guid.NewGuid(), TenantId = tenantId, FacilityId = facility.Id, TeamId = teamId }).ToList()).ExecuteCommandAsync(ct);
             }
 
             await audit.WriteAsync(tenantId, tenantContext.Member.Id, "facility.created", $"Added the facility {facility.Name}.", "facility", facility.Id, ct);
@@ -65,6 +65,6 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
             return;
         }
 
-        await Send.ResponseAsync(FacilityResponse.From(facility, unitIds), StatusCodes.Status201Created, ct);
+        await Send.ResponseAsync(FacilityResponse.From(facility, teamIds), StatusCodes.Status201Created, ct);
     }
 }

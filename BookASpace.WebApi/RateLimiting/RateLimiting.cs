@@ -10,7 +10,7 @@ namespace BookASpace.WebApi.RateLimiting;
 /// <summary>What is limited, and for whom. Each is counted separately, so using one doesn't use up another.</summary>
 public static class RateLimitPolicies
 {
-    /// <summary>Making an organisation: a person can only make a few anyway, and this stops trying to fill the database faster than that.</summary>
+    /// <summary>Making an organization: a person can only make a few anyway, and this stops trying to fill the database faster than that.</summary>
     public const string CreateOrganization = "create-organization";
 
     /// <summary>Looking at and using a link to join, or to claim a place: the links can't be guessed, and this stops trying.</summary>
@@ -22,7 +22,7 @@ public static class RateLimitPolicies
     /// <summary>Webhooks, which anyone can send to, so each address gets so many.</summary>
     public const string Webhook = "webhook";
 
-    /// <summary>Downloading a copy of somebody's, or an organisation's, data, which takes a lot of reading.</summary>
+    /// <summary>Downloading a copy of somebody's, or an organization's, data, which takes a lot of reading.</summary>
     public const string Export = "export";
 
     public static readonly IReadOnlyDictionary<string, PolicyLimit> Defaults = new Dictionary<string, PolicyLimit>
@@ -142,7 +142,7 @@ public static class RateLimitingExtensions
 
     /// <summary>
     /// Who is asking: their account, from their session token, or failing that the address they are at. Everyone at one
-    /// address is not the same person, as a whole unit can share one.
+    /// address is not the same person, as a whole team can share one.
     /// </summary>
     private static string PersonOf(HttpContext context) =>
         context.User.FindFirst("sub")?.Value is { Length: > 0 } sub ? $"user:{sub}" : $"ip:{context.Connection.RemoteIpAddress}";

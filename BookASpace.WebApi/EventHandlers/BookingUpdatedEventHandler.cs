@@ -22,7 +22,7 @@ public class BookingUpdatedEventHandler(
             .Where(u => u.Phone != booking.UserPhone)
             .Where(u =>
                 (u.NotificationGroup == "All")
-                || (u.NotificationGroup == "Unit" && u.Unit == user.Unit)
+                || (u.NotificationGroup == "Team" && u.TeamName == user.TeamName)
             );
 
         // Point out when the time slot moved, so nobody turns up at the old time
@@ -37,10 +37,10 @@ public class BookingUpdatedEventHandler(
 
         var message = $"""
             <b>UPDATED</b> · <b>{booking.FacilityName}</b>
-            {htmlEncoder.Encode(booking.Conduct ?? string.Empty)}
+            {htmlEncoder.Encode(booking.Title ?? string.Empty)}
             {booking.StartDateTime?.ToLocalTime():f} – {booking.EndDateTime?.ToLocalTime():f}{previously}
-            POC: {htmlEncoder.Encode(booking.PocName ?? string.Empty)}, {htmlEncoder.Encode(booking.PocPhone ?? string.Empty)}
-            Updated by: {user.Unit} / {user.Name}, {user.Phone}{description}
+            Contact: {htmlEncoder.Encode(booking.ContactName ?? string.Empty)}, {htmlEncoder.Encode(booking.ContactPhone ?? string.Empty)}
+            Updated by: {user.TeamName} / {user.Name}, {user.Phone}{description}
             Ref: {booking.Id}
             """;
 

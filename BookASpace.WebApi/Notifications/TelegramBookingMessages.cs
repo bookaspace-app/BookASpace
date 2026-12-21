@@ -5,10 +5,10 @@ using System.Text;
 namespace BookASpace.WebApi.Notifications;
 
 /// <summary>A booking as it is told, with its times in the tenant's time zone.</summary>
-/// <param name="Group">The group the facility is in, told along with its name.</param>
-public sealed record BookingSummary(Guid Id, string Facility, DateTimeOffset Start, DateTimeOffset End, string? Group = null);
+/// <param name="Category">The category the facility is in, told along with its name.</param>
+public sealed record BookingSummary(Guid Id, string Facility, DateTimeOffset Start, DateTimeOffset End, string? Category = null);
 
-public sealed record Person(string? Unit, string Name, string? Phone);
+public sealed record Person(string? Team, string Name, string? Phone);
 
 /// <summary>
 /// The text of the Telegram message about a booking change, which is sent as HTML.
@@ -24,10 +24,10 @@ public static class TelegramBookingMessages
     public static string Build(
         BookingChange change,
         IReadOnlyList<BookingSummary> bookings,
-        string? conduct,
+        string? title,
         string? description,
-        string? pocName,
-        string? pocPhone,
+        string? contactName,
+        string? contactPhone,
         Person actor,
         DateTimeOffset? previousStart = null,
         DateTimeOffset? previousEnd = null,
@@ -48,8 +48,8 @@ public static class TelegramBookingMessages
         };
 
         var footer = new StringBuilder();
-        footer.Append($"\nPOC: {Encode(pocName)}, {Encode(pocPhone)}");
-        footer.Append($"\n{by}: {Encode(actor.Unit)} / {Encode(actor.Name)}, {Encode(actor.Phone)}");
+        footer.Append($"\nContact: {Encode(contactName)}, {Encode(contactPhone)}");
+        footer.Append($"\n{by}: {Encode(actor.Team)} / {Encode(actor.Name)}, {Encode(actor.Phone)}");
         if (!string.IsNullOrWhiteSpace(description))
         {
             footer.Append($"\n{Encode(description)}");
@@ -63,10 +63,10 @@ public static class TelegramBookingMessages
                     ? string.Empty
                     : $"\nWas: {Format(previousStart.Value)} – {Format(previousEnd.Value)}";
 
-            return $"<b>{verb}</b> · {FacilityOf(booking)}\n{Encode(conduct)}\n{Format(booking.Start)} – {Format(booking.End)}{previously}{footer}\nRef: {booking.Id}";
+            return $"<b>{verb}</b> · {FacilityOf(booking)}\n{Encode(title)}\n{Format(booking.Start)} – {Format(booking.End)}{previously}{footer}\nRef: {booking.Id}";
         }
 
-        var header = $"<b>{verb}</b> · <b>{bookings.Count} bookings</b>\n{Encode(conduct)}";
+        var header = $"<b>{verb}</b> · <b>{bookings.Count} bookings</b>\n{Encode(title)}";
         var reference = batchId is { } batch ? $"\nRef: {batch}" : string.Empty;
 
         var budget = MaxLength - header.Length - footer.Length - reference.Length - 40;
@@ -93,9 +93,9 @@ public static class TelegramBookingMessages
     }
 
     private static string FacilityOf(BookingSummary booking) =>
-        string.IsNullOrWhiteSpace(booking.Group)
+        string.IsNullOrWhiteSpace(booking.Category)
             ? $"<b>{Encode(booking.Facility)}</b>"
-            : $"<b>{Encode(booking.Facility)}</b> ({Encode(booking.Group)})";
+            : $"<b>{Encode(booking.Facility)}</b> ({Encode(booking.Category)})";
 
     /// <summary>Spelled out, the same wherever the server is, and in the time zone it is given.</summary>
     private static string Format(DateTimeOffset time) => time.ToString("f", CultureInfo.InvariantCulture);

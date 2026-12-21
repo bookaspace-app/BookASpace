@@ -4,22 +4,22 @@ using SqlSugar;
 namespace BookASpace.WebApi.Tenancy;
 
 /// <summary>
-/// What somebody is called in an organisation. It starts as the name on their account, and can be made something else there, by
+/// What somebody is called in an organization. It starts as the name on their account, and can be made something else there, by
 /// them or an admin (a rank and name, say). One that is still the name on their account follows it: changing the name with Clerk
-/// changes it in every organisation where it hasn't been made different.
+/// changes it in every organization where it hasn't been made different.
 /// </summary>
 public static class MemberNames
 {
-    /// <summary>The longest a name in an organisation can be.</summary>
+    /// <summary>The longest a name in an organization can be.</summary>
     public const int MaxLength = 200;
 
-    /// <summary>The name an account gives somebody in an organisation: its name, or its email if it has none.</summary>
+    /// <summary>The name an account gives somebody in an organization: its name, or its email if it has none.</summary>
     public static string? Of(UserAccount account) =>
         (account.Name ?? account.Email) is { Length: > MaxLength } name ? name[..MaxLength] : account.Name ?? account.Email;
 
     /// <summary>
     /// Gives the account's places that were called what its name was (<paramref name="before"/>) the name it has now, and writes
-    /// down in each organisation that they changed it. A place that has been left keeps the name it had.
+    /// down in each organization that they changed it. A place that has been left keeps the name it had.
     /// </summary>
     public static async Task FollowAccountAsync(ISqlSugarClient sql, UserAccount account, string? before, CancellationToken ct)
     {

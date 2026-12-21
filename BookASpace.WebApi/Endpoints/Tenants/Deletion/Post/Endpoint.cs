@@ -5,7 +5,7 @@ using BookASpace.WebApi.Tenancy;
 namespace BookASpace.WebApi.Endpoints.Tenants.Deletion.Post;
 
 /// <summary>
-/// An admin asks for their organisation to be deleted: nobody can use it from then, and it is deleted for good after
+/// An admin asks for their organization to be deleted: nobody can use it from then, and it is deleted for good after
 /// <c>Limits:DeletionGraceDays</c>, unless an admin restores it.
 /// </summary>
 [RequiresClerk]

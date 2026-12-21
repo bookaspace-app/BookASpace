@@ -6,7 +6,7 @@ using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Members.Get;
 
-/// <summary>Everyone in the organisation, for its admins to manage, including those waiting to be let in.</summary>
+/// <summary>Everyone in the organization, for its admins to manage, including those waiting to be let in.</summary>
 [RequiresClerk]
 public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql) : Endpoint<Request, List<MemberResponse>>
 {

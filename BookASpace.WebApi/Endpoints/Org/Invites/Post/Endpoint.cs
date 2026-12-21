@@ -9,7 +9,7 @@ using SqlSugar;
 namespace BookASpace.WebApi.Endpoints.Org.Invites.Post;
 
 /// <summary>
-/// Makes a link for people to join with. Whoever uses it waits to be let in unless the organisation has turned that
+/// Makes a link for people to join with. Whoever uses it waits to be let in unless the organization has turned that
 /// off, so a link that is shared further than it should be exposes nothing.
 /// </summary>
 [RequiresClerk]
@@ -28,9 +28,9 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, IOption
         var tenantId = tenantContext.Tenant.Id;
         var now = DateTimeOffset.UtcNow;
 
-        if (!await MemberChecks.UnitIsInAsync(sql, tenantId, req.UnitId, ct))
+        if (!await MemberChecks.TeamIsInAsync(sql, tenantId, req.TeamId, ct))
         {
-            AddError(r => r.UnitId!, "That isn't one of this organisation's units.", "unit-unknown");
+            AddError(r => r.TeamId!, "That isn't one of this organization's teams.", "team-unknown");
             await Send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
             return;
         }
@@ -50,7 +50,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, IOption
             TenantId = tenantId,
             TokenHash = InviteTokens.Hash(token),
             Role = req.Role,
-            UnitId = req.UnitId,
+            TeamId = req.TeamId,
             ExpiresAt = now.AddDays(req.ExpiresInDays),
             MaxUses = req.MaxUses,
             CreatedByMemberId = tenantContext.Member.Id,
@@ -72,7 +72,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, IOption
             {
                 Id = invite.Id,
                 Role = invite.Role,
-                UnitId = invite.UnitId,
+                TeamId = invite.TeamId,
                 ExpiresAt = invite.ExpiresAt,
                 MaxUses = invite.MaxUses,
                 Uses = 0,

@@ -8,7 +8,7 @@ using TUnit.Assertions.Enums;
 
 namespace BookASpace.WebApi.Tests;
 
-/// <summary>What is written down of people: an organisation being made, and them joining, being let in, changed and removed.</summary>
+/// <summary>What is written down of people: an organization being made, and them joining, being let in, changed and removed.</summary>
 public class AuditPeopleTests
 {
     [ClassDataSource<ClerkBookASpaceApiFactory>]
@@ -35,7 +35,7 @@ public class AuditPeopleTests
         {
             ["displayName"] = list.GetProperty("displayName").GetString(),
             ["phone"] = list.GetProperty("phone").GetString() ?? "",
-            ["unitId"] = list.GetProperty("unitId").ValueKind == JsonValueKind.Null ? null : list.GetProperty("unitId").GetGuid(),
+            ["teamId"] = list.GetProperty("teamId").ValueKind == JsonValueKind.Null ? null : list.GetProperty("teamId").GetGuid(),
             ["role"] = list.GetProperty("role").GetString(),
             ["notificationScope"] = list.GetProperty("notificationScope").GetString(),
             ["membership"] = "In",
@@ -53,7 +53,7 @@ public class AuditPeopleTests
     }
 
     [Test]
-    public async Task Making_an_organisation_is_written_down_as_done_by_its_founder()
+    public async Task Making_an_organization_is_written_down_as_done_by_its_founder()
     {
         var org = await Factory.CreateOrgAsync(founderName: "Founder Name");
 
@@ -61,18 +61,18 @@ public class AuditPeopleTests
 
         await Assert.That(Actions(entries)).IsEquivalentTo(["tenant.created"], CollectionOrdering.Matching);
         await Assert.That(ActorName(entries[0])).IsEqualTo("Founder Name");
-        await Assert.That(entries[0].GetProperty("summary").GetString()).IsEqualTo("Made the organisation.");
+        await Assert.That(entries[0].GetProperty("summary").GetString()).IsEqualTo("Made the organization.");
     }
 
     [Test]
     public async Task Somebody_joining_being_let_in_changed_removed_and_let_back_in_are_each_written_down()
     {
         var org = await Factory.CreateOrgAsync(founderName: "Founder Name");
-        var unit = org.AddUnit("Alpha");
+        var team = org.AddTeam("Alpha");
         var (_, joiner) = await JoinAsync(Factory, org, "Joiner Name");
 
         (await ChangeAsync(org, joiner)).EnsureSuccessStatusCode();
-        (await ChangeAsync(org, joiner, b => { b["role"] = "Admin"; b["unitId"] = unit; return b; })).EnsureSuccessStatusCode();
+        (await ChangeAsync(org, joiner, b => { b["role"] = "Admin"; b["teamId"] = team; return b; })).EnsureSuccessStatusCode();
         (await ChangeAsync(org, joiner, b => { b["displayName"] = "New Name"; b["notificationScope"] = "All"; return b; })).EnsureSuccessStatusCode();
         (await ChangeAsync(org, joiner, b => { b["role"] = "Member"; b["membership"] = "Removed"; return b; })).EnsureSuccessStatusCode();
         (await ChangeAsync(org, joiner)).EnsureSuccessStatusCode();
@@ -86,11 +86,11 @@ public class AuditPeopleTests
                 "Let a person back in.",
                 "Removed a person. Made them a member.",
                 "Changed their name, whose bookings they are told about.",
-                "Made them an admin. Changed their unit.",
+                "Made them an admin. Changed their team.",
                 "Let a person in.",
                 "Joined with an invite link, and is waiting to be let in.",
                 "Made an invite link to join as a member, for 7 days and up to 10 people.",
-                "Made the organisation.",
+                "Made the organization.",
             ],
             CollectionOrdering.Matching
         );

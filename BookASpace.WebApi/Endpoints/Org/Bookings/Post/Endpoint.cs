@@ -29,7 +29,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
         var now = DateTimeOffset.UtcNow;
 
         var facilities = (await sql.Queryable<DataFacility>().Where(f => f.TenantId == tenant.Id).ToListAsync(ct)).ToDictionary(f => f.Id);
-        var access = (await sql.Queryable<FacilityUnitAccess>().Where(a => a.TenantId == tenant.Id).ToListAsync(ct)).ToLookup(a => a.FacilityId, a => a.UnitId);
+        var access = (await sql.Queryable<FacilityTeamAccess>().Where(a => a.TenantId == tenant.Id).ToListAsync(ct)).ToLookup(a => a.FacilityId, a => a.TeamId);
 
         for (var i = 0; i < req.Slots.Count; i++)
         {
@@ -68,7 +68,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
             return;
         }
 
-        var details = new BookingDetails(req.Conduct!.Trim(), Clean(req.Description), Clean(req.PocName), Clean(req.PocPhone));
+        var details = new BookingDetails(req.Title!.Trim(), Clean(req.Description), Clean(req.ContactName), Clean(req.ContactPhone));
         var slots = req.Slots.Select(s => new NewSlot(s.FacilityId, s.StartDateTime, s.EndDateTime)).ToList();
         var result = await bookings.CreateAsync(tenant.Id, member, details, slots, ct);
         if (!result.Succeeded)

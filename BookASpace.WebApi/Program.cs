@@ -107,7 +107,7 @@ builder.Services.AddSingleton<ISqlSugarClient>(_ =>
 // A version that can't reach the database isn't ready to take over from the one that is running
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
-// How many messages are waiting to be sent, and how many organisations and people there are. Sampled on a timer for the metrics.
+// How many messages are waiting to be sent, and how many organizations and people there are. Sampled on a timer for the metrics.
 builder.Services.Configure<DatabaseGaugesOptions>(builder.Configuration.GetSection("Metrics:DatabaseGauges"));
 builder.Services.AddHostedService<DatabaseGaugesService>();
 
@@ -125,7 +125,7 @@ builder.Services.AddSingleton<OtpAttemptTracker>();
 builder.Services.AddSingleton<DefaultTenant>();
 builder.Services.AddScoped<IUserRepository, DatabaseUserRepository>();
 builder.Services.AddScoped<IFacilityRepository, DatabaseFacilityRepository>();
-builder.Services.AddScoped<INominalRollRepository, DatabaseNominalRollRepository>();
+builder.Services.AddScoped<IRosterRepository, DatabaseRosterRepository>();
 builder.Services.AddScoped<IOtpRepository, DatabaseOtpRepository>();
 builder.Services.AddScoped<IBookingService, DatabaseBookingService>();
 
@@ -139,14 +139,14 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<OutboxDispatcher>(
 builder.Services.AddSingleton<TelegramThrottle>();
 builder.Services.AddScoped<IOutboxHandler, TelegramBookingNotifier>();
 builder.Services.AddScoped<IOutboxHandler, CalendarBookingSync>();
-// What admins do to an organisation, such as connecting its calendar, is written down, with Clerk or without
+// What admins do to an organization, such as connecting its calendar, is written down, with Clerk or without
 builder.Services.AddScoped<AuditLog>();
 builder.Services.AddScoped<CalendarConnector>();
 builder.Services.Configure<CalendarSyncOptions>(builder.Configuration.GetSection("CalendarSync"));
 builder.Services.AddHostedService<CalendarReconciler>();
 
 // Signing in with Clerk, alongside the Telegram code and cookie that are still what the app uses. Whoever
-// signs in becomes an account, which belongs to no organisation until they are a member of one
+// signs in becomes an account, which belongs to no organization until they are a member of one
 if (ClerkAuthentication.IsEnabled(builder.Configuration))
 {
     builder.Services.AddClerkAuthentication(builder.Configuration);

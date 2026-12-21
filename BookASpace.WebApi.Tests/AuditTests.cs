@@ -15,7 +15,7 @@ using SuspendCommand = Migrator::BookASpace.DbMigrator.Commands.SuspendCommand;
 
 namespace BookASpace.WebApi.Tests;
 
-/// <summary>What admins do to an organisation being written down, and shown to them.</summary>
+/// <summary>What admins do to an organization being written down, and shown to them.</summary>
 public class AuditTests
 {
     [ClassDataSource<ClerkBookASpaceApiFactory>]
@@ -45,39 +45,39 @@ public class AuditTests
         var slug = org.Slug;
 
         (await org.Admin.PutAsJsonAsync($"/t/{slug}/Settings", new { name = "Renamed Org", timeZone = "Asia/Singapore", defaultCountryCode = "65", slotMinutes = 15, requireApproval = true })).EnsureSuccessStatusCode();
-        var unit = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/Units", new { name = "Alpha" }));
-        (await org.Admin.PutAsJsonAsync($"/t/{slug}/Units/{unit}", new { name = "Bravo" })).EnsureSuccessStatusCode();
+        var team = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/Teams", new { name = "Alpha" }));
+        (await org.Admin.PutAsJsonAsync($"/t/{slug}/Teams/{team}", new { name = "Bravo" })).EnsureSuccessStatusCode();
         var facility = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/Facilities", new { name = "Hall", availableToAll = true }));
         (await org.Admin.PutAsJsonAsync($"/t/{slug}/Facilities/{facility}", new { name = "Big Hall", availableToAll = true })).EnsureSuccessStatusCode();
         var invite = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/Invites", new { role = "Admin", expiresInDays = 1, maxUses = 1 }));
         (await org.Admin.DeleteAsync($"/t/{slug}/Invites/{invite}")).EnsureSuccessStatusCode();
         (await org.Admin.DeleteAsync($"/t/{slug}/Facilities/{facility}")).EnsureSuccessStatusCode();
-        (await org.Admin.DeleteAsync($"/t/{slug}/Units/{unit}")).EnsureSuccessStatusCode();
+        (await org.Admin.DeleteAsync($"/t/{slug}/Teams/{team}")).EnsureSuccessStatusCode();
 
         var entries = await AuditOf(org.Admin, slug);
 
         await Assert.That(Actions(entries)).IsEquivalentTo(
-            ["unit.deleted", "facility.deleted", "invite.stopped", "invite.created", "facility.changed", "facility.created", "unit.renamed", "unit.created", "settings.changed", "tenant.created"],
+            ["team.deleted", "facility.deleted", "invite.stopped", "invite.created", "facility.changed", "facility.created", "team.renamed", "team.created", "settings.changed", "tenant.created"],
             CollectionOrdering.Matching
         );
         await Assert.That(Summaries(entries)).IsEquivalentTo(
             [
-                "Deleted the unit Bravo.",
+                "Deleted the team Bravo.",
                 "Deleted the facility Big Hall.",
                 "Stopped an invite link.",
                 "Made an invite link to join as an admin, for 1 day and up to 1 person.",
                 "Changed the facility Hall, which is now Big Hall.",
                 "Added the facility Hall.",
-                "Renamed the unit Alpha to Bravo.",
-                "Added the unit Alpha.",
+                "Renamed the team Alpha to Bravo.",
+                "Added the team Alpha.",
                 "Changed the settings: name, shortest booking.",
-                "Made the organisation.",
+                "Made the organization.",
             ],
             CollectionOrdering.Matching
         );
         await Assert.That(entries.All(e => e.GetProperty("actor").GetProperty("displayName").GetString() == "Founder Name")).IsTrue();
-        await Assert.That(entries[0].GetProperty("targetType").GetString()).IsEqualTo("unit");
-        await Assert.That(entries[0].GetProperty("targetId").GetGuid()).IsEqualTo(unit);
+        await Assert.That(entries[0].GetProperty("targetType").GetString()).IsEqualTo("team");
+        await Assert.That(entries[0].GetProperty("targetId").GetGuid()).IsEqualTo(team);
         var times = entries.Select(e => e.GetProperty("at").GetDateTimeOffset()).ToList();
         await Assert.That(times.SequenceEqual(times.OrderByDescending(t => t))).IsTrue();
     }
@@ -87,17 +87,17 @@ public class AuditTests
     {
         var org = await Factory.CreateOrgAsync();
         var slug = org.Slug;
-        var unit = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/Units", new { name = "Alpha" }));
+        var team = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/Teams", new { name = "Alpha" }));
         var invite = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/Invites", new { }));
         var hall = org.AddFacility("Hall");
-        var (_, memberId) = await org.AddMemberAsync(unitId: unit);
+        var (_, memberId) = await org.AddMemberAsync(teamId: team);
         var before = (await AuditOf(org.Admin, slug)).Count;
 
-        // The same settings, the same name, a name that is taken, a unit that is in use, the same link stopped twice
+        // The same settings, the same name, a name that is taken, a team that is in use, the same link stopped twice
         (await org.Admin.PutAsJsonAsync($"/t/{slug}/Settings", new { name = "Test Org", timeZone = "Asia/Singapore", defaultCountryCode = "65", slotMinutes = 30, requireApproval = true })).EnsureSuccessStatusCode();
-        (await org.Admin.PutAsJsonAsync($"/t/{slug}/Units/{unit}", new { name = "Alpha" })).EnsureSuccessStatusCode();
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{slug}/Units", new { name = "Alpha" })).HasStatus(HttpStatusCode.Conflict);
-        await Assert.That(await org.Admin.DeleteAsync($"/t/{slug}/Units/{unit}")).HasStatus(HttpStatusCode.Conflict);
+        (await org.Admin.PutAsJsonAsync($"/t/{slug}/Teams/{team}", new { name = "Alpha" })).EnsureSuccessStatusCode();
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{slug}/Teams", new { name = "Alpha" })).HasStatus(HttpStatusCode.Conflict);
+        await Assert.That(await org.Admin.DeleteAsync($"/t/{slug}/Teams/{team}")).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{slug}/Facilities", new { name = "Hall", availableToAll = true })).HasStatus(HttpStatusCode.Conflict);
         (await org.Admin.DeleteAsync($"/t/{slug}/Invites/{invite}")).EnsureSuccessStatusCode();
         (await org.Admin.DeleteAsync($"/t/{slug}/Invites/{invite}")).EnsureSuccessStatusCode();
@@ -110,21 +110,21 @@ public class AuditTests
     }
 
     [Test]
-    public async Task Only_admins_can_read_it_and_an_organisation_sees_only_its_own()
+    public async Task Only_admins_can_read_it_and_an_organization_sees_only_its_own()
     {
         var org = await Factory.CreateOrgAsync();
         var other = await Factory.CreateOrgAsync();
         var (member, _) = await org.AddMemberAsync();
-        await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Units", new { name = "Mine" });
-        await other.Admin.PostAsJsonAsync($"/t/{other.Slug}/Units", new { name = "Theirs" });
+        await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Mine" });
+        await other.Admin.PostAsJsonAsync($"/t/{other.Slug}/Teams", new { name = "Theirs" });
 
         await Assert.That(await member.GetAsync($"/t/{org.Slug}/Audit")).HasStatus(HttpStatusCode.Forbidden);
         await Assert.That(await other.Admin.GetAsync($"/t/{org.Slug}/Audit")).HasStatus(HttpStatusCode.NotFound);
         using var nobody = Factory.CreateClient();
         await Assert.That((await nobody.GetAsync($"/t/{org.Slug}/Audit")).StatusCode).IsNotEqualTo(HttpStatusCode.OK);
 
-        await Assert.That(Summaries(await AuditOf(org.Admin, org.Slug))).IsEquivalentTo(["Added the unit Mine.", "Made the organisation."]);
-        await Assert.That(Summaries(await AuditOf(other.Admin, other.Slug))).IsEquivalentTo(["Added the unit Theirs.", "Made the organisation."]);
+        await Assert.That(Summaries(await AuditOf(org.Admin, org.Slug))).IsEquivalentTo(["Added the team Mine.", "Made the organization."]);
+        await Assert.That(Summaries(await AuditOf(other.Admin, other.Slug))).IsEquivalentTo(["Added the team Theirs.", "Made the organization."]);
     }
 
     [Test]
@@ -133,16 +133,16 @@ public class AuditTests
         var org = await Factory.CreateOrgAsync();
         for (var i = 1; i <= 5; i++)
         {
-            (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Units", new { name = $"Unit {i}" })).EnsureSuccessStatusCode();
+            (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = $"Team {i}" })).EnsureSuccessStatusCode();
         }
 
         var first = await AuditOf(org.Admin, org.Slug, "?limit=2");
         var second = await AuditOf(org.Admin, org.Slug, $"?limit=2&before={Uri.EscapeDataString(first[^1].GetProperty("at").GetString()!)}");
         var third = await AuditOf(org.Admin, org.Slug, $"?limit=2&before={Uri.EscapeDataString(second[^1].GetProperty("at").GetString()!)}");
 
-        await Assert.That(Summaries(first)).IsEquivalentTo(["Added the unit Unit 5.", "Added the unit Unit 4."], CollectionOrdering.Matching);
-        await Assert.That(Summaries(second)).IsEquivalentTo(["Added the unit Unit 3.", "Added the unit Unit 2."], CollectionOrdering.Matching);
-        await Assert.That(Summaries(third)).IsEquivalentTo(["Added the unit Unit 1.", "Made the organisation."], CollectionOrdering.Matching);
+        await Assert.That(Summaries(first)).IsEquivalentTo(["Added the team Team 5.", "Added the team Team 4."], CollectionOrdering.Matching);
+        await Assert.That(Summaries(second)).IsEquivalentTo(["Added the team Team 3.", "Added the team Team 2."], CollectionOrdering.Matching);
+        await Assert.That(Summaries(third)).IsEquivalentTo(["Added the team Team 1.", "Made the organization."], CollectionOrdering.Matching);
         await Assert.That((await AuditOf(org.Admin, org.Slug, "?limit=0")).Count).IsEqualTo(1);
     }
 
@@ -158,8 +158,8 @@ public class AuditTests
                     {
                         Id = Guid.NewGuid(),
                         TenantId = org.TenantId,
-                        Action = "unit.created",
-                        Summary = $"Added the unit {i}.",
+                        Action = "team.created",
+                        Summary = $"Added the team {i}.",
                         At = start.AddSeconds(i),
                     })
                     .ToList()
@@ -182,7 +182,7 @@ public class AuditTests
 
         var entries = await AuditOf(org.Admin, org.Slug);
         await Assert.That(Actions(entries)).IsEquivalentTo(["tenant.unsuspended", "tenant.suspended", "tenant.created"], CollectionOrdering.Matching);
-        // The organisation was made by its founder, and suspended by nobody in it
+        // The organization was made by its founder, and suspended by nobody in it
         await Assert.That(entries.Take(2).All(e => e.GetProperty("actor").ValueKind == JsonValueKind.Null)).IsTrue();
     }
 
@@ -191,7 +191,7 @@ public class AuditTests
     {
         var org = await Factory.CreateOrgAsync(founderName: "Leaving Founder");
         var (other, _) = await org.AddMemberAsync("Staying Admin", MemberRole.Admin);
-        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Units", new { name = "Alpha" })).EnsureSuccessStatusCode();
+        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Alpha" })).EnsureSuccessStatusCode();
         // What is written down has no name of a person in it: it is worked out when it is read
         await Assert.That(Factory.Db.Queryable<AuditEntry>().Where(e => e.TenantId == org.TenantId).ToList().Any(e => e.Summary.Contains("Leaving", StringComparison.OrdinalIgnoreCase))).IsFalse();
 
@@ -202,6 +202,6 @@ public class AuditTests
         var entries = await AuditOf(other, org.Slug);
         await Assert.That(entries.Count).IsEqualTo(2);
         await Assert.That(entries.All(e => e.GetProperty("actor").GetProperty("displayName").GetString() == "Former member")).IsTrue();
-        await Assert.That(entries[0].GetProperty("summary").GetString()).IsEqualTo("Added the unit Alpha.");
+        await Assert.That(entries[0].GetProperty("summary").GetString()).IsEqualTo("Added the team Alpha.");
     }
 }

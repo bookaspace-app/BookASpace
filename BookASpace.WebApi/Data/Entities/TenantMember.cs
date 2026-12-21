@@ -28,8 +28,8 @@ public class TenantMember
     [SugarColumn(Length = 32, IsNullable = true)]
     public string? Phone { get; set; }
 
-    [SugarColumn(IsNullable = true)]
-    public Guid? UnitId { get; set; }
+    [SugarColumn(ColumnName = "UnitId", IsNullable = true)]
+    public Guid? TeamId { get; set; }
 
     public MemberRole Role { get; set; } = MemberRole.Member;
 
@@ -56,7 +56,7 @@ public enum MemberRole
 public enum NotificationScope
 {
     None = 0,
-    Unit = 1,
+    Team = 1,
     All = 2,
 }
 

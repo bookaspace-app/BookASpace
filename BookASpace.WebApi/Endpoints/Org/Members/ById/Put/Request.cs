@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace BookASpace.WebApi.Endpoints.Org.Members.ById.Put;
 
-/// <summary>Whether somebody is in the organisation, which is all that is decided here about whether they can use it.</summary>
+/// <summary>Whether somebody is in the organization, which is all that is decided here about whether they can use it.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum MembershipState
 {

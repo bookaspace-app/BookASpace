@@ -218,7 +218,7 @@ public class TelegramLinkingTests
         }
     }
 
-    // What the outbox tells people, in the organisation the factory's API works for
+    // What the outbox tells people, in the organization the factory's API works for
     private async Task<HttpClient> SignedInAsMemberAsync(string phone, string? chat = null)
     {
         var client = Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId(), phone);
@@ -235,7 +235,7 @@ public class TelegramLinkingTests
     private static object Book(Guid facility) =>
         new
         {
-            conduct = "Lesson",
+            title = "Lesson",
             slots = new[]
             {
                 new
@@ -247,7 +247,7 @@ public class TelegramLinkingTests
             },
         };
 
-    private Guid Eiger => Factory.Db.Queryable<DataFacility>().First(f => f.TenantId == Factory.TenantId && f.Name == "Eiger").Id;
+    private Guid Hall => Factory.Db.Queryable<DataFacility>().First(f => f.TenantId == Factory.TenantId && f.Name == "Hall").Id;
 
     [Test]
     public async Task Bookings_are_told_in_the_chat_the_account_connected_and_otherwise_the_one_a_phone_number_was_linked_to()
@@ -257,25 +257,25 @@ public class TelegramLinkingTests
         var booker = await SignedInAsMemberAsync(Users.Booker);
         await SignedInAsMemberAsync(Users.AllGroup, chat: "9100");
 
-        var response = await booker.PostAsJsonAsync($"/t/{Factory.Slug}/Bookings", Book(Eiger));
+        var response = await booker.PostAsJsonAsync($"/t/{Factory.Slug}/Bookings", Book(Hall));
 
         await Assert.That(response).HasStatus(HttpStatusCode.Created);
-        // The booker (1001), their unit (1002 has the unit scope), and everyone's, who is in 9100
+        // The booker (1001), their team (1002 has the team scope), and everyone's, who is in 9100
         var messages = await Factory.Telegram.WaitForMessagesAsync(3);
         await Assert.That(messages.Select(m => m.ChatId)).IsEquivalentTo([1001L, 1002L, 9100L]);
     }
 
     [Test]
-    public async Task Someone_in_several_organisations_is_told_which_one_a_booking_is_in()
+    public async Task Someone_in_several_organizations_is_told_which_one_a_booking_is_in()
     {
         var booker = await SignedInAsMemberAsync(Users.Booker);
         var everyone = await SignedInAsMemberAsync(Users.AllGroup, chat: "9101");
-        // Also in another organisation
+        // Also in another organization
         var other = await Factory.CreateOrgAsync();
         var accountId = await Factory.AccountIdOfAsync(everyone);
         Factory.Db.Insertable(new TenantMember { Id = Guid.NewGuid(), TenantId = other.TenantId, UserId = accountId, DisplayName = "Elsewhere", Status = MemberStatus.Active }).ExecuteCommand();
 
-        (await booker.PostAsJsonAsync($"/t/{Factory.Slug}/Bookings", Book(Eiger))).EnsureSuccessStatusCode();
+        (await booker.PostAsJsonAsync($"/t/{Factory.Slug}/Bookings", Book(Hall))).EnsureSuccessStatusCode();
 
         var messages = await Factory.Telegram.WaitForMessagesAsync(3);
         await Assert.That(messages.Single(m => m.ChatId == 9101).Text).StartsWith("<b>Test</b>\n");
@@ -288,9 +288,9 @@ public class TelegramLinkingTests
         var booker = await SignedInAsMemberAsync(Users.Booker);
         await SignedInAsMemberAsync(Users.AllGroup, chat: "9102");
         Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { Status = MemberStatus.Pending }).Where(m => m.Id == Factory.MemberIdOf(Users.AllGroup)).ExecuteCommand();
-        Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { Status = MemberStatus.Removed }).Where(m => m.Id == Factory.MemberIdOf(Users.SameUnit)).ExecuteCommand();
+        Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { Status = MemberStatus.Removed }).Where(m => m.Id == Factory.MemberIdOf(Users.SameTeam)).ExecuteCommand();
 
-        (await booker.PostAsJsonAsync($"/t/{Factory.Slug}/Bookings", Book(Eiger))).EnsureSuccessStatusCode();
+        (await booker.PostAsJsonAsync($"/t/{Factory.Slug}/Bookings", Book(Hall))).EnsureSuccessStatusCode();
 
         var messages = await Factory.Telegram.WaitForMessagesAsync(1);
         await Task.Delay(1500);

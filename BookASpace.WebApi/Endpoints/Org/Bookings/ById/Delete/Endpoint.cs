@@ -7,7 +7,7 @@ using SqlSugar;
 
 namespace BookASpace.WebApi.Endpoints.Org.Bookings.ById.Delete;
 
-/// <summary>Cancels a booking, which is kept. Its own booker, anyone in their unit and admins can.</summary>
+/// <summary>Cancels a booking, which is kept. Its own booker, anyone in their team and admins can.</summary>
 [RequiresClerk]
 public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantBookings bookings) : Endpoint<Request>
 {
@@ -33,7 +33,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
         var bookedBy = await sql.Queryable<TenantMember>().FirstAsync(m => m.Id == bookedById && m.TenantId == tenant.Id, ct);
         if (!BookingRules.CanManage(member, bookedBy))
         {
-            AddError("You can only cancel bookings made by you or your unit.", "not-yours");
+            AddError("You can only cancel bookings made by you or your team.", "not-yours");
             await Send.ErrorsAsync(StatusCodes.Status403Forbidden, ct);
             return;
         }

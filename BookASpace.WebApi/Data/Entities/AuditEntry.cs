@@ -3,8 +3,8 @@ using SqlSugar;
 namespace BookASpace.WebApi.Data.Entities;
 
 /// <summary>
-/// Something an admin, or the system, did to an organisation: who did what, and when. It keeps no name of a person: who did it
-/// and who it was done to are kept as who they are in the organisation, and are turned into names when it is read, so that
+/// Something an admin, or the system, did to an organization: who did what, and when. It keeps no name of a person: who did it
+/// and who it was done to are kept as who they are in the organization, and are turned into names when it is read, so that
 /// when somebody's account is erased the names go from here too.
 /// </summary>
 [SugarIndex("IX_AuditEntry_TenantId_At", nameof(TenantId), OrderByType.Asc, nameof(At), OrderByType.Desc)]

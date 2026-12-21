@@ -55,14 +55,14 @@ public sealed class AccountErasure(ISqlSugarClient sql, ILogger<AccountErasure> 
 
         BookASpaceMetrics.AccountsErased.Add(1);
 
-        // An organisation whose only admin deleted their account can't be managed until somebody who runs the system makes another
+        // An organization whose only admin deleted their account can't be managed until somebody who runs the system makes another
         var admin = MemberRole.Admin;
         var active = MemberStatus.Active;
         foreach (var tenantId in tenantIds)
         {
             if (!await sql.Queryable<TenantMember>().AnyAsync(m => m.TenantId == tenantId && m.Role == admin && m.Status == active, ct))
             {
-                logger.LogWarning("Organisation {TenantId} has no admin now that an account was deleted. Make one with promote-admin.", tenantId);
+                logger.LogWarning("Organization {TenantId} has no admin now that an account was deleted. Make one with promote-admin.", tenantId);
             }
         }
 

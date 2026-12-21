@@ -37,7 +37,7 @@ public class Endpoint(
 
         if (!currentUser.CanManageBookingsOf(bookingCreatedBy))
         {
-            AddError("You can only update bookings made by your unit.");
+            AddError("You can only update bookings made by your team.");
             await Send.ErrorsAsync(StatusCodes.Status403Forbidden, ct);
             return;
         }
@@ -66,10 +66,10 @@ public class Endpoint(
             FacilityName = booking.FacilityName,
             StartDateTime = startDateTime,
             EndDateTime = endDateTime,
-            Conduct = req.Conduct,
+            Title = req.Title,
             Description = req.Description,
-            PocName = req.PocName,
-            PocPhone = req.PocPhone,
+            ContactName = req.ContactName,
+            ContactPhone = req.ContactPhone,
             UserPhone = phone,
         };
 
@@ -94,10 +94,10 @@ public class Endpoint(
             {
                 Id = booking.Id,
                 FacilityName = booking.FacilityName,
-                Conduct = booking.Conduct,
+                Title = booking.Title,
                 Description = booking.Description,
-                PocName = booking.PocName,
-                PocPhone = booking.PocPhone,
+                ContactName = booking.ContactName,
+                ContactPhone = booking.ContactPhone,
                 StartDateTime = booking.StartDateTime,
                 EndDateTime = booking.EndDateTime,
                 PreviousStartDateTime = timeChanged ? previousStartDateTime : null,

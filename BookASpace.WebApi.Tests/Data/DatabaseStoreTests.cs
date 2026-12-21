@@ -34,12 +34,12 @@ public class DatabaseStoreTests
     }
 
     [Test]
-    public async Task A_facility_is_scoped_to_the_names_of_the_units_that_can_book_it()
+    public async Task A_facility_is_scoped_to_the_names_of_the_teams_that_can_book_it()
     {
         var tenancy = await TestTenant.CreateAsync();
-        var bravo = tenancy.AddUnit("Bravo");
-        var alpha = tenancy.AddUnit("Alpha");
-        tenancy.AddUnit("Charlie");
+        var bravo = tenancy.AddTeam("Bravo");
+        var alpha = tenancy.AddTeam("Alpha");
+        tenancy.AddTeam("Charlie");
         tenancy.AddFacility("Some", all: false, bravo, alpha);
 
         var facilities = await new DatabaseFacilityRepository(tenancy.Db, tenancy.Default).GetListAsync();
@@ -61,22 +61,22 @@ public class DatabaseStoreTests
     }
 
     [Test]
-    public async Task A_member_is_a_user_with_their_unit_and_a_phone_number_the_way_the_api_shows_it()
+    public async Task A_member_is_a_user_with_their_team_and_a_phone_number_the_way_the_api_shows_it()
     {
         var tenancy = await TestTenant.CreateAsync();
-        var unit = tenancy.AddUnit("Alpha");
-        tenancy.AddMember("CPT Booker", "+6591234567", unit, MemberRole.Admin);
+        var team = tenancy.AddTeam("Alpha");
+        tenancy.AddMember("Booker", "+6591234567", team, MemberRole.Admin);
 
         var user = (await new DatabaseUserRepository(tenancy.Db, tenancy.Default).GetListAsync()).Single();
 
-        await Assert.That(user.Name).IsEqualTo("CPT Booker");
-        await Assert.That(user.Unit).IsEqualTo("Alpha");
+        await Assert.That(user.Name).IsEqualTo("Booker");
+        await Assert.That(user.TeamName).IsEqualTo("Alpha");
         await Assert.That(user.Phone).IsEqualTo("6591234567");
         await Assert.That(user.IsAdmin).IsTrue();
     }
 
     [Test]
-    public async Task A_member_with_no_unit_or_phone_is_still_a_user()
+    public async Task A_member_with_no_team_or_phone_is_still_a_user()
     {
         var tenancy = await TestTenant.CreateAsync();
         tenancy.AddMember("Nobody", phone: null);
@@ -84,7 +84,7 @@ public class DatabaseStoreTests
         var repository = new DatabaseUserRepository(tenancy.Db, tenancy.Default);
         var user = (await repository.GetListAsync()).Single();
 
-        await Assert.That(user.Unit).IsNull();
+        await Assert.That(user.TeamName).IsNull();
         await Assert.That(user.Phone).IsNull();
         await Assert.That((await repository.GetByPhoneAsync()).Count).IsEqualTo(0);
     }
@@ -105,21 +105,21 @@ public class DatabaseStoreTests
     public async Task Updating_a_user_saves_their_chat_role_and_notifications_only()
     {
         var tenancy = await TestTenant.CreateAsync();
-        tenancy.AddMember("CPT Booker", "+6591234567");
+        tenancy.AddMember("Booker", "+6591234567");
         var repository = new DatabaseUserRepository(tenancy.Db, tenancy.Default);
 
         var user = (await repository.GetListAsync()).Single();
         user.TelegramChatId = "4242";
         user.IsAdmin = true;
-        user.NotificationGroup = "Unit";
+        user.NotificationGroup = "Team";
         user.Name = "Not saved";
         await repository.UpdateAsync(user);
 
         var saved = (await repository.GetListAsync()).Single();
         await Assert.That(saved.TelegramChatId).IsEqualTo("4242");
         await Assert.That(saved.IsAdmin).IsTrue();
-        await Assert.That(saved.NotificationGroup).IsEqualTo("Unit");
-        await Assert.That(saved.Name).IsEqualTo("CPT Booker");
+        await Assert.That(saved.NotificationGroup).IsEqualTo("Team");
+        await Assert.That(saved.Name).IsEqualTo("Booker");
     }
 
     [Test]
@@ -137,12 +137,12 @@ public class DatabaseStoreTests
     public async Task The_roster_has_phone_numbers_the_way_the_api_shows_them()
     {
         var tenancy = await TestTenant.CreateAsync();
-        tenancy.Db.Insertable(new RosterEntry { Id = Guid.NewGuid(), TenantId = tenancy.TenantId, Name = "PTE Roster", Unit = "Alpha", Phone = "+6598765432" }).ExecuteCommand();
+        tenancy.Db.Insertable(new RosterEntry { Id = Guid.NewGuid(), TenantId = tenancy.TenantId, Name = "Roster Person", TeamName = "Alpha", Phone = "+6598765432" }).ExecuteCommand();
 
-        var entry = (await new DatabaseNominalRollRepository(tenancy.Db, tenancy.Default).GetListAsync()).Single();
+        var entry = (await new DatabaseRosterRepository(tenancy.Db, tenancy.Default).GetListAsync()).Single();
 
-        await Assert.That(entry.Name).IsEqualTo("PTE Roster");
-        await Assert.That(entry.Unit).IsEqualTo("Alpha");
+        await Assert.That(entry.Name).IsEqualTo("Roster Person");
+        await Assert.That(entry.TeamName).IsEqualTo("Alpha");
         await Assert.That(entry.Phone).IsEqualTo("6598765432");
     }
 

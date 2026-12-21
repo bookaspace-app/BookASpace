@@ -10,7 +10,7 @@ namespace BookASpace.WebApi.Endpoints.Org.Bookings.ById.Put;
 
 /// <summary>
 /// Changes what a booking says, and when it is. Whoever made it never changes, and it stays at the facility it was made
-/// for. Its own booker, anyone in their unit and admins can change it.
+/// for. Its own booker, anyone in their team and admins can change it.
 /// </summary>
 [RequiresClerk]
 public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantBookings bookings) : Endpoint<Request, BookingResponse>
@@ -37,7 +37,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
         var bookedBy = await sql.Queryable<TenantMember>().FirstAsync(m => m.Id == bookedById && m.TenantId == tenant.Id, ct);
         if (!BookingRules.CanManage(member, bookedBy))
         {
-            AddError("You can only change bookings made by you or your unit.", "not-yours");
+            AddError("You can only change bookings made by you or your team.", "not-yours");
             await Send.ErrorsAsync(StatusCodes.Status403Forbidden, ct);
             return;
         }
@@ -50,7 +50,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
             ThrowIfAnyErrors();
         }
 
-        var details = new BookingDetails(req.Conduct!.Trim(), Clean(req.Description), Clean(req.PocName), Clean(req.PocPhone));
+        var details = new BookingDetails(req.Title!.Trim(), Clean(req.Description), Clean(req.ContactName), Clean(req.ContactPhone));
         var result = await bookings.UpdateAsync(tenant.Id, member, row.Id, details, start, end, ct);
         if (result.NotFound)
         {

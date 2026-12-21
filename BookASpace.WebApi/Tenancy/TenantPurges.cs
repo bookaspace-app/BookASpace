@@ -1,7 +1,7 @@
 using BookASpace.WebApi.Data.Entities;
 using SqlSugar;
 using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
-using DataUnit = BookASpace.WebApi.Data.Entities.Unit;
+using DataTeam = BookASpace.WebApi.Data.Entities.Team;
 
 namespace BookASpace.WebApi.Tenancy;
 
@@ -23,16 +23,16 @@ public sealed record PurgeResult(string Slug, PurgeOutcome Outcome, IReadOnlyDic
 }
 
 /// <summary>
-/// Deleting an organisation for good, and everything of it, once it has been asked for and the time to change one's mind has
+/// Deleting an organization for good, and everything of it, once it has been asked for and the time to change one's mind has
 /// passed. It is for whoever runs the system, from the migrator, on a schedule. People stay: their accounts, and the chats
-/// they connected, are theirs and not the organisation's. What was copied to a Google Calendar stays there, as that
-/// is the organisation's own.
+/// they connected, are theirs and not the organization's. What was copied to a Google Calendar stays there, as that
+/// is the organization's own.
 /// </summary>
 public sealed class TenantPurges(ISqlSugarClient sql)
 {
     /// <summary>
-    /// What belongs to an organisation, and is deleted with it. Everything with a <c>TenantId</c> is here, and a test says so: the
-    /// one that is added and left out would be kept for good after the organisation was deleted.
+    /// What belongs to an organization, and is deleted with it. Everything with a <c>TenantId</c> is here, and a test says so: the
+    /// one that is added and left out would be kept for good after the organization was deleted.
     /// </summary>
     public static readonly IReadOnlyList<Type> TenantOwned =
     [
@@ -40,17 +40,17 @@ public sealed class TenantPurges(ISqlSugarClient sql)
         typeof(BookingCalendarEvent),
         typeof(Booking),
         typeof(CalendarConnection),
-        typeof(FacilityUnitAccess),
+        typeof(FacilityTeamAccess),
         typeof(DataFacility),
         typeof(MemberClaimToken),
         typeof(OutboxMessage),
         typeof(RosterEntry),
         typeof(TenantInvite),
         typeof(TenantMember),
-        typeof(DataUnit),
+        typeof(DataTeam),
     ];
 
-    /// <summary>The organisations that were asked to be deleted, and can be now.</summary>
+    /// <summary>The organizations that were asked to be deleted, and can be now.</summary>
     public async Task<List<string>> DueAsync(DateTimeOffset now, CancellationToken ct)
     {
         var pending = TenantStatus.PendingDeletion;
@@ -82,17 +82,17 @@ public sealed class TenantPurges(ISqlSugarClient sql)
             [nameof(BookingCalendarEvent)] = await Run<BookingCalendarEvent>(q => q.Where(e => e.TenantId == id), d => d.Where(e => e.TenantId == id), dryRun, ct),
             [nameof(Booking)] = await Run<Booking>(q => q.Where(b => b.TenantId == id), d => d.Where(b => b.TenantId == id), dryRun, ct),
             [nameof(CalendarConnection)] = await Run<CalendarConnection>(q => q.Where(c => c.TenantId == id), d => d.Where(c => c.TenantId == id), dryRun, ct),
-            [nameof(FacilityUnitAccess)] = await Run<FacilityUnitAccess>(q => q.Where(a => a.TenantId == id), d => d.Where(a => a.TenantId == id), dryRun, ct),
+            [nameof(FacilityTeamAccess)] = await Run<FacilityTeamAccess>(q => q.Where(a => a.TenantId == id), d => d.Where(a => a.TenantId == id), dryRun, ct),
             [nameof(DataFacility)] = await Run<DataFacility>(q => q.Where(f => f.TenantId == id), d => d.Where(f => f.TenantId == id), dryRun, ct),
             [nameof(MemberClaimToken)] = await Run<MemberClaimToken>(q => q.Where(c => c.TenantId == id), d => d.Where(c => c.TenantId == id), dryRun, ct),
             [nameof(OutboxMessage)] = await Run<OutboxMessage>(q => q.Where(m => m.TenantId == id), d => d.Where(m => m.TenantId == id), dryRun, ct),
             [nameof(RosterEntry)] = await Run<RosterEntry>(q => q.Where(r => r.TenantId == id), d => d.Where(r => r.TenantId == id), dryRun, ct),
             [nameof(TenantInvite)] = await Run<TenantInvite>(q => q.Where(i => i.TenantId == id), d => d.Where(i => i.TenantId == id), dryRun, ct),
             [nameof(TenantMember)] = await Run<TenantMember>(q => q.Where(m => m.TenantId == id), d => d.Where(m => m.TenantId == id), dryRun, ct),
-            [nameof(DataUnit)] = await Run<DataUnit>(q => q.Where(u => u.TenantId == id), d => d.Where(u => u.TenantId == id), dryRun, ct),
+            [nameof(DataTeam)] = await Run<DataTeam>(q => q.Where(u => u.TenantId == id), d => d.Where(u => u.TenantId == id), dryRun, ct),
         };
 
-        // The organisation itself goes last
+        // The organization itself goes last
         deleted[nameof(Tenant)] = dryRun ? 1 : await sql.Deleteable<Tenant>().Where(t => t.Id == id).ExecuteCommandAsync(ct);
 
         if (!dryRun)

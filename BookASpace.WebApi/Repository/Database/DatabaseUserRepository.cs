@@ -19,9 +19,9 @@ public class DatabaseUserRepository(ISqlSugarClient sql, DefaultTenant tenant) :
             .Where(m => m.TenantId == tenantId && m.Status != MemberStatus.Removed)
             .OrderBy(m => m.CreatedAt)
             .ToListAsync(cancellationToken);
-        var units = await UnitNamesAsync(tenantId, cancellationToken);
+        var teams = await TeamNamesAsync(tenantId, cancellationToken);
 
-        return members.Select(member => ToUser(member, units)).ToList();
+        return members.Select(member => ToUser(member, teams)).ToList();
     }
 
     public async Task<Dictionary<string, User>> GetByPhoneAsync(CancellationToken cancellationToken = default)
@@ -79,16 +79,16 @@ public class DatabaseUserRepository(ISqlSugarClient sql, DefaultTenant tenant) :
     public Task DeleteAsync(Expression<Func<User, bool>> predicate, CancellationToken cancellationToken = default) =>
         throw new NotImplementedException();
 
-    private async Task<Dictionary<Guid, string>> UnitNamesAsync(Guid tenantId, CancellationToken cancellationToken)
+    private async Task<Dictionary<Guid, string>> TeamNamesAsync(Guid tenantId, CancellationToken cancellationToken)
     {
-        var units = await sql.Queryable<Data.Entities.Unit>().Where(u => u.TenantId == tenantId).ToListAsync(cancellationToken);
-        return units.ToDictionary(u => u.Id, u => u.Name);
+        var teams = await sql.Queryable<Data.Entities.Team>().Where(u => u.TenantId == tenantId).ToListAsync(cancellationToken);
+        return teams.ToDictionary(u => u.Id, u => u.Name);
     }
 
-    private static User ToUser(TenantMember member, Dictionary<Guid, string> units) =>
+    private static User ToUser(TenantMember member, Dictionary<Guid, string> teams) =>
         new()
         {
-            Unit = member.UnitId is { } unitId && units.TryGetValue(unitId, out var unit) ? unit : null,
+            TeamName = member.TeamId is { } teamId && teams.TryGetValue(teamId, out var team) ? team : null,
             Name = member.DisplayName,
             Phone = PhoneNumbers.ToApi(member.Phone),
             TelegramChatId = member.LegacyChatId,

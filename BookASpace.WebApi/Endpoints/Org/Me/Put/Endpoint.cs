@@ -7,7 +7,7 @@ using SqlSugar;
 namespace BookASpace.WebApi.Endpoints.Org.Me.Put;
 
 /// <summary>
-/// Changes what the caller is called in the organisation, which is what everyone in it sees. Calling themselves by the name on
+/// Changes what the caller is called in the organization, which is what everyone in it sees. Calling themselves by the name on
 /// their account again has it follow that name once more (see <see cref="MemberNames"/>).
 /// </summary>
 [RequiresClerk]

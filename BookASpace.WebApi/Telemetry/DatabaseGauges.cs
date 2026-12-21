@@ -30,7 +30,7 @@ public sealed record DatabaseSnapshot(
 
 /// <summary>
 /// Gauges for the backlog waiting to be sent (how much, and for how long), how many messages have been given up on,
-/// and how many organisations, people and calendars are in each state. A background read fills them, so a scrape
+/// and how many organizations, people and calendars are in each state. A background read fills them, so a scrape
 /// does not query the database. Every instance reports the same numbers. With more than one, take the largest.
 /// Adding them counts each row once per instance.
 /// </summary>
@@ -52,9 +52,9 @@ public static class DatabaseGauges
             "How long ago the oldest message that is due should have been handled, by type. Growing means what is sent is not getting there"
         );
         meter.CreateObservableGauge("bookaspace.outbox.dead", () => Measure(_current.OutboxDeadByType, "type"), "{message}", "Messages given up on and kept to see what failed, by type. Anything but 0 needs looking at");
-        meter.CreateObservableGauge("bookaspace.outbox.held", () => _current.OutboxHeld, "{message}", "Messages waiting because their organisation is suspended, or is to be deleted");
-        meter.CreateObservableGauge("bookaspace.tenants", () => Measure(_current.Tenants, "status"), "{tenant}", "Organisations, by status");
-        meter.CreateObservableGauge("bookaspace.members", () => Measure(_current.Members, "status"), "{member}", "People in organisations, by status");
+        meter.CreateObservableGauge("bookaspace.outbox.held", () => _current.OutboxHeld, "{message}", "Messages waiting because their organization is suspended, or is to be deleted");
+        meter.CreateObservableGauge("bookaspace.tenants", () => Measure(_current.Tenants, "status"), "{tenant}", "Organizations, by status");
+        meter.CreateObservableGauge("bookaspace.members", () => Measure(_current.Members, "status"), "{member}", "People in organizations, by status");
         meter.CreateObservableGauge("bookaspace.calendar.connections", () => Measure(_current.Calendars, "status"), "{connection}", "Calendars connected, by status. Failed ones are not sent to until put right");
     }
 
@@ -69,7 +69,7 @@ public static class DatabaseGauges
         var dead = OutboxStatus.Dead;
         var active = TenantStatus.Active;
 
-        // What is due and is not held by a suspended organisation, which is what is late if it is old
+        // What is due and is not held by a suspended organization, which is what is late if it is old
         var due = await sql.Queryable<OutboxMessage>()
             .Where(m => m.Status == pending && m.NextAttemptAt <= now && !SqlFunc.Subqueryable<Tenant>().Where(t => t.Id == m.TenantId && t.Status != active).Any())
             .GroupBy(m => m.Type)

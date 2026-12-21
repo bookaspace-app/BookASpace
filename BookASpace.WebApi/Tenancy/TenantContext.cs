@@ -3,7 +3,7 @@ using BookASpace.WebApi.Data.Entities;
 namespace BookASpace.WebApi.Tenancy;
 
 /// <summary>
-/// Which organisation a request is for, and who in it is making it. Set once, before the endpoint runs, by
+/// Which organization a request is for, and who in it is making it. Set once, before the endpoint runs, by
 /// what resolves <c>/t/{slug}</c>, so endpoints never work out either for themselves, or take one from the
 /// request body.
 /// </summary>
@@ -39,5 +39,5 @@ public sealed class TenantContext : ITenantContext
     }
 
     private static InvalidOperationException NotSet() =>
-        new("The organisation is not known yet: this endpoint has to be in the tenant group, which finds it before it runs.");
+        new("The organization is not known yet: this endpoint has to be in the tenant group, which finds it before it runs.");
 }

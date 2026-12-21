@@ -25,13 +25,13 @@ public class MetricsTests
     [ClassDataSource<MeteredFactory>]
     public required MeteredFactory Factory { get; init; }
 
-    /// <summary>One unit an organisation, and one organisation an hour each.</summary>
+    /// <summary>One team an organization, and one organization an hour each.</summary>
     public class MeteredFactory : ClerkBookASpaceApiFactory
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
-            builder.UseSetting("Limits:MaxUnits", "1");
+            builder.UseSetting("Limits:MaxTeams", "1");
             builder.UseSetting("RateLimits:Limits:create-organization:PermitLimit", "1");
             builder.UseSetting("RateLimits:Limits:create-organization:WindowSeconds", "3600");
         }
@@ -44,7 +44,7 @@ public class MetricsTests
     }
 
     private static object Book(Guid facilityId, DateTimeOffset start, DateTimeOffset end) =>
-        new { conduct = "Lesson", slots = new[] { new { facilityId, startDateTime = start, endDateTime = end } } };
+        new { title = "Lesson", slots = new[] { new { facilityId, startDateTime = start, endDateTime = end } } };
 
     private HttpClient WithToken(string? token)
     {
@@ -58,7 +58,7 @@ public class MetricsTests
     }
 
     [Test]
-    public async Task Signing_in_for_the_first_time_and_making_an_organisation_are_counted_and_being_refused_is_not()
+    public async Task Signing_in_for_the_first_time_and_making_an_organization_are_counted_and_being_refused_is_not()
     {
         using var metrics = new MetricsRecorder();
 
@@ -145,12 +145,12 @@ public class MetricsTests
         // Moved onto the same time as another
         var other = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(facility, At(4, 9), At(4, 11)));
         var otherId = (await other.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Single().GetProperty("id").GetGuid();
-        var moved = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{otherId}", new { conduct = "Moved", startDateTime = At(3, 9), endDateTime = At(3, 11) });
+        var moved = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{otherId}", new { title = "Moved", startDateTime = At(3, 9), endDateTime = At(3, 11) });
         await Assert.That(moved).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(metrics.Sum("bookaspace.bookings.clashes")).IsEqualTo(2);
         await Assert.That(metrics.Sum("bookaspace.bookings.changed")).IsEqualTo(0);
 
-        await Assert.That(await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{id}", new { conduct = "Changed" })).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{id}", new { title = "Changed" })).HasStatus(HttpStatusCode.OK);
         await Assert.That(metrics.Sum("bookaspace.bookings.changed")).IsEqualTo(1);
 
         await Assert.That(await org.Admin.DeleteAsync($"/t/{org.Slug}/Bookings/{id}")).HasStatus(HttpStatusCode.NoContent);
@@ -161,7 +161,7 @@ public class MetricsTests
             $"/t/{org.Slug}/Bookings",
             new
             {
-                conduct = "Series",
+                title = "Series",
                 slots = new[] { 5, 6, 7 }.Select(days => new { facilityId = facility, startDateTime = At(days, 9), endDateTime = At(days, 10) }).ToArray(),
             }
         );
@@ -170,18 +170,18 @@ public class MetricsTests
     }
 
     [Test]
-    public async Task An_organisation_at_a_limit_is_counted_by_which_limit()
+    public async Task An_organization_at_a_limit_is_counted_by_which_limit()
     {
         var org = await Factory.CreateOrgAsync();
         using var metrics = new MetricsRecorder();
 
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Units", new { name = "Alpha" })).HasStatus(HttpStatusCode.Created);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Alpha" })).HasStatus(HttpStatusCode.Created);
         await Assert.That(metrics.Sum("bookaspace.quota.refusals")).IsEqualTo(0);
 
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Units", new { name = "Bravo" })).HasStatus(HttpStatusCode.Forbidden);
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Units", new { name = "Charlie" })).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Bravo" })).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Charlie" })).HasStatus(HttpStatusCode.Forbidden);
 
-        await Assert.That(metrics.Sum("bookaspace.quota.refusals", ("limit", "unit-limit"))).IsEqualTo(2);
+        await Assert.That(metrics.Sum("bookaspace.quota.refusals", ("limit", "team-limit"))).IsEqualTo(2);
         await Assert.That(metrics.Sum("bookaspace.quota.refusals")).IsEqualTo(2);
     }
 
@@ -333,7 +333,7 @@ public class MetricsTests
         db.Updateable<Tenant>().SetColumns(t => new Tenant { Status = TenantStatus.Suspended }).Where(t => t.Id == suspended.TenantId).ExecuteCommand();
         db.Insertable(new CalendarConnection { Id = Guid.NewGuid(), TenantId = active.TenantId, CalendarId = "somebody@example.com", Status = CalendarConnectionStatus.Failed }).ExecuteCommand();
 
-        // Two waiting for an active organisation, one of which is late; one for a suspended one; and two that were given up on
+        // Two waiting for an active organization, one of which is late; one for a suspended one; and two that were given up on
         await OutboxWriter.EnqueueAsync(db, active.TenantId, type, new { });
         var late = await OutboxWriter.EnqueueAsync(db, active.TenantId, type, new { });
         db.Updateable<OutboxMessage>().SetColumns(m => new OutboxMessage { NextAttemptAt = DateTimeOffset.UtcNow.AddMinutes(-2) }).Where(m => m.Id == late).ExecuteCommand();
@@ -351,7 +351,7 @@ public class MetricsTests
         await Assert.That(after.Members["Active"] - before.Members["Active"]).IsEqualTo(2);
         await Assert.That(after.Calendars["Failed"] - before.Calendars["Failed"]).IsEqualTo(1);
         await Assert.That(after.Held - before.Held).IsEqualTo(1);
-        // What is held for a suspended organisation is not late, and what was given up on is not waiting
+        // What is held for a suspended organization is not late, and what was given up on is not waiting
         await Assert.That(metrics.Observe("bookaspace.outbox.pending", "type")[type]).IsEqualTo(2);
         await Assert.That(metrics.Observe("bookaspace.outbox.dead", "type")[type]).IsEqualTo(2);
         var age = metrics.Observe("bookaspace.outbox.oldest_due.age", "type")[type];

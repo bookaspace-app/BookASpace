@@ -3,7 +3,7 @@ using FastEndpoints;
 namespace BookASpace.WebApi.Tenancy;
 
 /// <summary>
-/// For what only an admin of the organisation can do. It has to come after <see cref="ResolveTenant"/>, which is
+/// For what only an admin of the organization can do. It has to come after <see cref="ResolveTenant"/>, which is
 /// what finds out who is making the request.
 /// </summary>
 public sealed class RequireAdmin : IPreProcessor<object>

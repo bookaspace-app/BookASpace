@@ -17,7 +17,7 @@ public enum ClaimOutcome
     /// <summary>The token is unknown, already used, or expired.</summary>
     NoSuchLink = 2,
 
-    /// <summary>The organisation doesn't exist, isn't active, or has claiming turned off.</summary>
+    /// <summary>The organization doesn't exist, isn't active, or has claiming turned off.</summary>
     Unavailable = 3,
 
     /// <summary>
@@ -26,7 +26,7 @@ public enum ClaimOutcome
     /// </summary>
     NoMemberForChat = 4,
 
-    /// <summary>The account is already a member of the organisation.</summary>
+    /// <summary>The account is already a member of the organization.</summary>
     AlreadyMember = 5,
 }
 
@@ -45,7 +45,7 @@ public sealed record ClaimResult(ClaimOutcome Outcome, string? MemberName = null
 /// the chat is the proof of identity.
 /// </para>
 /// <para>
-/// The member keeps their phone, unit and notification settings, but always becomes a <see cref="MemberRole.Member"/>, even
+/// The member keeps their phone, team and notification settings, but always becomes a <see cref="MemberRole.Member"/>, even
 /// if they were an admin. The old bot let anyone link their chat to another person's phone number, so a
 /// <c>LegacyChatId</c> is not trusted with admin rights. Admins are made with <see cref="MemberPromotions"/>.
 /// See docs/runbooks/cutover-2-accounts.md.
@@ -60,12 +60,12 @@ public sealed class MemberClaims(ISqlSugarClient sql, TelegramBotClient bot, IOp
     public sealed record Started(string Url, DateTimeOffset ExpiresAt);
 
     /// <summary>
-    /// The organisation with this slug, if the user can claim in it: it is active, has claiming on, and the user is not a member
+    /// The organization with this slug, if the user can claim in it: it is active, has claiming on, and the user is not a member
     /// of it already. Otherwise null.
     /// </summary>
     public async Task<Tenant?> ClaimableAsync(string slug, Guid userId, CancellationToken ct)
     {
-        var tenant = await sql.Queryable<Tenant>().FirstAsync(t => t.Slug == slug && t.LegacyClaimEnabled && t.Status == TenantStatus.Active, ct);
+        var tenant = await sql.Queryable<Tenant>().FirstAsync(t => t.Slug == slug && t.ClaimingEnabled && t.Status == TenantStatus.Active, ct);
         if (tenant is null)
         {
             return null;
@@ -77,7 +77,7 @@ public sealed class MemberClaims(ISqlSugarClient sql, TelegramBotClient bot, IOp
 
     /// <summary>
     /// Makes the Telegram link to open, valid once for <see cref="TokenLifetime"/>. Only a hash of the token is stored, and any
-    /// unused token the user had for this organisation is deleted.
+    /// unused token the user had for this organization is deleted.
     /// </summary>
     public async Task<Started> StartAsync(Guid userId, Tenant tenant, CancellationToken ct)
     {
@@ -126,7 +126,7 @@ public sealed class MemberClaims(ISqlSugarClient sql, TelegramBotClient bot, IOp
             }
 
             var tenantId = claim.TenantId;
-            var tenant = await sql.Queryable<Tenant>().FirstAsync(t => t.Id == tenantId && t.LegacyClaimEnabled && t.Status == TenantStatus.Active, ct);
+            var tenant = await sql.Queryable<Tenant>().FirstAsync(t => t.Id == tenantId && t.ClaimingEnabled && t.Status == TenantStatus.Active, ct);
             if (tenant is null)
             {
                 return new Completed(ClaimOutcome.Unavailable);
@@ -161,7 +161,7 @@ public sealed class MemberClaims(ISqlSugarClient sql, TelegramBotClient bot, IOp
         }
         catch (Exception e) when (e.IsDuplicate())
         {
-            // The unique index on (TenantId, UserId): the account is already a member of this organisation
+            // The unique index on (TenantId, UserId): the account is already a member of this organization
             return new Completed(ClaimOutcome.AlreadyMember);
         }
     }

@@ -172,7 +172,7 @@ public class RateLimitTests
         await using var factory = new ClerkBookASpaceApiFactory();
         var person = factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId());
 
-        // Ten organisations an hour, and a lot of looking at links, which is far more than anybody needs
+        // Ten organizations an hour, and a lot of looking at links, which is far more than anybody needs
         for (var i = 0; i < 10; i++)
         {
             await Assert.That(await TryToMakeAnOrganizationAsync(person)).HasStatus(HttpStatusCode.BadRequest);

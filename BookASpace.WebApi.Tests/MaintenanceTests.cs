@@ -40,7 +40,7 @@ public class MaintenanceTests
             "/Booking",
             new
             {
-                conduct = "Range",
+                title = "Practice",
                 facilityName = "Field",
                 startDateTime = DateTimeOffset.UtcNow.AddDays(3).Date.AddHours(8),
                 endDateTime = DateTimeOffset.UtcNow.AddDays(3).Date.AddHours(10),

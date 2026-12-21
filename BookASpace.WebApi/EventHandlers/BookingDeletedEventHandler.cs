@@ -24,7 +24,7 @@ public class BookingDeletedEventHandler(
             .Where(u => u.Phone != booking.UserPhone)
             .Where(u =>
                 (u.NotificationGroup == "All")
-                || (u.NotificationGroup == "Unit" && u.Unit == user.Unit)
+                || (u.NotificationGroup == "Team" && u.TeamName == user.TeamName)
             );
 
         var description = string.IsNullOrWhiteSpace(booking.Description)
@@ -33,10 +33,10 @@ public class BookingDeletedEventHandler(
 
         var message = $"""
             <b>CANCELLED</b> · <b>{booking.FacilityName}</b>
-            {htmlEncoder.Encode(booking.Conduct ?? string.Empty)}
+            {htmlEncoder.Encode(booking.Title ?? string.Empty)}
             {booking.StartDateTime?.ToLocalTime():f} – {booking.EndDateTime?.ToLocalTime():f}
-            POC: {htmlEncoder.Encode(booking.PocName ?? string.Empty)}, {htmlEncoder.Encode(booking.PocPhone ?? string.Empty)}
-            Cancelled by: {cancelledBy.Unit} / {cancelledBy.Name}, {cancelledBy.Phone}{description}
+            Contact: {htmlEncoder.Encode(booking.ContactName ?? string.Empty)}, {htmlEncoder.Encode(booking.ContactPhone ?? string.Empty)}
+            Cancelled by: {cancelledBy.TeamName} / {cancelledBy.Name}, {cancelledBy.Phone}{description}
             Ref: {booking.Id}
             """;
 

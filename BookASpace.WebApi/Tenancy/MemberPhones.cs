@@ -4,7 +4,7 @@ public static class MemberPhones
 {
     /// <summary>
     /// A phone number as it is stored (E.164, such as +6591234567), from what somebody typed, or null if it isn't
-    /// a phone number. With a plus, or 00, it is taken as it is; without, it is in the organisation's country.
+    /// a phone number. With a plus, or 00, it is taken as it is; without, it is in the organization's country.
     /// </summary>
     public static string? Normalize(string? input, string defaultCountryCode)
     {

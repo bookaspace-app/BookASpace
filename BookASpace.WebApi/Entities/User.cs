@@ -4,7 +4,7 @@ namespace BookASpace.WebApi.Entities;
 
 public class User : Entity
 {
-    public string? Unit { get; set; }
+    public string? TeamName { get; set; }
     public string? Name { get; set; }
     public string? Phone { get; set; }
     public string? TelegramChatId { get; set; }
@@ -15,11 +15,11 @@ public class User : Entity
 
     /// <summary>
     /// Whether this user can change or cancel bookings made by <paramref name="bookedBy"/>:
-    /// their own bookings and those of anyone else in the same unit.
+    /// their own bookings and those of anyone else in the same team.
     /// </summary>
     public bool CanManageBookingsOf(User? bookedBy)
     {
         return (Phone is not null && Phone == bookedBy?.Phone)
-            || (Unit is not null && Unit == bookedBy?.Unit);
+            || (TeamName is not null && TeamName == bookedBy?.TeamName);
     }
 }

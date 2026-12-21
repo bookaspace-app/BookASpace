@@ -9,7 +9,7 @@ using AuditEntry = BookASpace.WebApi.Data.Entities.AuditEntry;
 namespace BookASpace.WebApi.Tests;
 
 /// <summary>
-/// What somebody is called in an organisation, which starts as the name on their account and follows it, until it is made something
+/// What somebody is called in an organization, which starts as the name on their account and follows it, until it is made something
 /// else there.
 /// </summary>
 public class MemberNamesTests
@@ -21,7 +21,7 @@ public class MemberNamesTests
 
     private int Renames(Guid tenantId) => Factory.Db.Queryable<AuditEntry>().Count(e => e.TenantId == tenantId && e.Action == "member.renamed");
 
-    /// <summary>An organisation that the person signed in with the client makes, so they are called by the name on their account in it.</summary>
+    /// <summary>An organization that the person signed in with the client makes, so they are called by the name on their account in it.</summary>
     private async Task<Guid> MakeOrgAsync(HttpClient client)
     {
         var slug = ClerkBookASpaceApiFactory.NewSlug();
@@ -43,7 +43,7 @@ public class MemberNamesTests
         Factory.Db.Insertable(
                 new List<TenantMember>
                 {
-                    new TenantMember { Id = Guid.NewGuid(), TenantId = different, UserId = accountId, DisplayName = "CPT Tan", Status = MemberStatus.Active },
+                    new TenantMember { Id = Guid.NewGuid(), TenantId = different, UserId = accountId, DisplayName = "Tan", Status = MemberStatus.Active },
                     new TenantMember { Id = Guid.NewGuid(), TenantId = waiting, UserId = accountId, DisplayName = "Tan Ah Kow", Status = MemberStatus.Pending },
                     new TenantMember { Id = Guid.NewGuid(), TenantId = left, UserId = accountId, DisplayName = "Tan Ah Kow", Status = MemberStatus.Removed },
                 }
@@ -58,10 +58,10 @@ public class MemberNamesTests
         await Assert.That(me.GetProperty("name").GetString()).IsEqualTo("Ah Kow Tan");
         await Assert.That(NameIn(same, accountId)).IsEqualTo("Ah Kow Tan");
         await Assert.That(NameIn(waiting, accountId)).IsEqualTo("Ah Kow Tan");
-        await Assert.That(NameIn(different, accountId)).IsEqualTo("CPT Tan");
+        await Assert.That(NameIn(different, accountId)).IsEqualTo("Tan");
         await Assert.That(NameIn(left, accountId)).IsEqualTo("Tan Ah Kow");
-        await Assert.That(me.GetProperty("memberships").EnumerateArray().Select(m => m.GetProperty("displayName").GetString())).IsEquivalentTo(["Ah Kow Tan", "Ah Kow Tan", "CPT Tan"]);
-        // The organisations it changed in say they did it
+        await Assert.That(me.GetProperty("memberships").EnumerateArray().Select(m => m.GetProperty("displayName").GetString())).IsEquivalentTo(["Ah Kow Tan", "Ah Kow Tan", "Tan"]);
+        // The organizations it changed in say they did it
         await Assert.That(Renames(same)).IsEqualTo(1);
         await Assert.That(Renames(waiting)).IsEqualTo(1);
         await Assert.That(Renames(different)).IsEqualTo(0);
@@ -77,13 +77,13 @@ public class MemberNamesTests
         var tenantId = await MakeOrgAsync(client);
         var slug = Factory.Db.Queryable<Tenant>().First(t => t.Id == tenantId).Slug;
 
-        var response = await client.PutAsJsonAsync($"/t/{slug}/Me", new { displayName = " CPT Tan " });
+        var response = await client.PutAsJsonAsync($"/t/{slug}/Me", new { displayName = " Tan " });
 
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
         var me = await response.Content.ReadFromJsonAsync<JsonElement>();
-        await Assert.That(me.GetProperty("displayName").GetString()).IsEqualTo("CPT Tan");
+        await Assert.That(me.GetProperty("displayName").GetString()).IsEqualTo("Tan");
         await Assert.That(me.GetProperty("role").GetString()).IsEqualTo("Admin");
-        await Assert.That((await client.GetFromJsonAsync<JsonElement>($"/t/{slug}")).GetProperty("me").GetProperty("displayName").GetString()).IsEqualTo("CPT Tan");
+        await Assert.That((await client.GetFromJsonAsync<JsonElement>($"/t/{slug}")).GetProperty("me").GetProperty("displayName").GetString()).IsEqualTo("Tan");
         var entry = Factory.Db.Queryable<AuditEntry>().First(e => e.TenantId == tenantId && e.Action == "member.renamed");
         await Assert.That(entry.ActorMemberId).IsEqualTo(me.GetProperty("memberId").GetGuid());
         await Assert.That(entry.TargetId).IsEqualTo(me.GetProperty("memberId").GetGuid());
@@ -91,7 +91,7 @@ public class MemberNamesTests
         // Called something else, it stays when the name on the account changes
         var renamed = Factory.ClientFor(userId, "Ah Kow Tan");
         await renamed.GetFromJsonAsync<JsonElement>("/Me");
-        await Assert.That(NameIn(tenantId, accountId)).IsEqualTo("CPT Tan");
+        await Assert.That(NameIn(tenantId, accountId)).IsEqualTo("Tan");
 
         // And back to the name on the account, it follows it again
         (await renamed.PutAsJsonAsync($"/t/{slug}/Me", new { displayName = "Ah Kow Tan" })).EnsureSuccessStatusCode();

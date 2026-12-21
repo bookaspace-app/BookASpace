@@ -32,9 +32,9 @@ public class InvitesTests
     public async Task An_admin_makes_a_link_which_is_shown_once_and_only_a_hash_of_it_is_kept()
     {
         var org = await Factory.CreateOrgAsync();
-        var unit = org.AddUnit("Alpha");
+        var team = org.AddTeam("Alpha");
 
-        var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { unitId = unit, expiresInDays = 3, maxUses = 5 });
+        var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { teamId = team, expiresInDays = 3, maxUses = 5 });
 
         await Assert.That(response).HasStatus(HttpStatusCode.Created);
         var made = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -44,7 +44,7 @@ public class InvitesTests
         var stored = Stored(made.GetProperty("id").GetGuid());
         await Assert.That(stored.TokenHash).IsNotEqualTo(token);
         await Assert.That(stored.TokenHash.Length).IsEqualTo(64);
-        await Assert.That(stored.UnitId).IsEqualTo(unit);
+        await Assert.That(stored.TeamId).IsEqualTo(team);
         await Assert.That(stored.MaxUses).IsEqualTo(5);
         await Assert.That(stored.ExpiresAt).IsGreaterThan(DateTimeOffset.UtcNow.AddDays(2.9));
         await Assert.That(stored.ExpiresAt).IsLessThan(DateTimeOffset.UtcNow.AddDays(3.1));
@@ -64,7 +64,7 @@ public class InvitesTests
     {
         var org = await Factory.CreateOrgAsync();
         var other = await Factory.CreateOrgAsync();
-        var theirUnit = other.AddUnit("Theirs");
+        var theirTeam = other.AddTeam("Theirs");
 
         var responses = new[]
         {
@@ -73,7 +73,7 @@ public class InvitesTests
             await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { maxUses = 0 }),
             await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { maxUses = 101 }),
             await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { role = "Owner" }),
-            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { unitId = theirUnit }),
+            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { teamId = theirTeam }),
         };
 
         await Assert.That(responses.Select(r => r.StatusCode).Distinct()).IsEquivalentTo([HttpStatusCode.BadRequest]);
@@ -81,7 +81,7 @@ public class InvitesTests
     }
 
     [Test]
-    public async Task An_organisation_can_only_have_so_many_links_going_and_ones_that_have_stopped_do_not_count()
+    public async Task An_organization_can_only_have_so_many_links_going_and_ones_that_have_stopped_do_not_count()
     {
         var org = await Factory.CreateOrgAsync();
         var made = new List<Guid>();
@@ -104,7 +104,7 @@ public class InvitesTests
         }
 
         await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { })).HasStatus(HttpStatusCode.Forbidden);
-        // Another organisation has its own
+        // Another organization has its own
         var other = await Factory.CreateOrgAsync();
         await InviteAsync(other.Admin, other.Slug);
     }
@@ -129,7 +129,7 @@ public class InvitesTests
     }
 
     [Test]
-    public async Task A_link_that_is_revoked_stops_working_and_another_organisations_cannot_be()
+    public async Task A_link_that_is_revoked_stops_working_and_another_organizations_cannot_be()
     {
         var org = await Factory.CreateOrgAsync();
         var other = await Factory.CreateOrgAsync();
@@ -155,7 +155,7 @@ public class InvitesTests
     [Test]
     public async Task Somebody_signed_in_can_see_where_a_link_leads_and_a_link_that_does_not_work_is_not_found_whatever_is_wrong_with_it()
     {
-        var org = await Factory.CreateOrgAsync(orgName: "Alpha Company");
+        var org = await Factory.CreateOrgAsync(orgName: "Alpha Team");
         var person = NewPerson();
         var (_, good) = await InviteAsync(org.Admin, org.Slug);
         var (expired, expiredToken) = await InviteAsync(org.Admin, org.Slug);
@@ -167,7 +167,7 @@ public class InvitesTests
         var preview = await person.GetAsync($"/Invites/{good}");
         await Assert.That(preview).HasStatus(HttpStatusCode.OK);
         var body = await preview.Content.ReadFromJsonAsync<JsonElement>();
-        await Assert.That(body.GetProperty("organizationName").GetString()).IsEqualTo("Alpha Company");
+        await Assert.That(body.GetProperty("organizationName").GetString()).IsEqualTo("Alpha Team");
         await Assert.That(body.GetProperty("requiresApproval").GetBoolean()).IsTrue();
 
         Factory.Db.Updateable<Tenant>().SetColumns(t => new Tenant { Status = TenantStatus.Suspended }).Where(t => t.Id == org.TenantId).ExecuteCommand();
@@ -189,8 +189,8 @@ public class InvitesTests
     public async Task Joining_waits_for_an_admin_by_default_and_then_they_are_let_in()
     {
         var org = await Factory.CreateOrgAsync();
-        var unit = org.AddUnit("Alpha");
-        var (id, token) = await InviteAsync(org.Admin, org.Slug, new { unitId = unit });
+        var team = org.AddTeam("Alpha");
+        var (id, token) = await InviteAsync(org.Admin, org.Slug, new { teamId = team });
         var person = NewPerson("Joiner");
 
         var accepted = await person.PostAsJsonAsync($"/Invites/{token}/Accept", new { });
@@ -210,8 +210,8 @@ public class InvitesTests
         var members = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Members");
         var pending = members.EnumerateArray().Single(m => m.GetProperty("status").GetString() == "Pending");
         await Assert.That(pending.GetProperty("displayName").GetString()).IsEqualTo("Joiner");
-        await Assert.That(pending.GetProperty("unitId").GetGuid()).IsEqualTo(unit);
-        var approve = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{pending.GetProperty("id").GetGuid()}", new { displayName = "Joiner", unitId = unit, role = "Member", notificationScope = "None", membership = "In" });
+        await Assert.That(pending.GetProperty("teamId").GetGuid()).IsEqualTo(team);
+        var approve = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{pending.GetProperty("id").GetGuid()}", new { displayName = "Joiner", teamId = team, role = "Member", notificationScope = "None", membership = "In" });
         await Assert.That(approve).HasStatus(HttpStatusCode.OK);
 
         await Assert.That(await person.GetAsync($"/t/{org.Slug}")).HasStatus(HttpStatusCode.OK);
@@ -222,8 +222,8 @@ public class InvitesTests
     {
         var org = await Factory.CreateOrgAsync();
         await SetRequireApprovalAsync(org, false);
-        var unit = org.AddUnit("Alpha");
-        var (_, token) = await InviteAsync(org.Admin, org.Slug, new { unitId = unit, role = "Admin" });
+        var team = org.AddTeam("Alpha");
+        var (_, token) = await InviteAsync(org.Admin, org.Slug, new { teamId = team, role = "Admin" });
         var plain = NewPerson("Plain Name");
         var named = NewPerson("Plain Name");
 
@@ -234,7 +234,7 @@ public class InvitesTests
         await Assert.That(await second.Content.ReadFromJsonAsync<JsonElement>()).IsNotNull();
         var members = Factory.Db.Queryable<TenantMember>().Where(m => m.TenantId == org.TenantId && m.UserId != null && m.DisplayName != "Founder").ToList();
         await Assert.That(members.Select(m => m.DisplayName)).IsEquivalentTo(["Plain Name", "Chosen Name"]);
-        await Assert.That(members.All(m => m.Role == MemberRole.Admin && m.UnitId == unit && m.Status == MemberStatus.Active)).IsTrue();
+        await Assert.That(members.All(m => m.Role == MemberRole.Admin && m.TeamId == team && m.Status == MemberStatus.Active)).IsTrue();
         await Assert.That(await plain.GetAsync($"/t/{org.Slug}/Settings")).HasStatus(HttpStatusCode.OK);
     }
 
@@ -316,7 +316,7 @@ public class InvitesTests
     }
 
     [Test]
-    public async Task A_link_only_leads_to_its_own_organisation()
+    public async Task A_link_only_leads_to_its_own_organization()
     {
         var org = await Factory.CreateOrgAsync();
         var other = await Factory.CreateOrgAsync();

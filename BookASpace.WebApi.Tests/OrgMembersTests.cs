@@ -7,7 +7,7 @@ using BookASpace.WebApi.Tests.Helpers;
 
 namespace BookASpace.WebApi.Tests;
 
-/// <summary>The members of an organisation, who they are, what they can do, and who is let in.</summary>
+/// <summary>The members of an organization, who they are, what they can do, and who is let in.</summary>
 public class OrgMembersTests
 {
     [ClassDataSource<ClerkBookASpaceApiFactory>]
@@ -15,26 +15,26 @@ public class OrgMembersTests
 
     private TenantMember Stored(Guid id) => Factory.Db.Queryable<TenantMember>().First(m => m.Id == id);
 
-    private static object Body(string name = "Someone", string? phone = null, Guid? unitId = null, string role = "Member", string scope = "None", string membership = "In") =>
-        new { displayName = name, phone, unitId, role, notificationScope = scope, membership };
+    private static object Body(string name = "Someone", string? phone = null, Guid? teamId = null, string role = "Member", string scope = "None", string membership = "In") =>
+        new { displayName = name, phone, teamId, role, notificationScope = scope, membership };
 
     [Test]
     public async Task An_admin_adds_someone_by_phone_number_who_belongs_once_they_sign_in()
     {
         var org = await Factory.CreateOrgAsync();
-        var unit = org.AddUnit("Alpha");
+        var team = org.AddTeam("Alpha");
 
-        var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", Body(" CPT Booker ", "9123 4567", unit, "Member", "Unit"));
+        var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", Body(" Booker ", "9123 4567", team, "Member", "Team"));
 
         await Assert.That(response).HasStatus(HttpStatusCode.Created);
         var member = await response.Content.ReadFromJsonAsync<JsonElement>();
-        await Assert.That(member.GetProperty("displayName").GetString()).IsEqualTo("CPT Booker");
+        await Assert.That(member.GetProperty("displayName").GetString()).IsEqualTo("Booker");
         await Assert.That(member.GetProperty("phone").GetString()).IsEqualTo("+6591234567");
         await Assert.That(member.GetProperty("status").GetString()).IsEqualTo("Unclaimed");
         await Assert.That(member.GetProperty("hasAccount").GetBoolean()).IsFalse();
         var stored = Stored(member.GetProperty("id").GetGuid());
-        await Assert.That(stored.UnitId).IsEqualTo(unit);
-        await Assert.That(stored.NotificationScope).IsEqualTo(NotificationScope.Unit);
+        await Assert.That(stored.TeamId).IsEqualTo(team);
+        await Assert.That(stored.NotificationScope).IsEqualTo(NotificationScope.Team);
         await Assert.That(stored.UserId).IsNull();
     }
 
@@ -64,7 +64,7 @@ public class OrgMembersTests
         }
 
         await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", Body(name: " ", phone: "91234567"))).HasStatus(HttpStatusCode.BadRequest);
-        // Only the admin who made the organisation is in it
+        // Only the admin who made the organization is in it
         await Assert.That(Factory.Db.Queryable<TenantMember>().Count(m => m.TenantId == org.TenantId)).IsEqualTo(1);
     }
 
@@ -82,7 +82,7 @@ public class OrgMembersTests
         await Assert.That(again).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(await again.Content.ReadAsStringAsync()).Contains("phone-taken");
         await Assert.That(afterLeaving).HasStatus(HttpStatusCode.Conflict);
-        // Another organisation can have them
+        // Another organization can have them
         var other = await Factory.CreateOrgAsync();
         await Assert.That(await other.Admin.PostAsJsonAsync($"/t/{other.Slug}/Members", Body("Second", "91234567"))).HasStatus(HttpStatusCode.Created);
     }
@@ -146,16 +146,16 @@ public class OrgMembersTests
     public async Task An_admin_changes_who_a_member_is_where_they_are_and_what_they_hear_about()
     {
         var org = await Factory.CreateOrgAsync();
-        var unit = org.AddUnit("Alpha");
+        var team = org.AddTeam("Alpha");
         var (_, id) = await org.AddMemberAsync("Before");
 
-        var response = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{id}", Body("After", "+65 8123 4567", unit, "Admin", "All"));
+        var response = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{id}", Body("After", "+65 8123 4567", team, "Admin", "All"));
 
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
         var stored = Stored(id);
         await Assert.That(stored.DisplayName).IsEqualTo("After");
         await Assert.That(stored.Phone).IsEqualTo("+6581234567");
-        await Assert.That(stored.UnitId).IsEqualTo(unit);
+        await Assert.That(stored.TeamId).IsEqualTo(team);
         await Assert.That(stored.Role).IsEqualTo(MemberRole.Admin);
         await Assert.That(stored.NotificationScope).IsEqualTo(NotificationScope.All);
         await Assert.That(stored.Status).IsEqualTo(MemberStatus.Active);
@@ -214,25 +214,25 @@ public class OrgMembersTests
     }
 
     [Test]
-    public async Task A_unit_of_another_organisation_or_a_member_of_one_is_not_reachable()
+    public async Task A_team_of_another_organization_or_a_member_of_one_is_not_reachable()
     {
         var org = await Factory.CreateOrgAsync();
         var other = await Factory.CreateOrgAsync();
-        var theirUnit = other.AddUnit("Theirs");
+        var theirTeam = other.AddTeam("Theirs");
         var (_, mine) = await org.AddMemberAsync("Mine");
         var (_, theirs) = await other.AddMemberAsync("Theirs");
 
-        var addWithUnit = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", Body("New", "91234567", theirUnit));
-        var moveToUnit = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{mine}", Body("Mine", unitId: theirUnit));
+        var addWithTeam = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", Body("New", "91234567", theirTeam));
+        var moveToTeam = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{mine}", Body("Mine", teamId: theirTeam));
         var changeTheirs = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{theirs}", Body("Taken over", role: "Admin"));
         var listed = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Members");
 
-        await Assert.That(addWithUnit).HasStatus(HttpStatusCode.BadRequest);
-        await Assert.That(moveToUnit).HasStatus(HttpStatusCode.BadRequest);
-        await Assert.That(await moveToUnit.Content.ReadAsStringAsync()).Contains("unit-unknown");
+        await Assert.That(addWithTeam).HasStatus(HttpStatusCode.BadRequest);
+        await Assert.That(moveToTeam).HasStatus(HttpStatusCode.BadRequest);
+        await Assert.That(await moveToTeam.Content.ReadAsStringAsync()).Contains("team-unknown");
         await Assert.That(changeTheirs).HasStatus(HttpStatusCode.NotFound);
         await Assert.That(Stored(theirs).DisplayName).IsEqualTo("Theirs");
-        await Assert.That(Stored(mine).UnitId).IsNull();
+        await Assert.That(Stored(mine).TeamId).IsNull();
         await Assert.That(listed.EnumerateArray().Select(m => m.GetProperty("displayName").GetString())).IsEquivalentTo(["Founder", "Mine"]);
     }
 

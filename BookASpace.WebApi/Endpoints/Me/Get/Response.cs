@@ -10,7 +10,7 @@ public class Response
 
     public string? Email { get; init; }
 
-    /// <summary>The organisations they belong to, or have asked to.</summary>
+    /// <summary>The organizations they belong to, or have asked to.</summary>
     public required List<Membership> Memberships { get; init; }
 }
 
@@ -26,7 +26,7 @@ public class Membership
 
     public required string DisplayName { get; init; }
 
-    /// <summary>Whether the organisation can be used: it can't be if it is suspended, or is to be deleted.</summary>
+    /// <summary>Whether the organization can be used: it can't be if it is suspended, or is to be deleted.</summary>
     public required TenantStatus TenantStatus { get; init; }
 
     /// <summary>When it is deleted for good, if it is to be. Its admins can restore it until then.</summary>

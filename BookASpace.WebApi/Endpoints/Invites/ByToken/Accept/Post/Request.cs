@@ -4,6 +4,6 @@ public class Request
 {
     public string Token { get; set; } = string.Empty;
 
-    /// <summary>What they are called in the organisation. Their name with Clerk if left out.</summary>
+    /// <summary>What they are called in the organization. Their name with Clerk if left out.</summary>
     public string? DisplayName { get; set; }
 }

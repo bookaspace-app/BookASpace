@@ -7,7 +7,7 @@ using BookASpace.WebApi.Tests.Helpers;
 
 namespace BookASpace.WebApi.Tests;
 
-/// <summary>Making an organisation, finding it by its address, and what only its admins can change.</summary>
+/// <summary>Making an organization, finding it by its address, and what only its admins can change.</summary>
 public class TenantsTests
 {
     [ClassDataSource<ClerkBookASpaceApiFactory>]
@@ -24,7 +24,7 @@ public class TenantsTests
 
     private Task<Guid> AccountIdAsync(HttpClient client) => Factory.AccountIdOfAsync(client);
 
-    /// <summary>Makes someone a member of an organisation the way an invite would, for tests that aren't about how they got in.</summary>
+    /// <summary>Makes someone a member of an organization the way an invite would, for tests that aren't about how they got in.</summary>
     private async Task JoinAsync(HttpClient client, string slug, MemberRole role = MemberRole.Member, MemberStatus status = MemberStatus.Active)
     {
         var accountId = await AccountIdAsync(client);
@@ -44,7 +44,7 @@ public class TenantsTests
     }
 
     [Test]
-    public async Task Anyone_signed_in_can_make_an_organisation_and_are_its_admin()
+    public async Task Anyone_signed_in_can_make_an_organization_and_are_its_admin()
     {
         var slug = NewSlug();
         using var client = ClientFor(NewUser(), "Founder");
@@ -124,7 +124,7 @@ public class TenantsTests
     }
 
     [Test]
-    public async Task An_address_that_is_taken_is_a_conflict_and_the_organisation_that_has_it_is_left_alone()
+    public async Task An_address_that_is_taken_is_a_conflict_and_the_organization_that_has_it_is_left_alone()
     {
         using var first = ClientFor(NewUser());
         using var second = ClientFor(NewUser());
@@ -219,7 +219,7 @@ public class TenantsTests
     }
 
     [Test]
-    public async Task A_member_sees_the_organisation_and_who_they_are_in_it()
+    public async Task A_member_sees_the_organization_and_who_they_are_in_it()
     {
         using var founder = ClientFor(NewUser(), "Founder");
         var slug = NewSlug();
@@ -237,7 +237,7 @@ public class TenantsTests
     }
 
     [Test]
-    public async Task Someone_who_is_not_a_member_is_told_there_is_no_such_organisation_the_same_as_when_there_is_not()
+    public async Task Someone_who_is_not_a_member_is_told_there_is_no_such_organization_the_same_as_when_there_is_not()
     {
         using var founder = ClientFor(NewUser());
         using var outsider = ClientFor(NewUser());
@@ -272,7 +272,7 @@ public class TenantsTests
     }
 
     [Test]
-    public async Task An_organisation_that_is_suspended_cannot_be_used_even_by_its_admin()
+    public async Task An_organization_that_is_suspended_cannot_be_used_even_by_its_admin()
     {
         using var founder = ClientFor(NewUser());
         var slug = NewSlug();
@@ -284,7 +284,7 @@ public class TenantsTests
     }
 
     [Test]
-    public async Task Without_signing_in_or_with_the_phone_number_sign_in_an_organisation_is_not_reachable()
+    public async Task Without_signing_in_or_with_the_phone_number_sign_in_an_organization_is_not_reachable()
     {
         using var founder = ClientFor(NewUser());
         var slug = NewSlug();
@@ -297,7 +297,7 @@ public class TenantsTests
     }
 
     [Test]
-    public async Task Being_an_admin_of_one_organisation_gives_nothing_in_another()
+    public async Task Being_an_admin_of_one_organization_gives_nothing_in_another()
     {
         using var first = ClientFor(NewUser());
         using var second = ClientFor(NewUser());
@@ -363,7 +363,7 @@ public class TenantsTests
     }
 
     [Test]
-    public async Task A_member_who_is_not_an_admin_can_see_the_organisation_but_not_its_settings()
+    public async Task A_member_who_is_not_an_admin_can_see_the_organization_but_not_its_settings()
     {
         using var founder = ClientFor(NewUser());
         using var member = ClientFor(NewUser());

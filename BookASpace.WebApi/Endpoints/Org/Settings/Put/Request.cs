@@ -14,5 +14,5 @@ public class Request
     public bool RequireApproval { get; set; }
 
     /// <summary>Whether imported members can still claim. Leave it out to keep it as it is. It can be turned off, but not back on.</summary>
-    public bool? LegacyClaimEnabled { get; set; }
+    public bool? ClaimingEnabled { get; set; }
 }

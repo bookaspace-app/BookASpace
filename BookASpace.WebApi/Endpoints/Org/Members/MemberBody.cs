@@ -10,10 +10,10 @@ public class MemberBody
 {
     public string DisplayName { get; set; } = string.Empty;
 
-    /// <summary>With a plus, or 00, it is taken as it is, and without it is in the organisation's country.</summary>
+    /// <summary>With a plus, or 00, it is taken as it is, and without it is in the organization's country.</summary>
     public string? Phone { get; set; }
 
-    public Guid? UnitId { get; set; }
+    public Guid? TeamId { get; set; }
 
     public MemberRole Role { get; set; } = MemberRole.Member;
 
@@ -33,16 +33,16 @@ public class MemberBodyValidator<T> : FastEndpoints.Validator<T>
 
 public static class MemberChecks
 {
-    /// <summary>Whether the unit is one of the organisation's, or there is none.</summary>
-    public static async Task<bool> UnitIsInAsync(ISqlSugarClient sql, Guid tenantId, Guid? unitId, CancellationToken ct)
+    /// <summary>Whether the team is one of the organization's, or there is none.</summary>
+    public static async Task<bool> TeamIsInAsync(ISqlSugarClient sql, Guid tenantId, Guid? teamId, CancellationToken ct)
     {
-        if (unitId is null)
+        if (teamId is null)
         {
             return true;
         }
 
-        var id = unitId.Value;
-        return await sql.Queryable<Data.Entities.Unit>().AnyAsync(u => u.Id == id && u.TenantId == tenantId, ct);
+        var id = teamId.Value;
+        return await sql.Queryable<Data.Entities.Team>().AnyAsync(u => u.Id == id && u.TenantId == tenantId, ct);
     }
 
     /// <summary>How many active admins there are, read so that no other change can be made to them until the transaction ends.</summary>

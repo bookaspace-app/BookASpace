@@ -42,7 +42,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
             return;
         }
 
-        await sql.Deleteable<FacilityUnitAccess>().Where(a => a.FacilityId == id && a.TenantId == tenantId).ExecuteCommandAsync(ct);
+        await sql.Deleteable<FacilityTeamAccess>().Where(a => a.FacilityId == id && a.TenantId == tenantId).ExecuteCommandAsync(ct);
         await sql.Deleteable<DataFacility>().Where(f => f.Id == id && f.TenantId == tenantId).ExecuteCommandAsync(ct);
         await audit.WriteAsync(tenantId, tenantContext.Member.Id, "facility.deleted", $"Deleted the facility {facility.Name}.", "facility", id, ct);
         tran.CommitTran();

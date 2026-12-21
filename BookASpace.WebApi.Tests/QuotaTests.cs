@@ -7,23 +7,23 @@ using BookASpace.WebApi.Tests.Helpers;
 using Microsoft.AspNetCore.Hosting;
 using DataBooking = BookASpace.WebApi.Data.Entities.Booking;
 using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
-using DataUnit = BookASpace.WebApi.Data.Entities.Unit;
+using DataTeam = BookASpace.WebApi.Data.Entities.Team;
 
 namespace BookASpace.WebApi.Tests;
 
-/// <summary>What one organisation can have, and make in a day, so that it can't use up what they all share.</summary>
+/// <summary>What one organization can have, and make in a day, so that it can't use up what they all share.</summary>
 public class QuotaTests
 {
     [ClassDataSource<SmallFactory>]
     public required SmallFactory Factory { get; init; }
 
-    /// <summary>Two units and two facilities, four people, and three bookings in a day.</summary>
+    /// <summary>Two teams and two facilities, four people, and three bookings in a day.</summary>
     public class SmallFactory : ClerkBookASpaceApiFactory
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
-            builder.UseSetting("Limits:MaxUnits", "2");
+            builder.UseSetting("Limits:MaxTeams", "2");
             builder.UseSetting("Limits:MaxFacilities", "2");
             builder.UseSetting("Limits:MaxMembers", "4");
             builder.UseSetting("Limits:MaxBookingsPerDay", "3");
@@ -39,37 +39,37 @@ public class QuotaTests
     }
 
     private static object Book(Guid facilityId, params (int Days, int Hour)[] slots) =>
-        new { conduct = "Lesson", slots = slots.Select(s => new { facilityId, startDateTime = At(s.Days, s.Hour), endDateTime = At(s.Days, s.Hour + 1) }).ToArray() };
+        new { title = "Lesson", slots = slots.Select(s => new { facilityId, startDateTime = At(s.Days, s.Hour), endDateTime = At(s.Days, s.Hour + 1) }).ToArray() };
 
     private static async Task<string> BodyOf(HttpResponseMessage response) => await response.Content.ReadAsStringAsync();
 
     [Test]
-    public async Task An_organisation_can_only_have_so_many_units_and_can_have_another_once_one_is_deleted()
+    public async Task An_organization_can_only_have_so_many_teams_and_can_have_another_once_one_is_deleted()
     {
         var org = await Factory.CreateOrgAsync();
         var other = await Factory.CreateOrgAsync();
         var made = new List<Guid>();
         foreach (var name in new[] { "Alpha", "Bravo" })
         {
-            var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Units", new { name });
+            var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name });
             await Assert.That(response).HasStatus(HttpStatusCode.Created);
             made.Add((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid());
         }
 
-        var over = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Units", new { name = "Charlie" });
+        var over = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Charlie" });
         await Assert.That(over).HasStatus(HttpStatusCode.Forbidden);
-        await Assert.That(await BodyOf(over)).Contains("unit-limit");
-        await Assert.That(Factory.Db.Queryable<DataUnit>().Count(u => u.TenantId == org.TenantId)).IsEqualTo(2);
+        await Assert.That(await BodyOf(over)).Contains("team-limit");
+        await Assert.That(Factory.Db.Queryable<DataTeam>().Count(u => u.TenantId == org.TenantId)).IsEqualTo(2);
 
-        // Another organisation has its own
-        await Assert.That(await other.Admin.PostAsJsonAsync($"/t/{other.Slug}/Units", new { name = "Alpha" })).HasStatus(HttpStatusCode.Created);
+        // Another organization has its own
+        await Assert.That(await other.Admin.PostAsJsonAsync($"/t/{other.Slug}/Teams", new { name = "Alpha" })).HasStatus(HttpStatusCode.Created);
 
-        (await org.Admin.DeleteAsync($"/t/{org.Slug}/Units/{made[0]}")).EnsureSuccessStatusCode();
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Units", new { name = "Charlie" })).HasStatus(HttpStatusCode.Created);
+        (await org.Admin.DeleteAsync($"/t/{org.Slug}/Teams/{made[0]}")).EnsureSuccessStatusCode();
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Charlie" })).HasStatus(HttpStatusCode.Created);
     }
 
     [Test]
-    public async Task An_organisation_can_only_have_so_many_facilities_and_can_have_another_once_one_is_deleted()
+    public async Task An_organization_can_only_have_so_many_facilities_and_can_have_another_once_one_is_deleted()
     {
         var org = await Factory.CreateOrgAsync();
         var made = new List<Guid>();
@@ -90,7 +90,7 @@ public class QuotaTests
     }
 
     [Test]
-    public async Task An_organisation_can_only_have_so_many_people_counting_those_waiting_and_those_added_but_not_those_removed()
+    public async Task An_organization_can_only_have_so_many_people_counting_those_waiting_and_those_added_but_not_those_removed()
     {
         var org = await Factory.CreateOrgAsync();
         // The founder is one, somebody waiting to be let in is another, and two are added by their phone numbers
@@ -139,7 +139,7 @@ public class QuotaTests
     }
 
     [Test]
-    public async Task An_organisation_can_only_make_so_many_bookings_in_a_day_however_they_are_asked_for()
+    public async Task An_organization_can_only_make_so_many_bookings_in_a_day_however_they_are_asked_for()
     {
         var org = await Factory.CreateOrgAsync();
         var hall = org.AddFacility("Hall");
@@ -181,7 +181,7 @@ public class QuotaTests
     }
 
     [Test]
-    public async Task What_one_organisation_has_or_has_made_does_not_count_against_another()
+    public async Task What_one_organization_has_or_has_made_does_not_count_against_another()
     {
         var busy = await Factory.CreateOrgAsync();
         var quiet = await Factory.CreateOrgAsync();

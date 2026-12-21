@@ -23,13 +23,13 @@ public class ClaimsTests
     public required ClerkBookASpaceApiFactory Factory { get; init; }
 
     /// <summary>
-    /// Puts the test organisation in the state the import from the previous version left it in: every member unclaimed, each with a
+    /// Puts the test organization in the state the import from the previous version left it in: every member unclaimed, each with a
     /// legacy chat, and claiming on.
     /// </summary>
     private void AsImported(bool claimEnabled = true)
     {
         // Random chat IDs, as the database is shared with other tests
-        foreach (var phone in new[] { Users.Booker, Users.SameUnit, Users.AllGroup, Users.OtherUnit, Users.Admin })
+        foreach (var phone in new[] { Users.Booker, Users.SameTeam, Users.AllGroup, Users.OtherTeam, Users.Admin })
         {
             var chat = Random.Shared.NextInt64(1_000_000_000, 9_000_000_000);
             _chats[phone] = chat;
@@ -37,7 +37,7 @@ public class ClaimsTests
         }
 
         Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { Status = MemberStatus.Unclaimed }).Where(m => m.TenantId == Factory.TenantId).ExecuteCommand();
-        Factory.Db.Updateable<Tenant>().SetColumns(t => new Tenant { LegacyClaimEnabled = claimEnabled }).Where(t => t.Id == Factory.TenantId).ExecuteCommand();
+        Factory.Db.Updateable<Tenant>().SetColumns(t => new Tenant { ClaimingEnabled = claimEnabled }).Where(t => t.Id == Factory.TenantId).ExecuteCommand();
     }
 
     private readonly Dictionary<string, long> _chats = [];
@@ -83,10 +83,10 @@ public class ClaimsTests
         // The imported details are kept
         await Assert.That(after.Phone).IsEqualTo(before.Phone);
         await Assert.That(after.DisplayName).IsEqualTo(before.DisplayName);
-        await Assert.That(after.UnitId).IsEqualTo(before.UnitId);
+        await Assert.That(after.TeamId).IsEqualTo(before.TeamId);
         await Assert.That(after.NotificationScope).IsEqualTo(before.NotificationScope);
-        await Assert.That(LastMessageTo(ChatOf(Users.Booker))).Contains("Welcome back, CPT Booker");
-        // They can use the organisation now, and the chat is connected to their account for notifications
+        await Assert.That(LastMessageTo(ChatOf(Users.Booker))).Contains("Welcome back, Booker");
+        // They can use the organization now, and the chat is connected to their account for notifications
         await Assert.That(await client.GetAsync($"/t/{Factory.Slug}")).HasStatus(HttpStatusCode.OK);
         await Assert.That((await client.GetFromJsonAsync<JsonElement>("/Me/Telegram")).GetProperty("linked").GetBoolean()).IsTrue();
         await Assert.That(Factory.Db.Queryable<TelegramLink>().First(l => l.UserId == accountId)!.ChatId).IsEqualTo(ChatOf(Users.Booker).ToString());
@@ -188,9 +188,9 @@ public class ClaimsTests
         await Assert.That(await client.PostAsync($"/Claims/{Factory.Slug}/Start", null)).HasStatus(HttpStatusCode.NotFound);
         await Assert.That(await client.GetAsync("/Claims/no-such-organization")).HasStatus(HttpStatusCode.NotFound);
 
-        Factory.Db.Updateable<Tenant>().SetColumns(t => new Tenant { LegacyClaimEnabled = true }).Where(t => t.Id == Factory.TenantId).ExecuteCommand();
+        Factory.Db.Updateable<Tenant>().SetColumns(t => new Tenant { ClaimingEnabled = true }).Where(t => t.Id == Factory.TenantId).ExecuteCommand();
         var parameter = await StartAsync(client, Factory.Slug);
-        Factory.Db.Updateable<Tenant>().SetColumns(t => new Tenant { LegacyClaimEnabled = false }).Where(t => t.Id == Factory.TenantId).ExecuteCommand();
+        Factory.Db.Updateable<Tenant>().SetColumns(t => new Tenant { ClaimingEnabled = false }).Where(t => t.Id == Factory.TenantId).ExecuteCommand();
         (await OpenAsync(parameter, chat: ChatOf(Users.Booker))).EnsureSuccessStatusCode();
 
         await Assert.That(LastMessageTo(ChatOf(Users.Booker))).Contains("not available");
@@ -203,7 +203,7 @@ public class ClaimsTests
         AsImported();
         var client = Person();
         var accountId = await Factory.AccountIdOfAsync(client);
-        Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { UserId = accountId, Status = MemberStatus.Active }).Where(m => m.Id == Factory.MemberIdOf(Users.SameUnit)).ExecuteCommand();
+        Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { UserId = accountId, Status = MemberStatus.Active }).Where(m => m.Id == Factory.MemberIdOf(Users.SameTeam)).ExecuteCommand();
         using var nobody = Factory.CreateClient();
 
         await Assert.That(await client.GetAsync($"/Claims/{Factory.Slug}")).HasStatus(HttpStatusCode.NotFound);
@@ -218,9 +218,9 @@ public class ClaimsTests
         AsImported();
         var client = Person();
         var parameter = await StartAsync(client, Factory.Slug);
-        // Booker is already active rather than unclaimed, and AllGroup now has the same legacy chat as SameUnit
+        // Booker is already active rather than unclaimed, and AllGroup now has the same legacy chat as SameTeam
         Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { Status = MemberStatus.Active }).Where(m => m.Id == Factory.MemberIdOf(Users.Booker)).ExecuteCommand();
-        var shared = ChatOf(Users.SameUnit);
+        var shared = ChatOf(Users.SameTeam);
         Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { LegacyChatId = shared.ToString() }).Where(m => m.Id == Factory.MemberIdOf(Users.AllGroup)).ExecuteCommand();
 
         (await OpenAsync(parameter, chat: ChatOf(Users.Booker))).EnsureSuccessStatusCode();
@@ -256,26 +256,26 @@ public class ClaimsTests
     }
 
     [Test]
-    public async Task An_organisation_can_turn_claiming_off_but_not_back_on()
+    public async Task An_organization_can_turn_claiming_off_but_not_back_on()
     {
         var org = await Factory.CreateOrgAsync();
-        Factory.Db.Updateable<Tenant>().SetColumns(t => new Tenant { LegacyClaimEnabled = true }).Where(t => t.Id == org.TenantId).ExecuteCommand();
-        object Settings(bool? claim) => new { name = "Test Org", timeZone = "Asia/Singapore", defaultCountryCode = "65", slotMinutes = 30, requireApproval = true, legacyClaimEnabled = claim };
+        Factory.Db.Updateable<Tenant>().SetColumns(t => new Tenant { ClaimingEnabled = true }).Where(t => t.Id == org.TenantId).ExecuteCommand();
+        object Settings(bool? claim) => new { name = "Test Org", timeZone = "Asia/Singapore", defaultCountryCode = "65", slotMinutes = 30, requireApproval = true, claimingEnabled = claim };
 
         var kept = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Settings", Settings(null));
         var off = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Settings", Settings(false));
         var on = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Settings", Settings(true));
 
-        await Assert.That((await kept.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("legacyClaimEnabled").GetBoolean()).IsTrue();
-        await Assert.That((await off.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("legacyClaimEnabled").GetBoolean()).IsFalse();
+        await Assert.That((await kept.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("claimingEnabled").GetBoolean()).IsTrue();
+        await Assert.That((await off.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("claimingEnabled").GetBoolean()).IsFalse();
         await Assert.That(on).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(await on.Content.ReadAsStringAsync()).Contains("claim-cannot-enable");
-        await Assert.That(Factory.Db.Queryable<Tenant>().First(t => t.Id == org.TenantId).LegacyClaimEnabled).IsFalse();
-        // An organisation made in the app, not imported, can't turn it on either
+        await Assert.That(Factory.Db.Queryable<Tenant>().First(t => t.Id == org.TenantId).ClaimingEnabled).IsFalse();
+        // An organization made in the app, not imported, can't turn it on either
         var plain = await Factory.CreateOrgAsync();
         await Assert.That(await plain.Admin.PutAsJsonAsync($"/t/{plain.Slug}/Settings", Settings(true))).HasStatus(HttpStatusCode.BadRequest);
         var read = await plain.Admin.GetFromJsonAsync<JsonElement>($"/t/{plain.Slug}/Settings");
-        await Assert.That(read.GetProperty("legacyClaimEnabled").GetBoolean()).IsFalse();
+        await Assert.That(read.GetProperty("claimingEnabled").GetBoolean()).IsFalse();
     }
 
     [Test]
@@ -285,15 +285,15 @@ public class ClaimsTests
         var promotions = new MemberPromotions(Factory.Db);
         var claimer = Person();
         (await OpenAsync(await StartAsync(claimer, Factory.Slug), chat: ChatOf(Users.Booker))).EnsureSuccessStatusCode();
-        // Booker has claimed and has the number +6591234567, which a member of another organisation has too
+        // Booker has claimed and has the number +6591234567, which a member of another organization has too
         var other = await Factory.CreateOrgAsync();
         Factory.Db.Insertable(new TenantMember { Id = Guid.NewGuid(), TenantId = other.TenantId, DisplayName = "Same number", Phone = "+6591234567", Status = MemberStatus.Active }).ExecuteCommand();
         Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { Phone = "+6591234567" }).Where(m => m.Id == Factory.MemberIdOf(Users.Booker)).ExecuteCommand();
 
-        var unclaimed = await promotions.PromoteAsync(Factory.Slug, Users.SameUnit, default);
+        var unclaimed = await promotions.PromoteAsync(Factory.Slug, Users.SameTeam, default);
         var missing = await promotions.PromoteAsync(Factory.Slug, "+6500000000", default);
         var noOrg = await promotions.PromoteAsync("no-such-org", "+6591234567", default);
-        // A local number is read in the organisation's country
+        // A local number is read in the organization's country
         var promoted = await promotions.PromoteAsync(Factory.Slug, "9123 4567", default);
         var again = await promotions.PromoteAsync(Factory.Slug, "+65 9123 4567", default);
 
@@ -317,7 +317,7 @@ public class ClaimsTests
 
         await Assert.That(await command.Promote(Factory.Slug, Users.Booker)).IsEqualTo(0);
         await Assert.That(await command.Promote(Factory.Slug, Users.Booker)).IsEqualTo(0);
-        await Assert.That(await command.Promote(Factory.Slug, Users.SameUnit)).IsEqualTo(1);
+        await Assert.That(await command.Promote(Factory.Slug, Users.SameTeam)).IsEqualTo(1);
         await Assert.That(await command.Promote(Factory.Slug, "+6500000000")).IsEqualTo(1);
         await Assert.That(await command.Promote("no-such-org", Users.Booker)).IsEqualTo(1);
         await Assert.That(Factory.Db.Queryable<TenantMember>().First(m => m.Id == Factory.MemberIdOf(Users.Booker)).Role).IsEqualTo(MemberRole.Admin);

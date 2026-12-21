@@ -25,8 +25,8 @@ public class PerformanceTests(DatabaseBookASpaceApiFactory factory)
     [Before(Test)]
     public void AddBookingsAndSubscribers()
     {
-        var facilities = new[] { "Eiger", "Field", "Gym" };
-        var users = new[] { Users.Booker, Users.SameUnit, Users.AllGroup, Users.OtherUnit };
+        var facilities = new[] { "Hall", "Field", "Gym" };
+        var users = new[] { Users.Booker, Users.SameTeam, Users.AllGroup, Users.OtherTeam };
         Factory.AddBookings(
             Enumerable
                 .Range(0, ExistingBookings)
@@ -37,10 +37,10 @@ public class PerformanceTests(DatabaseBookASpaceApiFactory factory)
                     {
                         Id = Guid.NewGuid(),
                         FacilityName = facilities[i % facilities.Length],
-                        Conduct = $"Conduct {i}",
+                        Title = $"Title {i}",
                         Description = "Past training",
-                        PocName = "POC",
-                        PocPhone = "6590000000",
+                        ContactName = "Contact",
+                        ContactPhone = "6590000000",
                         StartDateTime = start,
                         EndDateTime = start.AddHours(2),
                         UserPhone = users[i % users.Length],
@@ -93,7 +93,7 @@ public class PerformanceTests(DatabaseBookASpaceApiFactory factory)
                     "/Booking",
                     new
                     {
-                        conduct = "Range",
+                        title = "Practice",
                         facilityName = "Field",
                         startDateTime = Midnight(10).AddHours(8),
                         endDateTime = Midnight(10).AddHours(10),
@@ -106,7 +106,7 @@ public class PerformanceTests(DatabaseBookASpaceApiFactory factory)
         await TimeAsync("Get booking", () => client.GetAsync($"/Booking/{id}"));
         await TimeAsync(
             "Update booking",
-            () => client.PostAsJsonAsync($"/Booking/{id}", new { conduct = "Range practice" })
+            () => client.PostAsJsonAsync($"/Booking/{id}", new { title = "Practice session" })
         );
         await TimeAsync("List bookings after updating", () => client.GetAsync("/Booking"));
         await TimeAsync("Delete booking", () => client.DeleteAsync($"/Booking/{id}"));
@@ -119,12 +119,12 @@ public class PerformanceTests(DatabaseBookASpaceApiFactory factory)
                     "/Booking/Batch",
                     new
                     {
-                        conduct = "Field camp",
+                        title = "Offsite",
                         slots = Enumerable
                             .Range(20, 8)
                             .Select(day => new
                             {
-                                facilityName = "Eiger",
+                                facilityName = "Hall",
                                 startDateTime = Midnight(day),
                                 endDateTime = Midnight(day + 1),
                             })

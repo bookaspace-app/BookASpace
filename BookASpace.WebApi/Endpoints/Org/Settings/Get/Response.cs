@@ -14,5 +14,5 @@ public class Response
     public required bool RequireApproval { get; init; }
 
     /// <summary>Whether members imported from the old version can still claim their rows. It can be turned off, but not back on.</summary>
-    public required bool LegacyClaimEnabled { get; init; }
+    public required bool ClaimingEnabled { get; init; }
 }

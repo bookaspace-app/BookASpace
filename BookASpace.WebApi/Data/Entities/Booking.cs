@@ -18,18 +18,18 @@ public class Booking
 
     public DateTimeOffset EndUtc { get; set; }
 
-    [SugarColumn(Length = 200)]
-    public string Conduct { get; set; } = null!;
+    [SugarColumn(ColumnName = "Conduct", Length = 200)]
+    public string Title { get; set; } = null!;
 
     [SugarColumn(Length = 2000, IsNullable = true)]
     public string? Description { get; set; }
 
     /// <summary>The point of contact's name, copied onto the booking when it was made. It is not looked up again.</summary>
-    [SugarColumn(Length = 200, IsNullable = true)]
-    public string? PocName { get; set; }
+    [SugarColumn(ColumnName = "PocName", Length = 200, IsNullable = true)]
+    public string? ContactName { get; set; }
 
-    [SugarColumn(Length = 32, IsNullable = true)]
-    public string? PocPhone { get; set; }
+    [SugarColumn(ColumnName = "PocPhone", Length = 32, IsNullable = true)]
+    public string? ContactPhone { get; set; }
 
     /// <summary>Who made the booking. Never changes.</summary>
     public Guid BookedByMemberId { get; set; }
@@ -38,9 +38,9 @@ public class Booking
     [SugarColumn(IsNullable = true)]
     public Guid? UpdatedByMemberId { get; set; }
 
-    /// <summary>The booker's unit when it was made, so it stays with the booking if they move.</summary>
-    [SugarColumn(IsNullable = true)]
-    public Guid? UnitId { get; set; }
+    /// <summary>The booker's team when it was made, so it stays with the booking if they move.</summary>
+    [SugarColumn(ColumnName = "UnitId", IsNullable = true)]
+    public Guid? TeamId { get; set; }
 
     /// <summary>Set on every booking made together, so they are told about as one.</summary>
     [SugarColumn(IsNullable = true)]

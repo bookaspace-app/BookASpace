@@ -420,7 +420,7 @@ public class OutboxDispatcherTests
 
     private const string OnlyNowType = "test.only-now";
 
-    /// <summary>Only worth doing at the time, so it is skipped for an organisation that can't be used.</summary>
+    /// <summary>Only worth doing at the time, so it is skipped for an organization that can't be used.</summary>
     private sealed class OnlyNowHandler : IOutboxHandler
     {
         public string Type => OnlyNowType;
@@ -442,7 +442,7 @@ public class OutboxDispatcherTests
     [Test]
     [Arguments(TenantStatus.Suspended)]
     [Arguments(TenantStatus.PendingDeletion)]
-    public async Task Messages_of_an_organisation_that_cannot_be_used_wait_untried_and_are_handled_when_it_can_be(TenantStatus status)
+    public async Task Messages_of_an_organization_that_cannot_be_used_wait_untried_and_are_handled_when_it_can_be(TenantStatus status)
     {
         var setup = await SetUpAsync();
         var id = await setup.EnqueueAsync();
@@ -464,7 +464,7 @@ public class OutboxDispatcherTests
     }
 
     [Test]
-    public async Task Messages_only_worth_handling_at_the_time_are_skipped_for_an_organisation_that_cannot_be_used_and_stay_skipped()
+    public async Task Messages_only_worth_handling_at_the_time_are_skipped_for_an_organization_that_cannot_be_used_and_stay_skipped()
     {
         var setup = await SetUpAsync();
         var onlyNow = new OnlyNowHandler();
@@ -500,14 +500,14 @@ public class OutboxDispatcherTests
         await Assert.That(setup.Row(told).Status).IsEqualTo(OutboxStatus.Skipped);
         await Assert.That(setup.Handler.Handled).IsEquivalentTo([kept]);
 
-        // And what is only worth doing at the time is done at the time, for an organisation that can be used
+        // And what is only worth doing at the time is done at the time, for an organization that can be used
         var next = await setup.EnqueueAsync(OnlyNowType);
         await dispatcher.ProcessDueAsync();
         await Assert.That(onlyNow.Handled).IsEquivalentTo([next]);
     }
 
     [Test]
-    public async Task Another_organisations_messages_are_not_held_because_this_one_is_suspended()
+    public async Task Another_organizations_messages_are_not_held_because_this_one_is_suspended()
     {
         var suspended = await SetUpAsync();
         var busy = await SetUpAsync();
@@ -632,7 +632,7 @@ public class OutboxDispatcherTests
     }
 
     [Test]
-    public async Task Messages_skipped_for_an_organisation_that_cannot_be_used_are_counted_by_type_and_a_dispatcher_that_has_nothing_to_skip_counts_nothing()
+    public async Task Messages_skipped_for_an_organization_that_cannot_be_used_are_counted_by_type_and_a_dispatcher_that_has_nothing_to_skip_counts_nothing()
     {
         var setup = await SetUpAsync();
         var onlyNow = new OnlyNowHandler();

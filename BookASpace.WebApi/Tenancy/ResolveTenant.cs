@@ -6,16 +6,16 @@ using SqlSugar;
 namespace BookASpace.WebApi.Tenancy;
 
 /// <summary>
-/// Finds the organisation in the address, and the member of it who is making the request, before anything else
-/// in the endpoint runs. The endpoint is then only reached by an active member. It takes the organisation
+/// Finds the organization in the address, and the member of it who is making the request, before anything else
+/// in the endpoint runs. The endpoint is then only reached by an active member. It takes the organization
 /// from <see cref="ITenantContext"/>, and does not take it from anything the caller sends.
 /// </summary>
 /// <remarks>
-/// An endpoint for an organisation has <c>/t/{slug}</c> at the start of its route and adds this in
+/// An endpoint for an organization has <c>/t/{slug}</c> at the start of its route and adds this in
 /// <c>Configure</c>, with <c>PreProcessor&lt;ResolveTenant&gt;()</c>. <see cref="RequireAdmin"/> goes after it
 /// when only admins can use the endpoint.
 /// <para>
-/// Someone who isn't a member, or has left, is told there is no such organisation, the same as for one that
+/// Someone who isn't a member, or has left, is told there is no such organization, the same as for one that
 /// doesn't exist, so addresses can't be tried to find which do.
 /// </para>
 /// </remarks>
@@ -54,13 +54,13 @@ public sealed class ResolveTenant : IPreProcessor<object>
 
         if (member.Status == MemberStatus.Active && tenant.Status == TenantStatus.PendingDeletion)
         {
-            await Problem.SendAsync(response, StatusCodes.Status403Forbidden, "Scheduled for deletion", "An admin asked for this organisation to be deleted, and it can be restored until then.", "pending-deletion", ct);
+            await Problem.SendAsync(response, StatusCodes.Status403Forbidden, "Scheduled for deletion", "An admin asked for this organization to be deleted, and it can be restored until then.", "pending-deletion", ct);
             return;
         }
 
         if (member.Status != MemberStatus.Active || tenant.Status != TenantStatus.Active)
         {
-            await Problem.SendAsync(response, StatusCodes.Status403Forbidden, "Not available", "This organisation is not available.", "unavailable", ct);
+            await Problem.SendAsync(response, StatusCodes.Status403Forbidden, "Not available", "This organization is not available.", "unavailable", ct);
             return;
         }
 

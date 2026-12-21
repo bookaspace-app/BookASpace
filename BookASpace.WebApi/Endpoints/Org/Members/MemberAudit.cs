@@ -6,7 +6,7 @@ namespace BookASpace.WebApi.Endpoints.Org.Members;
 public static class MemberAudit
 {
     /// <summary>What was done, or null if it changed nothing. The most important of what was done is the action.</summary>
-    public static (string Action, string Summary)? Describe(TenantMember before, MemberStatus status, string displayName, string? phone, Guid? unitId, MemberRole role, NotificationScope scope)
+    public static (string Action, string Summary)? Describe(TenantMember before, MemberStatus status, string displayName, string? phone, Guid? teamId, MemberRole role, NotificationScope scope)
     {
         string? action = null;
         var sentences = new List<string>();
@@ -45,9 +45,9 @@ public static class MemberAudit
             details.Add("phone number");
         }
 
-        if (unitId != before.UnitId)
+        if (teamId != before.TeamId)
         {
-            details.Add("unit");
+            details.Add("team");
         }
 
         if (scope != before.NotificationScope)

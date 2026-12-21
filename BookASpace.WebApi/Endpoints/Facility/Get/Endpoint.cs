@@ -17,21 +17,21 @@ public class Endpoint(IFacilityRepository facilityRepository, IUserRepository us
         var phone = User.ClaimValue("Phone");
 
         var user = await userRepository.GetAsync(u => u.Phone == phone, ct);
-        if (user.Unit is null)
+        if (user.TeamName is null)
         {
-            throw new Exception("User needs to have a unit in order to retrieve facility list.");
+            throw new Exception("User needs to have a team in order to retrieve facility list.");
         }
 
         var facilities = await facilityRepository.GetListAsync(ct);
 
         var eligible = facilities
             .Where(f => f.Scope is not null)
-            .Where(f => f.AvailableForAll || f.Scope!.Contains(user.Unit));
+            .Where(f => f.AvailableForAll || f.Scope!.Contains(user.TeamName));
 
         var dtos = eligible.Select(f => new Dtos.Facility
         {
             Name = f.Name,
-            Group = f.Group,
+            Category = f.Category,
             Scope = f.Scope,
         });
 

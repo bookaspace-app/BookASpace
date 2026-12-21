@@ -8,10 +8,10 @@ using SqlSugar;
 namespace BookASpace.WebApi.Endpoints.Org.Members.ById.Put;
 
 /// <summary>
-/// Changes a member: who they are, their unit, whether they are an admin, whose bookings they hear about, and whether they
+/// Changes a member: who they are, their team, whether they are an admin, whose bookings they hear about, and whether they
 /// are let in or removed, which is also how someone waiting for approval is approved or turned away.
 /// </summary>
-/// <remarks>The organisation always keeps an admin: the change that would take the last one is refused.</remarks>
+/// <remarks>The organization always keeps an admin: the change that would take the last one is refused.</remarks>
 [RequiresClerk]
 public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQuotas quotas, AuditLog audit) : Endpoint<Request, MemberResponse>
 {
@@ -41,9 +41,9 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
             }
         }
 
-        if (!await MemberChecks.UnitIsInAsync(sql, tenantId, req.UnitId, ct))
+        if (!await MemberChecks.TeamIsInAsync(sql, tenantId, req.TeamId, ct))
         {
-            AddError(r => r.UnitId!, "That isn't one of this organisation's units.", "unit-unknown");
+            AddError(r => r.TeamId!, "That isn't one of this organization's teams.", "team-unknown");
             await Send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
             return;
         }
@@ -81,13 +81,13 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
             var staysAnAdmin = status == MemberStatus.Active && req.Role == MemberRole.Admin;
             if (admins.Any(a => a.Id == id) && !staysAnAdmin && admins.Count == 1)
             {
-                AddError("The organisation needs an admin, so the last one can't be made a member or removed.", "last-admin");
+                AddError("The organization needs an admin, so the last one can't be made a member or removed.", "last-admin");
                 await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
                 return;
             }
 
             var displayName = req.DisplayName.Trim();
-            var unitId = req.UnitId;
+            var teamId = req.TeamId;
             var role = req.Role;
             var scope = req.NotificationScope;
             await sql.Updateable<TenantMember>()
@@ -95,14 +95,14 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
                 {
                     DisplayName = displayName,
                     Phone = phone,
-                    UnitId = unitId,
+                    TeamId = teamId,
                     Role = role,
                     NotificationScope = scope,
                     Status = status,
                 })
                 .Where(m => m.Id == id && m.TenantId == tenantId)
                 .ExecuteCommandAsync(ct);
-            if (MemberAudit.Describe(member, status, displayName, phone, unitId, role, scope) is var (action, summary))
+            if (MemberAudit.Describe(member, status, displayName, phone, teamId, role, scope) is var (action, summary))
             {
                 await audit.WriteAsync(tenantId, tenantContext.Member.Id, action, summary, "member", id, ct);
             }
@@ -111,7 +111,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
 
             member.DisplayName = displayName;
             member.Phone = phone;
-            member.UnitId = unitId;
+            member.TeamId = teamId;
             member.Role = role;
             member.NotificationScope = scope;
             member.Status = status;
@@ -119,7 +119,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
         }
         catch (Exception e) when (e.IsDuplicate())
         {
-            AddError(r => r.Phone!, "Someone in this organisation has that number already.", "phone-taken");
+            AddError(r => r.Phone!, "Someone in this organization has that number already.", "phone-taken");
             await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
         }
     }

@@ -2,12 +2,12 @@ using System.Text.RegularExpressions;
 
 namespace BookASpace.WebApi.Tenancy;
 
-/// <summary>What an organisation can be called in an address.</summary>
+/// <summary>What an organization can be called in an address.</summary>
 public static partial class Slugs
 {
     /// <summary>
     /// Words that mean something in the app's own addresses, or that people would take for the service itself, so
-    /// nobody can make an organisation that looks like it is one of them.
+    /// nobody can make an organization that looks like it is one of them.
     /// </summary>
     private static readonly HashSet<string> Reserved = new(StringComparer.Ordinal)
     {

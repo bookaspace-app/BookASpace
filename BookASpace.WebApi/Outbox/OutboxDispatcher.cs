@@ -321,7 +321,7 @@ public sealed class OutboxDispatcher(
     }
 
     /// <summary>
-    /// Messages of an organisation that can't be used, of a type that is only worth handling at the time, are given up on. The
+    /// Messages of an organization that can't be used, of a type that is only worth handling at the time, are given up on. The
     /// rest are not claimed while it can't be (see <see cref="ClaimAsync"/>), and wait for it.
     /// </summary>
     private async Task SkipForInactiveTenantsAsync(CancellationToken cancellationToken)
@@ -343,7 +343,7 @@ public sealed class OutboxDispatcher(
                 new("@pending", (int)OutboxStatus.Pending),
                 new("@active", (int)TenantStatus.Active),
                 new("@now", now),
-                new("@reason", "Skipped: the organisation could not be used, so nobody was told."),
+                new("@reason", "Skipped: the organization could not be used, so nobody was told."),
                 new("@type", type),
             };
             if (tenantId is { } onlyTenant)

@@ -13,7 +13,7 @@ using SuspendCommand = Migrator::BookASpace.DbMigrator.Commands.SuspendCommand;
 
 namespace BookASpace.WebApi.Tests;
 
-/// <summary>An admin deleting their organisation: asked for, unusable from then, and taken back while it is still there.</summary>
+/// <summary>An admin deleting their organization: asked for, unusable from then, and taken back while it is still there.</summary>
 public class OffboardingTests
 {
     [ClassDataSource<ClerkBookASpaceApiFactory>]
@@ -25,7 +25,7 @@ public class OffboardingTests
 
     private static object Booking(Guid facilityId) => new
     {
-        conduct = "Lesson",
+        title = "Lesson",
         slots = new[] { new { facilityId, startDateTime = DateTimeOffset.UtcNow.Date.AddDays(3).AddHours(2), endDateTime = DateTimeOffset.UtcNow.Date.AddDays(3).AddHours(3) } },
     };
 
@@ -91,13 +91,13 @@ public class OffboardingTests
         await Assert.That(await DeleteAsync(org.Admin, org.Slug, "something-else")).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(await DeleteAsync(org.Admin, org.Slug, org.Slug.ToUpperInvariant())).HasStatus(HttpStatusCode.BadRequest);
 
-        // Told there is no such organisation, as for one that isn't there
+        // Told there is no such organization, as for one that isn't there
         foreach (var client in new[] { member, waiting, removed, stranger, other.Admin })
         {
             await Assert.That(await DeleteAsync(client, org.Slug, org.Slug)).HasStatus(HttpStatusCode.NotFound);
         }
 
-        await Assert.That(await DeleteAsync(org.Admin, "no-such-organisation", "no-such-organisation")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await DeleteAsync(org.Admin, "no-such-organization", "no-such-organization")).HasStatus(HttpStatusCode.NotFound);
         using var nobody = Factory.CreateClient();
         await Assert.That((await DeleteAsync(nobody, org.Slug, org.Slug)).StatusCode).IsNotEqualTo(HttpStatusCode.OK);
         await Assert.That(Stored(org).Status).IsEqualTo(TenantStatus.Active);
