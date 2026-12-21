@@ -18,5 +18,12 @@
     <ProjectReference Include="..\BookASpace.AppHost\BookASpace.AppHost.csproj" Aliases="AppHost" />
     <ProjectReference Include="..\BookASpace.WebApi\BookASpace.WebApi.csproj" />
     <ProjectReference Include="..\BookASpace.DbMigrator\BookASpace.DbMigrator.csproj" Aliases="Migrator" />
+    <!-- Only run as a program, as the migrator tests do -->
+    <ProjectReference Include="..\BookASpace.Importer\BookASpace.Importer.csproj" Aliases="Importer" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The database of the old version, as the importer reads it -->
+    <None Include="Importing\*.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
