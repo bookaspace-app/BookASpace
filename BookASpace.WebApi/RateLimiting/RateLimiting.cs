@@ -100,11 +100,14 @@ public static class RateLimitingExtensions
                     context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
                 }
 
-                context.HttpContext.Response.ContentType = "application/problem+json";
-                await context.HttpContext.Response.WriteAsync(
-                    """{"title":"Too many requests","status":429,"detail":"Wait a little and try again.","code":"rate-limited"}""",
-                    token
-                );
+                await Results
+                    .Problem(
+                        title: "Too many requests",
+                        detail: "Wait a little and try again.",
+                        statusCode: StatusCodes.Status429TooManyRequests,
+                        extensions: new Dictionary<string, object?> { ["code"] = "rate-limited" }
+                    )
+                    .ExecuteAsync(context.HttpContext);
             };
 
             // Read on the first request, not while the policies are registered, so a test's configuration is the one that is used.

@@ -18,19 +18,14 @@ public class ReadOnlyMiddleware(IConfiguration configuration) : IMiddleware
             && !HttpMethods.IsOptions(context.Request.Method)
         )
         {
-            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
             context.Response.Headers.RetryAfter = "60";
-            await context.Response.WriteAsJsonAsync(
-                new
-                {
-                    type = "https://tools.ietf.org/html/rfc9110#section-15.6.4",
-                    title = "The service is being moved",
-                    status = StatusCodes.Status503ServiceUnavailable,
-                    detail = "Nothing can be changed for a few minutes. Please try again shortly.",
-                },
-                options: null,
-                contentType: "application/problem+json"
-            );
+            await Results
+                .Problem(
+                    title: "The service is being moved",
+                    detail: "Nothing can be changed for a few minutes. Please try again shortly.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable
+                )
+                .ExecuteAsync(context);
             return;
         }
 

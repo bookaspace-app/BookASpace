@@ -33,22 +33,8 @@ builder.AddServiceDefaults();
 
 #region Options
 
-builder
-    .Services.AddOptions<GoogleOptions>()
-    .Bind(builder.Configuration.GetSection("Google"))
-    .Validate(options => !string.IsNullOrWhiteSpace(options.ServiceAccountJsonCredential));
-
-builder
-    .Services.AddOptions<TelegramOptions>()
-    .Bind(builder.Configuration.GetSection("Telegram"))
-    .Validate(
-        options =>
-            !string.IsNullOrWhiteSpace(options.Token)
-            && !string.IsNullOrWhiteSpace(options.WebhookUrl)
-            && TelegramOptions.IsValidWebhookSecret(options.WebhookSecret),
-        "Telegram:Token, Telegram:WebhookUrl and Telegram:WebhookSecret are required. "
-            + "The secret must be 16-256 characters of A-Z, a-z, 0-9, '_' or '-'."
-    );
+builder.Services.AddOptions<GoogleOptions>().BindConfiguration("Google").ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddOptions<TelegramOptions>().BindConfiguration("Telegram").ValidateDataAnnotations().ValidateOnStart();
 
 #endregion
 

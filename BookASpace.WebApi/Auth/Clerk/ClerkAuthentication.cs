@@ -6,8 +6,6 @@ using BookASpace.WebApi.Telemetry;
 using BookASpace.WebApi.Tenancy;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Protocols;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 
 namespace BookASpace.WebApi.Auth.Clerk;
@@ -27,8 +25,6 @@ public static class ClerkAuthentication
 {
     public const string Scheme = "Clerk";
 
-    private const string HttpClientName = "clerk-jwks";
-
     public static bool IsEnabled(IConfiguration configuration) => configuration.GetSection("Clerk").Get<ClerkOptions>()?.Enabled == true;
 
     public static IServiceCollection AddClerkAuthentication(this IServiceCollection services, IConfiguration configuration)
@@ -45,7 +41,6 @@ public static class ClerkAuthentication
                 "Clerk:Issuer has to be the https address of Clerk's Frontend API."
             )
             .ValidateOnStart();
-        services.AddHttpClient(HttpClientName);
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentAccount, CurrentAccount>();
         services.AddScoped<TenantContext>();
@@ -63,8 +58,8 @@ public static class ClerkAuthentication
         services.AddAuthentication().AddJwtBearer(Scheme, _ => { });
         services
             .AddOptions<JwtBearerOptions>(Scheme)
-            .Configure<IHttpClientFactory, IOptions<ClerkOptions>>(
-                (jwt, httpClientFactory, clerk) =>
+            .Configure<IOptions<ClerkOptions>>(
+                (jwt, clerk) =>
                 {
                     var options = clerk.Value;
                     var issuer = options.Issuer!.TrimEnd('/');
@@ -72,7 +67,11 @@ public static class ClerkAuthentication
                     // A key is not looked for in the claims, so a token can't make one up
                     jwt.MapInboundClaims = false;
                     jwt.SaveToken = false;
-                    jwt.ConfigurationManager = new ClerkConfigurationManager(issuer, options, httpClientFactory.CreateClient(HttpClientName));
+                    // Its keys are found from the issuer's /.well-known/openid-configuration, and kept for an hour
+                    jwt.Authority = issuer;
+                    jwt.AutomaticRefreshInterval = TimeSpan.FromHours(1);
+                    // A token signed with a key that isn't there asks for the keys again, but not more than this often
+                    jwt.RefreshInterval = TimeSpan.FromSeconds(30);
                     jwt.TokenValidationParameters = new TokenValidationParameters
                     {
                         ValidateIssuer = true,
@@ -132,66 +131,4 @@ public static class ClerkAuthentication
             SecurityTokenInvalidIssuerException => "issuer",
             _ => "invalid",
         };
-
-    /// <summary>Clerk's keys, fetched from its Frontend API and kept for an hour, or read from the settings.</summary>
-    private sealed class ClerkConfigurationManager : IConfigurationManager<OpenIdConnectConfiguration>
-    {
-        private readonly string _issuer;
-        private readonly IConfigurationManager<OpenIdConnectConfiguration>? _static;
-        private readonly ConfigurationManager<JsonWebKeySet>? _keys;
-
-        public ClerkConfigurationManager(string issuer, ClerkOptions options, HttpClient httpClient)
-        {
-            _issuer = issuer;
-            if (!string.IsNullOrWhiteSpace(options.JwksJson))
-            {
-                _static = new StaticConfigurationManager<OpenIdConnectConfiguration>(Configuration(issuer, new JsonWebKeySet(options.JwksJson)));
-                return;
-            }
-
-            _keys = new ConfigurationManager<JsonWebKeySet>(
-                options.JwksUrl ?? $"{issuer}/.well-known/jwks.json",
-                new JwksRetriever(),
-                new HttpDocumentRetriever(httpClient) { RequireHttps = true }
-            )
-            {
-                AutomaticRefreshInterval = TimeSpan.FromHours(1),
-                // A token signed with a key that isn't there asks for the keys again, but not more than this often
-                RefreshInterval = TimeSpan.FromSeconds(30),
-            };
-        }
-
-        public async Task<OpenIdConnectConfiguration> GetConfigurationAsync(CancellationToken cancel)
-        {
-            if (_static is not null)
-            {
-                return await _static.GetConfigurationAsync(cancel);
-            }
-
-            return Configuration(_issuer, await _keys!.GetConfigurationAsync(cancel));
-        }
-
-        public void RequestRefresh()
-        {
-            _static?.RequestRefresh();
-            _keys?.RequestRefresh();
-        }
-
-        private static OpenIdConnectConfiguration Configuration(string issuer, JsonWebKeySet keys)
-        {
-            var configuration = new OpenIdConnectConfiguration { Issuer = issuer, JsonWebKeySet = keys };
-            foreach (var key in keys.GetSigningKeys())
-            {
-                configuration.SigningKeys.Add(key);
-            }
-
-            return configuration;
-        }
-    }
-
-    private sealed class JwksRetriever : IConfigurationRetriever<JsonWebKeySet>
-    {
-        public async Task<JsonWebKeySet> GetConfigurationAsync(string address, IDocumentRetriever retriever, CancellationToken cancel) =>
-            new(await retriever.GetDocumentAsync(address, cancel));
-    }
 }

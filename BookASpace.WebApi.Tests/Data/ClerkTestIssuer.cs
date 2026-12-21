@@ -2,8 +2,13 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using BookASpace.WebApi.Data.Entities;
+using BookASpace.WebApi.Auth.Clerk;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 
 namespace BookASpace.WebApi.Tests.Data;
@@ -42,6 +47,19 @@ public sealed class ClerkTestIssuer
             key.Alg = SecurityAlgorithms.RsaSha256;
             return JsonSerializer.Serialize(new { keys = new[] { key } });
         }
+    }
+
+    /// <summary>What the API reads from Clerk's <c>/.well-known/openid-configuration</c>: the issuer, and the public key.</summary>
+    public OpenIdConnectConfiguration Configuration()
+    {
+        var keys = new JsonWebKeySet(JwksJson);
+        var configuration = new OpenIdConnectConfiguration { Issuer = Issuer, JsonWebKeySet = keys };
+        foreach (var key in keys.GetSigningKeys())
+        {
+            configuration.SigningKeys.Add(key);
+        }
+
+        return configuration;
     }
 
     /// <summary>A session token the way Clerk makes them, unless told otherwise.</summary>
@@ -145,8 +163,9 @@ public class ClerkBookASpaceApiFactory : DatabaseBookASpaceApiFactory
         base.ConfigureWebHost(builder);
         builder.UseSetting("Clerk:Issuer", ClerkTestIssuer.Issuer);
         builder.UseSetting("Clerk:AuthorizedParties:0", ClerkTestIssuer.App);
-        builder.UseSetting("Clerk:JwksJson", Clerk.JwksJson);
         builder.UseSetting("Clerk:WebhookSecret", ClerkTestIssuer.WebhookSecret);
+        // The keys the API trusts, in place of the ones it would fetch from Clerk
+        builder.ConfigureServices(services => services.PostConfigure<JwtBearerOptions>(ClerkAuthentication.Scheme, jwt => jwt.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(Clerk.Configuration())));
     }
 }
 

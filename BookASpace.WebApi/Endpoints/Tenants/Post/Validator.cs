@@ -12,7 +12,7 @@ public class Validator : Validator<Request>
         RuleFor(r => r.Slug)
             .Must(Slugs.IsValid)
             .WithMessage("The address can only have lower case letters, digits and hyphens, from 3 to 63 characters, and starts and ends with a letter or digit.");
-        RuleFor(r => r.TimeZone).Must(TimeZones.IsKnown).When(r => !string.IsNullOrWhiteSpace(r.TimeZone)).WithMessage("That is not a time zone this server knows.");
+        RuleFor(r => r.TimeZone).Must(id => TimeZoneInfo.TryFindSystemTimeZoneById(id?.Trim() ?? string.Empty, out _)).When(r => !string.IsNullOrWhiteSpace(r.TimeZone)).WithMessage("That is not a time zone this server knows.");
         RuleFor(r => r.DefaultCountryCode)
             .Matches("^[0-9]{1,4}$")
             .When(r => !string.IsNullOrWhiteSpace(r.DefaultCountryCode))
