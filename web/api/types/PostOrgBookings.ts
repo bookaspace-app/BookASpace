@@ -5,7 +5,7 @@
 
 import type { OrgBookingsBookingResponse } from './OrgBookingsBookingResponse'
 import type { OrgBookingsPostRequest } from './OrgBookingsPostRequest'
-import type { Problem } from './Problem'
+import type { ProblemDetails } from './ProblemDetails'
 
 export type PostOrgBookingsPath = {
     slug: string;
@@ -13,7 +13,11 @@ export type PostOrgBookingsPath = {
 
 export type PostOrgBookingsStatus200 = OrgBookingsBookingResponse[];
 
-export type PostOrgBookingsStatus400 = Problem;
+/**
+ * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
+ * @type object
+*/
+export type PostOrgBookingsStatus400 = ProblemDetails;
 
 export type PostOrgBookingsStatus401 = unknown;
 

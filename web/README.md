@@ -1,9 +1,9 @@
 # BookASpace web app
 
-A Nuxt 4 app, shown to people as "Book A Space", for the API in `api/` (Kotlin, at the root of the repository). Its pages are drawn in the browser, but the home page is drawn when the app is built (see
+A Nuxt 4 app, shown to people as "Book A Space", for the API in `BookASpace.WebApi` (at the root of the repository). Its pages are drawn in the browser, but the home page is drawn when the app is built (see
 [The home page, and search engines](#the-home-page-and-search-engines)). Its API client is generated from the API's OpenAPI document with
-[Kubb](https://kubb.dev): start the API (`./gradlew :api:run` in the repository root, which serves http://localhost:5204), then `pnpm codegen` (or `OPENAPI_URL=<file or address> pnpm codegen`), and commit what it writes to `api/` here. The OpenAPI document is
-a file in the API's sources, `api/src/main/resources/openapi/v1.json` in the repository root, so a change to an endpoint changes that file first.
+[Kubb](https://kubb.dev): start the API (see the [README](../README.md), which serves http://localhost:5204), then `pnpm codegen` (or `OPENAPI_URL=<file or address> pnpm codegen`), and commit what it writes to `api/` here. The API serves the document
+at `/openapi/v1.json`, so a change to an endpoint changes it.
 
 ## How people sign in
 
@@ -75,7 +75,7 @@ Learning to book (`composables/booking-help.ts`, `components/booking-help/`, and
 - It watches presses on the calendar (`lib/struggle.ts`), and offers help to whoever looks stuck: clicks or taps that pick nothing, a finger let go after holding
   without dragging (vue-cal waits half a second before a finger can drag), or somebody who has never picked a time not picking one for a while.
 - A member new to booking is pointed to the guide from the bookings page (`components/tenant/welcome.vue`). What has been seen is kept in the browser
-  (`bookaspace:booking-tour-done`, `bookaspace:picked-a-time`, `bookaspace:welcome-hidden`). The old build's booking page has the walkthrough and the help too. `plugins/storage-keys.client.ts` copies keys saved under earlier names (`fbs:*`, `custom-pocs`) to the current ones.
+  (`bookaspace:booking-tour-done`, `bookaspace:picked-a-time`, `bookaspace:welcome-hidden`). The old build's booking page has the walkthrough and the help too. `plugins/storage-keys.client.ts` copies keys saved under earlier names to the current ones.
 
 Where the code is:
 

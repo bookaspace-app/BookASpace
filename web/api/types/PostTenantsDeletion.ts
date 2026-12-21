@@ -3,7 +3,7 @@
 * Do not edit manually.
 */
 
-import type { Problem } from './Problem'
+import type { ProblemDetails } from './ProblemDetails'
 import type { TenantsDeletionPostRequest } from './TenantsDeletionPostRequest'
 import type { TenantsDeletionPostResponse } from './TenantsDeletionPostResponse'
 
@@ -13,7 +13,11 @@ export type PostTenantsDeletionPath = {
 
 export type PostTenantsDeletionStatus200 = TenantsDeletionPostResponse;
 
-export type PostTenantsDeletionStatus400 = Problem;
+/**
+ * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
+ * @type object
+*/
+export type PostTenantsDeletionStatus400 = ProblemDetails;
 
 export type PostTenantsDeletionStatus401 = unknown;
 

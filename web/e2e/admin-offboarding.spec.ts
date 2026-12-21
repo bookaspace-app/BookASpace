@@ -18,7 +18,7 @@ const deleteAfter = () => new Date(Date.now() + 30 * 86_400_000).toISOString()
 /** An organization that is kept, and answered from as the API does: usable, then to be deleted, then usable again. */
 function organization({ role = 'Admin', tenantStatus = 'Active', exportLimited = false } = {}) {
   const state = { tenantStatus, deleteAfter: tenantStatus === 'PendingDeletion' ? deleteAfter() : null as string | null, asked: [] as { confirm: string }[] }
-  const refusal = (code: string): Reply => ({ ...json({ title: 'Not available', status: 403, detail: 'This organisation is not available.', code }, 403), contentType: 'application/problem+json' })
+  const refusal = (code: string): Reply => problem(403, [{ name: 'generalErrors', reason: 'This organization is not available.', code }])
   const usable = (answer: () => Reply) => () => state.tenantStatus === 'PendingDeletion' ? refusal('pending-deletion') : state.tenantStatus === 'Suspended' ? refusal('unavailable') : answer()
   const limited = () => problem(429, [{ name: 'x', reason: 'slow down', code: 'rate-limited' }])
   const table: Table = {

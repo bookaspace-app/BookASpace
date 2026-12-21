@@ -4,11 +4,15 @@
 */
 
 import type { AuthLoginPostRequest } from './AuthLoginPostRequest'
-import type { Problem } from './Problem'
+import type { ProblemDetails } from './ProblemDetails'
 
 export type PostAuthLoginStatus204 = unknown;
 
-export type PostAuthLoginStatus400 = Problem;
+/**
+ * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
+ * @type object
+*/
+export type PostAuthLoginStatus400 = ProblemDetails;
 
 export type PostAuthLoginBody = AuthLoginPostRequest;
 

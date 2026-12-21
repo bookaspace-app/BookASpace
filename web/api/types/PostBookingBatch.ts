@@ -5,11 +5,15 @@
 
 import type { Booking } from './Booking'
 import type { BookingBatchPostRequest } from './BookingBatchPostRequest'
-import type { Problem } from './Problem'
+import type { ProblemDetails } from './ProblemDetails'
 
 export type PostBookingBatchStatus200 = Booking[];
 
-export type PostBookingBatchStatus400 = Problem;
+/**
+ * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
+ * @type object
+*/
+export type PostBookingBatchStatus400 = ProblemDetails;
 
 export type PostBookingBatchStatus401 = unknown;
 

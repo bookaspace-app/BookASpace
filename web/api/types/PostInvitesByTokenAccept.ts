@@ -5,7 +5,7 @@
 
 import type { InvitesByTokenAcceptPostRequest } from './InvitesByTokenAcceptPostRequest'
 import type { InvitesByTokenAcceptPostResponse } from './InvitesByTokenAcceptPostResponse'
-import type { Problem } from './Problem'
+import type { ProblemDetails } from './ProblemDetails'
 
 export type PostInvitesByTokenAcceptPath = {
     token: string;
@@ -13,7 +13,11 @@ export type PostInvitesByTokenAcceptPath = {
 
 export type PostInvitesByTokenAcceptStatus200 = InvitesByTokenAcceptPostResponse;
 
-export type PostInvitesByTokenAcceptStatus400 = Problem;
+/**
+ * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
+ * @type object
+*/
+export type PostInvitesByTokenAcceptStatus400 = ProblemDetails;
 
 export type PostInvitesByTokenAcceptStatus401 = unknown;
 

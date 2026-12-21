@@ -5,7 +5,7 @@ import { CalendarDateTime, fromDate, toCalendarDate, toZoned, type CalendarDate,
 // Booking slots, worked out in the organization's time zone rather than the browser's: the organization is where the facilities are, and a
 // day, or a slot on the half hour, is one there. Times are real moments (a Date), and it is only when they are drawn that they are shifted.
 
-// Keep in sync with the API's limit of slots together (MAX_SLOTS in api/.../bookings/BookingRules.kt)
+// Keep in sync with the API's limit of slots together (MaxSlots in the validators of the booking requests)
 export const MAX_BATCH_SLOTS = 50
 
 export interface Slot {

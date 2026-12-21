@@ -1,5 +1,5 @@
 import type { FormError } from '@nuxt/ui'
-import { ResponseError, type Problem } from '~/api'
+import { ResponseError, type ProblemDetails } from '~/api'
 
 /**
  * The problem details the API sends when it rejects a request, such as validation errors or
@@ -7,7 +7,7 @@ import { ResponseError, type Problem } from '~/api'
  */
 export function getProblemDetails(error: unknown) {
   if (error instanceof ResponseError && error.contentType?.includes('problem+json')) {
-    return error.data as Problem
+    return error.data as ProblemDetails
   }
 
   return undefined

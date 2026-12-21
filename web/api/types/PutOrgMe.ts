@@ -5,7 +5,7 @@
 
 import type { OrgGetMe } from './OrgGetMe'
 import type { OrgMePutRequest } from './OrgMePutRequest'
-import type { Problem } from './Problem'
+import type { ProblemDetails } from './ProblemDetails'
 
 export type PutOrgMePath = {
     slug: string;
@@ -13,7 +13,11 @@ export type PutOrgMePath = {
 
 export type PutOrgMeStatus200 = OrgGetMe;
 
-export type PutOrgMeStatus400 = Problem;
+/**
+ * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
+ * @type object
+*/
+export type PutOrgMeStatus400 = ProblemDetails;
 
 export type PutOrgMeStatus401 = unknown;
 

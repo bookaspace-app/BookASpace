@@ -13,7 +13,7 @@ const slug = computed(() => String(useRoute().params.slug))
 
 // What went wrong decides what is said: an organization that isn't there, or that they aren't in, look the same on purpose
 const status = computed(() => getErrorStatus(props.error))
-const code = computed(() => (getProblemDetails(props.error) as { code?: string } | undefined)?.code)
+const code = computed(() => getErrorCodes(props.error)[0])
 
 // One that is to be deleted says when, and an admin of it can take that back, until it has been
 const { data: me } = useGetMe()

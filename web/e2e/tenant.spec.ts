@@ -173,7 +173,7 @@ test.describe('somebody who can\'t see the organization', () => {
   test('one they are waiting to be let in to says so, and doesn\'t send them to sign in', async ({ page, goto, api }) => {
     await api({
       'GET /me': () => json({ id: 'a', name: 'S', email: null, memberships: [] }),
-      'GET /t/acme': () => ({ status: 403, contentType: 'application/problem+json', body: JSON.stringify({ title: 'Waiting for approval', status: 403, code: 'pending' }) }),
+      'GET /t/acme': () => problem(403, [{ name: 'generalErrors', reason: 'An admin has to let you in first.', code: 'pending' }]),
     })
 
     await goto('/t/acme', { waitUntil: 'hydration' })
