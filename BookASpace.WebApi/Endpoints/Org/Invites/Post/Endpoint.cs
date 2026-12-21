@@ -2,7 +2,6 @@ using FastEndpoints;
 using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data.Entities;
-using BookASpace.WebApi.Endpoints.Org.Members;
 using BookASpace.WebApi.Tenancy;
 using Microsoft.Extensions.Options;
 

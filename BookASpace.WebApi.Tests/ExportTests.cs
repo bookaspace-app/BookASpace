@@ -4,7 +4,6 @@ using System.Text.Json;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tests.Data;
 using BookASpace.WebApi.Tests.Helpers;
-using DataBooking = BookASpace.WebApi.Data.Entities.Booking;
 
 namespace BookASpace.WebApi.Tests;
 

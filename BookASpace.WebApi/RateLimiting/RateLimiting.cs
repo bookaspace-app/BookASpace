@@ -1,4 +1,3 @@
-using System.Net;
 using System.Threading.RateLimiting;
 using BookASpace.WebApi.Telemetry;
 using Microsoft.AspNetCore.HttpOverrides;

@@ -1,5 +1,4 @@
 using FluentValidation;
-using BookASpace.WebApi.Data.Entities;
 using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
 
 namespace BookASpace.WebApi.Endpoints.Org.Facilities;

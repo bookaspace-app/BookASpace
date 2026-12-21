@@ -1,7 +1,6 @@
 using System.Linq.Expressions;
 using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Data.Entities;
-using BookASpace.WebApi.Entities;
 using SqlSugar;
 using Otp = BookASpace.WebApi.Entities.Otp;
 

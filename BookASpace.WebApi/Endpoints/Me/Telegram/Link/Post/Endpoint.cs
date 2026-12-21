@@ -1,6 +1,5 @@
 using FastEndpoints;
 using BookASpace.WebApi.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.TelegramLinks;
 

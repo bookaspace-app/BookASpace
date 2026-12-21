@@ -1,6 +1,5 @@
 using BookASpace.WebApi.Bookings;
 using FastEndpoints;
-using BookASpace.WebApi.Endpoints.Org.Bookings;
 using FluentValidation;
 
 namespace BookASpace.WebApi.Endpoints.Org.Bookings.Post;

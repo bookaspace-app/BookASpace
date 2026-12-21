@@ -2,7 +2,6 @@ using FastEndpoints;
 using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Auth.Clerk;
-using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
 
 namespace BookASpace.WebApi.Endpoints.Org.Teams.ById.Delete;

@@ -1,6 +1,5 @@
 using FluentValidation;
 using BookASpace.WebApi.Data.Entities;
-using BookASpace.WebApi.Tenancy;
 
 namespace BookASpace.WebApi.Endpoints.Org.Members;
 

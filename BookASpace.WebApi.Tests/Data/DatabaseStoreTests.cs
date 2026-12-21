@@ -1,4 +1,3 @@
-using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Repository.Database;
 using Microsoft.Extensions.Configuration;

@@ -3,7 +3,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <UserSecretsId>57bcd9b0-a2e7-405b-a92c-9de0d882cbc9</UserSecretsId>
   </PropertyGroup>
 
@@ -14,7 +13,6 @@
     <PackageReference Include="FastEndpoints.Security" Version="9.0.0" />
     <PackageReference Include="FastEndpoints.Swagger" Version="9.0.0" />
     <PackageReference Include="Google.Apis.Calendar.v3" Version="1.77.0.4285" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
     <PackageReference Include="Scalar.AspNetCore" Version="3.3.0" />
     <PackageReference Include="SqlSugarCore" Version="5.1.4.221" />
     <PackageReference Include="Telegram.Bot" Version="22.10.3.3" />
@@ -22,12 +20,6 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Data\Migrations\*.sql" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Content Include="..\.dockerignore">
-      <Link>.dockerignore</Link>
-    </Content>
   </ItemGroup>
 
   <ItemGroup>

@@ -3,7 +3,6 @@ using System.Text.Json;
 using FastEndpoints;
 using BookASpace.WebApi.RateLimiting;
 using BookASpace.WebApi.Telemetry;
-using Microsoft.AspNetCore.RateLimiting;
 using BookASpace.WebApi.Auth.Clerk;
 using Microsoft.Extensions.Options;
 

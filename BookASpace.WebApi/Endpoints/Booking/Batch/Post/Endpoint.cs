@@ -1,7 +1,6 @@
 using FastEndpoints;
 using FastEndpoints.Security;
 using BookASpace.WebApi.Bookings;
-using BookASpace.WebApi.Events;
 using BookASpace.WebApi.Repository;
 using FluentValidation.Results;
 
@@ -14,8 +13,7 @@ namespace BookASpace.WebApi.Endpoints.Booking.Batch.Post;
 public class Endpoint(
     IBookingService bookingService,
     IUserRepository userRepository,
-    IFacilityRepository facilityRepository,
-    BackgroundPublisher publisher
+    IFacilityRepository facilityRepository
 ) : Endpoint<Request, List<Entities.Booking>>
 {
     public override void Configure()
@@ -85,24 +83,6 @@ public class Endpoint(
         }
 
         ThrowIfAnyErrors();
-
-        foreach (var booking in bookings)
-        {
-            publisher.Publish(
-                new BookingCreatedEvent
-                {
-                    Id = booking.Id,
-                    FacilityName = booking.FacilityName,
-                    Title = booking.Title,
-                    Description = booking.Description,
-                    ContactName = booking.ContactName,
-                    ContactPhone = booking.ContactPhone,
-                    StartDateTime = booking.StartDateTime,
-                    EndDateTime = booking.EndDateTime,
-                    UserPhone = booking.UserPhone,
-                }
-            );
-        }
 
         await Send.OkAsync(bookings, ct);
     }

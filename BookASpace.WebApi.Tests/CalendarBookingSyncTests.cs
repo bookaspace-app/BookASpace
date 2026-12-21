@@ -10,7 +10,6 @@ using Google.Apis.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Booking = BookASpace.WebApi.Entities.Booking;
-using DataBooking = BookASpace.WebApi.Data.Entities.Booking;
 
 namespace BookASpace.WebApi.Tests;
 

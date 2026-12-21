@@ -1,5 +1,4 @@
 using FastEndpoints;
-using BookASpace.WebApi.Endpoints.Org.Bookings;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Bookings;
 using BookASpace.WebApi.Tenancy;

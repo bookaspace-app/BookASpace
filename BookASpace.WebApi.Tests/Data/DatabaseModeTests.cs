@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using BookASpace.WebApi.Data.Entities;
-using BookASpace.WebApi.Entities;
 using BookASpace.WebApi.Outbox;
 using BookASpace.WebApi.Tests.Fakes;
 using BookASpace.WebApi.Tests.Helpers;

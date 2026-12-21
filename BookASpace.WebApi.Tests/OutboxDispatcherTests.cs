@@ -5,7 +5,6 @@ using BookASpace.WebApi.Tests.Data;
 using BookASpace.WebApi.Tests.Helpers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using SqlSugar;
 
 namespace BookASpace.WebApi.Tests;

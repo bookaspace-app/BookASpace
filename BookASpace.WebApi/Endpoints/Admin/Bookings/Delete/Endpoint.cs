@@ -1,6 +1,5 @@
 using FastEndpoints;
 using FastEndpoints.Security;
-using BookASpace.WebApi.Events;
 using BookASpace.WebApi.Bookings;
 using BookASpace.WebApi.Repository;
 
@@ -14,8 +13,7 @@ public class Request
 
 public class Endpoint(
     IBookingService bookingService,
-    IUserRepository userRepository,
-    BackgroundPublisher publisher
+    IUserRepository userRepository
 ) : Endpoint<Request>
 {
     public override void Configure()
@@ -45,22 +43,6 @@ public class Endpoint(
         }
 
         await bookingService.DeleteAsync(booking.Id, phone, ct);
-
-        publisher.Publish(
-            new BookingDeletedEvent
-            {
-                Id = booking.Id,
-                FacilityName = booking.FacilityName,
-                Title = booking.Title,
-                Description = booking.Description,
-                ContactName = booking.ContactName,
-                ContactPhone = booking.ContactPhone,
-                StartDateTime = booking.StartDateTime,
-                EndDateTime = booking.EndDateTime,
-                UserPhone = booking.UserPhone,
-                CancelledByPhone = phone,
-            }
-        );
 
         await Send.NoContentAsync(ct);
     }

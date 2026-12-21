@@ -1,4 +1,3 @@
-using BookASpace.WebApi.Data.Entities;
 using SqlSugar;
 using DataBooking = BookASpace.WebApi.Data.Entities.Booking;
 using DataFacility = BookASpace.WebApi.Data.Entities.Facility;

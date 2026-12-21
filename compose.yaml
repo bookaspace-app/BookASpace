@@ -3,7 +3,7 @@
     image: bookaspace.webapi
     build:
       context: .
-      dockerfile: BookASpace.WebApi/Dockerfile
+      dockerfile: Dockerfile
 
   # Copies the old database into the new one. Not started with the rest: docker compose --profile import run --rm importer
   # Set ConnectionStrings__db (the new, migrated database) and Import__Source (the old one, read only), see BookASpace.Importer/README.md

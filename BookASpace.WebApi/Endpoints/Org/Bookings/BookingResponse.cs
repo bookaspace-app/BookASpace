@@ -1,7 +1,6 @@
 using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Bookings;
 using BookASpace.WebApi.Data;
-using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
 using DataBooking = BookASpace.WebApi.Data.Entities.Booking;
 

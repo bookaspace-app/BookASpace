@@ -1,7 +1,6 @@
 using FastEndpoints;
 using FastEndpoints.Security;
 using BookASpace.WebApi.Bookings;
-using BookASpace.WebApi.Events;
 using BookASpace.WebApi.Repository;
 
 namespace BookASpace.WebApi.Endpoints.Booking.Post;
@@ -9,8 +8,7 @@ namespace BookASpace.WebApi.Endpoints.Booking.Post;
 public class Endpoint(
     IBookingService bookingService,
     IUserRepository userRepository,
-    IFacilityRepository facilityRepository,
-    BackgroundPublisher publisher
+    IFacilityRepository facilityRepository
 ) : Endpoint<Request, Entities.Booking>
 {
     public override void Configure()
@@ -62,21 +60,6 @@ public class Endpoint(
             await Send.ErrorsAsync(cancellation: ct);
             return;
         }
-
-        publisher.Publish(
-            new BookingCreatedEvent
-            {
-                Id = booking.Id,
-                FacilityName = booking.FacilityName,
-                Title = booking.Title,
-                Description = booking.Description,
-                ContactName = booking.ContactName,
-                ContactPhone = booking.ContactPhone,
-                StartDateTime = booking.StartDateTime,
-                EndDateTime = booking.EndDateTime,
-                UserPhone = booking.UserPhone,
-            }
-        );
 
         await Send.CreatedAtAsync<Booking.ById.Get.Endpoint>(
             new { booking.Id },

@@ -3,7 +3,6 @@ using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Data;
 using BookASpace.WebApi.RateLimiting;
 using BookASpace.WebApi.Telemetry;
-using Microsoft.AspNetCore.RateLimiting;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;

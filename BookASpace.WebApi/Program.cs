@@ -10,7 +10,6 @@ using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Endpoints.Org.Bookings;
 using BookASpace.WebApi.Endpoints.Auth;
-using BookASpace.WebApi.Events;
 using BookASpace.WebApi.Health;
 using BookASpace.WebApi.Middleware;
 using BookASpace.WebApi.Notifications;
@@ -24,7 +23,6 @@ using BookASpace.WebApi.Tenancy;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.Options;
-using OpenTelemetry.Metrics;
 using Scalar.AspNetCore;
 using SqlSugar;
 using Telegram.Bot;
@@ -117,8 +115,6 @@ builder.Services.AddHostedService<DatabaseGaugesService>();
 // Counters and timers from BookASpaceMetrics. Exported wherever OTEL_EXPORTER_OTLP_ENDPOINT points, once the meter is named here.
 builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(BookASpaceMetrics.MeterName));
 
-builder.Services.AddSingleton<BackgroundPublisher>();
-builder.Services.AddHostedService(sp => sp.GetRequiredService<BackgroundPublisher>());
 
 builder.Services.AddScoped<TraceIdMiddleware>();
 builder.Services.AddScoped<ReadOnlyMiddleware>();
@@ -133,8 +129,7 @@ builder.Services.AddScoped<IOtpRepository, DatabaseOtpRepository>();
 builder.Services.AddScoped<IBookingService, DatabaseBookingService>();
 
 // Work that runs after a change is saved, such as telling people about it. It is written in the same
-// transaction as the change, so the events the endpoints publish are turned off.
-builder.Services.Configure<EventOptions>(options => options.Enabled = false);
+// transaction as the change.
 builder.Services.Configure<OutboxOptions>(builder.Configuration.GetSection("Outbox"));
 builder.Services.AddSingleton<OutboxSignal>();
 builder.Services.AddSingleton<OutboxDispatcher>();

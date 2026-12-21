@@ -1,11 +1,9 @@
 using FastEndpoints;
 using BookASpace.WebApi.Data.Repositories;
-using BookASpace.WebApi.Endpoints.Org.Bookings;
 using FluentValidation.Results;
 using BookASpace.WebApi.Auth.Clerk;
 using BookASpace.WebApi.Bookings;
 using BookASpace.WebApi.Data;
-using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
 
 namespace BookASpace.WebApi.Endpoints.Org.Bookings.Post;
