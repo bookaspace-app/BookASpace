@@ -1,9 +1,10 @@
+bin/
+obj/
+/packages/
+riderModule.iml
+/_ReSharper.Caches/
 .idea/
+*.user
 node_modules/
 .unikraft/
-build/
-.gradle/
-.kotlin/
-
-# Local settings for docker compose, see .env.example
-.env
+.vs/

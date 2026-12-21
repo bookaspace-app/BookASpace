@@ -1,6 +1,0 @@
-package app.bookaspace.testing
-
-import kotlin.test.assertEquals
-
-/** That this many bookings are stored, so a booking that is meant to be gone, or to be there, is. */
-suspend fun DatabaseApiFactory.assertStoredBookings(expected: Int) = assertEquals(expected, storedBookingCount())

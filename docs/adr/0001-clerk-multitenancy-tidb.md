@@ -1,19 +1,7 @@
 # ADR 0001: Clerk login, DB-backed multi-tenancy, TiDB storage
 
 - Status: Accepted (roadmap in progress, see [Delivery](#delivery))
-- Scope: `Fbs.WebApi`, `Fbs.WebApp` (now `web/`), `Fbs.AppHost`, deployment
-
-> Note, 2026-12-17: later changes superseded some parts of this record. The decisions stand: Clerk for sign-in, a tenant for each organization, and TiDB for storage.
-> What changed is how they are built and what they are called.
->
-> - The backend is written in Kotlin, in `api/` and `migrator/`, and not in .NET. FastEndpoints, SqlSugar and `Fbs.AppHost` are gone. The API uses Ktor and Exposed.
-> - The schema was redesigned. Tables have plural snake_case names (`tenants`, `members`, `bookings`), real foreign keys, enums stored by name, and Flyway migrations.
->   The table and column names below (`Tenant`, `TenantMember`, `Booking.Conduct`, and so on) are the old ones. See [Database](../../README.md#database).
-> - The data of the .NET version is copied by `importer/` (`bookaspace-import`). See [Moving from the .NET version](../../README.md#moving-from-the-net-version).
-> - Generic words replaced military ones: unit is team, conduct is title, POC is contact, and nominal roll is roster.
-> - "Fbs" is now "BookASpace" in names: packages, metrics, the trace header, the database name and the project names.
->
-> The text below is left as it was written. Its names, and its mentions of .NET and SqlSugar, describe the system of the time.
+- Scope: `Fbs.WebApi`, `Fbs.WebApp`, `Fbs.AppHost`, deployment
 
 ## Context
 
@@ -96,7 +84,7 @@ TiDB (SqlSugar, TenantId on every tenant-owned row)
   `TenantMember` row, and returns 404 (not 403) to non-members so slugs cannot be enumerated. The
   SPA mirrors this as `/t/:slug/...`, so Vue Query keys include the slug and caches cannot bleed
   across tenants.
-- Outside the group: `/me`, `/tenants`, `/invites/{token}`, `/telegram`, `/webhooks/clerk`,
+- Outside the group: `/Me`, `/Tenants`, `/Invites/{token}`, `/Telegram`, `/webhooks/clerk`,
   `/bot`, and the legacy claim endpoints.
 - Roles are `Admin` and `Member`, stored in the DB and checked per request (lookup cached 10-30 s
   at most). The last admin cannot be demoted or removed.
@@ -167,7 +155,7 @@ index.
 
 - One global bot, private chats only, webhook protected by a secret token. Remove `SetWebhook`
   from startup. Use separate bots for dev, staging and prod.
-- Linking: a signed-in user calls `POST /me/telegram/link` and gets `t.me/<bot>?start=<token>`
+- Linking: a signed-in user calls `POST /Me/Telegram/Link` and gets `t.me/<bot>?start=<token>`
   (128-bit, hashed, single-use, 10 min, bound to the user).
 - Handlers must tolerate users with no Telegram, format times in the tenant time zone, and show the
   tenant name for users in several tenants.
@@ -192,7 +180,7 @@ index.
 
 - Indexes: `(TenantId, StartUtc)`, `(TenantId, FacilityId, StartUtc, EndUtc)`,
   `(TenantId, BookedByMemberId, StartUtc)`.
-- `GET /booking` currently returns every booking ever and the UI filters client-side. When the API
+- `GET /Booking` currently returns every booking ever and the UI filters client-side. When the API
   contract changes, add `from`, `to`, `facilityId`, `mine` and cursor paging with a default window
   of about 30 days back plus the future.
 
@@ -257,8 +245,8 @@ index.
   until admin screens ship (`ReferenceData:Sheets:Enabled`: the sheet decides membership, names,
   units, facilities and the roster, and the database keeps who is an admin, notification scope and
   the Telegram chat, since the sheet is no longer written to). Rollback within about 48 h: an
-  `export-legacy` command writes post-T0 bookings back as legacy blobs. This cutover is done, and its
-  runbook has been removed.
+  `export-legacy` command writes post-T0 bookings back as legacy blobs. The steps are in
+  [the runbook](../runbooks/cutover-1-database.md).
 - **Cutover 2 (identity)** flips web and API to Clerk in one release with no dual auth. Existing
   members claim their account: a broadcast to all legacy chat IDs links to `/claim/3sib`; after
   Clerk sign-in the bot deep link matches the chat to the unclaimed member's `LegacyChatId` and the
@@ -270,7 +258,7 @@ index.
 
 Fix-now items, independent of the rewrite and exploitable in production today:
 
-1. **Telegram account takeover.** `POST /bot` is anonymous, `SetWebhook` sets no secret token
+1. **Telegram account takeover.** `POST /Bot` is anonymous, `SetWebhook` sets no secret token
    (`Program.cs`), and the handler trusts `contact.PhoneNumber` without checking it belongs to the
    sender. Anyone can bind their chat ID to a known member's phone, request that phone's OTP and
    sign in as them, admins included.
@@ -334,8 +322,8 @@ Each is a small PR stacked on the one before.
 Each is a small PR stacked on the one before, and additive: the phone number and cookie sign-in keeps working
 until the web app moves over.
 
-- [x] Clerk session tokens accepted alongside it, with accounts made on first sight, `GET /me` (#237)
-- [x] Organisations: `POST /tenants`, `/t/{slug}` routing that only lets active members in, settings for admins (#238)
+- [x] Clerk session tokens accepted alongside it, with accounts made on first sight, `GET /Me` (#237)
+- [x] Organisations: `POST /Tenants`, `/t/{slug}` routing that only lets active members in, settings for admins (#238)
 - [x] Units, facilities and members, managed by admins, with the last admin protected
 - [x] Bookings under `/t/{slug}`, with windowed lists
 - [x] Invites and approval (hashed token, uses taken atomically, pending until approved)

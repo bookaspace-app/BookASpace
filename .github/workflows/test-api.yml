@@ -6,62 +6,63 @@ permissions:
 on:
   pull_request:
     paths:
-      - "api/**"
-      - "migrator/**"
-      - "importer/**"
-      - "gradle/**"
-      - "gradlew"
-      - "gradlew.bat"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - "gradle.properties"
-      - "Dockerfile"
+      - "Fbs.AppHost/**"
+      - "Fbs.DbMigrator/**"
+      - "Fbs.ServiceDefaults/**"
+      - "Fbs.WebApi/**"
+      - "Fbs.WebApi.Tests/**"
+      - "Fbs.slnx"
+      - "global.json"
       - ".github/workflows/test-api.yml"
   push:
     branches:
       - main
     paths:
-      - "api/**"
-      - "migrator/**"
-      - "importer/**"
-      - "gradle/**"
-      - "gradlew"
-      - "gradlew.bat"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - "gradle.properties"
-      - "Dockerfile"
+      - "Fbs.AppHost/**"
+      - "Fbs.DbMigrator/**"
+      - "Fbs.ServiceDefaults/**"
+      - "Fbs.WebApi/**"
+      - "Fbs.WebApi.Tests/**"
+      - "Fbs.slnx"
+      - "global.json"
       - ".github/workflows/test-api.yml"
+
+defaults:
+  run:
+    shell: pwsh
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: true
+      NUGET_XMLDOC_MODE: skip
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-dotnet@v6
         with:
-          distribution: temurin
-          java-version: 21
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: |
+            global.json
+            **/*.csproj
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - name: Restore dependencies
+        run: dotnet restore
 
       - name: Build
-        run: ./gradlew --no-daemon assemble
+        run: dotnet build --no-restore --configuration Release
 
-      # The tests start TiDB (pingcap/tidb:v8.5.8) with Testcontainers, which needs the Docker that the runner has
-      - name: Run tests
-        run: ./gradlew --no-daemon test
-
-      - name: Upload test reports
-        if: always()
-        uses: actions/upload-artifact@v4
+      - name: Enable Automated Test Report Artifact Upload
+        uses: actions/github-script@v9
         with:
-          name: test-reports
-          path: |
-            api/build/reports/tests
-            migrator/build/reports/tests
-          if-no-files-found: ignore
+          script: |
+            core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env['ACTIONS_RUNTIME_TOKEN']);
+            core.exportVariable('ACTIONS_RESULTS_URL', process.env['ACTIONS_RESULTS_URL']);
+
+      - name: Run tests
+        run: dotnet test --no-build --configuration Release
