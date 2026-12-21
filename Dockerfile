@@ -12,18 +12,18 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["Fbs.WebApi/Fbs.WebApi.csproj", "Fbs.WebApi/"]
-RUN dotnet restore "Fbs.WebApi/Fbs.WebApi.csproj"
+COPY ["BookASpace.WebApi/BookASpace.WebApi.csproj", "BookASpace.WebApi/"]
+RUN dotnet restore "BookASpace.WebApi/BookASpace.WebApi.csproj"
 COPY . .
-WORKDIR "/src/Fbs.WebApi"
-RUN dotnet build "Fbs.WebApi.csproj" -c $BUILD_CONFIGURATION -o /app/build
+WORKDIR "/src/BookASpace.WebApi"
+RUN dotnet build "BookASpace.WebApi.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "Fbs.WebApi.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "BookASpace.WebApi.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 # The migrator goes in the same folder, so a hook that runs in the container can apply the schema:
-# dotnet Fbs.DbMigrator.dll apply. It shares the API's assemblies, so this adds little
-RUN dotnet publish "/src/Fbs.DbMigrator/Fbs.DbMigrator.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+# dotnet BookASpace.DbMigrator.dll apply. It shares the API's assemblies, so this adds little
+RUN dotnet publish "/src/BookASpace.DbMigrator/BookASpace.DbMigrator.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 # Created here so it can be copied below, owned by the app user
 RUN mkdir /app/keys
 
@@ -34,4 +34,4 @@ COPY --from=publish /app/publish .
 # across redeploys. Owned by the app user so a new volume mounted over it is writable too.
 COPY --from=publish --chown=$APP_UID:$APP_UID /app/keys ./keys
 ENV DataProtection__KeysPath=/app/keys
-ENTRYPOINT ["dotnet", "Fbs.WebApi.dll"]
+ENTRYPOINT ["dotnet", "BookASpace.WebApi.dll"]

@@ -1,6 +1,6 @@
 ﻿services:
-  fbs.webapi:
-    image: fbs.webapi
+  bookaspace.webapi:
+    image: bookaspace.webapi
     build:
       context: .
-      dockerfile: Fbs.WebApi/Dockerfile
+      dockerfile: BookASpace.WebApi/Dockerfile

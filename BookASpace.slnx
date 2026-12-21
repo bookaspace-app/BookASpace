@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="compose.yaml" />
+  </Folder>
+  <Project Path="BookASpace.AppHost/BookASpace.AppHost.csproj" />
+  <Project Path="BookASpace.DbMigrator/BookASpace.DbMigrator.csproj" />
+  <Project
+    Path="BookASpace.ServiceDefaults/BookASpace.ServiceDefaults.csproj"
+    Id="eba2cf49-a221-4e7e-a80f-5a31c0f6036c"
+  />
+  <Project Path="BookASpace.WebApi.Tests/BookASpace.WebApi.Tests.csproj" />
+  <Project Path="BookASpace.WebApi/BookASpace.WebApi.csproj" />
+</Solution>

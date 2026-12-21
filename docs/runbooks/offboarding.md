@@ -18,7 +18,7 @@ An admin can delete their organisation, and it is deleted for good some days lat
 Once a day is enough. On Coolify, a scheduled task in the API's container, or the migrator's:
 
 ```bash
-dotnet Fbs.DbMigrator.dll purge-tenants
+dotnet BookASpace.DbMigrator.dll purge-tenants
 ```
 
 It logs what it deleted, by organisation and by kind, and "No organisation is due to be deleted." when there is none. It is safe to run twice, or
@@ -27,7 +27,7 @@ at the same time as somebody restoring: an organisation is locked and looked at 
 To see what it would do first:
 
 ```bash
-dotnet Fbs.DbMigrator.dll purge-tenants --dry-run
+dotnet BookASpace.DbMigrator.dll purge-tenants --dry-run
 ```
 
 ## Somebody has to be erased sooner
@@ -35,8 +35,8 @@ dotnet Fbs.DbMigrator.dll purge-tenants --dry-run
 For a request to have an organisation's data erased before the days are up (a request under the PDPA, say):
 
 1. Have an admin of the organisation ask for it to be deleted in the app. Nothing is deleted for an organisation that hasn't been asked to be.
-2. `dotnet Fbs.DbMigrator.dll purge-tenants --tenant <slug> --dry-run`, to see what will go.
-3. `dotnet Fbs.DbMigrator.dll purge-tenants --tenant <slug> --early`.
+2. `dotnet BookASpace.DbMigrator.dll purge-tenants --tenant <slug> --dry-run`, to see what will go.
+3. `dotnet BookASpace.DbMigrator.dll purge-tenants --tenant <slug> --early`.
 
 It exits with 1 if there is no such organisation, or it isn't to be deleted, or (without `--early`) it isn't due yet.
 

@@ -78,8 +78,8 @@ The last thing that can be undone by deploying the old build. Everything after i
 Only now, and by the migrator, which will not drop anything without being told to:
 
 ```bash
-dotnet Fbs.DbMigrator.dll diff
-dotnet Fbs.DbMigrator.dll apply --allow-destructive
+dotnet BookASpace.DbMigrator.dll diff
+dotnet BookASpace.DbMigrator.dll apply --allow-destructive
 ```
 
 What goes: the `LoginOtp` and `RosterEntry` and `MemberClaimToken` tables, and `TenantMember.LegacyChatId` and `Tenant.LegacyClaimEnabled`. Read the diff first,

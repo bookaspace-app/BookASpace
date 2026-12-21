@@ -1,11 +1,11 @@
 # ADR 0001: Clerk login, DB-backed multi-tenancy, TiDB storage
 
 - Status: Accepted (roadmap in progress, see [Delivery](#delivery))
-- Scope: `Fbs.WebApi`, `Fbs.WebApp`, `Fbs.AppHost`, deployment
+- Scope: `BookASpace.WebApi`, `web`, `BookASpace.AppHost`, deployment
 
 ## Context
 
-Fbs is a single-organisation (3SIB) facility booking system.
+BookASpace is a single-organisation (3SIB) facility booking system.
 
 - **Storage.** Users, Facilities, Nominal Roll and OTPs are Google Sheet tabs. Bookings are
   MemoryPack blobs inside Google Calendar events (`extendedProperties.shared.Data`), mirrored into
@@ -50,14 +50,14 @@ Calendar sync as an option on top.
 Browser: Nuxt SPA + Clerk JS
    | Authorization: Bearer <Clerk JWT: sub, email, name, azp>
    v
-Fbs.WebApi (.NET 10, FastEndpoints)
+BookASpace.WebApi (.NET 10, FastEndpoints)
    |- JwtBearer (Clerk JWKS) -> user; /t/{slug}/... group resolves tenant + membership
    |- BookingService: tx -> lock facilities -> overlap check (current read) -> insert + outbox
    |- POST /webhooks/clerk (user.deleted) | POST /bot (secret token)
    '- hosted: OutboxDispatcher -> Telegram notifier | Calendar sync worker
    v
 TiDB (SqlSugar, TenantId on every tenant-owned row)
-   Fbs.DbMigrator: diff | apply | import-legacy | verify-legacy
+   BookASpace.DbMigrator: diff | apply | import-legacy | verify-legacy
    Google Calendar (optional, per tenant, one-way)   Telegram (per-user link)
 ```
 
@@ -300,7 +300,7 @@ Each is a small PR stacked on the one before.
 - [x] Spike S3 recorded, with a reproducible script (#222)
 - [x] SqlSugar client and a TiDB test fixture, tests run on TiDB in CI (#223)
 - [x] Phase 1 entities and the schema inspector (#224)
-- [x] `Fbs.DbMigrator` (`diff`, `apply`) and a startup schema check (#225)
+- [x] `BookASpace.DbMigrator` (`diff`, `apply`) and a startup schema check (#225)
 - [x] Repository interfaces (#226) and `IBookingService` (#227) as the seams
 - [x] Users, facilities, roster and login codes in the database, behind `Storage:Provider` (#228)
 - [x] `DatabaseBookingService`: facility lock plus locking read, batches, immutable creator, soft cancel (#229)
