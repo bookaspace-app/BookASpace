@@ -4,6 +4,7 @@ using System.Net;
 using System.Text.Json;
 using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Data.Entities;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Outbox;
 using BookASpace.WebApi.Telemetry;
 using SqlSugar;
@@ -48,7 +49,7 @@ public sealed class TelegramBookingNotifier(
         var payload = Parse(message);
         var tenantId = message.TenantId;
         var tenant =
-            await sql.Queryable<Tenant>().FirstAsync(t => t.Id == tenantId, cancellationToken)
+            await new TenantRepository(sql).FindAsync(tenantId, cancellationToken)
             ?? throw new OutboxPermanentFailureException($"Tenant {tenantId} does not exist.");
         if (tenant.Status != TenantStatus.Active)
         {
@@ -66,9 +67,9 @@ public sealed class TelegramBookingNotifier(
             throw new OutboxPermanentFailureException("None of the bookings exist.");
         }
 
-        var facilities = (await sql.Queryable<DataFacility>().Where(f => f.TenantId == tenantId).ToListAsync(cancellationToken)).ToDictionary(f => f.Id);
-        var members = (await sql.Queryable<TenantMember>().Where(m => m.TenantId == tenantId).ToListAsync(cancellationToken)).ToDictionary(m => m.Id);
-        var teams = (await sql.Queryable<DataTeam>().Where(u => u.TenantId == tenantId).ToListAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Name);
+        var facilities = (await new FacilityRepository(sql).ListAsync(tenantId, cancellationToken)).ToDictionary(f => f.Id);
+        var members = await new MemberRepository(sql).ByIdAsync(tenantId, cancellationToken);
+        var teams = (await new TeamRepository(sql).ListAsync(tenantId, cancellationToken)).ToDictionary(u => u.Id, u => u.Name);
         var zone = TenantTimeZone.Of(tenant);
 
         // In the order they were made in, which the message lists them in

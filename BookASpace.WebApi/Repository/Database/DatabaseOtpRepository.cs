@@ -8,14 +8,11 @@ namespace BookASpace.WebApi.Repository.Database;
 
 public class DatabaseOtpRepository(ISqlSugarClient sql) : IOtpRepository
 {
-    public async Task<List<Otp>> GetListAsync(CancellationToken cancellationToken = default) =>
+    private async Task<List<Otp>> GetListAsync(CancellationToken cancellationToken = default) =>
         (await sql.Queryable<LoginCode>().ToListAsync(cancellationToken)).Select(ToOtp).ToList();
 
     public async Task<Otp?> FindAsync(Expression<Func<Otp, bool>> predicate, CancellationToken cancellationToken = default) =>
         (await GetListAsync(cancellationToken)).SingleOrDefault(predicate.Compile());
-
-    public async Task<Otp> GetAsync(Expression<Func<Otp, bool>> predicate, CancellationToken cancellationToken = default) =>
-        (await GetListAsync(cancellationToken)).Single(predicate.Compile());
 
     public async Task<Otp> InsertAsync(Otp entity, CancellationToken cancellationToken = default)
     {

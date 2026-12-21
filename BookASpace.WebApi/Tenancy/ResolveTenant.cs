@@ -1,3 +1,4 @@
+using BookASpace.WebApi.Data.Repositories;
 using FastEndpoints;
 using FluentValidation.Results;
 using BookASpace.WebApi.Auth.Clerk;
@@ -35,11 +36,9 @@ public sealed class ResolveTenant : IPreProcessor<object>
             return;
         }
 
-        var sql = services.GetRequiredService<ISqlSugarClient>();
         var slug = http.Request.RouteValues["slug"] as string;
-        var tenant = slug is null ? null : await sql.Queryable<Tenant>().FirstAsync(t => t.Slug == slug, ct);
-        var accountId = account.Id;
-        var member = tenant is null ? null : await FindMemberAsync(sql, tenant.Id, accountId, ct);
+        var tenant = slug is null ? null : await services.GetRequiredService<TenantRepository>().FindBySlugAsync(slug, ct);
+        var member = tenant is null ? null : await services.GetRequiredService<MemberRepository>().FindOfAccountAsync(tenant.Id, account.Id, ct);
 
         if (tenant is null || member is null || member.Status == MemberStatus.Removed)
         {
@@ -67,9 +66,6 @@ public sealed class ResolveTenant : IPreProcessor<object>
 
         services.GetRequiredService<TenantContext>().Set(tenant, member, account);
     }
-
-    private static Task<TenantMember?> FindMemberAsync(ISqlSugarClient sql, Guid tenantId, Guid accountId, CancellationToken ct) =>
-        sql.Queryable<TenantMember>().FirstAsync(m => m.TenantId == tenantId && m.AccountId == accountId, ct)!;
 }
 
 /// <summary>

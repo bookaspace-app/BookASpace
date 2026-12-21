@@ -1,8 +1,6 @@
-using BookASpace.WebApi.Repository;
-
 namespace BookASpace.WebApi.Entities;
 
-public class User : Entity
+public class User
 {
     public string? TeamName { get; set; }
     public string? Name { get; set; }
@@ -11,7 +9,6 @@ public class User : Entity
     public string? NotificationGroup { get; set; }
     public bool IsAdmin { get; set; }
 
-    public override string? GetId() => Phone;
 
     /// <summary>
     /// Whether this user can change or cancel bookings made by <paramref name="bookedBy"/>:

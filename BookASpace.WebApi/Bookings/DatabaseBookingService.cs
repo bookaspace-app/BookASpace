@@ -1,3 +1,4 @@
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.CalendarSync;
 using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Data.Entities;
@@ -286,9 +287,9 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
     {
         var current = await tenant.GetAsync(cancellationToken);
         var tenantId = current.Id;
-        var facilities = await sql.Queryable<DataFacility>().Where(f => f.TenantId == tenantId).ToListAsync(cancellationToken);
+        var facilities = await new FacilityRepository(sql).ListAsync(tenantId, cancellationToken);
         // Including those who have left: what they booked is still theirs
-        var members = await sql.Queryable<TenantMember>().Where(m => m.TenantId == tenantId).ToListAsync(cancellationToken);
+        var members = (await new MemberRepository(sql).ByIdAsync(tenantId, cancellationToken)).Values.ToList();
 
         return new Snapshot(current, TenantTimeZone.Of(current), facilities, members);
     }

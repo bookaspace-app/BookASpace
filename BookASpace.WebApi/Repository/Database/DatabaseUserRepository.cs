@@ -47,8 +47,6 @@ public class DatabaseUserRepository(ISqlSugarClient sql, DefaultTenant tenant) :
         return (await GetListAsync(cancellationToken)).Single(predicate.Compile());
     }
 
-    public Task<User> InsertAsync(User entity, CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
 
     /// <summary>
     /// Saves what the API changes about a user: the Telegram chat, whether they are an admin, and who
@@ -75,8 +73,6 @@ public class DatabaseUserRepository(ISqlSugarClient sql, DefaultTenant tenant) :
         return entity;
     }
 
-    public Task DeleteAsync(Expression<Func<User, bool>> predicate, CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
 
     private async Task<Dictionary<Guid, string>> TeamNamesAsync(Guid tenantId, CancellationToken cancellationToken)
     {

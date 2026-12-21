@@ -31,14 +31,8 @@ public class DatabaseFacilityRepository(ISqlSugarClient sql, DefaultTenant tenan
     public async Task<Facility> GetAsync(Expression<Func<Facility, bool>> predicate, CancellationToken cancellationToken = default) =>
         (await GetListAsync(cancellationToken)).Single(predicate.Compile());
 
-    public Task<Facility> InsertAsync(Facility entity, CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
 
-    public Task<Facility> UpdateAsync(Facility entity, CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
 
-    public Task DeleteAsync(Expression<Func<Facility, bool>> predicate, CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
 
     /// <summary>
     /// A facility that nobody can book has no scope at all, which is different to one whose scope is

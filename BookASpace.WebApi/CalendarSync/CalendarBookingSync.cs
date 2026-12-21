@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using BookASpace.WebApi.Data;
 using BookASpace.WebApi.Data.Entities;
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Outbox;
 using BookASpace.WebApi.Telemetry;
 using Google;
@@ -130,11 +131,11 @@ public sealed class CalendarBookingSync(ISqlSugarClient sql, CalendarService cal
         var tenantId = booking.TenantId;
         var facilityId = booking.FacilityId;
         var bookedById = booking.BookedByMemberId;
-        var tenant = await sql.Queryable<Tenant>().FirstAsync(t => t.Id == tenantId, cancellationToken);
-        var facility = await sql.Queryable<DataFacility>().FirstAsync(f => f.Id == facilityId, cancellationToken);
-        var bookedBy = await sql.Queryable<TenantMember>().FirstAsync(m => m.Id == bookedById, cancellationToken);
+        var tenant = await new TenantRepository(sql).FindAsync(tenantId, cancellationToken);
+        var facility = await new FacilityRepository(sql).FindAsync(tenantId, facilityId, cancellationToken);
+        var bookedBy = await new MemberRepository(sql).FindAsync(tenantId, bookedById, cancellationToken);
         var teamId = booking.TeamId ?? bookedBy?.TeamId;
-        var team = teamId is { } id ? (await sql.Queryable<DataTeam>().FirstAsync(u => u.Id == id, cancellationToken))?.Name : null;
+        var team = teamId is { } id ? (await new TeamRepository(sql).FindAsync(tenantId, id, cancellationToken))?.Name : null;
         var zone = TenantTimeZone.Of(tenant);
 
         return new Event

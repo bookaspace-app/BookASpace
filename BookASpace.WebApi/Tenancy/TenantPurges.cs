@@ -1,3 +1,4 @@
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Data.Entities;
 using SqlSugar;
 using DataFacility = BookASpace.WebApi.Data.Entities.Facility;
@@ -64,7 +65,7 @@ public sealed class TenantPurges(ISqlSugarClient sql)
         using var tran = sql.Ado.UseTran();
 
         // Locked, and looked at again in the lock: an admin restoring it at this moment either did before, and it stays, or is told there is nothing to restore
-        var tenant = await sql.Queryable<Tenant>().Where(t => t.Slug == slug).TranLock(DbLockType.Wait).FirstAsync(ct);
+        var tenant = await new TenantRepository(sql).FindBySlugLockedAsync(slug, ct);
         if (tenant is null)
         {
             return new PurgeResult(slug, PurgeOutcome.NotFound, new Dictionary<string, int>());

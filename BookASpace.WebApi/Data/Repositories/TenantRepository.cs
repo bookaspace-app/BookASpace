@@ -8,6 +8,12 @@ public sealed class TenantRepository(ISqlSugarClient sql)
 {
     public Task<Tenant?> FindAsync(Guid id, CancellationToken ct) => sql.Queryable<Tenant>().FirstAsync(t => t.Id == id, ct)!;
 
+    public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken ct) => sql.Queryable<Tenant>().FirstAsync(t => t.Slug == slug, ct)!;
+
+    /// <summary>As <see cref="FindBySlugAsync"/>, locking the row until the transaction ends.</summary>
+    public Task<Tenant?> FindBySlugLockedAsync(string slug, CancellationToken ct) =>
+        sql.Queryable<Tenant>().Where(t => t.Slug == slug).TranLock(DbLockType.Wait).FirstAsync(ct)!;
+
     public Task<Tenant?> FindActiveAsync(Guid id, CancellationToken ct) =>
         sql.Queryable<Tenant>().FirstAsync(t => t.Id == id && t.Status == TenantStatus.Active, ct)!;
 

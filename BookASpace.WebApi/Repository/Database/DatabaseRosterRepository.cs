@@ -27,12 +27,6 @@ public class DatabaseRosterRepository(ISqlSugarClient sql, DefaultTenant tenant)
     public async Task<Roster> GetAsync(Expression<Func<Roster, bool>> predicate, CancellationToken cancellationToken = default) =>
         (await GetListAsync(cancellationToken)).Single(predicate.Compile());
 
-    public Task<Roster> InsertAsync(Roster entity, CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
 
-    public Task<Roster> UpdateAsync(Roster entity, CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
 
-    public Task DeleteAsync(Expression<Func<Roster, bool>> predicate, CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
 }

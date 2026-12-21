@@ -10,6 +10,9 @@ public sealed class FacilityRepository(ISqlSugarClient sql)
     public Task<List<Facility>> ListAsync(Guid tenantId, CancellationToken ct) =>
         sql.Queryable<Facility>().Where(f => f.TenantId == tenantId).OrderBy(f => f.Name).ToListAsync(ct);
 
+    public Task<Facility?> FindAsync(Guid tenantId, Guid id, CancellationToken ct) =>
+        sql.Queryable<Facility>().FirstAsync(f => f.Id == id && f.TenantId == tenantId, ct)!;
+
     /// <summary>In the order they are picked from: by category, then name.</summary>
     public Task<List<Facility>> ListByCategoryAsync(Guid tenantId, CancellationToken ct) =>
         sql.Queryable<Facility>().Where(f => f.TenantId == tenantId).OrderBy(f => f.Category).OrderBy(f => f.Name).ToListAsync(ct);

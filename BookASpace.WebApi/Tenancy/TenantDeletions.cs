@@ -1,3 +1,4 @@
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Data.Entities;
 using Microsoft.Extensions.Options;
 using SqlSugar;
@@ -72,7 +73,7 @@ public sealed class TenantDeletions(ISqlSugarClient sql, IOptions<TenantLimits> 
     /// <summary>The organization, locked, and the admin of it that the account is: nobody else can ask for this.</summary>
     private async Task<(Tenant Tenant, TenantMember Admin)?> FindAsync(string slug, Guid accountId, CancellationToken ct)
     {
-        var tenant = await sql.Queryable<Tenant>().Where(t => t.Slug == slug).TranLock(DbLockType.Wait).FirstAsync(ct);
+        var tenant = await new TenantRepository(sql).FindBySlugLockedAsync(slug, ct);
         if (tenant is null)
         {
             return null;

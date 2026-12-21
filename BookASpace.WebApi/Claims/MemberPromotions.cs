@@ -1,3 +1,4 @@
+using BookASpace.WebApi.Data.Repositories;
 using BookASpace.WebApi.Data.Entities;
 using BookASpace.WebApi.Tenancy;
 using SqlSugar;
@@ -24,7 +25,7 @@ public sealed class MemberPromotions(ISqlSugarClient sql)
 {
     public async Task<PromotionOutcome> PromoteAsync(string tenantSlug, string phone, CancellationToken ct)
     {
-        var tenant = await sql.Queryable<Tenant>().FirstAsync(t => t.Slug == tenantSlug, ct);
+        var tenant = await new TenantRepository(sql).FindBySlugAsync(tenantSlug, ct);
         if (tenant is null)
         {
             return PromotionOutcome.NoSuchOrganization;

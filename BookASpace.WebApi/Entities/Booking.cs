@@ -1,9 +1,10 @@
-using BookASpace.WebApi.Repository;
-
 namespace BookASpace.WebApi.Entities;
 
-public class Booking : Entity<Guid>
+public class Booking
 {
+    public Guid Id { get; set; }
+
+
     public DateTimeOffset? StartDateTime { get; set; }
     public DateTimeOffset? EndDateTime { get; set; }
     public string? Title { get; set; }
