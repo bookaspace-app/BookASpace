@@ -1,6 +1,6 @@
 # Sunset: removing the phone number sign-in and Google as the store
 
-After [Cutover 1](cutover-1-database.md) (the database is the store) and [Cutover 2](cutover-2-accounts.md) (people sign in with Clerk and have taken
+After the database became the store and [Cutover 2](cutover-2-accounts.md) (people sign in with Clerk and have taken
 over their places), what is left of the old version is code nobody uses, and a way back nobody should need. This is how to remove it, in small
 changes, and when it is safe to. See [ADR 0001](../adr/0001-clerk-multitenancy-tidb.md), whose last Phase 1 item this is.
 
@@ -13,18 +13,17 @@ before, and each has a gate.
 
 All of these, and written down as done:
 
-1. **Both cutovers have been in production for at least four weeks** without going back, and the old build of the web app has had no visits in the
+1. **The database and the accounts have been in production for at least four weeks** without going back, and the old build of the web app has had no visits in the
    last two (look at the access logs for `/booking`, `/profile` and `/auth/*`).
-2. **Everybody who is still coming has taken their place.** Count who hasn't, for each organisation that came from before:
+2. **Everybody who is still coming has taken their place.** Count who hasn't, for each organization that came from before:
 
    ```sql
-   -- Status 3 is Unclaimed
-   SELECT COUNT(*) FROM TenantMember WHERE TenantId = '<the tenant id>' AND Status = 3;
+   SELECT COUNT(*) FROM members WHERE tenant_id = '<the tenant id>' AND status = 'Unclaimed';
    ```
 
-   Anyone left is either not coming (remove them from the people page) or has to be told to claim. Then turn claiming off in the organisation's
+   Anyone left is either not coming (remove them from the people page) or has to be told to claim. Then turn claiming off in the organization's
    settings (it can't be turned on again), or have it done from the database.
-3. **Nothing calls the old API.** No requests to `/Auth/*`, `/Booking/*`, `/Facility/*`, `/NominalRoll`, `/Admin/*` or `/Cache/Purge` for two weeks. `/Bot` stays:
+3. **Nothing calls the old API.** No requests to `/auth/*`, `/booking/*`, `/facility/*`, `/roster`, `/admin/*` or `/Cache/Purge` for two weeks. `/bot` stays:
    it is how Telegram is linked, and how claims were opened.
 4. **A backup of the database, and the old Sheets and Calendar kept, read only, as an archive** for as long as bookings have to be kept (ask
    whoever decides that). Deleting the code is not deleting them.
@@ -38,7 +37,7 @@ app, on each, and look at staging by hand: signing in, booking, the admin pages,
 ### 1. The web app: only the pages for accounts
 
 - Remove the `legacy` build, and the pages only it reaches: `pages/auth`, `pages/booking`, `pages/profile`, `pages/faqs`, `pages/changelog`, the old build's
-  buttons on the home page (in `composables/home.ts`, with its `/Auth/Me` and `/auth/`, `/booking` and `/profile` in `privatePaths` in `lib/site.ts`), the `app` layout (and `landing`, if nothing else uses it then), and the composables only they use (`booking.ts`,
+  buttons on the home page (in `composables/home.ts`, with its `/auth/me` and `/auth/`, `/booking` and `/profile` in `privatePaths` in `lib/site.ts`), the `app` layout (and `landing`, if nothing else uses it then), and the composables only they use (`booking.ts`,
   `booking-slots.ts`, `nominal-roll.ts`, the ones for a session by cookie). `lib/` and `composables/tenant.ts` are the new pages' and stay.
 - `authMode` is then `clerk` (and `test`, for the browser tests); `NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is required.
 - Regenerate the API client after step 2, not before: this still calls what is there.
@@ -47,7 +46,7 @@ The last thing that can be undone by deploying the old build. Everything after i
 
 ### 2. The API: the old endpoints and the phone number sign-in
 
-- Remove `Endpoints/Auth`, `Endpoints/Booking`, `Endpoints/Facility`, `Endpoints/NominalRoll`, `Endpoints/Admin` and `Endpoints/Cache`, the cookie
+- Remove `Endpoints/Auth`, `Endpoints/Booking`, `Endpoints/Facility`, `Endpoints/Roster`, `Endpoints/Admin` and `Endpoints/Cache`, the cookie
   and phone number authentication, `OtpAttemptTracker`, `IOtpRepository` (and its two implementations, `OtpRepository` and `DatabaseOtpRepository`), and the parts of
   `Endpoints/Bot` that answer a shared contact (linking, and the claim link, stay).
 - Remove the events: `Events`, `EventHandlers`, `BackgroundPublisher`, which only the old endpoints raise. What tells people about bookings is the outbox.
@@ -70,31 +69,35 @@ The last thing that can be undone by deploying the old build. Everything after i
 ### 4. The claim flow, and what only it used
 
 - Remove `Claims/`, `Endpoints/Claims`, the page at `/claim/:slug`, and `ClaimsTests`. Keep `MemberPromotions` and `promote-admin`: the first admin of an
-  organisation that came from before still has to be made by somebody.
+  organization that came from before still has to be made by somebody.
 - Remove the setting for turning claiming off from the settings page and the API.
 
 ### 5. The schema
 
-Only now, and by the migrator, which will not drop anything without being told to:
+Only now, and by a new migration file, so that it is applied once and is in the history. Add `V00N__drop_legacy_sign_in.sql` to
+`BookASpace.WebApi/Data/Migrations`:
 
-```bash
-dotnet Fbs.DbMigrator.dll diff
-dotnet Fbs.DbMigrator.dll apply --allow-destructive
+```sql
+DROP TABLE login_codes;
+DROP TABLE roster_entries;
+DROP TABLE member_claim_tokens;
+ALTER TABLE members DROP COLUMN legacy_telegram_chat_id;
+ALTER TABLE tenants DROP COLUMN is_claiming_enabled;
 ```
 
-What goes: the `LoginOtp` and `RosterEntry` and `MemberClaimToken` tables, and `TenantMember.LegacyChatId` and `Tenant.LegacyClaimEnabled`. Read the diff first,
-and take a backup before it is applied: dropping is not undone by the code coming back.
+and apply it with `dotnet BookASpace.DbMigrator.dll apply`. Take a backup before: dropping is not undone by the code coming back, and the
+previous version of the API fails when the columns are gone.
 
 ### 6. The words
 
-Remove the old sections from the README, tick the ADR, and move this runbook and the two cutovers into an archive folder, so that what is in `docs/runbooks`
+Remove the old sections from the README, tick the ADR, and move this runbook and the cutover runbook into an archive folder, so that what is in `docs/runbooks`
 is what somebody running the system needs now.
 
 ## Rolling back
 
 | After | To go back |
 |---|---|
-| Nothing done | `Storage__Provider=Google`, the old build of the web app, and `export-legacy` for what was booked in the database since. |
+| Nothing done | Nothing was removed, so nothing needs restoring. |
 | Step 1 | As above, and the old build of the app comes from version control. |
 | Step 2 | The old endpoints come back from version control, and then as above. |
 | Step 3 | **Not by configuration.** Restore the code from version control, and the Sheets and Calendar from the archive, and import what was booked since by hand. Better not to. |

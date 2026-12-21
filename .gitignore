@@ -6,5 +6,5 @@ riderModule.iml
 .idea/
 *.user
 node_modules/
-.unikraft/
 .vs/
+TestResults/

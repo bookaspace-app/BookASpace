@@ -1,5 +1,5 @@
 {
   "appHost": {
-    "path": "Fbs.AppHost/Fbs.AppHost.csproj"
+    "path": "BookASpace.AppHost/BookASpace.AppHost.csproj"
   }
 }

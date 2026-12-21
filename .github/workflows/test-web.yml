@@ -8,14 +8,15 @@ on:
     branches: [main]
   pull_request:
     paths:
-      - Fbs.WebApp/**
+      - web/**
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - .github/workflows/test-web.yml
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Playwright 1.56 has no Chromium build for ubuntu-26.04, which ubuntu-latest now is
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -26,18 +27,18 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter nuxt-app lint
+      - run: pnpm --filter bookaspace-web lint
       # Slots, and time zones, worked out without a browser
-      - run: pnpm --filter nuxt-app test
-      # The build that is deployed until the switch to accounts: it has to keep working
-      - run: pnpm --filter nuxt-app build
-      - run: pnpm --filter nuxt-app exec playwright install --with-deps chromium
+      - run: pnpm --filter bookaspace-web test
+      # The phone number build: it has to keep working
+      - run: pnpm --filter bookaspace-web build
+      - run: pnpm --filter bookaspace-web exec playwright install --with-deps chromium
       # The pages for accounts, in a browser, with the API answered by the tests (Playwright, with @nuxt/test-utils)
-      - run: pnpm --filter nuxt-app test:e2e
+      - run: pnpm --filter bookaspace-web test:e2e
       # A trace and a screenshot of each test that failed, for `pnpm exec playwright show-trace`
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: playwright-test-results
-          path: Fbs.WebApp/test-results
+          path: web/test-results
           retention-days: 7

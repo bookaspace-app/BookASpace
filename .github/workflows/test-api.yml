@@ -6,24 +6,26 @@ permissions:
 on:
   pull_request:
     paths:
-      - "Fbs.AppHost/**"
-      - "Fbs.DbMigrator/**"
-      - "Fbs.ServiceDefaults/**"
-      - "Fbs.WebApi/**"
-      - "Fbs.WebApi.Tests/**"
-      - "Fbs.slnx"
+      - "BookASpace.AppHost/**"
+      - "BookASpace.DbMigrator/**"
+      - "BookASpace.Importer/**"
+      - "BookASpace.ServiceDefaults/**"
+      - "BookASpace.WebApi/**"
+      - "BookASpace.WebApi.Tests/**"
+      - "BookASpace.slnx"
       - "global.json"
       - ".github/workflows/test-api.yml"
   push:
     branches:
       - main
     paths:
-      - "Fbs.AppHost/**"
-      - "Fbs.DbMigrator/**"
-      - "Fbs.ServiceDefaults/**"
-      - "Fbs.WebApi/**"
-      - "Fbs.WebApi.Tests/**"
-      - "Fbs.slnx"
+      - "BookASpace.AppHost/**"
+      - "BookASpace.DbMigrator/**"
+      - "BookASpace.Importer/**"
+      - "BookASpace.ServiceDefaults/**"
+      - "BookASpace.WebApi/**"
+      - "BookASpace.WebApi.Tests/**"
+      - "BookASpace.slnx"
       - "global.json"
       - ".github/workflows/test-api.yml"
 

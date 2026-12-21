@@ -1,0 +1,44 @@
+using FastEndpoints;
+using FastEndpoints.Security;
+using BookASpace.WebApi.Bookings;
+using BookASpace.WebApi.Repository;
+
+namespace BookASpace.WebApi.Endpoints.Booking.ById.Delete;
+
+public class Endpoint(
+    IBookingService bookingService,
+    IUserRepository userRepository
+) : Endpoint<Request>
+{
+    public override void Configure()
+    {
+        Delete("/booking/{id:guid}");
+        Claims("Phone");
+    }
+
+    public override async Task HandleAsync(Request req, CancellationToken ct)
+    {
+        var phone = User.ClaimValue("Phone");
+
+        var booking = await bookingService.FindAsync(req.Id, ct);
+        if (booking is null)
+        {
+            await Send.NotFoundAsync(ct);
+            return;
+        }
+
+        var bookedBy = await userRepository.FindAsync(u => u.Phone == booking.UserPhone, ct);
+        var currentUser = await userRepository.GetAsync(u => u.Phone == phone, ct);
+
+        // Anyone in the same team can cancel each other's bookings. Admins can cancel any booking.
+        if (!currentUser.IsAdmin && !currentUser.CanManageBookingsOf(bookedBy))
+        {
+            AddError("You can only cancel bookings made by your team.");
+            await Send.ErrorsAsync(StatusCodes.Status403Forbidden, ct);
+            return;
+        }
+
+        await bookingService.DeleteAsync(booking.Id, phone!, ct);
+        await Send.NoContentAsync(ct);
+    }
+}

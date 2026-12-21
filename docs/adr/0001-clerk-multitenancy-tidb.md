@@ -1,34 +1,39 @@
 # ADR 0001: Clerk login, DB-backed multi-tenancy, TiDB storage
 
 - Status: Accepted (roadmap in progress, see [Delivery](#delivery))
-- Scope: `Fbs.WebApi`, `Fbs.WebApp`, `Fbs.AppHost`, deployment
+- Scope: `BookASpace.WebApi`, `web`, `BookASpace.AppHost`, deployment
+- Update (schema redesign): the schema is no longer made from the entities. It is versioned SQL files applied with DbUp
+  (`apply`, `apply --create-database`), so `diff`, `--allow-destructive` and the entity based check below no longer exist. The API still
+  refuses to start when files are pending (`Startup:ValidateDatabaseSchema`). Tables and columns have new names (plural, snake case:
+  `TenantMember.UserId` is `members.account_id`), enums are stored by name, and relations are foreign keys. Where this text names the
+  old tables, columns or commands, the README has the current ones, and `BookASpace.Importer` moves an old database over.
 
 ## Context
 
-Fbs is a single-organisation (3SIB) facility booking system.
+BookASpace is a single-organization facility booking system.
 
-- **Storage.** Users, Facilities, Nominal Roll and OTPs are Google Sheet tabs. Bookings are
+- **Storage.** Users, Facilities, Roster and OTPs are Google Sheet tabs. Bookings are
   MemoryPack blobs inside Google Calendar events (`extendedProperties.shared.Data`), mirrored into
   an in-memory `BookingCache` via sync tokens. A second "carbon copy" calendar is the
   human-readable one. A process-local `SemaphoreSlim` (`BookingWriteLock`) serialises overlap
   checks, so the API can only run as one instance.
 - **Identity.** A phone number is both the identity and the foreign key (`Booking.UserPhone`).
-  Login is a Telegram OTP followed by a cookie. "Unit" is a free-text string that drives facility
+  Login is a Telegram OTP followed by a cookie. "Team" is a free-text string that drives facility
   access, cancel rights and notification groups.
-- **Tenancy.** 3SIB is hard-coded in the UI, bot copy, CORS origins, `+65` phone masks, `en-SG`
+- **Tenancy.** The one organization is hard-coded in the UI, bot copy, CORS origins, `+65` phone masks, `en-SG`
   and the server `TZ`.
-- **Operations.** Sheets are the admin tool: unit S3s whitelist users and edit facilities there.
+- **Operations.** Sheets are the admin tool: team admins whitelist users and edit facilities there.
 
 We want Clerk for login, Telegram kept only as a notification channel, multiple self-serve
-organisations, a real database (SqlSugar + TiDB, following `GeeksHacking/portal`), and Google
+organizations, a real database (SqlSugar + TiDB, following `GeeksHacking/portal`), and Google
 Calendar sync as an option on top.
 
 ## Decisions
 
 1. **Tenants live in our database.** Clerk stores users and handles login only. We do not use
-   Clerk Organizations. Membership, roles, invites and units are ours. Consequences: no Clerk
+   Clerk Organizations. Membership, roles, invites and teams are ours. Consequences: no Clerk
    B2B add-on, no 20-member org cap, no `o` claim, no `pending` sessions.
-2. **Self-serve tenant creation.** Any signed-in user can create an organisation and becomes its
+2. **Self-serve tenant creation.** Any signed-in user can create an organization and becomes its
    admin. Abuse controls are described below.
 3. **Storage is TiDB via SqlSugar**, using portal's conventions (singleton `SqlSugarScope`, UTC
    handling, Guid PKs, `[SugarIndex]`, a `DbMigrator` with `diff` / `apply`, startup schema
@@ -39,7 +44,7 @@ Calendar sync as an option on top.
 5. **Telegram is a per-user notification channel**, linked with a one-time deep-link token.
    Notification preferences live on the tenant membership.
 6. **Booking creator is immutable.** `BookedByMemberId` never changes and edits set
-   `UpdatedByMemberId`. PoC (`PocName`, `PocPhone`) is stored per booking as a snapshot, not a
+   `UpdatedByMemberId`. The contact (`ContactName`, `ContactPhone`) is stored per booking as a snapshot, not a
    foreign key.
 7. **Deployed as a Docker container on Coolify**, with TiDB as the database.
 8. **Two production cutovers: storage first, identity second.** Each is small and reversible.
@@ -50,14 +55,14 @@ Calendar sync as an option on top.
 Browser: Nuxt SPA + Clerk JS
    | Authorization: Bearer <Clerk JWT: sub, email, name, azp>
    v
-Fbs.WebApi (.NET 10, FastEndpoints)
+BookASpace.WebApi (.NET 10, FastEndpoints)
    |- JwtBearer (Clerk JWKS) -> user; /t/{slug}/... group resolves tenant + membership
    |- BookingService: tx -> lock facilities -> overlap check (current read) -> insert + outbox
    |- POST /webhooks/clerk (user.deleted) | POST /bot (secret token)
    '- hosted: OutboxDispatcher -> Telegram notifier | Calendar sync worker
    v
 TiDB (SqlSugar, TenantId on every tenant-owned row)
-   Fbs.DbMigrator: diff | apply | import-legacy | verify-legacy
+   BookASpace.DbMigrator: diff | apply | import-legacy | verify-legacy
    Google Calendar (optional, per tenant, one-way)   Telegram (per-user link)
 ```
 
@@ -84,7 +89,7 @@ TiDB (SqlSugar, TenantId on every tenant-owned row)
   `TenantMember` row, and returns 404 (not 403) to non-members so slugs cannot be enumerated. The
   SPA mirrors this as `/t/:slug/...`, so Vue Query keys include the slug and caches cannot bleed
   across tenants.
-- Outside the group: `/Me`, `/Tenants`, `/Invites/{token}`, `/Telegram`, `/webhooks/clerk`,
+- Outside the group: `/me`, `/tenants`, `/invites/{token}`, `/telegram`, `/webhooks/clerk`,
   `/bot`, and the legacy claim endpoints.
 - Roles are `Admin` and `Member`, stored in the DB and checked per request (lookup cached 10-30 s
   at most). The last admin cannot be demoted or removed.
@@ -93,22 +98,22 @@ TiDB (SqlSugar, TenantId on every tenant-owned row)
   filters do not re-evaluate per request under the singleton scope: a scoped `TenantDb` wrapper plus
   an architecture test banning raw `ISqlSugarClient` in endpoints.
 - Per-tenant settings replace constants: time zone, default country code, slot size (30 min).
-- Units stay in the app (Clerk has no nested orgs).
+- Teams stay in the app (Clerk has no nested orgs).
 
 ### Data model
 
 ```
 Tenant(Slug uniq, Name, TimeZone, DefaultCountryCode, SlotMinutes, RequireApproval, Status,
-       CreatedByUserId, DeletedAt, LegacyClaimEnabled)
+       CreatedByUserId, DeletedAt, ClaimingEnabled)
 User(ClerkUserId uniq, Name, Email)            TelegramLink(UserId, ChatId, Status)
-TenantMember(TenantId, UserId?, DisplayName, Phone?, UnitId?, Role, NotificationScope,
+TenantMember(TenantId, UserId?, DisplayName, Phone?, TeamId?, Role, NotificationScope,
              Status: Active|Pending|Unclaimed|Removed, LegacyChatId?)
-TenantInvite(TenantId, TokenHash, Role, UnitId?, ExpiresAt, MaxUses, Uses, RevokedAt)
-Unit(TenantId, Name)   Facility(TenantId, Name, Group, AvailableToAll)
-FacilityUnitAccess(FacilityId, UnitId)   RosterEntry(TenantId, Name, Phone, UnitId?)
-Booking(TenantId, FacilityId, StartUtc, EndUtc, Conduct, Description,
-        PocName, PocPhone,                        -- per-booking PoC snapshot
-        BookedByMemberId (immutable), UpdatedByMemberId, UnitId (snapshot),
+TenantInvite(TenantId, TokenHash, Role, TeamId?, ExpiresAt, MaxUses, Uses, RevokedAt)
+Team(TenantId, Name)   Facility(TenantId, Name, Category, AvailableToAll)
+FacilityTeamAccess(FacilityId, TeamId)   RosterEntry(TenantId, Name, Phone, TeamName?)
+Booking(TenantId, FacilityId, StartUtc, EndUtc, Title, Description,
+        ContactName, ContactPhone,                  -- per-booking contact snapshot
+        BookedByMemberId (immutable), UpdatedByMemberId, TeamId (snapshot),
         BatchId?, CancelledAt/By, Revision)
 CalendarConnection(TenantId, CalendarId, Status)
 BookingCalendarEvent(BookingId, EventId, SyncedRevision)
@@ -142,7 +147,7 @@ index.
 
 - DB to Calendar only. The outbox row is a dirty flag; the worker reads the booking's current
   state and upserts or deletes the event, so retries and reordering are harmless.
-- Event ID stays `booking.Id.ToString("N")`, so 3SIB's existing carbon-copy events are adopted, not
+- Event ID stays `booking.Id.ToString("N")`, so the first organization's existing carbon-copy events are adopted, not
   duplicated. The old storage calendar is retired and archived read-only.
 - One platform service account; each tenant shares its calendar with it. A calendar is bound only
   after a proof-of-control handshake (a code written into the calendar that the admin reads back),
@@ -155,7 +160,7 @@ index.
 
 - One global bot, private chats only, webhook protected by a secret token. Remove `SetWebhook`
   from startup. Use separate bots for dev, staging and prod.
-- Linking: a signed-in user calls `POST /Me/Telegram/Link` and gets `t.me/<bot>?start=<token>`
+- Linking: a signed-in user calls `POST /me/telegram/link` and gets `t.me/<bot>?start=<token>`
   (128-bit, hashed, single-use, 10 min, bound to the user).
 - Handlers must tolerate users with no Telegram, format times in the tenant time zone, and show the
   tenant name for users in several tenants.
@@ -166,21 +171,21 @@ index.
 ### Self-serve onboarding and abuse controls
 
 - Flow: sign up, then `/onboarding` offers "Create organization" or "Join with a link". The creator
-  becomes Admin; a guided setup covers facilities, units, invites, optional calendar and Telegram.
-- Joining: admins generate invite links (hashed token, role, optional unit, expiry, max uses) to
+  becomes Admin; a guided setup covers facilities, teams, invites, optional calendar and Telegram.
+- Joining: admins generate invite links (hashed token, role, optional team, expiry, max uses) to
   share in WhatsApp or Telegram. No email infrastructure in v1. With `RequireApproval` (default
   on), joiners are `Pending` until an admin approves, so a leaked link exposes nothing.
 - Controls: cap on tenants created per user (about 3), reserved slugs, ASP.NET rate limits per IP
   and user, per-tenant quotas (facilities, members, bookings per day; batch limit 50 already
   exists), and a `Suspended` status with a platform-admin switch.
-- Offboarding: 30-day soft delete of an organisation, then a purge by `TenantId`. `user.deleted`
+- Offboarding: 30-day soft delete of an organization, then a purge by `TenantId`. `user.deleted`
   anonymises the user.
 
-### Scale (20-50 members, 5,000+ bookings per organisation)
+### Scale (20-50 members, 5,000+ bookings per organization)
 
 - Indexes: `(TenantId, StartUtc)`, `(TenantId, FacilityId, StartUtc, EndUtc)`,
   `(TenantId, BookedByMemberId, StartUtc)`.
-- `GET /Booking` currently returns every booking ever and the UI filters client-side. When the API
+- `GET /booking` currently returns every booking ever and the UI filters client-side. When the API
   contract changes, add `from`, `to`, `facilityId`, `mine` and cursor paging with a default window
   of about 30 days back plus the future.
 
@@ -214,13 +219,13 @@ index.
   for `app.` and `api.`, and read CORS origins and `azp` values from config. Clerk production needs
   a domain whose DNS we control.
 
-## Migrating 3SIB
+## Migrating the first organization
 
 | Legacy | New |
 |---|---|
-| Users sheet | `Unit` rows plus unclaimed `TenantMember`s (E.164 phone, `LegacyChatId`) |
-| Facilities sheet | `Facility` plus `FacilityUnitAccess` (`"All"` becomes `AvailableToAll`) |
-| Nominal Roll | `RosterEntry`, deduped by phone |
+| Users sheet | `Team` rows plus unclaimed `TenantMember`s (E.164 phone, `LegacyChatId`) |
+| Facilities sheet | `Facility` plus `FacilityTeamAccess` (`"All"` becomes `AvailableToAll`) |
+| Roster | `RosterEntry`, deduped by phone |
 | Storage-calendar blobs | `Booking` rows, **keeping the GUIDs** so Telegram "Ref:" and `/booking/{id}` links keep working |
 | Carbon-copy events | `BookingCalendarEvent` links |
 | OTPs sheet | dropped |
@@ -243,12 +248,12 @@ index.
   first, it calls `SetWebhook` at startup). Legacy OTP login keeps working against
   `TenantMember.Phone`, and Sheets stay a temporary inbound source for Users, Facilities and Roster
   until admin screens ship (`ReferenceData:Sheets:Enabled`: the sheet decides membership, names,
-  units, facilities and the roster, and the database keeps who is an admin, notification scope and
+  teams, facilities and the roster, and the database keeps who is an admin, notification scope and
   the Telegram chat, since the sheet is no longer written to). Rollback within about 48 h: an
-  `export-legacy` command writes post-T0 bookings back as legacy blobs. The steps are in
-  [the runbook](../runbooks/cutover-1-database.md).
+  `export-legacy` command writes post-T0 bookings back as legacy blobs.
+
 - **Cutover 2 (identity)** flips web and API to Clerk in one release with no dual auth. Existing
-  members claim their account: a broadcast to all legacy chat IDs links to `/claim/3sib`; after
+  members claim their account: a broadcast to all legacy chat IDs links to `/claim/demo`; after
   Clerk sign-in the bot deep link matches the chat to the unclaimed member's `LegacyChatId` and the
   server sets `TenantMember.UserId`. Claim endpoints sit outside the tenant group. Legacy admins are
   not carried over automatically (legacy chat bindings may have been tampered with, see below); a
@@ -258,7 +263,7 @@ index.
 
 Fix-now items, independent of the rewrite and exploitable in production today:
 
-1. **Telegram account takeover.** `POST /Bot` is anonymous, `SetWebhook` sets no secret token
+1. **Telegram account takeover.** `POST /bot` is anonymous, `SetWebhook` sets no secret token
    (`Program.cs`), and the handler trusts `contact.PhoneNumber` without checking it belongs to the
    sender. Anyone can bind their chat ID to a known member's phone, request that phone's OTP and
    sign in as them, admins included.
@@ -300,7 +305,7 @@ Each is a small PR stacked on the one before.
 - [x] Spike S3 recorded, with a reproducible script (#222)
 - [x] SqlSugar client and a TiDB test fixture, tests run on TiDB in CI (#223)
 - [x] Phase 1 entities and the schema inspector (#224)
-- [x] `Fbs.DbMigrator` (`diff`, `apply`) and a startup schema check (#225)
+- [x] `BookASpace.DbMigrator` (`diff`, `apply`) and a startup schema check (#225)
 - [x] Repository interfaces (#226) and `IBookingService` (#227) as the seams
 - [x] Users, facilities, roster and login codes in the database, behind `Storage:Provider` (#228)
 - [x] `DatabaseBookingService`: facility lock plus locking read, batches, immutable creator, soft cancel (#229)
@@ -322,30 +327,30 @@ Each is a small PR stacked on the one before.
 Each is a small PR stacked on the one before, and additive: the phone number and cookie sign-in keeps working
 until the web app moves over.
 
-- [x] Clerk session tokens accepted alongside it, with accounts made on first sight, `GET /Me` (#237)
-- [x] Organisations: `POST /Tenants`, `/t/{slug}` routing that only lets active members in, settings for admins (#238)
-- [x] Units, facilities and members, managed by admins, with the last admin protected
+- [x] Clerk session tokens accepted alongside it, with accounts made on first sight, `GET /me` (#237)
+- [x] Organizations: `POST /tenants`, `/t/{slug}` routing that only lets active members in, settings for admins (#238)
+- [x] Teams, facilities and members, managed by admins, with the last admin protected
 - [x] Bookings under `/t/{slug}`, with windowed lists
 - [x] Invites and approval (hashed token, uses taken atomically, pending until approved)
-- [x] Telegram linking by deep link, notifications per user (across organisations, with the organisation named)
+- [x] Telegram linking by deep link, notifications per user (across organizations, with the organization named)
 - [x] Claiming a member carried over from before, by proving control of the linked Telegram chat; admins promoted from the command line ([runbook](../runbooks/cutover-2-accounts.md))
 - [x] Clerk `user.deleted` webhook (Svix signature, erases the account, keeps bookings as a former member)
 - [x] Forwarded headers (private ranges only) and rate limits for the self-serve endpoints, per account and per address
 - [x] The web app has Clerk sign in behind a build flag (`legacy` until the switch), a client that sends the session token, the API client regenerated, and the pages for choosing, making, joining and claiming an organization, and for connecting Telegram
 - [x] Bookings under `/t/:slug`: the list and one booking (#247), making them in the organization's time zone, with a calendar and a builder for several at once (#249), and the timeline (#250)
-- [x] The admin screens: settings (#251), units and facilities (#252), people (#253), invite links (#254), and a checklist for a new organization (#255)
+- [x] The admin screens: settings (#251), teams and facilities (#252), people (#253), invite links (#254), and a checklist for a new organization (#255)
 
 ### Phase 3 stack (hardening and sunset)
 
-- [x] Per-organisation quotas: units, facilities, people and bookings in a day, each a 403 with a code (#257), and the web app saying so (#262)
-- [x] Suspending an organisation, and listing them, from the migrator (#258)
-- [x] The audit log: settings, units, facilities, invites (#259), people and the organisation (#260), and the history page (#261). No entry has the name of a
+- [x] Per-organization quotas: teams, facilities, people and bookings in a day, each a 403 with a code (#257), and the web app saying so (#262)
+- [x] Suspending an organization, and listing them, from the migrator (#258)
+- [x] The audit log: settings, teams, facilities, invites (#259), people and the organization (#260), and the history page (#261). No entry has the name of a
   person, so an erased account is a former member in it too
-- [x] Offboarding: an admin deletes their organisation in two steps, with 30 days to restore it (#263), and `purge-tenants` deletes what is due, by `TenantId`, with a
+- [x] Offboarding: an admin deletes their organization in two steps, with 30 days to restore it (#263), and `purge-tenants` deletes what is due, by `TenantId`, with a
   test that no table with a `TenantId` is left off the list (#264, [runbook](../runbooks/offboarding.md))
-- [x] The PDPA export: a person's own data, and an organisation's for its admins (#265)
+- [x] The PDPA export: a person's own data, and an organization's for its admins (#265)
 - [x] The legacy sunset, as a runbook with its gates and steps ([runbook](../runbooks/sunset-legacy.md)); the deletion itself is the unticked item under Phase 1, on purpose
-- [x] The web app for offboarding and the exports: delete in the settings, restore where it says the organisation is to be deleted, and the downloads (#267)
+- [x] The web app for offboarding and the exports: delete in the settings, restore where it says the organization is to be deleted, and the downloads (#267)
 - [ ] Spikes S1, S2 and S4, and everything under Open items: they need somebody with the accounts, the domain and the production database
 
 ## Open items
@@ -353,7 +358,7 @@ until the web app moves over.
 1. Web hosting (Cloudflare Pages or Coolify static) and a domain whose DNS we control for Clerk.
 2. TiDB tier and region, and the Coolify server's region and egress IP.
 3. Join policy default (approval required, as assumed, or open links).
-4. Expected number of tenants (sizes quotas and throttles) and the freeze window 3SIB will accept at
+4. Expected number of tenants (sizes quotas and throttles) and the freeze window the first organization will accept at
    Cutover 1.
 5. Whether Coolify's pre/post-deploy hooks can run the migrator (check in S4).
 
