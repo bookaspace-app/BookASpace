@@ -8,7 +8,7 @@ public class Validator : Validator<Request>
 {
     public Validator()
     {
-        RuleFor(r => r.Title).NotEmpty().MaximumLength(BookingRules.MaxTitleLength);
+        this.BookingTitle();
 
         RuleFor(r => r.EndDateTime)
             .NotNull()
@@ -24,17 +24,9 @@ public class Validator : Validator<Request>
             r => r.StartDateTime is not null && r.EndDateTime is not null,
             () =>
             {
-                RuleFor(r => r.EndDateTime)
-                    .Must((r, end) => end > r.StartDateTime)
-                    .WithMessage("End time must be after start time");
-
-                RuleFor(r => r.StartDateTime)
-                    .Must(s => s!.Value.Minute % 30 == 0)
-                    .WithMessage("Duration must be in 30 minute intervals");
-
-                RuleFor(r => r.EndDateTime)
-                    .Must(s => s!.Value.Minute % 30 == 0)
-                    .WithMessage("Duration must be in 30 minute intervals");
+                RuleFor(r => r.EndDateTime).EndsAfterStart(r => r.StartDateTime);
+                RuleFor(r => r.StartDateTime).OnHalfHour();
+                RuleFor(r => r.EndDateTime).OnHalfHour();
             }
         );
     }

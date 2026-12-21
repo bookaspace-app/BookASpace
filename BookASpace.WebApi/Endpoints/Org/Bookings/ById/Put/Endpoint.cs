@@ -69,37 +69,31 @@ public class Endpoint(ITenantContext tenantContext, MemberRepository members, Bo
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    /// <summary>
-    /// Bookings that are over can't be moved. One that hasn't started can move anywhere in the future; one that is
-    /// underway keeps its start and can only have its end changed.
-    /// </summary>
+    /// <summary>The rule is <see cref="BookingRules.CheckTimeChange"/>. Here is how this endpoint words it.</summary>
     private void ValidateTimeChange(DateTimeOffset previousStart, DateTimeOffset previousEnd, DateTimeOffset start, DateTimeOffset end, TimeZoneInfo zone, int slotMinutes)
     {
-        var now = DateTimeOffset.UtcNow;
-        if (previousEnd <= now)
+        var problems = BookingRules.CheckTimeChange(previousStart, previousEnd, start, end, DateTimeOffset.UtcNow);
+        if (problems.HasFlag(TimeChangeProblems.Over))
         {
             AddError(r => r.StartDateTime!, "This booking is over, so its time can no longer be changed.", "over");
             return;
         }
 
-        if (end <= start)
+        if (problems.HasFlag(TimeChangeProblems.EndBeforeStart))
         {
             AddError(r => r.EndDateTime!, "The end has to be after the start.", "end-before-start");
         }
 
-        if (start != previousStart)
+        if (problems.HasFlag(TimeChangeProblems.Started))
         {
-            if (previousStart <= now)
-            {
-                AddError(r => r.StartDateTime!, "This booking has started, so only its end can be changed.", "started");
-            }
-            else if (start < now)
-            {
-                AddError(r => r.StartDateTime!, "The start has to be in the future.", "start-past");
-            }
+            AddError(r => r.StartDateTime!, "This booking has started, so only its end can be changed.", "started");
+        }
+        else if (problems.HasFlag(TimeChangeProblems.StartPast))
+        {
+            AddError(r => r.StartDateTime!, "The start has to be in the future.", "start-past");
         }
 
-        if (end <= now)
+        if (problems.HasFlag(TimeChangeProblems.EndPast))
         {
             AddError(r => r.EndDateTime!, "The end has to be in the future.", "end-past");
         }

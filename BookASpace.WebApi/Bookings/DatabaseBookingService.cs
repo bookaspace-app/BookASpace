@@ -31,12 +31,6 @@ namespace BookASpace.WebApi.Bookings;
 /// </remarks>
 public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant tenant, OutboxSignal signal) : IBookingService
 {
-    // The most each column holds, see the Booking entity
-    private const int TitleLength = 200;
-    private const int DescriptionLength = 2000;
-    private const int ContactNameLength = 200;
-    private const int ContactPhoneLength = 32;
-
     public async Task<List<Booking>> ListAsync(CancellationToken cancellationToken = default)
     {
         var snapshot = await LoadAsync(cancellationToken);
@@ -60,10 +54,10 @@ public sealed class DatabaseBookingService(ISqlSugarClient sql, DefaultTenant te
     }
 
     public bool CanStore(Booking booking) =>
-        (booking.Title?.Length ?? 0) <= TitleLength
-        && (booking.Description?.Length ?? 0) <= DescriptionLength
-        && (booking.ContactName?.Length ?? 0) <= ContactNameLength
-        && (booking.ContactPhone?.Length ?? 0) <= ContactPhoneLength;
+        (booking.Title?.Length ?? 0) <= BookingRules.MaxTitleLength
+        && (booking.Description?.Length ?? 0) <= BookingRules.MaxDescriptionLength
+        && (booking.ContactName?.Length ?? 0) <= BookingRules.MaxContactNameLength
+        && (booking.ContactPhone?.Length ?? 0) <= BookingRules.MaxContactPhoneLength;
 
     public Task<CreateResult> CreateAsync(
         IReadOnlyList<Booking> bookings,

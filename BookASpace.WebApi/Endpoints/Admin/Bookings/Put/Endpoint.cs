@@ -1,18 +1,15 @@
 using FastEndpoints;
 using FastEndpoints.Security;
 using BookASpace.WebApi.Bookings;
+using BookASpace.WebApi.Dtos;
 using BookASpace.WebApi.Repository;
 
 namespace BookASpace.WebApi.Endpoints.Admin.Bookings.Put;
 
-public class Request
+public class Request : BookingBody
 {
     [RouteParam]
     public Guid Id { get; set; }
-    public string? Title { get; set; }
-    public string? Description { get; set; }
-    public string? ContactName { get; set; }
-    public string? ContactPhone { get; set; }
 }
 
 public class Endpoint(

@@ -50,8 +50,8 @@ public class Endpoint(
         if (timeChanged)
         {
             ValidateTimeChange(
-                previousStartDateTime,
-                previousEndDateTime,
+                previousStartDateTime!.Value,
+                previousEndDateTime!.Value,
                 startDateTime!.Value,
                 endDateTime!.Value
             );
@@ -95,39 +95,32 @@ public class Endpoint(
         );
     }
 
-    /// <summary>
-    /// Bookings that are over can't be moved. A booking that hasn't started can move anywhere in
-    /// the future; one that is underway keeps its start and can only have its end changed.
-    /// </summary>
+    /// <summary>The rule is <see cref="BookingRules.CheckTimeChange"/>. Here is how this endpoint words it.</summary>
     private void ValidateTimeChange(
-        DateTimeOffset? previousStartDateTime,
-        DateTimeOffset? previousEndDateTime,
+        DateTimeOffset previousStartDateTime,
+        DateTimeOffset previousEndDateTime,
         DateTimeOffset startDateTime,
         DateTimeOffset endDateTime
     )
     {
-        var now = DateTimeOffset.Now;
-
-        if (previousEndDateTime <= now)
+        var problems = BookingRules.CheckTimeChange(previousStartDateTime, previousEndDateTime, startDateTime, endDateTime, DateTimeOffset.Now);
+        if (problems.HasFlag(TimeChangeProblems.Over))
         {
-            AddError(
-                r => r.StartDateTime,
-                "This booking is over, so its time can no longer be changed"
-            );
+            AddError(r => r.StartDateTime, "This booking is over, so its time can no longer be changed");
             return;
         }
 
-        if (startDateTime != previousStartDateTime && startDateTime < now)
+        // Unlike the organizations' endpoints, this one lets the start of a booking that is underway move to a later time
+        if (problems.HasFlag(TimeChangeProblems.Started) && startDateTime < DateTimeOffset.Now)
         {
-            AddError(
-                r => r.StartDateTime,
-                previousStartDateTime <= now
-                    ? "This booking has started, so only its end time can be changed"
-                    : "Start Date Time must be in the future"
-            );
+            AddError(r => r.StartDateTime, "This booking has started, so only its end time can be changed");
+        }
+        else if (problems.HasFlag(TimeChangeProblems.StartPast))
+        {
+            AddError(r => r.StartDateTime, "Start Date Time must be in the future");
         }
 
-        if (endDateTime <= now)
+        if (problems.HasFlag(TimeChangeProblems.EndPast))
         {
             AddError(r => r.EndDateTime, "End time must be in the future");
         }
