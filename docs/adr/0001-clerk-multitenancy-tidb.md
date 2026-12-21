@@ -2,6 +2,11 @@
 
 - Status: Accepted (roadmap in progress, see [Delivery](#delivery))
 - Scope: `BookASpace.WebApi`, `web`, `BookASpace.AppHost`, deployment
+- Update (schema redesign): the schema is no longer made from the entities. It is versioned SQL files applied with DbUp
+  (`apply`, `apply --create-database`), so `diff`, `--allow-destructive` and the entity based check below no longer exist. The API still
+  refuses to start when files are pending (`Startup:ValidateDatabaseSchema`). Tables and columns have new names (plural, snake case:
+  `TenantMember.UserId` is `members.account_id`), enums are stored by name, and relations are foreign keys. Where this text names the
+  old tables, columns or commands, the README has the current ones, and `BookASpace.Importer` moves an old database over.
 
 ## Context
 

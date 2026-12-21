@@ -7,8 +7,8 @@ a Clerk account instead. Run it once the database is the store (`Storage__Provid
 ## What claiming is for
 
 The move to the database imported everyone from the old version as a member of the `3sib` organization, with status `Unclaimed`. That
-member row keeps their name, phone number, team and notification settings, but has no Clerk account attached (`UserId` is
-null). It also keeps `LegacyChatId`: the Telegram chat the old version sent their login codes to.
+member row keeps their name, phone number, team and notification settings, but has no Clerk account attached (`account_id` is
+null). It also keeps `legacy_telegram_chat_id`: the Telegram chat the old version sent their login codes to.
 
 **Claiming attaches a person's new Clerk account to their imported member row**, so they keep their team and settings
 instead of being added again by hand. It works like this:
@@ -17,7 +17,7 @@ instead of being added again by hand. It works like this:
 2. The app calls `POST /claims/3sib/start` and shows the link it returns: `https://t.me/<bot>?start=claim_<token>`. The
    link works once, for 10 minutes.
 3. They open the link in Telegram, so their Telegram account sends `/start claim_<token>` to the bot from its private chat.
-4. The bot looks for the unclaimed member in `3sib` whose `LegacyChatId` is that chat. If there is exactly one, it attaches
+4. The bot looks for the unclaimed member in `3sib` whose `legacy_telegram_chat_id` is that chat. If there is exactly one, it attaches
    the Clerk account to it, makes it `Active`, and replies "Welcome back". That chat also becomes where they get booking
    notifications, unless their account already has a chat connected.
 
@@ -25,7 +25,7 @@ Opening the link from the chat is the proof of identity: only the person with th
 never type a phone number, so knowing someone's number is not enough to claim their row.
 
 **A claim never makes someone an admin**, even if they were an admin in the old version. The old bot let anyone link their
-chat to someone else's phone number (finding 1 in the ADR), so `LegacyChatId` is good enough to identify a member, but not
+chat to someone else's phone number (finding 1 in the ADR), so `legacy_telegram_chat_id` is good enough to identify a member, but not
 to hand out admin rights. You make the admins yourself, from the command line (step 3 below).
 
 ## Before
@@ -58,13 +58,13 @@ to hand out admin rights. You make the admins yourself, from the command line (s
 ## Afterwards
 
 - **About three months later**, turn claiming off: an admin sets `claimingEnabled` to `false` in the settings (or run
-  `UPDATE Tenant SET LegacyClaimEnabled = 0`). The app can only turn it off, never back on, so someone who has taken over
+  `UPDATE tenants SET is_claiming_enabled = 0 WHERE slug = '3sib'`). The app can only turn it off, never back on, so someone who has taken over
   an admin's account can't reopen claiming. People who never claimed can still be added by phone number like anyone else.
 - When the app no longer uses it, turn off the phone number and Telegram code sign-in.
 
 ## If something goes wrong
 
 - **The wrong person claimed a member.** An admin removes them (`PUT /t/3sib/members/{id}` with `membership: Removed`).
-  To let the right person claim it instead, set that row's `UserId` to null and `Status` to `Unclaimed` in the database.
-- **Two members share a `LegacyChatId`.** Neither can be claimed, because the bot can't tell which one the person is.
-  Correct the `LegacyChatId` of the wrong row in the database.
+  To let the right person claim it instead, set that row's `account_id` to null and `status` to `Unclaimed` in the database.
+- **Two members share a `legacy_telegram_chat_id`.** Neither can be claimed, because the bot can't tell which one the person is.
+  Correct the `legacy_telegram_chat_id` of the wrong row in the database.

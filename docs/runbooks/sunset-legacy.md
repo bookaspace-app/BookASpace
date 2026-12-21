@@ -18,8 +18,7 @@ All of these, and written down as done:
 2. **Everybody who is still coming has taken their place.** Count who hasn't, for each organization that came from before:
 
    ```sql
-   -- Status 3 is Unclaimed
-   SELECT COUNT(*) FROM TenantMember WHERE TenantId = '<the tenant id>' AND Status = 3;
+   SELECT COUNT(*) FROM members WHERE tenant_id = '<the tenant id>' AND status = 'Unclaimed';
    ```
 
    Anyone left is either not coming (remove them from the people page) or has to be told to claim. Then turn claiming off in the organization's
@@ -75,15 +74,19 @@ The last thing that can be undone by deploying the old build. Everything after i
 
 ### 5. The schema
 
-Only now, and by the migrator, which will not drop anything without being told to:
+Only now, and by a new migration file, so that it is applied once and is in the history. Add `V00N__drop_legacy_sign_in.sql` to
+`BookASpace.WebApi/Data/Migrations`:
 
-```bash
-dotnet BookASpace.DbMigrator.dll diff
-dotnet BookASpace.DbMigrator.dll apply --allow-destructive
+```sql
+DROP TABLE login_codes;
+DROP TABLE roster_entries;
+DROP TABLE member_claim_tokens;
+ALTER TABLE members DROP COLUMN legacy_telegram_chat_id;
+ALTER TABLE tenants DROP COLUMN is_claiming_enabled;
 ```
 
-What goes: the `LoginOtp` and `RosterEntry` and `MemberClaimToken` tables, and `TenantMember.LegacyChatId` and `Tenant.ClaimingEnabled`. Read the diff first,
-and take a backup before it is applied: dropping is not undone by the code coming back.
+and apply it with `dotnet BookASpace.DbMigrator.dll apply`. Take a backup before: dropping is not undone by the code coming back, and the
+previous version of the API fails when the columns are gone.
 
 ### 6. The words
 

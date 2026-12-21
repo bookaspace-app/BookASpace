@@ -24,6 +24,8 @@ RUN dotnet publish "BookASpace.WebApi.csproj" -c $BUILD_CONFIGURATION -o /app/pu
 # The migrator goes in the same folder, so a hook that runs in the container can apply the schema:
 # dotnet BookASpace.DbMigrator.dll apply. It shares the API's assemblies, so this adds little
 RUN dotnet publish "/src/BookASpace.DbMigrator/BookASpace.DbMigrator.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+# So is the importer, for moving the old database over: dotnet BookASpace.Importer.dll, see BookASpace.Importer/README.md
+RUN dotnet publish "/src/BookASpace.Importer/BookASpace.Importer.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 # Created here so it can be copied below, owned by the app user
 RUN mkdir /app/keys
 

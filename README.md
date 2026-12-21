@@ -63,24 +63,30 @@ is built: see [`web/README.md`](web/README.md), which also says how its pages ar
 
 ## Database
 
-Everything is kept in the database, on [TiDB](https://www.pingcap.com/tidb/) through SqlSugar (see `docs/adr/`). Its schema is
-applied with the migrator, which the API never does itself:
+Everything is kept in the database, on [TiDB](https://www.pingcap.com/tidb/) through SqlSugar (see `docs/adr/`). Its schema is a list
+of SQL files, `BookASpace.WebApi/Data/Migrations/V001__initial_schema.sql` and the ones after it. [DbUp](https://dbup.readthedocs.io)
+applies each file once, in the order of its name, and keeps a list of what it has applied in the `schemaversions` table. The migrator
+does it, and the API never does:
 
 ```powershell
 $env:ConnectionStrings__db = "Server=<host>;Port=4000;User ID=<user>;Password=<password>;Database=bookaspace;SslMode=VerifyFull";
-dotnet run --project ./BookASpace.DbMigrator -- diff;                        # what would change; exits 2 if anything would
-dotnet run --project ./BookASpace.DbMigrator -- apply;                       # make the tables match the entities
-dotnet run --project ./BookASpace.DbMigrator -- apply --create-database;     # the same, on a fresh server
-dotnet run --project ./BookASpace.DbMigrator -- apply --allow-destructive;   # also drop columns that are no longer used
+dotnet run --project ./BookASpace.DbMigrator -- apply;                     # apply the files that are new
+dotnet run --project ./BookASpace.DbMigrator -- apply --create-database;   # the same, on a fresh server
 ```
 
-`apply` stops before dropping a column unless `--allow-destructive` is given, so read the `diff` first. Applying
-also puts back a declared index that has gone missing, which SqlSugar's own comparison doesn't notice.
+To change the schema, add a file with the next number (`V002__what_it_does.sql`). Never edit one that was released: a database that has
+applied it would not run it again. The tables are plural and in snake case (`bookings`, `facility_teams`), the columns are snake case
+(`starts_at`), and a `datetime(6)` holds a time in UTC. An enum is stored by its name (`Pending`), an ID is a `CHAR(36)`, and every
+relation is a foreign key, with what happens on delete written in the SQL. `created_at` is set when a row is added, and `updated_at`
+is set by every update, in one place (`SqlSugarClientFactory`), so no code has to remember it.
 
-The API needs `ConnectionStrings:db`, and refuses to start without it. At startup it checks that the database has every
-table, column and index it needs, and refuses to start if not, so a version deployed before its schema was applied never
-takes traffic. Extra columns and indexes are fine, so the previous version keeps working after the next one has been
-applied. Turn the check off with `Startup:ValidateDatabaseSchema=false`.
+The API needs `ConnectionStrings:db`, and refuses to start without it. At startup it asks DbUp whether the database has every file, and
+refuses to start if not, so a version deployed before its schema was applied never takes traffic. A database that is ahead is fine, so
+the previous version keeps working after the next one has been applied. Turn the check off with `Startup:ValidateDatabaseSchema=false`.
+
+Data access has one rule. SqlSugar is used in the repositories (`Data/Repositories`, one for each part of the data that changes
+together: tenants, teams, members, facilities, invites) and in the services that own a workflow (bookings, the outbox, calendar
+sync, claims, Telegram links, sign-in). Endpoints, validators and response builders never use it: they ask a repository or a service.
 
 What is booked with the phone number sign-in, and its users, facilities, roster and login codes, belong to the tenant
 named by `Storage:TenantSlug` (`3sib` by default), which has to exist.
@@ -89,6 +95,19 @@ A facility is never booked twice, including by requests at the same moment: book
 facility, first locks the facility's row, then looks for a clash with a locking read. Cancelling keeps the booking,
 marked as cancelled. Whoever made a booking never changes; changing one records who did, and the point of contact is
 stored with the booking.
+
+### Moving from the old schema
+
+The versions before this one kept the same data in tables named like the entities (`UserAccount`, `TenantMember`, `Unit`) with numbers for
+enums. `BookASpace.Importer` copies such a database into the new schema, with the same IDs, and only ever reads the old one
+(see [`BookASpace.Importer/README.md`](BookASpace.Importer/README.md)). To switch over:
+
+1. Make the new database and apply the schema: `dotnet BookASpace.DbMigrator.dll apply --create-database`, with `ConnectionStrings__db` set to it.
+2. Run `dotnet BookASpace.Importer.dll --dry-run`, with `Import__Source` set to the old database (a login that can only read it). Read the
+   report. Rows that point at nothing are listed, and each is either left out or loses the reference, as the report says.
+3. Run it again without `--dry-run`. It can run any number of times: unchanged rows are skipped, and changed ones are updated.
+4. Stop the old API, so nothing more is written to the old database, and run the importer once more to bring over what changed.
+5. Start the new API on the new database, and check `GET /health`. Keep the old database until you are sure.
 
 ### Signing in with Clerk
 
