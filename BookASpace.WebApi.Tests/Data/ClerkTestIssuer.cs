@@ -117,11 +117,11 @@ public class ClerkBookASpaceApiFactory : DatabaseBookASpaceApiFactory
     {
         var founder = ClientFor(NewUserId(), founderName);
         var slug = NewSlug();
-        (await founder.PostAsJsonAsync("/Tenants", new { name = orgName, slug, timeZone = "Asia/Singapore" })).EnsureSuccessStatusCode();
+        (await founder.PostAsJsonAsync("/tenants", new { name = orgName, slug, timeZone = "Asia/Singapore" })).EnsureSuccessStatusCode();
         return new TestOrg(this, slug, Db.Queryable<Tenant>().First(t => t.Slug == slug).Id, founder);
     }
 
-    public async Task<Guid> AccountIdOfAsync(HttpClient client) => (await client.GetFromJsonAsync<JsonElement>("/Me")).GetProperty("id").GetGuid();
+    public async Task<Guid> AccountIdOfAsync(HttpClient client) => (await client.GetFromJsonAsync<JsonElement>("/me")).GetProperty("id").GetGuid();
 
     protected override void Dispose(bool disposing)
     {

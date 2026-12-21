@@ -8,7 +8,7 @@ public class Endpoint(ILogger<Endpoint> logger) : EndpointWithoutRequest
 {
     public override void Configure()
     {
-        Post("/Auth/Logout");
+        Post("/auth/logout");
         AllowAnonymous();
     }
 

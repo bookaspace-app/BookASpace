@@ -52,7 +52,7 @@ public class BookingUpdateTests(DatabaseBookASpaceApiFactory factory)
         string title = "Section training"
     ) =>
         client.PostAsJsonAsync(
-            $"/Booking/{id}",
+            $"/booking/{id}",
             new
             {
                 title,
@@ -65,7 +65,7 @@ public class BookingUpdateTests(DatabaseBookASpaceApiFactory factory)
 
     private async Task<(DateTimeOffset Start, DateTimeOffset End)> TimesAsync(Guid id)
     {
-        var booking = await _client.GetFromJsonAsync<JsonElement>($"/Booking/{id}");
+        var booking = await _client.GetFromJsonAsync<JsonElement>($"/booking/{id}");
         return (
             booking.GetProperty("startDateTime").GetDateTimeOffset(),
             booking.GetProperty("endDateTime").GetDateTimeOffset()

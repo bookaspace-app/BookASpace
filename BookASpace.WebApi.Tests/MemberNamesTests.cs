@@ -25,7 +25,7 @@ public class MemberNamesTests
     private async Task<Guid> MakeOrgAsync(HttpClient client)
     {
         var slug = ClerkBookASpaceApiFactory.NewSlug();
-        (await client.PostAsJsonAsync("/Tenants", new { name = "Their Org", slug, timeZone = "Asia/Singapore" })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/tenants", new { name = "Their Org", slug, timeZone = "Asia/Singapore" })).EnsureSuccessStatusCode();
         return Factory.Db.Queryable<Tenant>().First(t => t.Slug == slug).Id;
     }
 
@@ -51,9 +51,9 @@ public class MemberNamesTests
             .ExecuteCommand();
 
         var after = Factory.ClientFor(userId, "Ah Kow Tan");
-        var me = await after.GetFromJsonAsync<JsonElement>("/Me");
+        var me = await after.GetFromJsonAsync<JsonElement>("/me");
         // Asked again, there is nothing more to do
-        await after.GetFromJsonAsync<JsonElement>("/Me");
+        await after.GetFromJsonAsync<JsonElement>("/me");
 
         await Assert.That(me.GetProperty("name").GetString()).IsEqualTo("Ah Kow Tan");
         await Assert.That(NameIn(same, accountId)).IsEqualTo("Ah Kow Tan");
@@ -77,7 +77,7 @@ public class MemberNamesTests
         var tenantId = await MakeOrgAsync(client);
         var slug = Factory.Db.Queryable<Tenant>().First(t => t.Id == tenantId).Slug;
 
-        var response = await client.PutAsJsonAsync($"/t/{slug}/Me", new { displayName = " Tan " });
+        var response = await client.PutAsJsonAsync($"/t/{slug}/me", new { displayName = " Tan " });
 
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
         var me = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -90,12 +90,12 @@ public class MemberNamesTests
 
         // Called something else, it stays when the name on the account changes
         var renamed = Factory.ClientFor(userId, "Ah Kow Tan");
-        await renamed.GetFromJsonAsync<JsonElement>("/Me");
+        await renamed.GetFromJsonAsync<JsonElement>("/me");
         await Assert.That(NameIn(tenantId, accountId)).IsEqualTo("Tan");
 
         // And back to the name on the account, it follows it again
-        (await renamed.PutAsJsonAsync($"/t/{slug}/Me", new { displayName = "Ah Kow Tan" })).EnsureSuccessStatusCode();
-        await Factory.ClientFor(userId, "Tan").GetFromJsonAsync<JsonElement>("/Me");
+        (await renamed.PutAsJsonAsync($"/t/{slug}/me", new { displayName = "Ah Kow Tan" })).EnsureSuccessStatusCode();
+        await Factory.ClientFor(userId, "Tan").GetFromJsonAsync<JsonElement>("/me");
         await Assert.That(NameIn(tenantId, accountId)).IsEqualTo("Tan");
     }
 
@@ -107,10 +107,10 @@ public class MemberNamesTests
         var (waiting, _) = await org.AddMemberAsync("Waiting", status: MemberStatus.Pending);
         var outsider = Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId());
 
-        await Assert.That(await member.PutAsJsonAsync($"/t/{org.Slug}/Me", new { displayName = "  " })).HasStatus(HttpStatusCode.BadRequest);
-        await Assert.That(await member.PutAsJsonAsync($"/t/{org.Slug}/Me", new { displayName = new string('a', 201) })).HasStatus(HttpStatusCode.BadRequest);
-        await Assert.That(await waiting.PutAsJsonAsync($"/t/{org.Slug}/Me", new { displayName = "Let me in" })).HasStatus(HttpStatusCode.Forbidden);
-        await Assert.That(await outsider.PutAsJsonAsync($"/t/{org.Slug}/Me", new { displayName = "Not one of them" })).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await member.PutAsJsonAsync($"/t/{org.Slug}/me", new { displayName = "  " })).HasStatus(HttpStatusCode.BadRequest);
+        await Assert.That(await member.PutAsJsonAsync($"/t/{org.Slug}/me", new { displayName = new string('a', 201) })).HasStatus(HttpStatusCode.BadRequest);
+        await Assert.That(await waiting.PutAsJsonAsync($"/t/{org.Slug}/me", new { displayName = "Let me in" })).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await outsider.PutAsJsonAsync($"/t/{org.Slug}/me", new { displayName = "Not one of them" })).HasStatus(HttpStatusCode.NotFound);
         await Assert.That(Factory.Db.Queryable<TenantMember>().First(m => m.Id == memberId).DisplayName).IsEqualTo("A Member");
         await Assert.That(Renames(org.TenantId)).IsEqualTo(0);
     }

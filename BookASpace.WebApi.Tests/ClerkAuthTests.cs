@@ -32,7 +32,7 @@ public class ClerkAuthTests
     {
         using var client = ClientWith(Factory.Clerk.Token("user_first", "first@example.com", "First Person"));
 
-        var response = await client.GetAsync("/Me");
+        var response = await client.GetAsync("/me");
 
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
         var me = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -47,10 +47,10 @@ public class ClerkAuthTests
     public async Task The_same_person_is_the_same_account_and_what_changed_at_clerk_is_kept()
     {
         using var first = ClientWith(Factory.Clerk.Token("user_twice", "old@example.com", "Old Name"));
-        var id = (await first.GetFromJsonAsync<JsonElement>("/Me")).GetProperty("id").GetGuid();
+        var id = (await first.GetFromJsonAsync<JsonElement>("/me")).GetProperty("id").GetGuid();
 
         using var second = ClientWith(Factory.Clerk.Token("user_twice", "new@example.com", "New Name"));
-        var me = await second.GetFromJsonAsync<JsonElement>("/Me");
+        var me = await second.GetFromJsonAsync<JsonElement>("/me");
 
         await Assert.That(me.GetProperty("id").GetGuid()).IsEqualTo(id);
         await Assert.That(me.GetProperty("name").GetString()).IsEqualTo("New Name");
@@ -77,7 +77,7 @@ public class ClerkAuthTests
                         Task.Run(async () =>
                         {
                             using var client = ClientWith(token);
-                            return await client.GetAsync("/Me");
+                            return await client.GetAsync("/me");
                         })
                     )
                     .ToList();
@@ -96,8 +96,8 @@ public class ClerkAuthTests
         using var none = ClientWith(null);
         using var junk = ClientWith("not.a.token");
 
-        await Assert.That(await none.GetAsync("/Me")).HasStatus(HttpStatusCode.Unauthorized);
-        await Assert.That(await junk.GetAsync("/Me")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await none.GetAsync("/me")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await junk.GetAsync("/me")).HasStatus(HttpStatusCode.Unauthorized);
     }
 
     [Test]
@@ -105,7 +105,7 @@ public class ClerkAuthTests
     {
         using var client = ClientWith(Factory.Clerk.Token("user_late", validFor: TimeSpan.FromMinutes(-5)));
 
-        await Assert.That(await client.GetAsync("/Me")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await client.GetAsync("/me")).HasStatus(HttpStatusCode.Unauthorized);
     }
 
     [Test]
@@ -113,7 +113,7 @@ public class ClerkAuthTests
     {
         using var client = ClientWith(Factory.Clerk.Token("user_forged", signWith: ClerkTestIssuer.AnotherKey()));
 
-        await Assert.That(await client.GetAsync("/Me")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await client.GetAsync("/me")).HasStatus(HttpStatusCode.Unauthorized);
         await Assert.That(Account("user_forged")).IsNull();
     }
 
@@ -122,7 +122,7 @@ public class ClerkAuthTests
     {
         using var client = ClientWith(Factory.Clerk.Token("user_elsewhere", issuer: "https://someone-else.example"));
 
-        await Assert.That(await client.GetAsync("/Me")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await client.GetAsync("/me")).HasStatus(HttpStatusCode.Unauthorized);
     }
 
     [Test]
@@ -131,8 +131,8 @@ public class ClerkAuthTests
         using var other = ClientWith(Factory.Clerk.Token("user_other_app", authorizedParty: "https://another-app.example"));
         using var none = ClientWith(Factory.Clerk.Token("user_no_app", authorizedParty: null));
 
-        await Assert.That(await other.GetAsync("/Me")).HasStatus(HttpStatusCode.Unauthorized);
-        await Assert.That(await none.GetAsync("/Me")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await other.GetAsync("/me")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await none.GetAsync("/me")).HasStatus(HttpStatusCode.Unauthorized);
         await Assert.That(Account("user_other_app")).IsNull();
     }
 
@@ -142,30 +142,30 @@ public class ClerkAuthTests
         // Signed with the same key, but with another algorithm than the one that is accepted
         using var client = ClientWith(Factory.Clerk.Token("user_hs", signWith: new SymmetricSecurityKey(new byte[64]), algorithm: SecurityAlgorithms.HmacSha256));
 
-        await Assert.That(await client.GetAsync("/Me")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await client.GetAsync("/me")).HasStatus(HttpStatusCode.Unauthorized);
     }
 
     [Test]
     public async Task An_account_that_was_deleted_is_unauthorized_even_with_a_token_that_has_not_expired()
     {
         using var client = ClientWith(Factory.Clerk.Token("user_gone"));
-        (await client.GetAsync("/Me")).EnsureSuccessStatusCode();
+        (await client.GetAsync("/me")).EnsureSuccessStatusCode();
         Factory.Db.Updateable<UserAccount>().SetColumns(a => new UserAccount { DeletedAt = DateTimeOffset.UtcNow }).Where(a => a.ClerkUserId == "user_gone").ExecuteCommand();
 
-        await Assert.That(await client.GetAsync("/Me")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await client.GetAsync("/me")).HasStatus(HttpStatusCode.Unauthorized);
     }
 
     [Test]
     public async Task What_the_account_belongs_to_is_listed_and_what_it_has_left_is_not()
     {
         using var client = ClientWith(Factory.Clerk.Token("user_member", name: "A Member"));
-        var accountId = (await client.GetFromJsonAsync<JsonElement>("/Me")).GetProperty("id").GetGuid();
+        var accountId = (await client.GetFromJsonAsync<JsonElement>("/me")).GetProperty("id").GetGuid();
         Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { UserId = accountId, Status = MemberStatus.Active, Role = MemberRole.Admin }).Where(m => m.Id == Factory.MemberIdOf(Users.Admin)).ExecuteCommand();
         // And an organization they have left
         var other = await Factory.CreateOrgAsync();
         Factory.Db.Insertable(new TenantMember { Id = Guid.NewGuid(), TenantId = other.TenantId, UserId = accountId, DisplayName = "Left", Status = MemberStatus.Removed }).ExecuteCommand();
 
-        var me = await client.GetFromJsonAsync<JsonElement>("/Me");
+        var me = await client.GetFromJsonAsync<JsonElement>("/me");
 
         var membership = me.GetProperty("memberships").EnumerateArray().Single();
         await Assert.That(membership.GetProperty("tenantSlug").GetString()).IsEqualTo(Factory.Slug);
@@ -178,10 +178,10 @@ public class ClerkAuthTests
     {
         using var client = Factory.CreateClientFor(Users.Booker);
 
-        (await client.GetAsync("/Booking")).EnsureSuccessStatusCode();
+        (await client.GetAsync("/booking")).EnsureSuccessStatusCode();
         // And a token from Clerk is not what those endpoints ask for
         using var clerk = ClientWith(Factory.Clerk.Token("user_legacy"));
-        await Assert.That(await clerk.GetAsync("/Booking")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await clerk.GetAsync("/booking")).HasStatus(HttpStatusCode.Unauthorized);
     }
 
     [Test]
@@ -190,7 +190,7 @@ public class ClerkAuthTests
         await using var factory = new DatabaseBookASpaceApiFactory();
         using var client = factory.CreateClient();
 
-        await Assert.That(await client.GetAsync("/Me")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await client.GetAsync("/me")).HasStatus(HttpStatusCode.NotFound);
     }
 
     [Test]

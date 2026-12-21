@@ -16,7 +16,7 @@ public class Endpoint(
 {
     public override void Configure()
     {
-        Post("/Auth/Verify");
+        Post("/auth/verify");
         AllowAnonymous();
     }
 

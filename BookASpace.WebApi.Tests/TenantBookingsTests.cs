@@ -30,7 +30,7 @@ public class TenantBookingsTests
 
     private static async Task<Guid> BookAsync(HttpClient client, string slug, Guid facilityId, DateTimeOffset start, DateTimeOffset end, string title = "Lesson")
     {
-        var response = await client.PostAsJsonAsync($"/t/{slug}/Bookings", Book(facilityId, start, end, title));
+        var response = await client.PostAsJsonAsync($"/t/{slug}/bookings", Book(facilityId, start, end, title));
         await Assert.That(response).HasStatus(HttpStatusCode.Created);
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Single().GetProperty("id").GetGuid();
     }
@@ -47,7 +47,7 @@ public class TenantBookingsTests
         var facility = org.AddFacility("Hall");
         var (client, memberId) = await org.AddMemberAsync("Booker", teamId: team);
 
-        var response = await client.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(facility, At(3, 9), At(3, 11), " Lesson ", "Room 2", "Contact Person", "+65 9123 4567"));
+        var response = await client.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(facility, At(3, 9), At(3, 11), " Lesson ", "Room 2", "Contact Person", "+65 9123 4567"));
 
         await Assert.That(response).HasStatus(HttpStatusCode.Created);
         var booking = (await response.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Single();
@@ -79,7 +79,7 @@ public class TenantBookingsTests
         var taken = await BookAsync(org.Admin, org.Slug, gym, At(4, 10), At(4, 12));
 
         var clash = await client.PostAsJsonAsync(
-            $"/t/{org.Slug}/Bookings",
+            $"/t/{org.Slug}/bookings",
             new { title = "Circuit", slots = new[] { Slot(hall, At(4, 9), At(4, 10)), Slot(gym, At(4, 11), At(4, 13)), Slot(hall, At(4, 9, 30), At(4, 10, 30)) } }
         );
 
@@ -90,7 +90,7 @@ public class TenantBookingsTests
         await Assert.That(Count(org)).IsEqualTo(1);
 
         var together = await client.PostAsJsonAsync(
-            $"/t/{org.Slug}/Bookings",
+            $"/t/{org.Slug}/bookings",
             new { title = "Circuit", slots = new[] { Slot(hall, At(4, 9), At(4, 10)), Slot(gym, At(4, 12), At(4, 13)), Slot(hall, At(5, 9), At(5, 10)) } }
         );
         await Assert.That(together).HasStatus(HttpStatusCode.Created);
@@ -111,7 +111,7 @@ public class TenantBookingsTests
         await BookAsync(org.Admin, org.Slug, hall, At(2, 8), At(2, 9));
 
         await Assert.That(Count(org)).IsEqualTo(3);
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, At(2, 9, 30), At(2, 10, 30)))).HasStatus(HttpStatusCode.Conflict);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, At(2, 9, 30), At(2, 10, 30)))).HasStatus(HttpStatusCode.Conflict);
     }
 
     [Test]
@@ -128,7 +128,7 @@ public class TenantBookingsTests
         List<Task<HttpResponseMessage>> requests;
         using (ExecutionContext.SuppressFlow())
         {
-            requests = members.Select(m => Task.Run(() => m.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, At(6, 9), At(6, 10))))).ToList();
+            requests = members.Select(m => Task.Run(() => m.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, At(6, 9), At(6, 10))))).ToList();
         }
 
         var statuses = (await Task.WhenAll(requests)).Select(r => r.StatusCode).ToList();
@@ -144,9 +144,9 @@ public class TenantBookingsTests
         var org = await Factory.CreateOrgAsync();
         var hall = org.AddFacility("Hall");
 
-        var past = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, At(-1, 9), At(-1, 10)));
-        var backwards = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, At(3, 10), At(3, 9)));
-        var off = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, At(3, 9, 10), At(3, 10)));
+        var past = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, At(-1, 9), At(-1, 10)));
+        var backwards = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, At(3, 10), At(3, 9)));
+        var off = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, At(3, 9, 10), At(3, 10)));
 
         await Assert.That(past).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(await past.Content.ReadAsStringAsync()).Contains("start-past");
@@ -162,17 +162,17 @@ public class TenantBookingsTests
     {
         var org = await Factory.CreateOrgAsync();
         var hall = org.AddFacility("Hall");
-        (await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Settings", new { name = "Test", timeZone = "Asia/Kolkata", defaultCountryCode = "91", slotMinutes = 60, requireApproval = true })).EnsureSuccessStatusCode();
+        (await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/settings", new { name = "Test", timeZone = "Asia/Kolkata", defaultCountryCode = "91", slotMinutes = 60, requireApproval = true })).EnsureSuccessStatusCode();
         var ist = TimeSpan.FromHours(5.5);
         var tomorrow = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata")).Date.AddDays(3);
         var nine = new DateTimeOffset(tomorrow.AddHours(9), ist);
 
         // On the hour in Kolkata, though half past in UTC
-        var onTheHour = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, nine, nine.AddHours(1)));
+        var onTheHour = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, nine, nine.AddHours(1)));
         // On the hour in UTC, but not in Kolkata, and half an hour long
         var utcHour = nine.AddMinutes(30);
-        var offTheHour = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, utcHour.ToUniversalTime(), utcHour.ToUniversalTime().AddHours(1)));
-        var halfHour = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, nine.AddHours(2), nine.AddHours(2).AddMinutes(30)));
+        var offTheHour = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, utcHour.ToUniversalTime(), utcHour.ToUniversalTime().AddHours(1)));
+        var halfHour = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, nine.AddHours(2), nine.AddHours(2).AddMinutes(30)));
 
         await Assert.That(onTheHour).HasStatus(HttpStatusCode.Created);
         await Assert.That(offTheHour).HasStatus(HttpStatusCode.BadRequest);
@@ -190,19 +190,19 @@ public class TenantBookingsTests
 
         var responses = new[]
         {
-            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Make(null)),
-            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Make("  ")),
-            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Make(new string('x', 101))),
-            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Make("Fine", new string('x', 2001))),
-            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Make("Fine", contactName: new string('x', 201))),
-            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Make("Fine", contactPhone: new string('1', 33))),
-            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Make("Fine", slots: 0)),
-            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Make("Fine", slots: 51)),
+            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Make(null)),
+            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Make("  ")),
+            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Make(new string('x', 101))),
+            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Make("Fine", new string('x', 2001))),
+            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Make("Fine", contactName: new string('x', 201))),
+            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Make("Fine", contactPhone: new string('1', 33))),
+            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Make("Fine", slots: 0)),
+            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Make("Fine", slots: 51)),
         };
 
         await Assert.That(responses.Select(r => r.StatusCode).Distinct()).IsEquivalentTo([HttpStatusCode.BadRequest]);
         await Assert.That(Count(org)).IsEqualTo(0);
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Make("Fine", slots: 50))).HasStatus(HttpStatusCode.Created);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Make("Fine", slots: 50))).HasStatus(HttpStatusCode.Created);
     }
 
     [Test]
@@ -217,7 +217,7 @@ public class TenantBookingsTests
         var (inBravo, _) = await org.AddMemberAsync("Bravo", teamId: bravo);
         var (noTeam, _) = await org.AddMemberAsync("No team");
 
-        Task<HttpResponseMessage> TryAsync(HttpClient client, Guid facility, int day) => client.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(facility, At(day, 9), At(day, 10)));
+        Task<HttpResponseMessage> TryAsync(HttpClient client, Guid facility, int day) => client.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(facility, At(day, 9), At(day, 10)));
 
         await Assert.That(await TryAsync(inAlpha, alphaOnly, 3)).HasStatus(HttpStatusCode.Created);
         var otherTeam = await TryAsync(inBravo, alphaOnly, 4);
@@ -227,7 +227,7 @@ public class TenantBookingsTests
         await Assert.That(await TryAsync(noTeam, open, 4)).HasStatus(HttpStatusCode.Created);
         await Assert.That(await TryAsync(org.Admin, alphaOnly, 5)).HasStatus(HttpStatusCode.Created);
 
-        var listed = async (HttpClient c) => (await c.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Facilities/Bookable")).EnumerateArray().Select(f => f.GetProperty("name").GetString()).ToList();
+        var listed = async (HttpClient c) => (await c.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/facilities/bookable")).EnumerateArray().Select(f => f.GetProperty("name").GetString()).ToList();
         await Assert.That(await listed(inAlpha)).IsEquivalentTo(["Alpha only", "Open"]);
         await Assert.That(await listed(inBravo)).IsEquivalentTo(["Open"]);
         await Assert.That(await listed(noTeam)).IsEquivalentTo(["Open"]);
@@ -242,14 +242,14 @@ public class TenantBookingsTests
         var theirs = other.AddFacility("Theirs");
         var theirBooking = await BookAsync(other.Admin, other.Slug, theirs, At(3, 9), At(3, 10));
 
-        var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(theirs, At(3, 9), At(3, 10)));
-        var listed = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Bookings?from={Uri.EscapeDataString(At(0, 0).ToString("O"))}&to={Uri.EscapeDataString(At(30, 0).ToString("O"))}");
+        var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(theirs, At(3, 9), At(3, 10)));
+        var listed = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/bookings?from={Uri.EscapeDataString(At(0, 0).ToString("O"))}&to={Uri.EscapeDataString(At(30, 0).ToString("O"))}");
 
         await Assert.That(response).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(await response.Content.ReadAsStringAsync()).Contains("facility-unknown");
         await Assert.That(Count(org)).IsEqualTo(0);
         await Assert.That(listed.GetArrayLength()).IsEqualTo(0);
-        await Assert.That(await org.Admin.GetAsync($"/t/{org.Slug}/Bookings/{theirBooking}")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await org.Admin.GetAsync($"/t/{org.Slug}/bookings/{theirBooking}")).HasStatus(HttpStatusCode.NotFound);
     }
 
     [Test]
@@ -265,9 +265,9 @@ public class TenantBookingsTests
         var inside = await BookAsync(member, org.Slug, gym, At(5, 9), At(5, 10), "Inside");
         var after = await BookAsync(org.Admin, org.Slug, hall, At(9, 9), At(9, 10), "After");
         var cancelled = await BookAsync(org.Admin, org.Slug, hall, At(5, 12), At(5, 13), "Cancelled");
-        (await org.Admin.DeleteAsync($"/t/{org.Slug}/Bookings/{cancelled}")).EnsureSuccessStatusCode();
+        (await org.Admin.DeleteAsync($"/t/{org.Slug}/bookings/{cancelled}")).EnsureSuccessStatusCode();
 
-        string Window(DateTimeOffset from, DateTimeOffset to, string more = "") => $"/t/{org.Slug}/Bookings?from={Uri.EscapeDataString(from.ToString("O"))}&to={Uri.EscapeDataString(to.ToString("O"))}{more}";
+        string Window(DateTimeOffset from, DateTimeOffset to, string more = "") => $"/t/{org.Slug}/bookings?from={Uri.EscapeDataString(from.ToString("O"))}&to={Uri.EscapeDataString(to.ToString("O"))}{more}";
         async Task<List<Guid>> IdsAsync(string url) => (await member.GetFromJsonAsync<JsonElement>(url)).EnumerateArray().Select(b => b.GetProperty("id").GetGuid()).ToList();
 
         // From the evening before the third day, to the sixth, so that one is running when it starts
@@ -306,13 +306,13 @@ public class TenantBookingsTests
         var soon = await BookAsync(org.Admin, org.Slug, hall, At(5, 9), At(5, 10));
         var later = await BookAsync(org.Admin, org.Slug, hall, At(60, 9), At(60, 10));
         var cancelled = await BookAsync(org.Admin, org.Slug, hall, At(6, 9), At(6, 10));
-        (await org.Admin.DeleteAsync($"/t/{org.Slug}/Bookings/{cancelled}")).EnsureSuccessStatusCode();
+        (await org.Admin.DeleteAsync($"/t/{org.Slug}/bookings/{cancelled}")).EnsureSuccessStatusCode();
 
-        var defaults = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Bookings");
-        var fromOnly = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Bookings?from={Uri.EscapeDataString(At(0, 0).ToString("O"))}");
-        var tooLarge = await org.Admin.GetAsync($"/t/{org.Slug}/Bookings?from={Uri.EscapeDataString(At(0, 0).ToString("O"))}&to={Uri.EscapeDataString(At(94, 0).ToString("O"))}");
-        var backwards = await org.Admin.GetAsync($"/t/{org.Slug}/Bookings?from={Uri.EscapeDataString(At(5, 0).ToString("O"))}&to={Uri.EscapeDataString(At(4, 0).ToString("O"))}");
-        var justEnough = await org.Admin.GetAsync($"/t/{org.Slug}/Bookings?from={Uri.EscapeDataString(At(0, 0).ToString("O"))}&to={Uri.EscapeDataString(At(93, 0).ToString("O"))}");
+        var defaults = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/bookings");
+        var fromOnly = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/bookings?from={Uri.EscapeDataString(At(0, 0).ToString("O"))}");
+        var tooLarge = await org.Admin.GetAsync($"/t/{org.Slug}/bookings?from={Uri.EscapeDataString(At(0, 0).ToString("O"))}&to={Uri.EscapeDataString(At(94, 0).ToString("O"))}");
+        var backwards = await org.Admin.GetAsync($"/t/{org.Slug}/bookings?from={Uri.EscapeDataString(At(5, 0).ToString("O"))}&to={Uri.EscapeDataString(At(4, 0).ToString("O"))}");
+        var justEnough = await org.Admin.GetAsync($"/t/{org.Slug}/bookings?from={Uri.EscapeDataString(At(0, 0).ToString("O"))}&to={Uri.EscapeDataString(At(93, 0).ToString("O"))}");
 
         var ids = defaults.EnumerateArray().Select(b => b.GetProperty("id").GetGuid()).ToList();
         await Assert.That(ids).IsEquivalentTo([past, soon, later]);
@@ -335,12 +335,12 @@ public class TenantBookingsTests
         var (member, _) = await org.AddMemberAsync();
         var id = await BookAsync(org.Admin, org.Slug, hall, At(3, 9), At(3, 10));
 
-        var read = await member.GetAsync($"/t/{org.Slug}/Bookings/{id}");
-        (await org.Admin.DeleteAsync($"/t/{org.Slug}/Bookings/{id}")).EnsureSuccessStatusCode();
+        var read = await member.GetAsync($"/t/{org.Slug}/bookings/{id}");
+        (await org.Admin.DeleteAsync($"/t/{org.Slug}/bookings/{id}")).EnsureSuccessStatusCode();
 
         await Assert.That(read).HasStatus(HttpStatusCode.OK);
         await Assert.That((await read.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("canManage").GetBoolean()).IsFalse();
-        await Assert.That(await member.GetAsync($"/t/{org.Slug}/Bookings/{id}")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await member.GetAsync($"/t/{org.Slug}/bookings/{id}")).HasStatus(HttpStatusCode.NotFound);
     }
 
     [Test]
@@ -353,7 +353,7 @@ public class TenantBookingsTests
         var (colleague, colleagueId) = await org.AddMemberAsync("Colleague", teamId: team);
         var id = await BookAsync(booker, org.Slug, hall, At(3, 9), At(3, 10));
 
-        var byBooker = await booker.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{id}", new { title = "Changed", description = "Room 3", contactName = "New Contact", contactPhone = "81234567", startDateTime = At(3, 10), endDateTime = At(3, 12) });
+        var byBooker = await booker.PutAsJsonAsync($"/t/{org.Slug}/bookings/{id}", new { title = "Changed", description = "Room 3", contactName = "New Contact", contactPhone = "81234567", startDateTime = At(3, 10), endDateTime = At(3, 12) });
         await Assert.That(byBooker).HasStatus(HttpStatusCode.OK);
         var first = Stored(id);
         await Assert.That(first.Title).IsEqualTo("Changed");
@@ -363,7 +363,7 @@ public class TenantBookingsTests
         await Assert.That(first.UpdatedByMemberId).IsEqualTo(bookerId);
 
         // Someone in the same team can too, and it is still the booker's
-        var byColleague = await colleague.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{id}", new { title = "By colleague" });
+        var byColleague = await colleague.PutAsJsonAsync($"/t/{org.Slug}/bookings/{id}", new { title = "By colleague" });
         await Assert.That(byColleague).HasStatus(HttpStatusCode.OK);
         var second = Stored(id);
         await Assert.That(second.BookedByMemberId).IsEqualTo(bookerId);
@@ -392,16 +392,16 @@ public class TenantBookingsTests
 
         foreach (var other in new[] { outsider, noTeam })
         {
-            var change = await other.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{id}", new { title = "Not yours" });
-            var cancel = await other.DeleteAsync($"/t/{org.Slug}/Bookings/{id}");
+            var change = await other.PutAsJsonAsync($"/t/{org.Slug}/bookings/{id}", new { title = "Not yours" });
+            var cancel = await other.DeleteAsync($"/t/{org.Slug}/bookings/{id}");
             await Assert.That(change).HasStatus(HttpStatusCode.Forbidden);
             await Assert.That(cancel).HasStatus(HttpStatusCode.Forbidden);
         }
 
         await Assert.That(Stored(id).Title).IsEqualTo("Lesson");
         await Assert.That(Stored(id).CancelledAt).IsNull();
-        await Assert.That(await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{id}", new { title = "By admin" })).HasStatus(HttpStatusCode.OK);
-        await Assert.That(await org.Admin.DeleteAsync($"/t/{org.Slug}/Bookings/{id}")).HasStatus(HttpStatusCode.NoContent);
+        await Assert.That(await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/bookings/{id}", new { title = "By admin" })).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await org.Admin.DeleteAsync($"/t/{org.Slug}/bookings/{id}")).HasStatus(HttpStatusCode.NoContent);
     }
 
     [Test]
@@ -412,14 +412,14 @@ public class TenantBookingsTests
         var first = await BookAsync(org.Admin, org.Slug, hall, At(3, 9), At(3, 10));
         var second = await BookAsync(org.Admin, org.Slug, hall, At(3, 11), At(3, 12));
 
-        var response = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{second}", new { title = "Moved", startDateTime = At(3, 9, 30), endDateTime = At(3, 10, 30) });
+        var response = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/bookings/{second}", new { title = "Moved", startDateTime = At(3, 9, 30), endDateTime = At(3, 10, 30) });
 
         await Assert.That(response).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(await response.Content.ReadAsStringAsync()).Contains(first.ToString());
         await Assert.That(Stored(second).StartUtc).IsEqualTo(At(3, 11).ToUniversalTime());
         await Assert.That(Stored(second).Title).IsEqualTo("Lesson");
         // Nor can it move onto itself: a longer booking that overlaps only its own old time is fine
-        await Assert.That(await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{second}", new { title = "Longer", startDateTime = At(3, 11), endDateTime = At(3, 13) })).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/bookings/{second}", new { title = "Longer", startDateTime = At(3, 11), endDateTime = At(3, 13) })).HasStatus(HttpStatusCode.OK);
     }
 
     [Test]
@@ -452,12 +452,12 @@ public class TenantBookingsTests
         var over = Seed(hour.AddHours(-3), hour.AddHours(-2));
         var underway = Seed(hour.AddHours(-1), hour.AddHours(3));
 
-        var moveOver = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{over}", new { title = "Moved", startDateTime = hour.AddHours(5), endDateTime = hour.AddHours(6) });
-        var moveStart = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{underway}", new { title = "Moved", startDateTime = hour.AddHours(1), endDateTime = hour.AddHours(3) });
-        var endInPast = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{underway}", new { title = "Moved", startDateTime = hour.AddHours(-1), endDateTime = hour.AddHours(-1).AddMinutes(30) });
-        var extend = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{underway}", new { title = "Extended", startDateTime = hour.AddHours(-1), endDateTime = hour.AddHours(4) });
+        var moveOver = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/bookings/{over}", new { title = "Moved", startDateTime = hour.AddHours(5), endDateTime = hour.AddHours(6) });
+        var moveStart = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/bookings/{underway}", new { title = "Moved", startDateTime = hour.AddHours(1), endDateTime = hour.AddHours(3) });
+        var endInPast = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/bookings/{underway}", new { title = "Moved", startDateTime = hour.AddHours(-1), endDateTime = hour.AddHours(-1).AddMinutes(30) });
+        var extend = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/bookings/{underway}", new { title = "Extended", startDateTime = hour.AddHours(-1), endDateTime = hour.AddHours(4) });
         // What it says can still be changed without touching the time
-        var rename = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{over}", new { title = "Renamed" });
+        var rename = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/bookings/{over}", new { title = "Renamed" });
 
         await Assert.That(moveOver).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(await moveOver.Content.ReadAsStringAsync()).Contains("over");
@@ -477,9 +477,9 @@ public class TenantBookingsTests
         var hall = org.AddFacility("Hall");
         var id = await BookAsync(org.Admin, org.Slug, hall, At(3, 9), At(3, 10));
 
-        var off = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{id}", new { title = "Off", startDateTime = At(3, 9, 15), endDateTime = At(3, 10) });
-        var half = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{id}", new { title = "Half", startDateTime = At(3, 9) });
-        var noTitle = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{id}", new { title = "" });
+        var off = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/bookings/{id}", new { title = "Off", startDateTime = At(3, 9, 15), endDateTime = At(3, 10) });
+        var half = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/bookings/{id}", new { title = "Half", startDateTime = At(3, 9) });
+        var noTitle = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/bookings/{id}", new { title = "" });
 
         await Assert.That(off).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(half).HasStatus(HttpStatusCode.BadRequest);
@@ -496,8 +496,8 @@ public class TenantBookingsTests
         var id = await BookAsync(member, org.Slug, hall, At(3, 9), At(3, 10));
         var adminId = Factory.Db.Queryable<TenantMember>().First(m => m.TenantId == org.TenantId && m.Role == MemberRole.Admin).Id;
 
-        var cancel = await org.Admin.DeleteAsync($"/t/{org.Slug}/Bookings/{id}");
-        var again = await org.Admin.DeleteAsync($"/t/{org.Slug}/Bookings/{id}");
+        var cancel = await org.Admin.DeleteAsync($"/t/{org.Slug}/bookings/{id}");
+        var again = await org.Admin.DeleteAsync($"/t/{org.Slug}/bookings/{id}");
 
         await Assert.That(cancel).HasStatus(HttpStatusCode.NoContent);
         await Assert.That(again).HasStatus(HttpStatusCode.NotFound);
@@ -507,7 +507,7 @@ public class TenantBookingsTests
         await Assert.That(stored.BookedByMemberId).IsEqualTo(memberId);
         await Assert.That(Factory.Db.Queryable<OutboxMessage>().Count(m => m.TenantId == org.TenantId && m.Type == "telegram.booking")).IsEqualTo(2);
         await BookAsync(member, org.Slug, hall, At(3, 9), At(3, 10));
-        await Assert.That(await member.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{id}", new { title = "Back" })).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await member.PutAsJsonAsync($"/t/{org.Slug}/bookings/{id}", new { title = "Back" })).HasStatus(HttpStatusCode.NotFound);
     }
 
     [Test]
@@ -519,11 +519,11 @@ public class TenantBookingsTests
 
         var responses = new[]
         {
-            await org.Admin.GetAsync($"/t/{org.Slug}/Bookings/{theirs}"),
-            await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{theirs}", new { title = "Taken" }),
-            await org.Admin.DeleteAsync($"/t/{org.Slug}/Bookings/{theirs}"),
+            await org.Admin.GetAsync($"/t/{org.Slug}/bookings/{theirs}"),
+            await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/bookings/{theirs}", new { title = "Taken" }),
+            await org.Admin.DeleteAsync($"/t/{org.Slug}/bookings/{theirs}"),
             // With the address of the organization it is in, which they aren't
-            await org.Admin.DeleteAsync($"/t/{other.Slug}/Bookings/{theirs}"),
+            await org.Admin.DeleteAsync($"/t/{other.Slug}/bookings/{theirs}"),
         };
 
         await Assert.That(responses.Select(r => r.StatusCode).Distinct()).IsEquivalentTo([HttpStatusCode.NotFound]);
@@ -538,7 +538,7 @@ public class TenantBookingsTests
         var hall = org.AddFacility("Hall");
         var (waiting, _) = await org.AddMemberAsync(status: MemberStatus.Pending);
 
-        var response = await waiting.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, At(3, 9), At(3, 10)));
+        var response = await waiting.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, At(3, 9), At(3, 10)));
 
         await Assert.That(response).HasStatus(HttpStatusCode.Forbidden);
         await Assert.That(Count(org)).IsEqualTo(0);

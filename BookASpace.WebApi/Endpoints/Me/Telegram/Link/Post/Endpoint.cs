@@ -15,7 +15,7 @@ public class Endpoint(ICurrentAccount currentAccount, TelegramLinker linker) : E
 {
     public override void Configure()
     {
-        Post("/Me/Telegram/Link");
+        Post("/me/telegram/link");
         AuthSchemes(ClerkAuthentication.Scheme);
         Options(x => x.RequireRateLimiting(RateLimitPolicies.LinkTelegram));
     }

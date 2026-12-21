@@ -24,7 +24,7 @@ public class Endpoint(
 
     public override void Configure()
     {
-        Post("/Bot");
+        Post("/bot");
         Tags("Telegram");
         AllowAnonymous();
     }
@@ -128,7 +128,7 @@ public class Endpoint(
 
                 break;
             }
-            // "/start claim_<token>": somebody opened the link from POST /Claims/{slug}/Start, to claim their imported member
+            // "/start claim_<token>": somebody opened the link from POST /claims/{slug}/start, to claim their imported member
             case { Text: { } claimText }
                 when claimText.StartsWith("/start " + MemberClaims.StartPrefix, StringComparison.Ordinal)
                     && req.Message.Chat.Type == ChatType.Private

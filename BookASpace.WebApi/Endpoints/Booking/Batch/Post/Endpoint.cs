@@ -20,7 +20,7 @@ public class Endpoint(
 {
     public override void Configure()
     {
-        Post("/Booking/Batch");
+        Post("/booking/batch");
         Claims("Phone");
     }
 

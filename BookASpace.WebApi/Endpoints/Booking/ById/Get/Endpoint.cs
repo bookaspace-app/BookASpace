@@ -10,7 +10,7 @@ public class Endpoint(IBookingService bookingService, IUserRepository userReposi
 {
     public override void Configure()
     {
-        Get("/Booking/{Id:guid}");
+        Get("/booking/{id:guid}");
     }
 
     public override async Task HandleAsync(Request req, CancellationToken ct)

@@ -16,7 +16,7 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql, IOpti
 {
     public override void Configure()
     {
-        Post("/Tenants");
+        Post("/tenants");
         AuthSchemes(ClerkAuthentication.Scheme);
         Options(x => x.RequireRateLimiting(RateLimitPolicies.CreateOrganization));
     }

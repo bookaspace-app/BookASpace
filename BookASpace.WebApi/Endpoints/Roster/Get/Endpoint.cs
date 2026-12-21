@@ -8,7 +8,7 @@ public class Endpoint(IRosterRepository roster)
 {
     public override void Configure()
     {
-        Get("/Roster");
+        Get("/roster");
     }
 
     public override async Task HandleAsync(CancellationToken ct)

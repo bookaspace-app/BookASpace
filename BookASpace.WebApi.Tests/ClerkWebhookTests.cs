@@ -70,12 +70,12 @@ public class ClerkWebhookTests
         await Assert.That(Factory.Db.Queryable<TelegramLink>().Any(l => l.UserId == accountId)).IsFalse();
         await Assert.That(Factory.Db.Queryable<MemberClaimToken>().Any(t => t.UserId == accountId)).IsFalse();
         // The booking is still theirs, as a former member
-        var listed = await org.Admin.GetFromJsonAsync<System.Text.Json.JsonElement>($"/t/{org.Slug}/Bookings?from={Uri.EscapeDataString(DateTimeOffset.UtcNow.ToString("O"))}&to={Uri.EscapeDataString(DateTimeOffset.UtcNow.AddDays(3).ToString("O"))}");
+        var listed = await org.Admin.GetFromJsonAsync<System.Text.Json.JsonElement>($"/t/{org.Slug}/bookings?from={Uri.EscapeDataString(DateTimeOffset.UtcNow.ToString("O"))}&to={Uri.EscapeDataString(DateTimeOffset.UtcNow.AddDays(3).ToString("O"))}");
         await Assert.That(listed.EnumerateArray().Single().GetProperty("bookedBy").GetProperty("displayName").GetString()).IsEqualTo("Former member");
         await Assert.That(Factory.Db.Queryable<DataBooking>().First(b => b.Id == bookingId).BookedByMemberId).IsEqualTo(placeId);
         // Their session is no good, and somebody else's is untouched
-        await Assert.That(await leaver.GetAsync("/Me")).HasStatus(HttpStatusCode.Unauthorized);
-        await Assert.That(await bystander.GetAsync("/Me")).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await leaver.GetAsync("/me")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await bystander.GetAsync("/me")).HasStatus(HttpStatusCode.OK);
         await Assert.That(Account(Factory.Db.Queryable<UserAccount>().First(a => a.Id == bystanderAccount).ClerkUserId).DeletedAt).IsNull();
     }
 
@@ -102,7 +102,7 @@ public class ClerkWebhookTests
         await Assert.That(await PostAsync("this is not json at all")).HasStatus(HttpStatusCode.OK);
         await Assert.That(await PostAsync("""{"type":"user.deleted"}""")).HasStatus(HttpStatusCode.OK);
         await Assert.That(Account(other).DeletedAt).IsNull();
-        await Assert.That(await kept.GetAsync("/Me")).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await kept.GetAsync("/me")).HasStatus(HttpStatusCode.OK);
     }
 
     [Test]
@@ -125,7 +125,7 @@ public class ClerkWebhookTests
 
         await Assert.That(responses.Select(r => r.StatusCode).Distinct()).IsEquivalentTo([HttpStatusCode.Unauthorized]);
         await Assert.That(Account(userId).DeletedAt).IsNull();
-        await Assert.That(await person.GetAsync("/Me")).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await person.GetAsync("/me")).HasStatus(HttpStatusCode.OK);
     }
 
     [Test]

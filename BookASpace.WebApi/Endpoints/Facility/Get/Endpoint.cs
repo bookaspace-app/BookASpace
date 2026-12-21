@@ -9,7 +9,7 @@ public class Endpoint(IFacilityRepository facilityRepository, IUserRepository us
 {
     public override void Configure()
     {
-        Get("/Facility");
+        Get("/facility");
     }
 
     public override async Task HandleAsync(CancellationToken ct)

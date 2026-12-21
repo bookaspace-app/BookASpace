@@ -15,7 +15,7 @@ public class InvitesTests
 
     private static async Task<(Guid Id, string Token)> InviteAsync(HttpClient admin, string slug, object? body = null)
     {
-        var response = await admin.PostAsJsonAsync($"/t/{slug}/Invites", body ?? new { });
+        var response = await admin.PostAsJsonAsync($"/t/{slug}/invites", body ?? new { });
         await Assert.That(response).HasStatus(HttpStatusCode.Created);
         var invite = await response.Content.ReadFromJsonAsync<JsonElement>();
         return (invite.GetProperty("id").GetGuid(), invite.GetProperty("token").GetString()!);
@@ -26,7 +26,7 @@ public class InvitesTests
     private TenantInvite Stored(Guid id) => Factory.Db.Queryable<TenantInvite>().First(i => i.Id == id);
 
     private Task SetRequireApprovalAsync(TestOrg org, bool requireApproval) =>
-        org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Settings", new { name = "Test Org", timeZone = "Asia/Singapore", defaultCountryCode = "65", slotMinutes = 30, requireApproval });
+        org.Admin.PutAsJsonAsync($"/t/{org.Slug}/settings", new { name = "Test Org", timeZone = "Asia/Singapore", defaultCountryCode = "65", slotMinutes = 30, requireApproval });
 
     [Test]
     public async Task An_admin_makes_a_link_which_is_shown_once_and_only_a_hash_of_it_is_kept()
@@ -34,7 +34,7 @@ public class InvitesTests
         var org = await Factory.CreateOrgAsync();
         var team = org.AddTeam("Alpha");
 
-        var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { teamId = team, expiresInDays = 3, maxUses = 5 });
+        var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { teamId = team, expiresInDays = 3, maxUses = 5 });
 
         await Assert.That(response).HasStatus(HttpStatusCode.Created);
         var made = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -52,7 +52,7 @@ public class InvitesTests
         // Nowhere in the database is the token itself
         await Assert.That(Factory.Db.Queryable<TenantInvite>().Where(i => i.TokenHash == token).Any()).IsFalse();
 
-        var listed = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Invites");
+        var listed = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/invites");
         var only = listed.EnumerateArray().Single();
         await Assert.That(only.GetProperty("status").GetString()).IsEqualTo("Active");
         await Assert.That(only.GetProperty("uses").GetInt32()).IsEqualTo(0);
@@ -68,12 +68,12 @@ public class InvitesTests
 
         var responses = new[]
         {
-            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { expiresInDays = 0 }),
-            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { expiresInDays = 31 }),
-            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { maxUses = 0 }),
-            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { maxUses = 101 }),
-            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { role = "Owner" }),
-            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { teamId = theirTeam }),
+            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { expiresInDays = 0 }),
+            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { expiresInDays = 31 }),
+            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { maxUses = 0 }),
+            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { maxUses = 101 }),
+            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { role = "Owner" }),
+            await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { teamId = theirTeam }),
         };
 
         await Assert.That(responses.Select(r => r.StatusCode).Distinct()).IsEquivalentTo([HttpStatusCode.BadRequest]);
@@ -90,11 +90,11 @@ public class InvitesTests
             made.Add((await InviteAsync(org.Admin, org.Slug)).Id);
         }
 
-        var over = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { });
+        var over = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { });
         await Assert.That(over).HasStatus(HttpStatusCode.Forbidden);
         await Assert.That(await over.Content.ReadAsStringAsync()).Contains("invite-limit");
 
-        (await org.Admin.DeleteAsync($"/t/{org.Slug}/Invites/{made[0]}")).EnsureSuccessStatusCode();
+        (await org.Admin.DeleteAsync($"/t/{org.Slug}/invites/{made[0]}")).EnsureSuccessStatusCode();
         Factory.Db.Updateable<TenantInvite>().SetColumns(i => new TenantInvite { ExpiresAt = DateTimeOffset.UtcNow.AddDays(-1) }).Where(i => i.Id == made[1]).ExecuteCommand();
         Factory.Db.Updateable<TenantInvite>().SetColumns(i => new TenantInvite { Uses = i.MaxUses }).Where(i => i.Id == made[2]).ExecuteCommand();
 
@@ -103,7 +103,7 @@ public class InvitesTests
             await InviteAsync(org.Admin, org.Slug);
         }
 
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { })).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { })).HasStatus(HttpStatusCode.Forbidden);
         // Another organization has its own
         var other = await Factory.CreateOrgAsync();
         await InviteAsync(other.Admin, other.Slug);
@@ -118,9 +118,9 @@ public class InvitesTests
 
         var responses = new[]
         {
-            await member.GetAsync($"/t/{org.Slug}/Invites"),
-            await member.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { }),
-            await member.DeleteAsync($"/t/{org.Slug}/Invites/{id}"),
+            await member.GetAsync($"/t/{org.Slug}/invites"),
+            await member.PostAsJsonAsync($"/t/{org.Slug}/invites", new { }),
+            await member.DeleteAsync($"/t/{org.Slug}/invites/{id}"),
         };
 
         await Assert.That(responses.Select(r => r.StatusCode).Distinct()).IsEquivalentTo([HttpStatusCode.Forbidden]);
@@ -137,17 +137,17 @@ public class InvitesTests
         var (theirs, _) = await InviteAsync(other.Admin, other.Slug);
         var person = NewPerson();
 
-        Task<HttpResponseMessage> Preview() => person.GetAsync($"/Invites/{token}");
+        Task<HttpResponseMessage> Preview() => person.GetAsync($"/invites/{token}");
         await Assert.That(await Preview()).HasStatus(HttpStatusCode.OK);
 
-        await Assert.That(await org.Admin.DeleteAsync($"/t/{org.Slug}/Invites/{id}")).HasStatus(HttpStatusCode.NoContent);
+        await Assert.That(await org.Admin.DeleteAsync($"/t/{org.Slug}/invites/{id}")).HasStatus(HttpStatusCode.NoContent);
         var revokedAt = Stored(id).RevokedAt;
-        await Assert.That(await org.Admin.DeleteAsync($"/t/{org.Slug}/Invites/{id}")).HasStatus(HttpStatusCode.NoContent);
+        await Assert.That(await org.Admin.DeleteAsync($"/t/{org.Slug}/invites/{id}")).HasStatus(HttpStatusCode.NoContent);
         await Assert.That(Stored(id).RevokedAt).IsEqualTo(revokedAt);
 
         await Assert.That(await Preview()).HasStatus(HttpStatusCode.NotFound);
-        await Assert.That(await person.PostAsJsonAsync($"/Invites/{token}/Accept", new { })).HasStatus(HttpStatusCode.NotFound);
-        await Assert.That(await org.Admin.DeleteAsync($"/t/{org.Slug}/Invites/{theirs}")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await person.PostAsJsonAsync($"/invites/{token}/accept", new { })).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await org.Admin.DeleteAsync($"/t/{org.Slug}/invites/{theirs}")).HasStatus(HttpStatusCode.NotFound);
         await Assert.That(Stored(theirs).RevokedAt).IsNull();
         await Assert.That(Factory.Db.Queryable<TenantMember>().Any(m => m.TenantId == org.TenantId && m.DisplayName == "New Person")).IsFalse();
     }
@@ -164,7 +164,7 @@ public class InvitesTests
         Factory.Db.Updateable<TenantInvite>().SetColumns(i => new TenantInvite { ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(-1) }).Where(i => i.Id == expired).ExecuteCommand();
         Factory.Db.Updateable<TenantInvite>().SetColumns(i => new TenantInvite { Uses = 1 }).Where(i => i.Id == usedUp).ExecuteCommand();
 
-        var preview = await person.GetAsync($"/Invites/{good}");
+        var preview = await person.GetAsync($"/invites/{good}");
         await Assert.That(preview).HasStatus(HttpStatusCode.OK);
         var body = await preview.Content.ReadFromJsonAsync<JsonElement>();
         await Assert.That(body.GetProperty("organizationName").GetString()).IsEqualTo("Alpha Team");
@@ -174,15 +174,15 @@ public class InvitesTests
         var bodies = new List<string>();
         foreach (var token in new[] { expiredToken, usedUpToken, suspendedToken, "not-a-token", new string('a', 43) })
         {
-            var response = await person.GetAsync($"/Invites/{token}");
+            var response = await person.GetAsync($"/invites/{token}");
             await Assert.That(response).HasStatus(HttpStatusCode.NotFound);
             bodies.Add(await response.Content.ReadAsStringAsync());
         }
 
         await Assert.That(bodies.Distinct().Count()).IsEqualTo(1);
         using var nobody = Factory.CreateClient();
-        await Assert.That(await nobody.GetAsync($"/Invites/{good}")).HasStatus(HttpStatusCode.Unauthorized);
-        await Assert.That(await nobody.PostAsJsonAsync($"/Invites/{good}/Accept", new { })).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await nobody.GetAsync($"/invites/{good}")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await nobody.PostAsJsonAsync($"/invites/{good}/accept", new { })).HasStatus(HttpStatusCode.Unauthorized);
     }
 
     [Test]
@@ -193,7 +193,7 @@ public class InvitesTests
         var (id, token) = await InviteAsync(org.Admin, org.Slug, new { teamId = team });
         var person = NewPerson("Joiner");
 
-        var accepted = await person.PostAsJsonAsync($"/Invites/{token}/Accept", new { });
+        var accepted = await person.PostAsJsonAsync($"/invites/{token}/accept", new { });
 
         await Assert.That(accepted).HasStatus(HttpStatusCode.OK);
         var body = await accepted.Content.ReadFromJsonAsync<JsonElement>();
@@ -204,14 +204,14 @@ public class InvitesTests
         var waiting = await person.GetAsync($"/t/{org.Slug}");
         await Assert.That(waiting).HasStatus(HttpStatusCode.Forbidden);
         await Assert.That(await waiting.Content.ReadAsStringAsync()).Contains("pending");
-        var me = await person.GetFromJsonAsync<JsonElement>("/Me");
+        var me = await person.GetFromJsonAsync<JsonElement>("/me");
         await Assert.That(me.GetProperty("memberships").EnumerateArray().Single().GetProperty("status").GetString()).IsEqualTo("Pending");
 
-        var members = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Members");
+        var members = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/members");
         var pending = members.EnumerateArray().Single(m => m.GetProperty("status").GetString() == "Pending");
         await Assert.That(pending.GetProperty("displayName").GetString()).IsEqualTo("Joiner");
         await Assert.That(pending.GetProperty("teamId").GetGuid()).IsEqualTo(team);
-        var approve = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{pending.GetProperty("id").GetGuid()}", new { displayName = "Joiner", teamId = team, role = "Member", notificationScope = "None", membership = "In" });
+        var approve = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{pending.GetProperty("id").GetGuid()}", new { displayName = "Joiner", teamId = team, role = "Member", notificationScope = "None", membership = "In" });
         await Assert.That(approve).HasStatus(HttpStatusCode.OK);
 
         await Assert.That(await person.GetAsync($"/t/{org.Slug}")).HasStatus(HttpStatusCode.OK);
@@ -227,15 +227,15 @@ public class InvitesTests
         var plain = NewPerson("Plain Name");
         var named = NewPerson("Plain Name");
 
-        var first = await plain.PostAsJsonAsync($"/Invites/{token}/Accept", new { });
-        var second = await named.PostAsJsonAsync($"/Invites/{token}/Accept", new { displayName = " Chosen Name " });
+        var first = await plain.PostAsJsonAsync($"/invites/{token}/accept", new { });
+        var second = await named.PostAsJsonAsync($"/invites/{token}/accept", new { displayName = " Chosen Name " });
 
         await Assert.That((await first.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString()).IsEqualTo("Active");
         await Assert.That(await second.Content.ReadFromJsonAsync<JsonElement>()).IsNotNull();
         var members = Factory.Db.Queryable<TenantMember>().Where(m => m.TenantId == org.TenantId && m.UserId != null && m.DisplayName != "Founder").ToList();
         await Assert.That(members.Select(m => m.DisplayName)).IsEquivalentTo(["Plain Name", "Chosen Name"]);
         await Assert.That(members.All(m => m.Role == MemberRole.Admin && m.TeamId == team && m.Status == MemberStatus.Active)).IsTrue();
-        await Assert.That(await plain.GetAsync($"/t/{org.Slug}/Settings")).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await plain.GetAsync($"/t/{org.Slug}/settings")).HasStatus(HttpStatusCode.OK);
     }
 
     [Test]
@@ -244,19 +244,19 @@ public class InvitesTests
         var org = await Factory.CreateOrgAsync();
         var (id, token) = await InviteAsync(org.Admin, org.Slug);
         var person = NewPerson();
-        (await person.PostAsJsonAsync($"/Invites/{token}/Accept", new { })).EnsureSuccessStatusCode();
+        (await person.PostAsJsonAsync($"/invites/{token}/accept", new { })).EnsureSuccessStatusCode();
         var memberId = Factory.Db.Queryable<TenantMember>().First(m => m.TenantId == org.TenantId && m.DisplayName == "New Person").Id;
-        (await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{memberId}", new { displayName = "New Person", role = "Member", notificationScope = "None", membership = "In" })).EnsureSuccessStatusCode();
+        (await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{memberId}", new { displayName = "New Person", role = "Member", notificationScope = "None", membership = "In" })).EnsureSuccessStatusCode();
 
-        var again = await person.PostAsJsonAsync($"/Invites/{token}/Accept", new { });
+        var again = await person.PostAsJsonAsync($"/invites/{token}/accept", new { });
 
         await Assert.That(again).HasStatus(HttpStatusCode.OK);
         await Assert.That((await again.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString()).IsEqualTo("Active");
         await Assert.That(Stored(id).Uses).IsEqualTo(1);
         await Assert.That(Factory.Db.Queryable<TenantMember>().Count(m => m.TenantId == org.TenantId && m.DisplayName == "New Person")).IsEqualTo(1);
         // Even when the link has since been revoked, they are still told where they stand
-        (await org.Admin.DeleteAsync($"/t/{org.Slug}/Invites/{id}")).EnsureSuccessStatusCode();
-        await Assert.That(await person.PostAsJsonAsync($"/Invites/{token}/Accept", new { })).HasStatus(HttpStatusCode.OK);
+        (await org.Admin.DeleteAsync($"/t/{org.Slug}/invites/{id}")).EnsureSuccessStatusCode();
+        await Assert.That(await person.PostAsJsonAsync($"/invites/{token}/accept", new { })).HasStatus(HttpStatusCode.OK);
     }
 
     [Test]
@@ -266,7 +266,7 @@ public class InvitesTests
         var (id, token) = await InviteAsync(org.Admin, org.Slug);
         var (gone, _) = await org.AddMemberAsync("Gone", status: MemberStatus.Removed);
 
-        var response = await gone.PostAsJsonAsync($"/Invites/{token}/Accept", new { });
+        var response = await gone.PostAsJsonAsync($"/invites/{token}/accept", new { });
 
         await Assert.That(response).HasStatus(HttpStatusCode.Forbidden);
         await Assert.That(await response.Content.ReadAsStringAsync()).Contains("removed");
@@ -284,7 +284,7 @@ public class InvitesTests
         List<Task<HttpResponseMessage>> requests;
         using (ExecutionContext.SuppressFlow())
         {
-            requests = people.Select(p => Task.Run(() => p.PostAsJsonAsync($"/Invites/{token}/Accept", new { }))).ToList();
+            requests = people.Select(p => Task.Run(() => p.PostAsJsonAsync($"/invites/{token}/accept", new { }))).ToList();
         }
 
         var statuses = (await Task.WhenAll(requests)).Select(r => r.StatusCode).ToList();
@@ -305,7 +305,7 @@ public class InvitesTests
         List<Task<HttpResponseMessage>> requests;
         using (ExecutionContext.SuppressFlow())
         {
-            requests = Enumerable.Range(0, 6).Select(_ => Task.Run(() => person.PostAsJsonAsync($"/Invites/{token}/Accept", new { }))).ToList();
+            requests = Enumerable.Range(0, 6).Select(_ => Task.Run(() => person.PostAsJsonAsync($"/invites/{token}/accept", new { }))).ToList();
         }
 
         var statuses = (await Task.WhenAll(requests)).Select(r => r.StatusCode).Distinct().ToList();
@@ -323,7 +323,7 @@ public class InvitesTests
         var (_, token) = await InviteAsync(org.Admin, org.Slug);
         var person = NewPerson("Traveller");
 
-        (await person.PostAsJsonAsync($"/Invites/{token}/Accept", new { })).EnsureSuccessStatusCode();
+        (await person.PostAsJsonAsync($"/invites/{token}/accept", new { })).EnsureSuccessStatusCode();
 
         await Assert.That(Factory.Db.Queryable<TenantMember>().Count(m => m.TenantId == org.TenantId && m.DisplayName == "Traveller")).IsEqualTo(1);
         await Assert.That(Factory.Db.Queryable<TenantMember>().Count(m => m.TenantId == other.TenantId && m.DisplayName == "Traveller")).IsEqualTo(0);

@@ -11,7 +11,7 @@ public class Endpoint(ITenantContext tenantContext, CalendarConnector calendars)
 {
     public override void Configure()
     {
-        Delete("/t/{slug}/Calendar");
+        Delete("/t/{slug}/calendar");
         AuthSchemes(ClerkAuthentication.Scheme);
         PreProcessor<ResolveTenant>();
         PreProcessor<RequireAdmin>();

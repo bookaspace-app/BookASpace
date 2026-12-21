@@ -82,15 +82,15 @@ public class PerformanceTests(DatabaseBookASpaceApiFactory factory)
     {
         using var client = Factory.CreateClientFor(Users.Booker);
 
-        await TimeAsync("List bookings (first request)", () => client.GetAsync("/Booking"));
-        var list = await TimeAsync("List bookings", () => client.GetAsync("/Booking"));
+        await TimeAsync("List bookings (first request)", () => client.GetAsync("/booking"));
+        var list = await TimeAsync("List bookings", () => client.GetAsync("/booking"));
         await Assert.That((await list.Content.ReadFromJsonAsync<List<JsonElement>>())!).Count().IsEqualTo(ExistingBookings);
 
         var created = await TimeAsync(
             "Create booking",
             () =>
                 client.PostAsJsonAsync(
-                    "/Booking",
+                    "/booking",
                     new
                     {
                         title = "Practice",
@@ -102,21 +102,21 @@ public class PerformanceTests(DatabaseBookASpaceApiFactory factory)
         );
         var id = (await created.Content.ReadFromJsonAsync<Booking>())!.Id;
 
-        await TimeAsync("List bookings after creating", () => client.GetAsync("/Booking"));
-        await TimeAsync("Get booking", () => client.GetAsync($"/Booking/{id}"));
+        await TimeAsync("List bookings after creating", () => client.GetAsync("/booking"));
+        await TimeAsync("Get booking", () => client.GetAsync($"/booking/{id}"));
         await TimeAsync(
             "Update booking",
-            () => client.PostAsJsonAsync($"/Booking/{id}", new { title = "Practice session" })
+            () => client.PostAsJsonAsync($"/booking/{id}", new { title = "Practice session" })
         );
-        await TimeAsync("List bookings after updating", () => client.GetAsync("/Booking"));
-        await TimeAsync("Delete booking", () => client.DeleteAsync($"/Booking/{id}"));
-        await TimeAsync("List bookings after deleting", () => client.GetAsync("/Booking"));
+        await TimeAsync("List bookings after updating", () => client.GetAsync("/booking"));
+        await TimeAsync("Delete booking", () => client.DeleteAsync($"/booking/{id}"));
+        await TimeAsync("List bookings after deleting", () => client.GetAsync("/booking"));
 
         await TimeAsync(
             "Create batch of 8 bookings",
             () =>
                 client.PostAsJsonAsync(
-                    "/Booking/Batch",
+                    "/booking/batch",
                     new
                     {
                         title = "Offsite",
@@ -132,14 +132,14 @@ public class PerformanceTests(DatabaseBookASpaceApiFactory factory)
                     }
                 )
         );
-        var afterBatch = await TimeAsync("List bookings after batch", () => client.GetAsync("/Booking"));
+        var afterBatch = await TimeAsync("List bookings after batch", () => client.GetAsync("/booking"));
         await Assert
             .That((await afterBatch.Content.ReadFromJsonAsync<List<JsonElement>>())!)
             .Count()
             .IsEqualTo(ExistingBookings + 8);
 
-        await TimeAsync("List facilities", () => client.GetAsync("/Facility"));
-        await TimeAsync("Get signed in user", () => client.GetAsync("/Auth/Me"));
+        await TimeAsync("List facilities", () => client.GetAsync("/facility"));
+        await TimeAsync("Get signed in user", () => client.GetAsync("/auth/me"));
 
         foreach (var (operation, elapsed) in _timings)
         {

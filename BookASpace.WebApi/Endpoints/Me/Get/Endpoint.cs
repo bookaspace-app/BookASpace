@@ -11,7 +11,7 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : End
 {
     public override void Configure()
     {
-        Get("/Me");
+        Get("/me");
         AuthSchemes(ClerkAuthentication.Scheme);
     }
 

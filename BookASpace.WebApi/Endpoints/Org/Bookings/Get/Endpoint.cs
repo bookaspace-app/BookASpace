@@ -20,7 +20,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
 
     public override void Configure()
     {
-        Get("/t/{slug}/Bookings");
+        Get("/t/{slug}/bookings");
         AuthSchemes(ClerkAuthentication.Scheme);
         PreProcessor<ResolveTenant>();
     }

@@ -13,7 +13,7 @@ public class Endpoint(IUserRepository userRepository) : Endpoint<Request, Entiti
 {
     public override void Configure()
     {
-        Post("/Admin/Users/{Phone}/Admin");
+        Post("/admin/users/{phone}/admin");
         AllowAnonymous();
     }
 

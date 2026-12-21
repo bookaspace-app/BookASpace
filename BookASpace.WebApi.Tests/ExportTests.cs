@@ -25,7 +25,7 @@ public class ExportTests
 
     private static async Task<Guid> BookAsync(HttpClient client, string slug, Guid facilityId, int day, string title = "Lesson")
     {
-        var response = await client.PostAsJsonAsync($"/t/{slug}/Bookings", Booking(facilityId, day, title));
+        var response = await client.PostAsJsonAsync($"/t/{slug}/bookings", Booking(facilityId, day, title));
         await Assert.That(response).HasStatus(HttpStatusCode.Created);
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Single().GetProperty("id").GetGuid();
     }
@@ -50,13 +50,13 @@ public class ExportTests
         Factory.Db.Insertable(new TelegramLink { Id = Guid.NewGuid(), UserId = accountId, ChatId = "424242", LinkedAt = DateTimeOffset.UtcNow }).ExecuteCommand();
         var kept = await BookAsync(person, first.Slug, hall, 3, "Circuit");
         var cancelled = await BookAsync(person, first.Slug, hall, 4, "Cancelled one");
-        (await person.DeleteAsync($"/t/{first.Slug}/Bookings/{cancelled}")).EnsureSuccessStatusCode();
+        (await person.DeleteAsync($"/t/{first.Slug}/bookings/{cancelled}")).EnsureSuccessStatusCode();
         // Somebody else's booking that they changed: an admin, in their organization, cancelling it
         Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { Role = MemberRole.Admin }).Where(m => m.Id == memberId).ExecuteCommand();
-        (await person.DeleteAsync($"/t/{first.Slug}/Bookings/{strangerBooking}")).EnsureSuccessStatusCode();
+        (await person.DeleteAsync($"/t/{first.Slug}/bookings/{strangerBooking}")).EnsureSuccessStatusCode();
         _ = field;
 
-        var response = await person.GetAsync("/Me/Export");
+        var response = await person.GetAsync("/me/export");
 
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
         await Assert.That(response.Content.Headers.ContentDisposition?.DispositionType).IsEqualTo("attachment");
@@ -96,7 +96,7 @@ public class ExportTests
     {
         var person = Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId(), "Lonely Person");
 
-        var body = await person.GetFromJsonAsync<JsonElement>("/Me/Export");
+        var body = await person.GetFromJsonAsync<JsonElement>("/me/export");
 
         await Assert.That(body.GetProperty("account").GetProperty("name").GetString()).IsEqualTo("Lonely Person");
         await Assert.That(body.GetProperty("telegram").GetProperty("linked").GetBoolean()).IsFalse();
@@ -104,7 +104,7 @@ public class ExportTests
         await Assert.That(body.GetProperty("bookings").GetArrayLength()).IsEqualTo(0);
 
         using var nobody = Factory.CreateClient();
-        await Assert.That(await nobody.GetAsync("/Me/Export")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await nobody.GetAsync("/me/export")).HasStatus(HttpStatusCode.Unauthorized);
     }
 
     [Test]
@@ -115,13 +115,13 @@ public class ExportTests
 
         for (var i = 0; i < 5; i++)
         {
-            await Assert.That(await busy.GetAsync("/Me/Export")).HasStatus(HttpStatusCode.OK);
+            await Assert.That(await busy.GetAsync("/me/export")).HasStatus(HttpStatusCode.OK);
         }
 
-        var over = await busy.GetAsync("/Me/Export");
+        var over = await busy.GetAsync("/me/export");
         await Assert.That(over).HasStatus(HttpStatusCode.TooManyRequests);
         await Assert.That(over.Headers.Contains("Retry-After")).IsTrue();
-        await Assert.That(await other.GetAsync("/Me/Export")).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await other.GetAsync("/me/export")).HasStatus(HttpStatusCode.OK);
     }
 
     [Test]
@@ -135,14 +135,14 @@ public class ExportTests
         await org.AddMemberAsync("Removed One", status: MemberStatus.Removed, phone: "+6590000004");
         var kept = await BookAsync(member, org.Slug, hall, 3, "Kept");
         var cancelled = await BookAsync(org.Admin, org.Slug, hall, 4, "Cancelled");
-        (await org.Admin.DeleteAsync($"/t/{org.Slug}/Bookings/{cancelled}")).EnsureSuccessStatusCode();
-        var invite = await (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { })).Content.ReadFromJsonAsync<JsonElement>();
+        (await org.Admin.DeleteAsync($"/t/{org.Slug}/bookings/{cancelled}")).EnsureSuccessStatusCode();
+        var invite = await (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { })).Content.ReadFromJsonAsync<JsonElement>();
         var token = invite.GetProperty("token").GetString()!;
         var elsewhere = other.AddFacility("Elsewhere");
         await BookAsync(other.Admin, other.Slug, elsewhere, 5, "Somebody else's");
         await other.AddMemberAsync("Other Member", phone: "+6590000005");
 
-        var response = await org.Admin.GetAsync($"/t/{org.Slug}/Export");
+        var response = await org.Admin.GetAsync($"/t/{org.Slug}/export");
 
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
         await Assert.That(response.Content.Headers.ContentDisposition?.FileName?.Trim('"')).IsEqualTo($"{org.Slug}-data.json");
@@ -186,16 +186,16 @@ public class ExportTests
         var (member, _) = await org.AddMemberAsync();
         using var nobody = Factory.CreateClient();
 
-        await Assert.That(await member.GetAsync($"/t/{org.Slug}/Export")).HasStatus(HttpStatusCode.Forbidden);
-        await Assert.That(await other.Admin.GetAsync($"/t/{org.Slug}/Export")).HasStatus(HttpStatusCode.NotFound);
-        await Assert.That((await nobody.GetAsync($"/t/{org.Slug}/Export")).StatusCode).IsNotEqualTo(HttpStatusCode.OK);
+        await Assert.That(await member.GetAsync($"/t/{org.Slug}/export")).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await other.Admin.GetAsync($"/t/{org.Slug}/export")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That((await nobody.GetAsync($"/t/{org.Slug}/export")).StatusCode).IsNotEqualTo(HttpStatusCode.OK);
         await Assert.That(Factory.Db.Queryable<AuditEntry>().Count(e => e.TenantId == org.TenantId && e.Action == "tenant.exported")).IsEqualTo(0);
 
-        (await org.Admin.GetAsync($"/t/{org.Slug}/Export")).EnsureSuccessStatusCode();
+        (await org.Admin.GetAsync($"/t/{org.Slug}/export")).EnsureSuccessStatusCode();
 
         var written = Factory.Db.Queryable<AuditEntry>().Where(e => e.TenantId == org.TenantId && e.Action == "tenant.exported").ToList().Single();
         await Assert.That(written.ActorMemberId).IsNotNull();
-        var history = (await (await org.Admin.GetAsync($"/t/{org.Slug}/Export")).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("history");
+        var history = (await (await org.Admin.GetAsync($"/t/{org.Slug}/export")).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("history");
         await Assert.That(history.EnumerateArray().Any(e => e.GetProperty("action").GetString() == "tenant.exported")).IsTrue();
     }
 
@@ -205,13 +205,13 @@ public class ExportTests
         var org = await Factory.CreateOrgAsync();
         for (var i = 0; i < 5; i++)
         {
-            await Assert.That(await org.Admin.GetAsync($"/t/{org.Slug}/Export")).HasStatus(HttpStatusCode.OK);
+            await Assert.That(await org.Admin.GetAsync($"/t/{org.Slug}/export")).HasStatus(HttpStatusCode.OK);
         }
 
-        await Assert.That(await org.Admin.GetAsync($"/t/{org.Slug}/Export")).HasStatus(HttpStatusCode.TooManyRequests);
+        await Assert.That(await org.Admin.GetAsync($"/t/{org.Slug}/export")).HasStatus(HttpStatusCode.TooManyRequests);
 
         var suspended = await Factory.CreateOrgAsync();
         Factory.Db.Updateable<Tenant>().SetColumns(t => new Tenant { Status = TenantStatus.Suspended }).Where(t => t.Id == suspended.TenantId).ExecuteCommand();
-        await Assert.That(await suspended.Admin.GetAsync($"/t/{suspended.Slug}/Export")).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await suspended.Admin.GetAsync($"/t/{suspended.Slug}/export")).HasStatus(HttpStatusCode.Forbidden);
     }
 }

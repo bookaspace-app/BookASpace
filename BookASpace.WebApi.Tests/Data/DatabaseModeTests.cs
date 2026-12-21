@@ -30,9 +30,9 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
     {
         using var client = factory.CreateClientFor(Users.Booker);
 
-        (await client.GetAsync("/Facility")).EnsureSuccessStatusCode();
+        (await client.GetAsync("/facility")).EnsureSuccessStatusCode();
         var created = await client.PostAsJsonAsync(
-            "/Booking",
+            "/booking",
             new
             {
                 title = "Practice",
@@ -45,9 +45,9 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
         );
         await Assert.That(created).HasStatus(HttpStatusCode.Created);
         var id = (await created.Content.ReadFromJsonAsync<Booking>())!.Id;
-        (await client.GetAsync("/Booking")).EnsureSuccessStatusCode();
-        (await client.PostAsJsonAsync($"/Booking/{id}", new { title = "Practice session" })).EnsureSuccessStatusCode();
-        (await client.DeleteAsync($"/Booking/{id}")).EnsureSuccessStatusCode();
+        (await client.GetAsync("/booking")).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync($"/booking/{id}", new { title = "Practice session" })).EnsureSuccessStatusCode();
+        (await client.DeleteAsync($"/booking/{id}")).EnsureSuccessStatusCode();
 
         await Assert.That(factory.Google.Requests).IsEmpty();
     }
@@ -57,7 +57,7 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
     {
         using var booker = factory.CreateClientFor(Users.Booker);
         var created = await booker.PostAsJsonAsync(
-            "/Booking",
+            "/booking",
             new
             {
                 title = "Practice",
@@ -72,7 +72,7 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
 
         // Someone in the same team changes it
         using var colleague = factory.CreateClientFor(Users.SameTeam);
-        (await colleague.PostAsJsonAsync($"/Booking/{id}", new { title = "Practice session", contactName = "Someone Else", contactPhone = "6598765432" }))
+        (await colleague.PostAsJsonAsync($"/booking/{id}", new { title = "Practice session", contactName = "Someone Else", contactPhone = "6598765432" }))
             .EnsureSuccessStatusCode();
 
         var row = factory.Db.Queryable<DataBooking>().Single(b => b.Id == id);
@@ -81,7 +81,7 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
         await Assert.That(row.ContactPhone).IsEqualTo("6598765432");
         await Assert.That(members.Single(m => m.Id == row.BookedByMemberId).DisplayName).IsEqualTo("Booker");
         await Assert.That(members.Single(m => m.Id == row.UpdatedByMemberId).DisplayName).IsEqualTo("Same Team");
-        var listed = (await booker.GetFromJsonAsync<List<System.Text.Json.JsonElement>>("/Booking"))!.Single();
+        var listed = (await booker.GetFromJsonAsync<List<System.Text.Json.JsonElement>>("/booking"))!.Single();
         await Assert.That(listed.GetProperty("user").GetProperty("name").GetString()).IsEqualTo("Booker");
     }
 
@@ -90,7 +90,7 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
     {
         using var client = factory.CreateClientFor(Users.Booker);
         var created = await client.PostAsJsonAsync(
-            "/Booking",
+            "/booking",
             new
             {
                 title = "Practice",
@@ -101,11 +101,11 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
         );
         var id = (await created.Content.ReadFromJsonAsync<Booking>())!.Id;
 
-        (await client.DeleteAsync($"/Booking/{id}")).EnsureSuccessStatusCode();
+        (await client.DeleteAsync($"/booking/{id}")).EnsureSuccessStatusCode();
 
         var row = factory.Db.Queryable<DataBooking>().Single(b => b.Id == id);
         await Assert.That(row.CancelledAt).IsNotNull();
-        await Assert.That(await client.GetAsync($"/Booking/{id}")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await client.GetAsync($"/booking/{id}")).HasStatus(HttpStatusCode.NotFound);
     }
 
     [Test]
@@ -115,7 +115,7 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
         using var client = factory.CreateClientFor(Users.Booker);
 
         var created = await client.PostAsJsonAsync(
-            "/Booking",
+            "/booking",
             new
             {
                 title = "Practice",
@@ -158,7 +158,7 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
         using var client = factory.CreateClientFor(Users.Booker);
 
         var created = await client.PostAsJsonAsync(
-            "/Booking",
+            "/booking",
             new
             {
                 title = "Practice",
@@ -174,7 +174,7 @@ public class DatabaseModeTests(DatabaseBookASpaceApiFactory factory)
         await Assert.That(@event["id"]!.GetValue<string>()).IsEqualTo(id.ToString("N"));
         await Assert.That(@event["summary"]!.GetValue<string>()).IsEqualTo("Alpha Range");
 
-        (await client.DeleteAsync($"/Booking/{id}")).EnsureSuccessStatusCode();
+        (await client.DeleteAsync($"/booking/{id}")).EnsureSuccessStatusCode();
 
         await WaitForEventsAsync(0);
     }

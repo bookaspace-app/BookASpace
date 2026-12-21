@@ -12,7 +12,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql) : Endpo
 {
     public override void Configure()
     {
-        Get("/t/{slug}/Invites");
+        Get("/t/{slug}/invites");
         AuthSchemes(ClerkAuthentication.Scheme);
         PreProcessor<ResolveTenant>();
         PreProcessor<RequireAdmin>();

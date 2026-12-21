@@ -13,7 +13,7 @@ public class Endpoint(ICurrentAccount currentAccount, TenantDeletions deletions)
 {
     public override void Configure()
     {
-        Post("/Tenants/{slug}/Deletion");
+        Post("/tenants/{slug}/deletion");
         AuthSchemes(ClerkAuthentication.Scheme);
     }
 

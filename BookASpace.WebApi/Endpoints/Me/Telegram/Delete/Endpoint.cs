@@ -10,7 +10,7 @@ public class Endpoint(ICurrentAccount currentAccount, TelegramLinker linker) : E
 {
     public override void Configure()
     {
-        Delete("/Me/Telegram");
+        Delete("/me/telegram");
         AuthSchemes(ClerkAuthentication.Scheme);
     }
 

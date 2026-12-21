@@ -13,7 +13,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantB
 {
     public override void Configure()
     {
-        Delete("/t/{slug}/Bookings/{id}");
+        Delete("/t/{slug}/bookings/{id}");
         AuthSchemes(ClerkAuthentication.Scheme);
         PreProcessor<ResolveTenant>();
     }

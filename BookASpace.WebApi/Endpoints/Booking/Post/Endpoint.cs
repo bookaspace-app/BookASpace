@@ -15,7 +15,7 @@ public class Endpoint(
 {
     public override void Configure()
     {
-        Post("/Booking");
+        Post("/booking");
         Claims("Phone");
     }
 

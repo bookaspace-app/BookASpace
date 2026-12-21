@@ -23,7 +23,7 @@ public class AuditTests
 
     private static async Task<List<JsonElement>> AuditOf(HttpClient client, string slug, string query = "")
     {
-        var response = await client.GetAsync($"/t/{slug}/Audit{query}");
+        var response = await client.GetAsync($"/t/{slug}/audit{query}");
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().ToList();
     }
@@ -44,15 +44,15 @@ public class AuditTests
         var org = await Factory.CreateOrgAsync(founderName: "Founder Name");
         var slug = org.Slug;
 
-        (await org.Admin.PutAsJsonAsync($"/t/{slug}/Settings", new { name = "Renamed Org", timeZone = "Asia/Singapore", defaultCountryCode = "65", slotMinutes = 15, requireApproval = true })).EnsureSuccessStatusCode();
-        var team = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/Teams", new { name = "Alpha" }));
-        (await org.Admin.PutAsJsonAsync($"/t/{slug}/Teams/{team}", new { name = "Bravo" })).EnsureSuccessStatusCode();
-        var facility = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/Facilities", new { name = "Hall", availableToAll = true }));
-        (await org.Admin.PutAsJsonAsync($"/t/{slug}/Facilities/{facility}", new { name = "Big Hall", availableToAll = true })).EnsureSuccessStatusCode();
-        var invite = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/Invites", new { role = "Admin", expiresInDays = 1, maxUses = 1 }));
-        (await org.Admin.DeleteAsync($"/t/{slug}/Invites/{invite}")).EnsureSuccessStatusCode();
-        (await org.Admin.DeleteAsync($"/t/{slug}/Facilities/{facility}")).EnsureSuccessStatusCode();
-        (await org.Admin.DeleteAsync($"/t/{slug}/Teams/{team}")).EnsureSuccessStatusCode();
+        (await org.Admin.PutAsJsonAsync($"/t/{slug}/settings", new { name = "Renamed Org", timeZone = "Asia/Singapore", defaultCountryCode = "65", slotMinutes = 15, requireApproval = true })).EnsureSuccessStatusCode();
+        var team = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/teams", new { name = "Alpha" }));
+        (await org.Admin.PutAsJsonAsync($"/t/{slug}/teams/{team}", new { name = "Bravo" })).EnsureSuccessStatusCode();
+        var facility = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/facilities", new { name = "Hall", availableToAll = true }));
+        (await org.Admin.PutAsJsonAsync($"/t/{slug}/facilities/{facility}", new { name = "Big Hall", availableToAll = true })).EnsureSuccessStatusCode();
+        var invite = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/invites", new { role = "Admin", expiresInDays = 1, maxUses = 1 }));
+        (await org.Admin.DeleteAsync($"/t/{slug}/invites/{invite}")).EnsureSuccessStatusCode();
+        (await org.Admin.DeleteAsync($"/t/{slug}/facilities/{facility}")).EnsureSuccessStatusCode();
+        (await org.Admin.DeleteAsync($"/t/{slug}/teams/{team}")).EnsureSuccessStatusCode();
 
         var entries = await AuditOf(org.Admin, slug);
 
@@ -87,20 +87,20 @@ public class AuditTests
     {
         var org = await Factory.CreateOrgAsync();
         var slug = org.Slug;
-        var team = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/Teams", new { name = "Alpha" }));
-        var invite = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/Invites", new { }));
+        var team = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/teams", new { name = "Alpha" }));
+        var invite = await IdOf(await org.Admin.PostAsJsonAsync($"/t/{slug}/invites", new { }));
         var hall = org.AddFacility("Hall");
         var (_, memberId) = await org.AddMemberAsync(teamId: team);
         var before = (await AuditOf(org.Admin, slug)).Count;
 
         // The same settings, the same name, a name that is taken, a team that is in use, the same link stopped twice
-        (await org.Admin.PutAsJsonAsync($"/t/{slug}/Settings", new { name = "Test Org", timeZone = "Asia/Singapore", defaultCountryCode = "65", slotMinutes = 30, requireApproval = true })).EnsureSuccessStatusCode();
-        (await org.Admin.PutAsJsonAsync($"/t/{slug}/Teams/{team}", new { name = "Alpha" })).EnsureSuccessStatusCode();
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{slug}/Teams", new { name = "Alpha" })).HasStatus(HttpStatusCode.Conflict);
-        await Assert.That(await org.Admin.DeleteAsync($"/t/{slug}/Teams/{team}")).HasStatus(HttpStatusCode.Conflict);
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{slug}/Facilities", new { name = "Hall", availableToAll = true })).HasStatus(HttpStatusCode.Conflict);
-        (await org.Admin.DeleteAsync($"/t/{slug}/Invites/{invite}")).EnsureSuccessStatusCode();
-        (await org.Admin.DeleteAsync($"/t/{slug}/Invites/{invite}")).EnsureSuccessStatusCode();
+        (await org.Admin.PutAsJsonAsync($"/t/{slug}/settings", new { name = "Test Org", timeZone = "Asia/Singapore", defaultCountryCode = "65", slotMinutes = 30, requireApproval = true })).EnsureSuccessStatusCode();
+        (await org.Admin.PutAsJsonAsync($"/t/{slug}/teams/{team}", new { name = "Alpha" })).EnsureSuccessStatusCode();
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{slug}/teams", new { name = "Alpha" })).HasStatus(HttpStatusCode.Conflict);
+        await Assert.That(await org.Admin.DeleteAsync($"/t/{slug}/teams/{team}")).HasStatus(HttpStatusCode.Conflict);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{slug}/facilities", new { name = "Hall", availableToAll = true })).HasStatus(HttpStatusCode.Conflict);
+        (await org.Admin.DeleteAsync($"/t/{slug}/invites/{invite}")).EnsureSuccessStatusCode();
+        (await org.Admin.DeleteAsync($"/t/{slug}/invites/{invite}")).EnsureSuccessStatusCode();
         _ = hall;
         _ = memberId;
 
@@ -115,13 +115,13 @@ public class AuditTests
         var org = await Factory.CreateOrgAsync();
         var other = await Factory.CreateOrgAsync();
         var (member, _) = await org.AddMemberAsync();
-        await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Mine" });
-        await other.Admin.PostAsJsonAsync($"/t/{other.Slug}/Teams", new { name = "Theirs" });
+        await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/teams", new { name = "Mine" });
+        await other.Admin.PostAsJsonAsync($"/t/{other.Slug}/teams", new { name = "Theirs" });
 
-        await Assert.That(await member.GetAsync($"/t/{org.Slug}/Audit")).HasStatus(HttpStatusCode.Forbidden);
-        await Assert.That(await other.Admin.GetAsync($"/t/{org.Slug}/Audit")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await member.GetAsync($"/t/{org.Slug}/audit")).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await other.Admin.GetAsync($"/t/{org.Slug}/audit")).HasStatus(HttpStatusCode.NotFound);
         using var nobody = Factory.CreateClient();
-        await Assert.That((await nobody.GetAsync($"/t/{org.Slug}/Audit")).StatusCode).IsNotEqualTo(HttpStatusCode.OK);
+        await Assert.That((await nobody.GetAsync($"/t/{org.Slug}/audit")).StatusCode).IsNotEqualTo(HttpStatusCode.OK);
 
         await Assert.That(Summaries(await AuditOf(org.Admin, org.Slug))).IsEquivalentTo(["Added the team Mine.", "Made the organization."]);
         await Assert.That(Summaries(await AuditOf(other.Admin, other.Slug))).IsEquivalentTo(["Added the team Theirs.", "Made the organization."]);
@@ -133,7 +133,7 @@ public class AuditTests
         var org = await Factory.CreateOrgAsync();
         for (var i = 1; i <= 5; i++)
         {
-            (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = $"Team {i}" })).EnsureSuccessStatusCode();
+            (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/teams", new { name = $"Team {i}" })).EnsureSuccessStatusCode();
         }
 
         var first = await AuditOf(org.Admin, org.Slug, "?limit=2");
@@ -191,7 +191,7 @@ public class AuditTests
     {
         var org = await Factory.CreateOrgAsync(founderName: "Leaving Founder");
         var (other, _) = await org.AddMemberAsync("Staying Admin", MemberRole.Admin);
-        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Alpha" })).EnsureSuccessStatusCode();
+        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/teams", new { name = "Alpha" })).EnsureSuccessStatusCode();
         // What is written down has no name of a person in it: it is worked out when it is read
         await Assert.That(Factory.Db.Queryable<AuditEntry>().Where(e => e.TenantId == org.TenantId).ToList().Any(e => e.Summary.Contains("Leaving", StringComparison.OrdinalIgnoreCase))).IsFalse();
 

@@ -24,7 +24,7 @@ public class Endpoint(
 {
     public override void Configure()
     {
-        Put("/Admin/Bookings/{Id:guid}");
+        Put("/admin/bookings/{id:guid}");
         AllowAnonymous();
     }
 

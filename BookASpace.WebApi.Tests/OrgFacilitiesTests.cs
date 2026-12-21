@@ -17,7 +17,7 @@ public class OrgFacilitiesTests
 
     private static async Task<Guid> MakeAsync(HttpClient admin, string slug, object body)
     {
-        var response = await admin.PostAsJsonAsync($"/t/{slug}/Facilities", body);
+        var response = await admin.PostAsJsonAsync($"/t/{slug}/facilities", body);
         await Assert.That(response).HasStatus(HttpStatusCode.Created);
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
     }
@@ -34,7 +34,7 @@ public class OrgFacilitiesTests
         var open = await MakeAsync(org.Admin, org.Slug, new { name = "Courtyard", category = "Outdoor", availableToAll = true, teamIds = Array.Empty<Guid>() });
         var limited = await MakeAsync(org.Admin, org.Slug, new { name = " Gym ", availableToAll = false, teamIds = new[] { alpha, bravo, alpha } });
 
-        var listed = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Facilities");
+        var listed = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/facilities");
         var byName = listed.EnumerateArray().ToDictionary(f => f.GetProperty("name").GetString()!);
         await Assert.That(byName.Keys).IsEquivalentTo(["Gym", "Courtyard"]);
         await Assert.That(byName["Courtyard"].GetProperty("availableToAll").GetBoolean()).IsTrue();
@@ -52,11 +52,11 @@ public class OrgFacilitiesTests
         var bravo = org.AddTeam("Bravo");
         var id = await MakeAsync(org.Admin, org.Slug, new { name = "Gym", availableToAll = false, teamIds = new[] { alpha } });
 
-        var toBravo = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{id}", new { name = "Gym 2", category = "Indoor", availableToAll = false, teamIds = new[] { bravo } });
+        var toBravo = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/facilities/{id}", new { name = "Gym 2", category = "Indoor", availableToAll = false, teamIds = new[] { bravo } });
         await Assert.That(toBravo).HasStatus(HttpStatusCode.OK);
         await Assert.That(AccessOf(id)).IsEquivalentTo([bravo]);
 
-        var toAll = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{id}", new { name = "Gym 2", availableToAll = true, teamIds = Array.Empty<Guid>() });
+        var toAll = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/facilities/{id}", new { name = "Gym 2", availableToAll = true, teamIds = Array.Empty<Guid>() });
         await Assert.That(toAll).HasStatus(HttpStatusCode.OK);
         var stored = Factory.Db.Queryable<DataFacility>().First(f => f.Id == id);
         await Assert.That(stored.AvailableToAll).IsTrue();
@@ -71,9 +71,9 @@ public class OrgFacilitiesTests
         var alpha = org.AddTeam("Alpha");
         var id = await MakeAsync(org.Admin, org.Slug, new { name = "Gym", availableToAll = false, teamIds = new[] { alpha } });
 
-        var noName = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Facilities", new { name = " ", availableToAll = true, teamIds = Array.Empty<Guid>() });
-        var both = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{id}", new { name = "Gym", availableToAll = true, teamIds = new[] { alpha } });
-        var duplicate = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Facilities", new { name = "Gym", availableToAll = true, teamIds = Array.Empty<Guid>() });
+        var noName = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/facilities", new { name = " ", availableToAll = true, teamIds = Array.Empty<Guid>() });
+        var both = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/facilities/{id}", new { name = "Gym", availableToAll = true, teamIds = new[] { alpha } });
+        var duplicate = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/facilities", new { name = "Gym", availableToAll = true, teamIds = Array.Empty<Guid>() });
 
         await Assert.That(noName).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(both).HasStatus(HttpStatusCode.BadRequest);
@@ -93,8 +93,8 @@ public class OrgFacilitiesTests
         var mine = org.AddTeam("Mine");
         var id = await MakeAsync(org.Admin, org.Slug, new { name = "Gym", availableToAll = false, teamIds = new[] { mine } });
 
-        var create = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Facilities", new { name = "Hall", availableToAll = false, teamIds = new[] { theirs } });
-        var change = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{id}", new { name = "Gym", availableToAll = false, teamIds = new[] { mine, theirs } });
+        var create = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/facilities", new { name = "Hall", availableToAll = false, teamIds = new[] { theirs } });
+        var change = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/facilities/{id}", new { name = "Gym", availableToAll = false, teamIds = new[] { mine, theirs } });
 
         await Assert.That(create).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(await create.Content.ReadAsStringAsync()).Contains("team-unknown");
@@ -128,8 +128,8 @@ public class OrgFacilitiesTests
             )
             .ExecuteCommand();
 
-        var keeps = await org.Admin.DeleteAsync($"/t/{org.Slug}/Facilities/{used}");
-        var goes = await org.Admin.DeleteAsync($"/t/{org.Slug}/Facilities/{unused}");
+        var keeps = await org.Admin.DeleteAsync($"/t/{org.Slug}/facilities/{used}");
+        var goes = await org.Admin.DeleteAsync($"/t/{org.Slug}/facilities/{unused}");
 
         await Assert.That(keeps).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(await keeps.Content.ReadAsStringAsync()).Contains("facility-in-use");
@@ -148,10 +148,10 @@ public class OrgFacilitiesTests
 
         var responses = new[]
         {
-            await member.GetAsync($"/t/{org.Slug}/Facilities"),
-            await member.PostAsJsonAsync($"/t/{org.Slug}/Facilities", body),
-            await member.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{id}", body),
-            await member.DeleteAsync($"/t/{org.Slug}/Facilities/{id}"),
+            await member.GetAsync($"/t/{org.Slug}/facilities"),
+            await member.PostAsJsonAsync($"/t/{org.Slug}/facilities", body),
+            await member.PutAsJsonAsync($"/t/{org.Slug}/facilities/{id}", body),
+            await member.DeleteAsync($"/t/{org.Slug}/facilities/{id}"),
         };
 
         await Assert.That(responses.Select(r => r.StatusCode).Distinct()).IsEquivalentTo([HttpStatusCode.Forbidden]);
@@ -166,9 +166,9 @@ public class OrgFacilitiesTests
         await MakeAsync(org.Admin, org.Slug, new { name = "Mine", availableToAll = true, teamIds = Array.Empty<Guid>() });
         var theirs = await MakeAsync(other.Admin, other.Slug, new { name = "Theirs", availableToAll = true, teamIds = Array.Empty<Guid>() });
 
-        var listed = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Facilities");
-        var change = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Facilities/{theirs}", new { name = "Taken", availableToAll = true, teamIds = Array.Empty<Guid>() });
-        var delete = await org.Admin.DeleteAsync($"/t/{org.Slug}/Facilities/{theirs}");
+        var listed = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/facilities");
+        var change = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/facilities/{theirs}", new { name = "Taken", availableToAll = true, teamIds = Array.Empty<Guid>() });
+        var delete = await org.Admin.DeleteAsync($"/t/{org.Slug}/facilities/{theirs}");
 
         await Assert.That(listed.EnumerateArray().Select(f => f.GetProperty("name").GetString())).IsEquivalentTo(["Mine"]);
         await Assert.That(change).HasStatus(HttpStatusCode.NotFound);

@@ -19,7 +19,7 @@ public class OffboardingTests
     [ClassDataSource<ClerkBookASpaceApiFactory>]
     public required ClerkBookASpaceApiFactory Factory { get; init; }
 
-    private Task<HttpResponseMessage> DeleteAsync(HttpClient client, string slug, string? confirm) => client.PostAsJsonAsync($"/Tenants/{slug}/Deletion", new { confirm });
+    private Task<HttpResponseMessage> DeleteAsync(HttpClient client, string slug, string? confirm) => client.PostAsJsonAsync($"/tenants/{slug}/deletion", new { confirm });
 
     private Tenant Stored(TestOrg org) => Factory.Db.Queryable<Tenant>().First(t => t.Id == org.TenantId);
 
@@ -36,8 +36,8 @@ public class OffboardingTests
         var (member, _) = await org.AddMemberAsync();
         var (admin2, _) = await org.AddMemberAsync("Second Admin", MemberRole.Admin);
         var hall = org.AddFacility("Hall");
-        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Booking(hall))).EnsureSuccessStatusCode();
-        var invite = await (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { })).Content.ReadFromJsonAsync<JsonElement>();
+        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Booking(hall))).EnsureSuccessStatusCode();
+        var invite = await (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { })).Content.ReadFromJsonAsync<JsonElement>();
         var token = invite.GetProperty("token").GetString()!;
         var bookings = Factory.Db.Queryable<DataBooking>().Count(b => b.TenantId == org.TenantId);
         var members = Factory.Db.Queryable<TenantMember>().Count(m => m.TenantId == org.TenantId);
@@ -58,14 +58,14 @@ public class OffboardingTests
             await Assert.That(await response.Content.ReadAsStringAsync()).Contains("pending-deletion");
         }
 
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Booking(hall))).HasStatus(HttpStatusCode.Forbidden);
-        await Assert.That(await org.Admin.GetAsync($"/t/{org.Slug}/Settings")).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Booking(hall))).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await org.Admin.GetAsync($"/t/{org.Slug}/settings")).HasStatus(HttpStatusCode.Forbidden);
         var newcomer = Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId());
-        await Assert.That(await newcomer.GetAsync($"/Invites/{token}")).HasStatus(HttpStatusCode.NotFound);
-        await Assert.That(await newcomer.PostAsJsonAsync($"/Invites/{token}/Accept", new { })).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await newcomer.GetAsync($"/invites/{token}")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await newcomer.PostAsJsonAsync($"/invites/{token}/accept", new { })).HasStatus(HttpStatusCode.NotFound);
 
         // They are still told they are in it, and that it is to be deleted, and when, which is how they find out that it can be restored
-        var me = (await member.GetFromJsonAsync<JsonElement>("/Me")).GetProperty("memberships").EnumerateArray().Single(m => m.GetProperty("tenantSlug").GetString() == org.Slug);
+        var me = (await member.GetFromJsonAsync<JsonElement>("/me")).GetProperty("memberships").EnumerateArray().Single(m => m.GetProperty("tenantSlug").GetString() == org.Slug);
         await Assert.That(me.GetProperty("tenantStatus").GetString()).IsEqualTo("PendingDeletion");
         await Assert.That(me.GetProperty("deleteAfter").GetDateTimeOffset()).IsEqualTo(deleteAfter).Within(TimeSpan.FromSeconds(1));
 
@@ -115,29 +115,29 @@ public class OffboardingTests
         (await DeleteAsync(org.Admin, org.Slug, org.Slug)).EnsureSuccessStatusCode();
 
         // Somebody who is not an admin can't, and it isn't found for a stranger
-        await Assert.That(await member.DeleteAsync($"/Tenants/{org.Slug}/Deletion")).HasStatus(HttpStatusCode.NotFound);
-        await Assert.That(await Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId()).DeleteAsync($"/Tenants/{org.Slug}/Deletion")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await member.DeleteAsync($"/tenants/{org.Slug}/deletion")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId()).DeleteAsync($"/tenants/{org.Slug}/deletion")).HasStatus(HttpStatusCode.NotFound);
         await Assert.That(Stored(org).Status).IsEqualTo(TenantStatus.PendingDeletion);
 
         // Even after the time is up, until it has been purged
         Factory.Db.Updateable<Tenant>().SetColumns(t => new Tenant { DeleteAfter = DateTimeOffset.UtcNow.AddDays(-1) }).Where(t => t.Id == org.TenantId).ExecuteCommand();
-        await Assert.That(await admin2.DeleteAsync($"/Tenants/{org.Slug}/Deletion")).HasStatus(HttpStatusCode.NoContent);
+        await Assert.That(await admin2.DeleteAsync($"/tenants/{org.Slug}/deletion")).HasStatus(HttpStatusCode.NoContent);
 
         await Assert.That(Stored(org).Status).IsEqualTo(TenantStatus.Active);
         await Assert.That(Stored(org).DeleteAfter).IsNull();
         await Assert.That(await member.GetAsync($"/t/{org.Slug}")).HasStatus(HttpStatusCode.OK);
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Booking(hall))).HasStatus(HttpStatusCode.Created);
-        var me = (await member.GetFromJsonAsync<JsonElement>("/Me")).GetProperty("memberships").EnumerateArray().Single(m => m.GetProperty("tenantSlug").GetString() == org.Slug);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Booking(hall))).HasStatus(HttpStatusCode.Created);
+        var me = (await member.GetFromJsonAsync<JsonElement>("/me")).GetProperty("memberships").EnumerateArray().Single(m => m.GetProperty("tenantSlug").GetString() == org.Slug);
         await Assert.That(me.GetProperty("tenantStatus").GetString()).IsEqualTo("Active");
         await Assert.That(me.GetProperty("deleteAfter").ValueKind).IsEqualTo(JsonValueKind.Null);
 
         // Written down, by who, and seen by the admins
-        var history = (await (await org.Admin.GetAsync($"/t/{org.Slug}/Audit")).Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Select(e => e.GetProperty("action").GetString()).ToList();
+        var history = (await (await org.Admin.GetAsync($"/t/{org.Slug}/audit")).Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Select(e => e.GetProperty("action").GetString()).ToList();
         await Assert.That(history).Contains("tenant.restored");
         await Assert.That(history).Contains("tenant.deletion_requested");
 
         // It isn't to be deleted now, so there is nothing to restore
-        await Assert.That(await org.Admin.DeleteAsync($"/Tenants/{org.Slug}/Deletion")).HasStatus(HttpStatusCode.Conflict);
+        await Assert.That(await org.Admin.DeleteAsync($"/tenants/{org.Slug}/deletion")).HasStatus(HttpStatusCode.Conflict);
     }
 
     [Test]

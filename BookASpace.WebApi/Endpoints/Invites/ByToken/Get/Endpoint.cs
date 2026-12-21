@@ -17,7 +17,7 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : End
 {
     public override void Configure()
     {
-        Get("/Invites/{token}");
+        Get("/invites/{token}");
         AuthSchemes(ClerkAuthentication.Scheme);
         Options(x => x.RequireRateLimiting(RateLimitPolicies.Join));
     }

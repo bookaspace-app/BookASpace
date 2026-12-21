@@ -8,14 +8,14 @@ namespace BookASpace.WebApi.Endpoints.Claims.BySlug.Start.Post;
 
 /// <summary>
 /// Makes the Telegram link the user opens to claim their imported member (see <see cref="MemberClaims"/>). It works once, for 10
-/// minutes, and replaces any link they had for this organization. 404 when <c>GET /Claims/{slug}</c> would be.
+/// minutes, and replaces any link they had for this organization. 404 when <c>GET /claims/{slug}</c> would be.
 /// </summary>
 [RequiresClerk]
 public class Endpoint(ICurrentAccount currentAccount, MemberClaims claims) : Endpoint<Request, Response>
 {
     public override void Configure()
     {
-        Post("/Claims/{slug}/Start");
+        Post("/claims/{slug}/start");
         AuthSchemes(ClerkAuthentication.Scheme);
         Options(x => x.RequireRateLimiting(RateLimitPolicies.Join));
     }

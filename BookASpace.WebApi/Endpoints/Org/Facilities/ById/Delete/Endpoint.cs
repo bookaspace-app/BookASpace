@@ -14,7 +14,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
 {
     public override void Configure()
     {
-        Delete("/t/{slug}/Facilities/{id}");
+        Delete("/t/{slug}/facilities/{id}");
         AuthSchemes(ClerkAuthentication.Scheme);
         PreProcessor<ResolveTenant>();
         PreProcessor<RequireAdmin>();

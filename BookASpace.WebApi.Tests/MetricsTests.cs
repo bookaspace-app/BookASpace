@@ -69,14 +69,14 @@ public class MetricsTests
 
         // Somebody else, wanting the same address
         var other = Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId());
-        var taken = await other.PostAsJsonAsync("/Tenants", new { name = "Again", slug = org.Slug });
+        var taken = await other.PostAsJsonAsync("/tenants", new { name = "Again", slug = org.Slug });
 
         await Assert.That(taken).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(metrics.Sum("bookaspace.accounts.created")).IsEqualTo(2);
         await Assert.That(metrics.Sum("bookaspace.tenants.created")).IsEqualTo(1);
 
         // Being somebody who is known already is not being new
-        await other.GetAsync("/Me");
+        await other.GetAsync("/me");
         await Assert.That(metrics.Sum("bookaspace.accounts.created")).IsEqualTo(2);
     }
 
@@ -85,12 +85,12 @@ public class MetricsTests
     {
         var org = await Factory.CreateOrgAsync();
         Task<HttpResponseMessage> RequireApproval(bool require) =>
-            org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Settings", new { name = "Test Org", timeZone = "Asia/Singapore", defaultCountryCode = "65", slotMinutes = 30, requireApproval = require });
+            org.Admin.PutAsJsonAsync($"/t/{org.Slug}/settings", new { name = "Test Org", timeZone = "Asia/Singapore", defaultCountryCode = "65", slotMinutes = 30, requireApproval = require });
         (await RequireApproval(false)).EnsureSuccessStatusCode();
 
         async Task<string> InviteAsync(int maxUses)
         {
-            var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { maxUses });
+            var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { maxUses });
             await Assert.That(response).HasStatus(HttpStatusCode.Created);
             return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
         }
@@ -100,25 +100,25 @@ public class MetricsTests
         var second = Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId());
         using var metrics = new MetricsRecorder();
 
-        await Assert.That(await first.PostAsJsonAsync($"/Invites/{once}/Accept", new { })).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await first.PostAsJsonAsync($"/invites/{once}/accept", new { })).HasStatus(HttpStatusCode.OK);
         await Assert.That(metrics.Sum("bookaspace.invites.used", ("outcome", "joined"))).IsEqualTo(1);
 
         // In already, so nothing is used
-        await Assert.That(await first.PostAsJsonAsync($"/Invites/{once}/Accept", new { })).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await first.PostAsJsonAsync($"/invites/{once}/accept", new { })).HasStatus(HttpStatusCode.OK);
         await Assert.That(metrics.Sum("bookaspace.invites.used", ("outcome", "already_in"))).IsEqualTo(1);
 
         // Somebody else, with the only use gone
-        await Assert.That(await second.PostAsJsonAsync($"/Invites/{once}/Accept", new { })).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await second.PostAsJsonAsync($"/invites/{once}/accept", new { })).HasStatus(HttpStatusCode.NotFound);
         await Assert.That(metrics.Sum("bookaspace.invites.used", ("outcome", "unusable"))).IsEqualTo(1);
 
         // A link that was never made
-        await Assert.That(await second.PostAsJsonAsync($"/Invites/{Guid.NewGuid():N}/Accept", new { })).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await second.PostAsJsonAsync($"/invites/{Guid.NewGuid():N}/accept", new { })).HasStatus(HttpStatusCode.NotFound);
         await Assert.That(metrics.Sum("bookaspace.invites.used", ("outcome", "not_found"))).IsEqualTo(1);
 
         // Waiting for an admin
         (await RequireApproval(true)).EnsureSuccessStatusCode();
         var approval = await InviteAsync(5);
-        await Assert.That(await second.PostAsJsonAsync($"/Invites/{approval}/Accept", new { })).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await second.PostAsJsonAsync($"/invites/{approval}/accept", new { })).HasStatus(HttpStatusCode.OK);
 
         await Assert.That(metrics.Sum("bookaspace.invites.used", ("outcome", "waiting"))).IsEqualTo(1);
         await Assert.That(metrics.Sum("bookaspace.invites.used")).IsEqualTo(5);
@@ -131,34 +131,34 @@ public class MetricsTests
         var facility = org.AddFacility("Hall");
         using var metrics = new MetricsRecorder();
 
-        var made = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(facility, At(3, 9), At(3, 11)));
+        var made = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(facility, At(3, 9), At(3, 11)));
         await Assert.That(made).HasStatus(HttpStatusCode.Created);
         var id = (await made.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Single().GetProperty("id").GetGuid();
         await Assert.That(metrics.Sum("bookaspace.bookings.made")).IsEqualTo(1);
 
         // Somebody else has it: not made, and said so
-        var clash = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(facility, At(3, 10), At(3, 12)));
+        var clash = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(facility, At(3, 10), At(3, 12)));
         await Assert.That(clash).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(metrics.Sum("bookaspace.bookings.made")).IsEqualTo(1);
         await Assert.That(metrics.Sum("bookaspace.bookings.clashes")).IsEqualTo(1);
 
         // Moved onto the same time as another
-        var other = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(facility, At(4, 9), At(4, 11)));
+        var other = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(facility, At(4, 9), At(4, 11)));
         var otherId = (await other.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Single().GetProperty("id").GetGuid();
-        var moved = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{otherId}", new { title = "Moved", startDateTime = At(3, 9), endDateTime = At(3, 11) });
+        var moved = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/bookings/{otherId}", new { title = "Moved", startDateTime = At(3, 9), endDateTime = At(3, 11) });
         await Assert.That(moved).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(metrics.Sum("bookaspace.bookings.clashes")).IsEqualTo(2);
         await Assert.That(metrics.Sum("bookaspace.bookings.changed")).IsEqualTo(0);
 
-        await Assert.That(await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Bookings/{id}", new { title = "Changed" })).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/bookings/{id}", new { title = "Changed" })).HasStatus(HttpStatusCode.OK);
         await Assert.That(metrics.Sum("bookaspace.bookings.changed")).IsEqualTo(1);
 
-        await Assert.That(await org.Admin.DeleteAsync($"/t/{org.Slug}/Bookings/{id}")).HasStatus(HttpStatusCode.NoContent);
+        await Assert.That(await org.Admin.DeleteAsync($"/t/{org.Slug}/bookings/{id}")).HasStatus(HttpStatusCode.NoContent);
         await Assert.That(metrics.Sum("bookaspace.bookings.cancelled")).IsEqualTo(1);
 
         // Every slot of a booking is a booking, as that is what is stored and what a limit counts
         var several = await org.Admin.PostAsJsonAsync(
-            $"/t/{org.Slug}/Bookings",
+            $"/t/{org.Slug}/bookings",
             new
             {
                 title = "Series",
@@ -175,11 +175,11 @@ public class MetricsTests
         var org = await Factory.CreateOrgAsync();
         using var metrics = new MetricsRecorder();
 
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Alpha" })).HasStatus(HttpStatusCode.Created);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/teams", new { name = "Alpha" })).HasStatus(HttpStatusCode.Created);
         await Assert.That(metrics.Sum("bookaspace.quota.refusals")).IsEqualTo(0);
 
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Bravo" })).HasStatus(HttpStatusCode.Forbidden);
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Charlie" })).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/teams", new { name = "Bravo" })).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/teams", new { name = "Charlie" })).HasStatus(HttpStatusCode.Forbidden);
 
         await Assert.That(metrics.Sum("bookaspace.quota.refusals", ("limit", "team-limit"))).IsEqualTo(2);
         await Assert.That(metrics.Sum("bookaspace.quota.refusals")).IsEqualTo(2);
@@ -194,7 +194,7 @@ public class MetricsTests
         async Task RefusedAsync(string? token)
         {
             using var client = WithToken(token);
-            await Assert.That(await client.GetAsync("/Me")).HasStatus(HttpStatusCode.Unauthorized);
+            await Assert.That(await client.GetAsync("/me")).HasStatus(HttpStatusCode.Unauthorized);
         }
 
         await RefusedAsync(null);
@@ -223,7 +223,7 @@ public class MetricsTests
 
         // And one that is good is nothing to count
         using var good = WithToken(clerk.Token(ClerkBookASpaceApiFactory.NewUserId()));
-        await Assert.That(await good.GetAsync("/Me")).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await good.GetAsync("/me")).HasStatus(HttpStatusCode.OK);
         await Assert.That(metrics.Sum("bookaspace.auth.failures")).IsEqualTo(7);
     }
 
@@ -281,10 +281,10 @@ public class MetricsTests
         using var metrics = new MetricsRecorder();
 
         // Bad, so nothing is made, but it is a go
-        await person.PostAsJsonAsync("/Tenants", new { name = "x", slug = "!" });
+        await person.PostAsJsonAsync("/tenants", new { name = "x", slug = "!" });
         await Assert.That(metrics.Sum("bookaspace.rate_limit.rejections")).IsEqualTo(0);
 
-        var refused = await person.PostAsJsonAsync("/Tenants", new { name = "x", slug = "!" });
+        var refused = await person.PostAsJsonAsync("/tenants", new { name = "x", slug = "!" });
 
         await Assert.That(refused).HasStatus(HttpStatusCode.TooManyRequests);
         await Assert.That(metrics.Sum("bookaspace.rate_limit.rejections", ("policy", "create-organization"))).IsEqualTo(1);

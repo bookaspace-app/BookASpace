@@ -14,7 +14,7 @@ public class Endpoint(ITenantContext tenantContext, CalendarConnector calendars)
 {
     public override void Configure()
     {
-        Post("/t/{slug}/Calendar");
+        Post("/t/{slug}/calendar");
         AuthSchemes(ClerkAuthentication.Scheme);
         PreProcessor<ResolveTenant>();
         PreProcessor<RequireAdmin>();

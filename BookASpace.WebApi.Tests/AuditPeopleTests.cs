@@ -16,7 +16,7 @@ public class AuditPeopleTests
 
     private static async Task<List<JsonElement>> AuditOf(HttpClient client, string slug)
     {
-        var response = await client.GetAsync($"/t/{slug}/Audit");
+        var response = await client.GetAsync($"/t/{slug}/audit");
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().ToList();
     }
@@ -30,7 +30,7 @@ public class AuditPeopleTests
     /// <summary>Changes somebody as an admin does from the page for people: all of them is sent, with what is to change changed.</summary>
     private static async Task<HttpResponseMessage> ChangeAsync(TestOrg org, Guid memberId, Func<Dictionary<string, object?>, Dictionary<string, object?>>? change = null)
     {
-        var list = (await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Members?includeRemoved=true")).EnumerateArray().Single(m => m.GetProperty("id").GetGuid() == memberId);
+        var list = (await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/members?includeRemoved=true")).EnumerateArray().Single(m => m.GetProperty("id").GetGuid() == memberId);
         var body = new Dictionary<string, object?>
         {
             ["displayName"] = list.GetProperty("displayName").GetString(),
@@ -40,14 +40,14 @@ public class AuditPeopleTests
             ["notificationScope"] = list.GetProperty("notificationScope").GetString(),
             ["membership"] = "In",
         };
-        return await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{memberId}", change is null ? body : change(body));
+        return await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{memberId}", change is null ? body : change(body));
     }
 
     private static async Task<(HttpClient Client, Guid MemberId)> JoinAsync(ClerkBookASpaceApiFactory factory, TestOrg org, string name)
     {
-        var token = (await (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
+        var token = (await (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
         var client = factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId(), name);
-        (await client.PostAsJsonAsync($"/Invites/{token}/Accept", new { })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync($"/invites/{token}/accept", new { })).EnsureSuccessStatusCode();
         var accountId = await factory.AccountIdOfAsync(client);
         return (client, factory.Db.Queryable<TenantMember>().First(m => m.TenantId == org.TenantId && m.UserId == accountId).Id);
     }
@@ -108,7 +108,7 @@ public class AuditPeopleTests
     {
         var org = await Factory.CreateOrgAsync();
         var (_, waiting) = await JoinAsync(Factory, org, "Waiting Person");
-        var added = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", new { displayName = "Added Person", phone = "+6590000001" });
+        var added = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/members", new { displayName = "Added Person", phone = "+6590000001" });
         var addedId = (await added.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         var before = (await AuditOf(org.Admin, org.Slug)).Count;
 

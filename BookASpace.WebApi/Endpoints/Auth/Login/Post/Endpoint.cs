@@ -16,7 +16,7 @@ public class Endpoint(
 {
     public override void Configure()
     {
-        Post("/Auth/Login");
+        Post("/auth/login");
         Description(e => e.ProducesProblemDetails());
         AllowAnonymous();
     }

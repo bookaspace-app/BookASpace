@@ -29,7 +29,7 @@ public class BookingCancelTests(DatabaseBookASpaceApiFactory factory)
     private async Task<HttpResponseMessage> CancelAsync(string phone, Guid id)
     {
         using var client = Factory.CreateClientFor(phone);
-        return await client.DeleteAsync($"/Booking/{id}");
+        return await client.DeleteAsync($"/booking/{id}");
     }
 
     [Test]
@@ -87,7 +87,7 @@ public class BookingCancelTests(DatabaseBookASpaceApiFactory factory)
         var booking = await AddBookingAsync();
         using var anonymous = Factory.CreateClient();
 
-        var response = await anonymous.DeleteAsync($"/Booking/{booking.Id}");
+        var response = await anonymous.DeleteAsync($"/booking/{booking.Id}");
 
         await Assert.That(response).HasStatus(HttpStatusCode.Unauthorized);
         await Factory.AssertStoredBookingsAsync(1);

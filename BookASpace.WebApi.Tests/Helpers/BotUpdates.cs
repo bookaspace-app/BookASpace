@@ -26,7 +26,7 @@ public static class BotUpdates
     public static async Task<HttpResponseMessage> PostToBotAsync(this BookASpaceApiFactory factory, JsonObject update, string? secret = BookASpaceApiFactory.TelegramWebhookSecret)
     {
         using var client = factory.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/Bot") { Content = JsonContent.Create(update) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/bot") { Content = JsonContent.Create(update) };
         if (secret is not null)
         {
             request.Headers.Add("X-Telegram-Bot-Api-Secret-Token", secret);

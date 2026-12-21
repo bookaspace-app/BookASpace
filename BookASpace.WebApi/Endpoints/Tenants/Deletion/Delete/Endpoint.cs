@@ -10,7 +10,7 @@ public class Endpoint(ICurrentAccount currentAccount, TenantDeletions deletions)
 {
     public override void Configure()
     {
-        Delete("/Tenants/{slug}/Deletion");
+        Delete("/tenants/{slug}/deletion");
         AuthSchemes(ClerkAuthentication.Scheme);
     }
 

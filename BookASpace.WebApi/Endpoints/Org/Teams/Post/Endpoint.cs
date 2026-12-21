@@ -12,7 +12,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, TenantQ
 {
     public override void Configure()
     {
-        Post("/t/{slug}/Teams");
+        Post("/t/{slug}/teams");
         AuthSchemes(ClerkAuthentication.Scheme);
         PreProcessor<ResolveTenant>();
         PreProcessor<RequireAdmin>();

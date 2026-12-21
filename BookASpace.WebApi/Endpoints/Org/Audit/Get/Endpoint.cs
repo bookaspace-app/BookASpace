@@ -15,7 +15,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql) : Endpo
 
     public override void Configure()
     {
-        Get("/t/{slug}/Audit");
+        Get("/t/{slug}/audit");
         AuthSchemes(ClerkAuthentication.Scheme);
         PreProcessor<ResolveTenant>();
         PreProcessor<RequireAdmin>();

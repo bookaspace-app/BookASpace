@@ -49,7 +49,7 @@ public class BotTests(DatabaseBookASpaceApiFactory factory)
     private async Task<HttpResponseMessage> PostAsync(JsonObject update, string? secret = BookASpaceApiFactory.TelegramWebhookSecret)
     {
         using var client = Factory.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/Bot") { Content = JsonContent.Create(update) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/bot") { Content = JsonContent.Create(update) };
         if (secret is not null)
         {
             request.Headers.Add("X-Telegram-Bot-Api-Secret-Token", secret);

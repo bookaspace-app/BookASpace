@@ -13,7 +13,7 @@ public class Endpoint(
 {
     public override void Configure()
     {
-        Get("/Facility/{Name}/TimeSlots");
+        Get("/facility/{name}/time-slots");
     }
 
     public override async Task HandleAsync(Request req, CancellationToken ct)

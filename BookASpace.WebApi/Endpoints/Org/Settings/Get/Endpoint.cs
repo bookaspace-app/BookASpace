@@ -9,7 +9,7 @@ public class Endpoint(ITenantContext tenantContext) : EndpointWithoutRequest<Res
 {
     public override void Configure()
     {
-        Get("/t/{slug}/Settings");
+        Get("/t/{slug}/settings");
         AuthSchemes(ClerkAuthentication.Scheme);
         PreProcessor<ResolveTenant>();
         PreProcessor<RequireAdmin>();

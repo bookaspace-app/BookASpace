@@ -9,7 +9,7 @@ public class Endpoint(ICurrentAccount currentAccount, TelegramLinker linker) : E
 {
     public override void Configure()
     {
-        Get("/Me/Telegram");
+        Get("/me/telegram");
         AuthSchemes(ClerkAuthentication.Scheme);
     }
 

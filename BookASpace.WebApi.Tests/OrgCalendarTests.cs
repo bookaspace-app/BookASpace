@@ -29,14 +29,14 @@ public class OrgCalendarTests
         var org = await Factory.CreateOrgAsync();
         var (member, _) = await org.AddMemberAsync();
 
-        var body = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Calendar");
+        var body = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/calendar");
         await Assert.That(body.GetProperty("status").GetString()).IsEqualTo("None");
         await Assert.That(body.GetProperty("calendarId").ValueKind).IsEqualTo(JsonValueKind.Null);
 
-        await Assert.That(await member.GetAsync($"/t/{org.Slug}/Calendar")).HasStatus(HttpStatusCode.Forbidden);
-        await Assert.That(await member.PostAsJsonAsync($"/t/{org.Slug}/Calendar", new { calendarId = NewCalendarId() })).HasStatus(HttpStatusCode.Forbidden);
-        await Assert.That(await member.PostAsJsonAsync($"/t/{org.Slug}/Calendar/Confirm", new { code = "anything" })).HasStatus(HttpStatusCode.Forbidden);
-        await Assert.That(await member.DeleteAsync($"/t/{org.Slug}/Calendar")).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await member.GetAsync($"/t/{org.Slug}/calendar")).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await member.PostAsJsonAsync($"/t/{org.Slug}/calendar", new { calendarId = NewCalendarId() })).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await member.PostAsJsonAsync($"/t/{org.Slug}/calendar/confirm", new { code = "anything" })).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await member.DeleteAsync($"/t/{org.Slug}/calendar")).HasStatus(HttpStatusCode.Forbidden);
         await Assert.That(Factory.Db.Queryable<CalendarConnection>().Any(c => c.TenantId == org.TenantId)).IsFalse();
     }
 
@@ -46,7 +46,7 @@ public class OrgCalendarTests
         var org = await Factory.CreateOrgAsync();
         var calendarId = NewCalendarId();
 
-        var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Calendar", new { calendarId });
+        var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/calendar", new { calendarId });
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
         var text = await response.Content.ReadAsStringAsync();
         var body = JsonDocument.Parse(text).RootElement;
@@ -83,9 +83,9 @@ public class OrgCalendarTests
             BookedByMemberId = memberId,
         }).ExecuteCommand();
 
-        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Calendar", new { calendarId })).EnsureSuccessStatusCode();
+        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/calendar", new { calendarId })).EnsureSuccessStatusCode();
         var code = CodeOn(Factory, calendarId);
-        var confirmed = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Calendar/Confirm", new { code = code.ToUpperInvariant() });
+        var confirmed = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/calendar/confirm", new { code = code.ToUpperInvariant() });
         await Assert.That(confirmed).HasStatus(HttpStatusCode.OK);
         await Assert.That((await confirmed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString()).IsEqualTo("Active");
 
@@ -96,7 +96,7 @@ public class OrgCalendarTests
         await Assert.That(Factory.Db.Queryable<OutboxMessage>().Count(m => m.TenantId == org.TenantId && m.Type == CalendarOutbox.MessageType)).IsGreaterThan(0);
         await Assert.That(Factory.Db.Queryable<AuditEntry>().Any(a => a.TenantId == org.TenantId && a.Action == "calendar.connected")).IsTrue();
 
-        var again = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Calendar", new { calendarId = NewCalendarId() });
+        var again = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/calendar", new { calendarId = NewCalendarId() });
         await Assert.That(again).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(await again.Content.ReadAsStringAsync()).Contains("calendar-connected");
     }
@@ -106,9 +106,9 @@ public class OrgCalendarTests
     {
         var org = await Factory.CreateOrgAsync();
         var calendarId = NewCalendarId();
-        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Calendar", new { calendarId })).EnsureSuccessStatusCode();
+        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/calendar", new { calendarId })).EnsureSuccessStatusCode();
 
-        var wrong = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Calendar/Confirm", new { code = "not-the-code" });
+        var wrong = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/calendar/confirm", new { code = "not-the-code" });
         await Assert.That(wrong).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(await wrong.Content.ReadAsStringAsync()).Contains("code-wrong");
         await Assert.That(Factory.Db.Queryable<CalendarConnection>().Single(c => c.TenantId == org.TenantId).Status).IsEqualTo(CalendarConnectionStatus.Pending);
@@ -117,12 +117,12 @@ public class OrgCalendarTests
             .SetColumns(c => new CalendarConnection { VerificationExpiresAt = DateTimeOffset.UtcNow.AddMinutes(-1) })
             .Where(c => c.TenantId == org.TenantId)
             .ExecuteCommand();
-        var expired = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Calendar/Confirm", new { code = CodeOn(Factory, calendarId) });
+        var expired = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/calendar/confirm", new { code = CodeOn(Factory, calendarId) });
         await Assert.That(expired).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(await expired.Content.ReadAsStringAsync()).Contains("code-wrong");
         await Assert.That(Factory.Db.Queryable<CalendarConnection>().Single(c => c.TenantId == org.TenantId).Status).IsEqualTo(CalendarConnectionStatus.Pending);
 
-        var none = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Calendar/Confirm", new { code = " " });
+        var none = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/calendar/confirm", new { code = " " });
         await Assert.That(none).HasStatus(HttpStatusCode.BadRequest);
     }
 
@@ -132,18 +132,18 @@ public class OrgCalendarTests
         var first = await Factory.CreateOrgAsync();
         var second = await Factory.CreateOrgAsync();
         var calendarId = NewCalendarId();
-        (await first.Admin.PostAsJsonAsync($"/t/{first.Slug}/Calendar", new { calendarId })).EnsureSuccessStatusCode();
+        (await first.Admin.PostAsJsonAsync($"/t/{first.Slug}/calendar", new { calendarId })).EnsureSuccessStatusCode();
 
-        var taken = await second.Admin.PostAsJsonAsync($"/t/{second.Slug}/Calendar", new { calendarId });
+        var taken = await second.Admin.PostAsJsonAsync($"/t/{second.Slug}/calendar", new { calendarId });
         await Assert.That(taken).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(await taken.Content.ReadAsStringAsync()).Contains("calendar-taken");
         await Assert.That(Factory.Db.Queryable<CalendarConnection>().Any(c => c.TenantId == second.TenantId)).IsFalse();
 
-        await Assert.That(await first.Admin.DeleteAsync($"/t/{first.Slug}/Calendar")).HasStatus(HttpStatusCode.NoContent);
-        await Assert.That((await first.Admin.GetFromJsonAsync<JsonElement>($"/t/{first.Slug}/Calendar")).GetProperty("status").GetString()).IsEqualTo("None");
+        await Assert.That(await first.Admin.DeleteAsync($"/t/{first.Slug}/calendar")).HasStatus(HttpStatusCode.NoContent);
+        await Assert.That((await first.Admin.GetFromJsonAsync<JsonElement>($"/t/{first.Slug}/calendar")).GetProperty("status").GetString()).IsEqualTo("None");
         await Assert.That(Factory.Google.Events(calendarId)).IsEmpty();
 
-        var freed = await second.Admin.PostAsJsonAsync($"/t/{second.Slug}/Calendar", new { calendarId });
+        var freed = await second.Admin.PostAsJsonAsync($"/t/{second.Slug}/calendar", new { calendarId });
         await Assert.That(freed).HasStatus(HttpStatusCode.OK);
         await Assert.That(Factory.Db.Queryable<AuditEntry>().Any(a => a.TenantId == first.TenantId && a.Action == "calendar.disconnected")).IsTrue();
     }
@@ -153,13 +153,13 @@ public class OrgCalendarTests
     {
         var org = await Factory.CreateOrgAsync();
         var calendarId = NewCalendarId();
-        var primary = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Calendar", new { calendarId = "primary" });
+        var primary = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/calendar", new { calendarId = "primary" });
         await Assert.That(primary).HasStatus(HttpStatusCode.BadRequest);
 
         Factory.Google.ForbiddenCalendars.Add(calendarId);
         try
         {
-            var refused = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Calendar", new { calendarId });
+            var refused = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/calendar", new { calendarId });
             await Assert.That(refused).HasStatus(HttpStatusCode.BadRequest);
             await Assert.That(await refused.Content.ReadAsStringAsync()).Contains("calendar-refused");
         }
@@ -172,7 +172,7 @@ public class OrgCalendarTests
         Factory.Google.RateLimitedCalendars.Add(limitedId);
         try
         {
-            var limited = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Calendar", new { calendarId = limitedId });
+            var limited = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/calendar", new { calendarId = limitedId });
             await Assert.That(limited).HasStatus(HttpStatusCode.ServiceUnavailable);
             await Assert.That(await limited.Content.ReadAsStringAsync()).Contains("calendar-unavailable");
         }

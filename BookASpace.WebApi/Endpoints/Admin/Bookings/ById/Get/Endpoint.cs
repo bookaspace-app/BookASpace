@@ -17,7 +17,7 @@ public class Endpoint(IBookingService bookingService, IUserRepository userReposi
 {
     public override void Configure()
     {
-        Get("/Admin/Bookings/{Id:guid}");
+        Get("/admin/bookings/{id:guid}");
         AllowAnonymous();
     }
 

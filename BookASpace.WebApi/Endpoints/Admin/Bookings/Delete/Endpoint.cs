@@ -20,7 +20,7 @@ public class Endpoint(
 {
     public override void Configure()
     {
-        Delete("/Admin/Bookings/{Id:guid}");
+        Delete("/admin/bookings/{id:guid}");
         AllowAnonymous();
     }
 

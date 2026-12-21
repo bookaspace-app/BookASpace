@@ -47,7 +47,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
 
     private Task<HttpResponseMessage> PostBatchAsync(params object[] slots) =>
         _client.PostAsJsonAsync(
-            "/Booking/Batch",
+            "/booking/batch",
             new
             {
                 title = "Section training",
@@ -104,7 +104,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
         );
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
 
-        var bookings = await _client.GetFromJsonAsync<List<JsonElement>>("/Booking");
+        var bookings = await _client.GetFromJsonAsync<List<JsonElement>>("/booking");
         await Assert.That(bookings!).Count().IsEqualTo(2);
     }
 
@@ -255,7 +255,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
     public async Task Title_is_required()
     {
         var response = await _client.PostAsJsonAsync(
-            "/Booking/Batch",
+            "/booking/batch",
             new { title = "", slots = new[] { Slot("Hall", Midnight(10), Midnight(11)) } }
         );
 
@@ -274,8 +274,8 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
         };
 
         var responses = await Task.WhenAll(
-            _client.PostAsJsonAsync("/Booking/Batch", body),
-            otherClient.PostAsJsonAsync("/Booking/Batch", body)
+            _client.PostAsJsonAsync("/booking/batch", body),
+            otherClient.PostAsJsonAsync("/booking/batch", body)
         );
 
         await Assert.That(responses).HasSingleItem(r => r.StatusCode == HttpStatusCode.OK);
@@ -287,7 +287,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
     public async Task Requires_a_signed_in_user()
     {
         using var anonymous = Factory.CreateClient();
-        var response = await anonymous.PostAsJsonAsync("/Booking/Batch", new { title = "x", slots = Array.Empty<object>() });
+        var response = await anonymous.PostAsJsonAsync("/booking/batch", new { title = "x", slots = Array.Empty<object>() });
 
         await Assert.That(response).HasStatus(HttpStatusCode.Unauthorized);
     }
@@ -299,7 +299,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
         await Assert.That(batch).HasStatus(HttpStatusCode.OK);
 
         var single = await _client.PostAsJsonAsync(
-            "/Booking",
+            "/booking",
             new
             {
                 title = "Single",
@@ -311,7 +311,7 @@ public class BookingBatchTests(DatabaseBookASpaceApiFactory factory)
         await Assert.That(single).HasStatus(HttpStatusCode.Created);
 
         var clash = await _client.PostAsJsonAsync(
-            "/Booking",
+            "/booking",
             new
             {
                 title = "Clash",

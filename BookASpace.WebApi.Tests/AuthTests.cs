@@ -23,14 +23,14 @@ public class AuthTests(DatabaseBookASpaceApiFactory factory)
     private async Task<string> RequestCodeAsync(string phone)
     {
         var sent = Factory.Telegram.Messages.Count;
-        (await _client.PostAsJsonAsync("/Auth/Login", new { phone })).EnsureSuccessStatusCode();
+        (await _client.PostAsJsonAsync("/auth/login", new { phone })).EnsureSuccessStatusCode();
 
         var message = (await Factory.Telegram.WaitForMessagesAsync(sent + 1))[sent];
         return Regex.Match(message.Text, @"\d{6}").Value;
     }
 
     private Task<HttpResponseMessage> VerifyAsync(string phone, string code) =>
-        _client.PostAsJsonAsync("/Auth/Verify", new { phone, code });
+        _client.PostAsJsonAsync("/auth/verify", new { phone, code });
 
     /// <summary>Six digit codes that aren't the real one.</summary>
     private static IEnumerable<string> WrongCodes(string code, int count) =>

@@ -26,8 +26,8 @@ public class MaintenanceTests
     {
         using var client = Factory.CreateClientFor(Users.Booker);
 
-        (await client.GetAsync("/Booking")).EnsureSuccessStatusCode();
-        (await client.GetAsync("/Facility")).EnsureSuccessStatusCode();
+        (await client.GetAsync("/booking")).EnsureSuccessStatusCode();
+        (await client.GetAsync("/facility")).EnsureSuccessStatusCode();
         (await client.GetAsync("/health")).EnsureSuccessStatusCode();
     }
 
@@ -37,7 +37,7 @@ public class MaintenanceTests
         using var client = Factory.CreateClientFor(Users.Booker);
 
         var made = await client.PostAsJsonAsync(
-            "/Booking",
+            "/booking",
             new
             {
                 title = "Practice",
@@ -46,8 +46,8 @@ public class MaintenanceTests
                 endDateTime = DateTimeOffset.UtcNow.AddDays(3).Date.AddHours(10),
             }
         );
-        var cancelled = await client.DeleteAsync($"/Booking/{Guid.NewGuid()}");
-        var login = await client.PostAsJsonAsync("/Auth/Login", new { phone = Users.Booker });
+        var cancelled = await client.DeleteAsync($"/booking/{Guid.NewGuid()}");
+        var login = await client.PostAsJsonAsync("/auth/login", new { phone = Users.Booker });
 
         foreach (var response in new[] { made, cancelled, login })
         {
@@ -68,7 +68,7 @@ public class MaintenanceTests
         using var client = Factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Telegram-Bot-Api-Secret-Token", BookASpaceApiFactory.TelegramWebhookSecret);
 
-        var response = await client.PostAsJsonAsync("/Bot", new { update_id = 1 });
+        var response = await client.PostAsJsonAsync("/bot", new { update_id = 1 });
 
         await Assert.That(response).HasStatus(HttpStatusCode.ServiceUnavailable);
     }
@@ -79,7 +79,7 @@ public class MaintenanceTests
         await using var normal = new DatabaseBookASpaceApiFactory();
         using var client = normal.CreateClientFor(Users.Booker);
 
-        var response = await client.DeleteAsync($"/Booking/{Guid.NewGuid()}");
+        var response = await client.DeleteAsync($"/booking/{Guid.NewGuid()}");
 
         await Assert.That(response).HasStatus(HttpStatusCode.NotFound);
     }

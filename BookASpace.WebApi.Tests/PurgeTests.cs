@@ -38,9 +38,9 @@ public class PurgeTests
         await org.AddMemberAsync("Member", teamId: team);
         await org.AddMemberAsync("Waiting", status: MemberStatus.Pending);
         await org.AddMemberAsync("Removed", status: MemberStatus.Removed);
-        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Booking(hall, 3))).EnsureSuccessStatusCode();
-        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Booking(hall, 4))).EnsureSuccessStatusCode();
-        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { })).EnsureSuccessStatusCode();
+        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Booking(hall, 3))).EnsureSuccessStatusCode();
+        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Booking(hall, 4))).EnsureSuccessStatusCode();
+        (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { })).EnsureSuccessStatusCode();
         var bookingId = Factory.Db.Queryable<Booking>().First(b => b.TenantId == org.TenantId).Id;
         Factory.Db.Insertable(new BookingCalendarEvent { BookingId = bookingId, TenantId = org.TenantId, CalendarId = "cal", EventId = "event" }).ExecuteCommand();
         Factory.Db.Insertable(new CalendarConnection { Id = Guid.NewGuid(), TenantId = org.TenantId, CalendarId = "cal" }).ExecuteCommand();
@@ -59,7 +59,7 @@ public class PurgeTests
 
     private async Task AskAsync(TestOrg org, bool due)
     {
-        (await org.Admin.PostAsJsonAsync($"/Tenants/{org.Slug}/Deletion", new { confirm = org.Slug })).EnsureSuccessStatusCode();
+        (await org.Admin.PostAsJsonAsync($"/tenants/{org.Slug}/deletion", new { confirm = org.Slug })).EnsureSuccessStatusCode();
         if (due)
         {
             Factory.Db.Updateable<Tenant>().SetColumns(t => new Tenant { DeleteAfter = DateTimeOffset.UtcNow.AddMinutes(-1) }).Where(t => t.Id == org.TenantId).ExecuteCommand();
@@ -111,7 +111,7 @@ public class PurgeTests
         await Assert.That(Factory.Db.Queryable<UserAccount>().Any(a => a.Id == founderAccount)).IsTrue();
         await Assert.That(await doomed.Admin.GetAsync($"/t/{doomed.Slug}")).HasStatus(HttpStatusCode.NotFound);
         await Assert.That(await kept.Admin.GetAsync($"/t/{kept.Slug}")).HasStatus(HttpStatusCode.OK);
-        var me = await doomed.Admin.GetFromJsonAsync<JsonElement>("/Me");
+        var me = await doomed.Admin.GetFromJsonAsync<JsonElement>("/me");
         await Assert.That(me.GetProperty("memberships").EnumerateArray().Any(m => m.GetProperty("tenantSlug").GetString() == doomed.Slug)).IsFalse();
     }
 
@@ -127,7 +127,7 @@ public class PurgeTests
         await AskAsync(dry, due: true);
         var restored = await FilledOrgAsync("Restored");
         await AskAsync(restored, due: true);
-        (await restored.Admin.DeleteAsync($"/Tenants/{restored.Slug}/Deletion")).EnsureSuccessStatusCode();
+        (await restored.Admin.DeleteAsync($"/tenants/{restored.Slug}/deletion")).EnsureSuccessStatusCode();
 
         foreach (var org in new[] { active, suspended, notYet, restored })
         {
@@ -180,7 +180,7 @@ public class PurgeTests
         await Assert.That(await Command().Purge()).IsEqualTo(0);
 
         // Taken until then, and free after
-        var again = await org.Admin.PostAsJsonAsync("/Tenants", new { name = "New Org", slug = org.Slug, timeZone = "Asia/Singapore" });
+        var again = await org.Admin.PostAsJsonAsync("/tenants", new { name = "New Org", slug = org.Slug, timeZone = "Asia/Singapore" });
         await Assert.That(again).HasStatus(HttpStatusCode.Created);
         var newOrg = Factory.Db.Queryable<Tenant>().First(t => t.Slug == org.Slug);
         await Assert.That(newOrg.Id).IsNotEqualTo(org.TenantId);

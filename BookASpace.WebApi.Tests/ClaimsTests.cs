@@ -48,7 +48,7 @@ public class ClaimsTests
 
     private static async Task<string> StartAsync(HttpClient client, string slug)
     {
-        var response = await client.PostAsync($"/Claims/{slug}/Start", null);
+        var response = await client.PostAsync($"/claims/{slug}/start", null);
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
         var url = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!;
         return url[(url.IndexOf("start=", StringComparison.Ordinal) + 6)..];
@@ -68,7 +68,7 @@ public class ClaimsTests
         var accountId = await Factory.AccountIdOfAsync(client);
         var before = Stored(Users.Booker);
 
-        var preview = await client.GetAsync($"/Claims/{Factory.Slug}");
+        var preview = await client.GetAsync($"/claims/{Factory.Slug}");
         var parameter = await StartAsync(client, Factory.Slug);
         var opened = await OpenAsync(parameter, chat: ChatOf(Users.Booker));
 
@@ -88,7 +88,7 @@ public class ClaimsTests
         await Assert.That(LastMessageTo(ChatOf(Users.Booker))).Contains("Welcome back, Booker");
         // They can use the organization now, and the chat is connected to their account for notifications
         await Assert.That(await client.GetAsync($"/t/{Factory.Slug}")).HasStatus(HttpStatusCode.OK);
-        await Assert.That((await client.GetFromJsonAsync<JsonElement>("/Me/Telegram")).GetProperty("linked").GetBoolean()).IsTrue();
+        await Assert.That((await client.GetFromJsonAsync<JsonElement>("/me/telegram")).GetProperty("linked").GetBoolean()).IsTrue();
         await Assert.That(Factory.Db.Queryable<TelegramLink>().First(l => l.UserId == accountId)!.ChatId).IsEqualTo(ChatOf(Users.Booker).ToString());
         await Assert.That(Factory.Db.Queryable<MemberClaimToken>().First(t => t.UserId == accountId)!.UsedAt).IsNotNull();
         // And it is written down, as done by them, without their name in it
@@ -110,7 +110,7 @@ public class ClaimsTests
 
         await Assert.That(Stored(Users.Admin).Role).IsEqualTo(MemberRole.Member);
         await Assert.That(await client.GetAsync($"/t/{Factory.Slug}")).HasStatus(HttpStatusCode.OK);
-        await Assert.That(await client.GetAsync($"/t/{Factory.Slug}/Settings")).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await client.GetAsync($"/t/{Factory.Slug}/settings")).HasStatus(HttpStatusCode.Forbidden);
     }
 
     [Test]
@@ -184,9 +184,9 @@ public class ClaimsTests
         AsImported(claimEnabled: false);
         var client = Person();
 
-        await Assert.That(await client.GetAsync($"/Claims/{Factory.Slug}")).HasStatus(HttpStatusCode.NotFound);
-        await Assert.That(await client.PostAsync($"/Claims/{Factory.Slug}/Start", null)).HasStatus(HttpStatusCode.NotFound);
-        await Assert.That(await client.GetAsync("/Claims/no-such-organization")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await client.GetAsync($"/claims/{Factory.Slug}")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await client.PostAsync($"/claims/{Factory.Slug}/start", null)).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await client.GetAsync("/claims/no-such-organization")).HasStatus(HttpStatusCode.NotFound);
 
         Factory.Db.Updateable<Tenant>().SetColumns(t => new Tenant { ClaimingEnabled = true }).Where(t => t.Id == Factory.TenantId).ExecuteCommand();
         var parameter = await StartAsync(client, Factory.Slug);
@@ -206,10 +206,10 @@ public class ClaimsTests
         Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { UserId = accountId, Status = MemberStatus.Active }).Where(m => m.Id == Factory.MemberIdOf(Users.SameTeam)).ExecuteCommand();
         using var nobody = Factory.CreateClient();
 
-        await Assert.That(await client.GetAsync($"/Claims/{Factory.Slug}")).HasStatus(HttpStatusCode.NotFound);
-        await Assert.That(await client.PostAsync($"/Claims/{Factory.Slug}/Start", null)).HasStatus(HttpStatusCode.NotFound);
-        await Assert.That(await nobody.GetAsync($"/Claims/{Factory.Slug}")).HasStatus(HttpStatusCode.Unauthorized);
-        await Assert.That(await nobody.PostAsync($"/Claims/{Factory.Slug}/Start", null)).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await client.GetAsync($"/claims/{Factory.Slug}")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await client.PostAsync($"/claims/{Factory.Slug}/start", null)).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await nobody.GetAsync($"/claims/{Factory.Slug}")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await nobody.PostAsync($"/claims/{Factory.Slug}/start", null)).HasStatus(HttpStatusCode.Unauthorized);
     }
 
     [Test]
@@ -262,9 +262,9 @@ public class ClaimsTests
         Factory.Db.Updateable<Tenant>().SetColumns(t => new Tenant { ClaimingEnabled = true }).Where(t => t.Id == org.TenantId).ExecuteCommand();
         object Settings(bool? claim) => new { name = "Test Org", timeZone = "Asia/Singapore", defaultCountryCode = "65", slotMinutes = 30, requireApproval = true, claimingEnabled = claim };
 
-        var kept = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Settings", Settings(null));
-        var off = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Settings", Settings(false));
-        var on = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Settings", Settings(true));
+        var kept = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/settings", Settings(null));
+        var off = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/settings", Settings(false));
+        var on = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/settings", Settings(true));
 
         await Assert.That((await kept.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("claimingEnabled").GetBoolean()).IsTrue();
         await Assert.That((await off.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("claimingEnabled").GetBoolean()).IsFalse();
@@ -273,8 +273,8 @@ public class ClaimsTests
         await Assert.That(Factory.Db.Queryable<Tenant>().First(t => t.Id == org.TenantId).ClaimingEnabled).IsFalse();
         // An organization made in the app, not imported, can't turn it on either
         var plain = await Factory.CreateOrgAsync();
-        await Assert.That(await plain.Admin.PutAsJsonAsync($"/t/{plain.Slug}/Settings", Settings(true))).HasStatus(HttpStatusCode.BadRequest);
-        var read = await plain.Admin.GetFromJsonAsync<JsonElement>($"/t/{plain.Slug}/Settings");
+        await Assert.That(await plain.Admin.PutAsJsonAsync($"/t/{plain.Slug}/settings", Settings(true))).HasStatus(HttpStatusCode.BadRequest);
+        var read = await plain.Admin.GetFromJsonAsync<JsonElement>($"/t/{plain.Slug}/settings");
         await Assert.That(read.GetProperty("claimingEnabled").GetBoolean()).IsFalse();
     }
 
@@ -304,7 +304,7 @@ public class ClaimsTests
         await Assert.That(again).IsEqualTo(PromotionOutcome.AlreadyAdmin);
         await Assert.That(Factory.Db.Queryable<TenantMember>().First(m => m.TenantId == Factory.TenantId && m.Phone == "+6591234567").Role).IsEqualTo(MemberRole.Admin);
         await Assert.That(Factory.Db.Queryable<TenantMember>().First(m => m.TenantId == other.TenantId && m.Phone == "+6591234567").Role).IsEqualTo(MemberRole.Member);
-        await Assert.That(await claimer.GetAsync($"/t/{Factory.Slug}/Settings")).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await claimer.GetAsync($"/t/{Factory.Slug}/settings")).HasStatus(HttpStatusCode.OK);
     }
 
     [Test]

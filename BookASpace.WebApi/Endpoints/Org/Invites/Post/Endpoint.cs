@@ -17,7 +17,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, IOption
 {
     public override void Configure()
     {
-        Post("/t/{slug}/Invites");
+        Post("/t/{slug}/invites");
         AuthSchemes(ClerkAuthentication.Scheme);
         PreProcessor<ResolveTenant>();
         PreProcessor<RequireAdmin>();

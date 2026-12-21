@@ -9,7 +9,7 @@ public class Endpoint(IUserRepository userRepository)
 {
     public override void Configure()
     {
-        Get("/Admin/Users");
+        Get("/admin/users");
         AllowAnonymous();
     }
 

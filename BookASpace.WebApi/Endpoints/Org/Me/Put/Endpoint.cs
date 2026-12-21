@@ -15,7 +15,7 @@ public class Endpoint(ITenantContext tenantContext, ISqlSugarClient sql, AuditLo
 {
     public override void Configure()
     {
-        Put("/t/{slug}/Me");
+        Put("/t/{slug}/me");
         AuthSchemes(ClerkAuthentication.Scheme);
         PreProcessor<ResolveTenant>();
     }

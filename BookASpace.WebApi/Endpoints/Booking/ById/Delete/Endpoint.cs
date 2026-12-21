@@ -14,7 +14,7 @@ public class Endpoint(
 {
     public override void Configure()
     {
-        Delete("/Booking/{Id:guid}");
+        Delete("/booking/{id:guid}");
         Claims("Phone");
     }
 

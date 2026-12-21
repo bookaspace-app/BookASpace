@@ -19,7 +19,7 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql) : End
 {
     public override void Configure()
     {
-        Get("/Me/Export");
+        Get("/me/export");
         AuthSchemes(ClerkAuthentication.Scheme);
         Options(x => x.RequireRateLimiting(RateLimitPolicies.Export));
     }

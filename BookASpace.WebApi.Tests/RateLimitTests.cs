@@ -52,7 +52,7 @@ public class RateLimitTests
             };
     }
 
-    private static Task<HttpResponseMessage> TryToMakeAnOrganizationAsync(HttpClient client) => client.PostAsJsonAsync("/Tenants", new { name = "x", slug = "!" });
+    private static Task<HttpResponseMessage> TryToMakeAnOrganizationAsync(HttpClient client) => client.PostAsJsonAsync("/tenants", new { name = "x", slug = "!" });
 
     private async Task<HttpResponseMessage> WebhookAsync(string remote, string? forwardedFor)
     {
@@ -85,7 +85,7 @@ public class RateLimitTests
         await Assert.That(await limited.Content.ReadAsStringAsync()).Contains("rate-limited");
         await Assert.That(await TryToMakeAnOrganizationAsync(other)).HasStatus(HttpStatusCode.BadRequest);
         // What isn't limited is not, however much they have done
-        await Assert.That(await busy.GetAsync("/Me")).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await busy.GetAsync("/me")).HasStatus(HttpStatusCode.OK);
     }
 
     [Test]
@@ -94,13 +94,13 @@ public class RateLimitTests
         var person = Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId());
         var other = Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId());
 
-        await Assert.That(await person.GetAsync($"/Invites/{new string('a', 43)}")).HasStatus(HttpStatusCode.NotFound);
-        await Assert.That(await person.PostAsJsonAsync($"/Invites/{new string('a', 43)}/Accept", new { })).HasStatus(HttpStatusCode.NotFound);
-        await Assert.That(await person.GetAsync("/Claims/no-such-organization")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await person.GetAsync($"/invites/{new string('a', 43)}")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await person.PostAsJsonAsync($"/invites/{new string('a', 43)}/Accept", new { })).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await person.GetAsync("/claims/no-such-organization")).HasStatus(HttpStatusCode.NotFound);
 
-        await Assert.That(await person.PostAsync("/Claims/no-such-organization/Start", null)).HasStatus(HttpStatusCode.TooManyRequests);
-        await Assert.That(await person.GetAsync($"/Invites/{new string('b', 43)}")).HasStatus(HttpStatusCode.TooManyRequests);
-        await Assert.That(await other.GetAsync($"/Invites/{new string('b', 43)}")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await person.PostAsync("/claims/no-such-organization/start", null)).HasStatus(HttpStatusCode.TooManyRequests);
+        await Assert.That(await person.GetAsync($"/invites/{new string('b', 43)}")).HasStatus(HttpStatusCode.TooManyRequests);
+        await Assert.That(await other.GetAsync($"/invites/{new string('b', 43)}")).HasStatus(HttpStatusCode.NotFound);
     }
 
     [Test]
@@ -110,11 +110,11 @@ public class RateLimitTests
 
         for (var i = 0; i < 3; i++)
         {
-            await Assert.That(await person.PostAsync("/Me/Telegram/Link", null)).HasStatus(HttpStatusCode.OK);
+            await Assert.That(await person.PostAsync("/me/telegram/link", null)).HasStatus(HttpStatusCode.OK);
         }
 
-        await Assert.That(await person.PostAsync("/Me/Telegram/Link", null)).HasStatus(HttpStatusCode.TooManyRequests);
-        await Assert.That(await person.GetAsync("/Me/Telegram")).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await person.PostAsync("/me/telegram/link", null)).HasStatus(HttpStatusCode.TooManyRequests);
+        await Assert.That(await person.GetAsync("/me/telegram")).HasStatus(HttpStatusCode.OK);
     }
 
     [Test]
@@ -181,7 +181,7 @@ public class RateLimitTests
         await Assert.That(await TryToMakeAnOrganizationAsync(person)).HasStatus(HttpStatusCode.TooManyRequests);
         for (var i = 0; i < 25; i++)
         {
-            await Assert.That(await person.GetAsync("/Claims/none")).HasStatus(HttpStatusCode.NotFound);
+            await Assert.That(await person.GetAsync("/claims/none")).HasStatus(HttpStatusCode.NotFound);
         }
     }
 }

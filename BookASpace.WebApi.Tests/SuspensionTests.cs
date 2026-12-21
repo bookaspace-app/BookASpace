@@ -35,9 +35,9 @@ public class SuspensionTests
         var other = await Factory.CreateOrgAsync();
         var (member, _) = await org.AddMemberAsync();
         var hall = org.AddFacility("Hall");
-        var invite = await (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { })).Content.ReadFromJsonAsync<JsonElement>();
+        var invite = await (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { })).Content.ReadFromJsonAsync<JsonElement>();
         var token = invite.GetProperty("token").GetString()!;
-        var booked = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Booking(hall));
+        var booked = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Booking(hall));
         // A booking on a slot may not be on this one: what matters is that the count doesn't change
         var bookingsBefore = Factory.Db.Queryable<DataBooking>().Count(b => b.TenantId == org.TenantId);
         var membersBefore = Factory.Db.Queryable<TenantMember>().Count(m => m.TenantId == org.TenantId);
@@ -46,7 +46,7 @@ public class SuspensionTests
 
         foreach (var client in new[] { org.Admin, member })
         {
-            foreach (var route in new[] { $"/t/{org.Slug}", $"/t/{org.Slug}/Bookings", $"/t/{org.Slug}/Facilities/Bookable" })
+            foreach (var route in new[] { $"/t/{org.Slug}", $"/t/{org.Slug}/bookings", $"/t/{org.Slug}/facilities/bookable" })
             {
                 var response = await client.GetAsync(route);
                 await Assert.That(response).HasStatus(HttpStatusCode.Forbidden);
@@ -54,18 +54,18 @@ public class SuspensionTests
             }
         }
 
-        await Assert.That(await org.Admin.GetAsync($"/t/{org.Slug}/Settings")).HasStatus(HttpStatusCode.Forbidden);
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Booking(hall))).HasStatus(HttpStatusCode.Forbidden);
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { })).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await org.Admin.GetAsync($"/t/{org.Slug}/settings")).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Booking(hall))).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { })).HasStatus(HttpStatusCode.Forbidden);
 
         // Nobody new gets in with a link, and it looks as if the link was never there
         var newcomer = Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId());
-        await Assert.That(await newcomer.GetAsync($"/Invites/{token}")).HasStatus(HttpStatusCode.NotFound);
-        await Assert.That(await newcomer.PostAsJsonAsync($"/Invites/{token}/Accept", new { })).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await newcomer.GetAsync($"/invites/{token}")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await newcomer.PostAsJsonAsync($"/invites/{token}/accept", new { })).HasStatus(HttpStatusCode.NotFound);
 
         // Others are not affected, and people can still say who they are, and are told the organization is there
         await Assert.That(await other.Admin.GetAsync($"/t/{other.Slug}")).HasStatus(HttpStatusCode.OK);
-        var me = await member.GetAsync("/Me");
+        var me = await member.GetAsync("/me");
         await Assert.That(me).HasStatus(HttpStatusCode.OK);
         await Assert.That(await me.Content.ReadAsStringAsync()).Contains(org.Slug);
 
@@ -80,7 +80,7 @@ public class SuspensionTests
         var org = await Factory.CreateOrgAsync();
         var (member, _) = await org.AddMemberAsync();
         var hall = org.AddFacility("Hall");
-        var invite = await (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { })).Content.ReadFromJsonAsync<JsonElement>();
+        var invite = await (await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { })).Content.ReadFromJsonAsync<JsonElement>();
         var token = invite.GetProperty("token").GetString()!;
 
         await Command().Suspend(org.Slug);
@@ -88,9 +88,9 @@ public class SuspensionTests
         await Assert.That(await Command().Unsuspend(org.Slug)).IsEqualTo(0);
 
         await Assert.That(await member.GetAsync($"/t/{org.Slug}")).HasStatus(HttpStatusCode.OK);
-        await Assert.That(await org.Admin.GetAsync($"/t/{org.Slug}/Settings")).HasStatus(HttpStatusCode.OK);
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Booking(hall))).HasStatus(HttpStatusCode.Created);
-        await Assert.That(await Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId()).GetAsync($"/Invites/{token}")).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await org.Admin.GetAsync($"/t/{org.Slug}/settings")).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Booking(hall))).HasStatus(HttpStatusCode.Created);
+        await Assert.That(await Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId()).GetAsync($"/invites/{token}")).HasStatus(HttpStatusCode.OK);
     }
 
     [Test]

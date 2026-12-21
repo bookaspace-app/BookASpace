@@ -18,7 +18,7 @@ public class OrgTeamsTests
 
     private static async Task<Guid> MakeAsync(HttpClient admin, string slug, string name)
     {
-        var response = await admin.PostAsJsonAsync($"/t/{slug}/Teams", new { name });
+        var response = await admin.PostAsJsonAsync($"/t/{slug}/teams", new { name });
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
     }
@@ -31,14 +31,14 @@ public class OrgTeamsTests
 
         var alpha = await MakeAsync(org.Admin, org.Slug, " Alpha ");
         await MakeAsync(org.Admin, org.Slug, "Bravo");
-        var renamed = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Teams/{alpha}", new { name = "Alpha Team" });
+        var renamed = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/teams/{alpha}", new { name = "Alpha Team" });
 
         await Assert.That(renamed).HasStatus(HttpStatusCode.OK);
-        var listed = await member.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Teams");
+        var listed = await member.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/teams");
         await Assert.That(listed.EnumerateArray().Select(u => u.GetProperty("name").GetString())).IsEquivalentTo(["Alpha Team", "Bravo"]);
 
-        await Assert.That(await org.Admin.DeleteAsync($"/t/{org.Slug}/Teams/{alpha}")).HasStatus(HttpStatusCode.NoContent);
-        var after = await member.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Teams");
+        await Assert.That(await org.Admin.DeleteAsync($"/t/{org.Slug}/teams/{alpha}")).HasStatus(HttpStatusCode.NoContent);
+        var after = await member.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/teams");
         await Assert.That(after.EnumerateArray().Select(u => u.GetProperty("name").GetString())).IsEquivalentTo(["Bravo"]);
     }
 
@@ -47,8 +47,8 @@ public class OrgTeamsTests
     {
         var org = await Factory.CreateOrgAsync();
 
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "  " })).HasStatus(HttpStatusCode.BadRequest);
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = new string('x', 101) })).HasStatus(HttpStatusCode.BadRequest);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/teams", new { name = "  " })).HasStatus(HttpStatusCode.BadRequest);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/teams", new { name = new string('x', 101) })).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(Factory.Db.Queryable<DataTeam>().Count(u => u.TenantId == org.TenantId)).IsEqualTo(0);
     }
 
@@ -60,14 +60,14 @@ public class OrgTeamsTests
         await MakeAsync(org.Admin, org.Slug, "Alpha");
         var bravo = await MakeAsync(org.Admin, org.Slug, "Bravo");
 
-        var again = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Alpha" });
-        var rename = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Teams/{bravo}", new { name = "Alpha" });
+        var again = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/teams", new { name = "Alpha" });
+        var rename = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/teams/{bravo}", new { name = "Alpha" });
 
         await Assert.That(again).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(await again.Content.ReadAsStringAsync()).Contains("team-exists");
         await Assert.That(rename).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(Factory.Db.Queryable<DataTeam>().First(u => u.Id == bravo).Name).IsEqualTo("Bravo");
-        await Assert.That(await other.Admin.PostAsJsonAsync($"/t/{other.Slug}/Teams", new { name = "Alpha" })).HasStatus(HttpStatusCode.Created);
+        await Assert.That(await other.Admin.PostAsJsonAsync($"/t/{other.Slug}/teams", new { name = "Alpha" })).HasStatus(HttpStatusCode.Created);
     }
 
     [Test]
@@ -77,9 +77,9 @@ public class OrgTeamsTests
         var (member, _) = await org.AddMemberAsync();
         var alpha = await MakeAsync(org.Admin, org.Slug, "Alpha");
 
-        var create = await member.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Mine" });
-        var rename = await member.PutAsJsonAsync($"/t/{org.Slug}/Teams/{alpha}", new { name = "Mine" });
-        var delete = await member.DeleteAsync($"/t/{org.Slug}/Teams/{alpha}");
+        var create = await member.PostAsJsonAsync($"/t/{org.Slug}/teams", new { name = "Mine" });
+        var rename = await member.PutAsJsonAsync($"/t/{org.Slug}/teams/{alpha}", new { name = "Mine" });
+        var delete = await member.DeleteAsync($"/t/{org.Slug}/teams/{alpha}");
 
         await Assert.That(new[] { create, rename, delete }.Select(r => r.StatusCode).Distinct()).IsEquivalentTo([HttpStatusCode.Forbidden]);
         await Assert.That(Factory.Db.Queryable<DataTeam>().Where(u => u.TenantId == org.TenantId).Select(u => u.Name).ToList()).IsEquivalentTo(["Alpha"]);
@@ -112,9 +112,9 @@ public class OrgTeamsTests
             )
             .ExecuteCommand();
 
-        var people = await org.Admin.DeleteAsync($"/t/{org.Slug}/Teams/{withPeople}");
-        var bookings = await org.Admin.DeleteAsync($"/t/{org.Slug}/Teams/{withBookings}");
-        var none = await org.Admin.DeleteAsync($"/t/{org.Slug}/Teams/{empty}");
+        var people = await org.Admin.DeleteAsync($"/t/{org.Slug}/teams/{withPeople}");
+        var bookings = await org.Admin.DeleteAsync($"/t/{org.Slug}/teams/{withBookings}");
+        var none = await org.Admin.DeleteAsync($"/t/{org.Slug}/teams/{empty}");
 
         await Assert.That(people).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(await people.Content.ReadAsStringAsync()).Contains("team-in-use");
@@ -134,12 +134,12 @@ public class OrgTeamsTests
         await MakeAsync(org.Admin, org.Slug, "Mine");
         var theirs = await MakeAsync(other.Admin, other.Slug, "Theirs");
 
-        var listed = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Teams");
+        var listed = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/teams");
         // With the address of their own organization and the ID of somebody else's team
-        var rename = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Teams/{theirs}", new { name = "Taken" });
-        var delete = await org.Admin.DeleteAsync($"/t/{org.Slug}/Teams/{theirs}");
+        var rename = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/teams/{theirs}", new { name = "Taken" });
+        var delete = await org.Admin.DeleteAsync($"/t/{org.Slug}/teams/{theirs}");
         // And the address of theirs, which they aren't in
-        var direct = await org.Admin.DeleteAsync($"/t/{other.Slug}/Teams/{theirs}");
+        var direct = await org.Admin.DeleteAsync($"/t/{other.Slug}/teams/{theirs}");
 
         await Assert.That(listed.EnumerateArray().Select(u => u.GetProperty("name").GetString())).IsEquivalentTo(["Mine"]);
         await Assert.That(new[] { rename, delete, direct }.Select(r => r.StatusCode).Distinct()).IsEquivalentTo([HttpStatusCode.NotFound]);

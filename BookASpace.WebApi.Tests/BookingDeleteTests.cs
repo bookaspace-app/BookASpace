@@ -30,13 +30,13 @@ public class BookingDeleteTests(DatabaseBookASpaceApiFactory factory)
         await Factory.AddBookingAsync(_booking);
     }
 
-    private Task<HttpResponseMessage> DeleteAsync() => _client.DeleteAsync($"/Booking/{_booking.Id}");
+    private Task<HttpResponseMessage> DeleteAsync() => _client.DeleteAsync($"/booking/{_booking.Id}");
 
     private async Task AssertBookingIsGoneAsync()
     {
         await Factory.AssertStoredBookingsAsync(0);
 
-        var bookings = await _client.GetFromJsonAsync<List<JsonElement>>("/Booking");
+        var bookings = await _client.GetFromJsonAsync<List<JsonElement>>("/booking");
         await Assert.That(bookings!).IsEmpty();
     }
 
@@ -67,8 +67,8 @@ public class BookingDeleteTests(DatabaseBookASpaceApiFactory factory)
     }
 
     [Test]
-    [Arguments("/Booking/{id}")]
-    [Arguments("/Admin/Bookings/{id}")]
+    [Arguments("/booking/{id}")]
+    [Arguments("/admin/bookings/{id}")]
     public async Task Is_documented_as_having_no_response_body(string path)
     {
         // The generated web app client decodes whatever the spec says, so it must match the 204 sent
@@ -84,7 +84,7 @@ public class BookingDeleteTests(DatabaseBookASpaceApiFactory factory)
     [Test]
     public async Task Returns_not_found_for_an_unknown_booking()
     {
-        var response = await _client.DeleteAsync($"/Booking/{Guid.NewGuid()}");
+        var response = await _client.DeleteAsync($"/booking/{Guid.NewGuid()}");
 
         await Assert.That(response).HasStatus(HttpStatusCode.NotFound);
         await Factory.AssertStoredBookingsAsync(1);

@@ -51,21 +51,21 @@ public class QuotaTests
         var made = new List<Guid>();
         foreach (var name in new[] { "Alpha", "Bravo" })
         {
-            var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name });
+            var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/teams", new { name });
             await Assert.That(response).HasStatus(HttpStatusCode.Created);
             made.Add((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid());
         }
 
-        var over = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Charlie" });
+        var over = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/teams", new { name = "Charlie" });
         await Assert.That(over).HasStatus(HttpStatusCode.Forbidden);
         await Assert.That(await BodyOf(over)).Contains("team-limit");
         await Assert.That(Factory.Db.Queryable<DataTeam>().Count(u => u.TenantId == org.TenantId)).IsEqualTo(2);
 
         // Another organization has its own
-        await Assert.That(await other.Admin.PostAsJsonAsync($"/t/{other.Slug}/Teams", new { name = "Alpha" })).HasStatus(HttpStatusCode.Created);
+        await Assert.That(await other.Admin.PostAsJsonAsync($"/t/{other.Slug}/teams", new { name = "Alpha" })).HasStatus(HttpStatusCode.Created);
 
-        (await org.Admin.DeleteAsync($"/t/{org.Slug}/Teams/{made[0]}")).EnsureSuccessStatusCode();
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Teams", new { name = "Charlie" })).HasStatus(HttpStatusCode.Created);
+        (await org.Admin.DeleteAsync($"/t/{org.Slug}/teams/{made[0]}")).EnsureSuccessStatusCode();
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/teams", new { name = "Charlie" })).HasStatus(HttpStatusCode.Created);
     }
 
     [Test]
@@ -75,18 +75,18 @@ public class QuotaTests
         var made = new List<Guid>();
         foreach (var name in new[] { "Hall", "Gym" })
         {
-            var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Facilities", new { name, availableToAll = true });
+            var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/facilities", new { name, availableToAll = true });
             await Assert.That(response).HasStatus(HttpStatusCode.Created);
             made.Add((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid());
         }
 
-        var over = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Facilities", new { name = "Field", availableToAll = true });
+        var over = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/facilities", new { name = "Field", availableToAll = true });
         await Assert.That(over).HasStatus(HttpStatusCode.Forbidden);
         await Assert.That(await BodyOf(over)).Contains("facility-limit");
         await Assert.That(Factory.Db.Queryable<DataFacility>().Count(f => f.TenantId == org.TenantId)).IsEqualTo(2);
 
-        (await org.Admin.DeleteAsync($"/t/{org.Slug}/Facilities/{made[0]}")).EnsureSuccessStatusCode();
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Facilities", new { name = "Field", availableToAll = true })).HasStatus(HttpStatusCode.Created);
+        (await org.Admin.DeleteAsync($"/t/{org.Slug}/facilities/{made[0]}")).EnsureSuccessStatusCode();
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/facilities", new { name = "Field", availableToAll = true })).HasStatus(HttpStatusCode.Created);
     }
 
     [Test]
@@ -95,22 +95,22 @@ public class QuotaTests
         var org = await Factory.CreateOrgAsync();
         // The founder is one, somebody waiting to be let in is another, and two are added by their phone numbers
         await org.AddMemberAsync("Waiting", status: MemberStatus.Pending);
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", new { displayName = "One", phone = "+6590000001" })).HasStatus(HttpStatusCode.Created);
-        var last = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", new { displayName = "Two", phone = "+6590000002" });
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/members", new { displayName = "One", phone = "+6590000001" })).HasStatus(HttpStatusCode.Created);
+        var last = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/members", new { displayName = "Two", phone = "+6590000002" });
         await Assert.That(last).HasStatus(HttpStatusCode.Created);
 
-        var over = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", new { displayName = "Three", phone = "+6590000003" });
+        var over = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/members", new { displayName = "Three", phone = "+6590000003" });
         await Assert.That(over).HasStatus(HttpStatusCode.Forbidden);
         await Assert.That(await BodyOf(over)).Contains("member-limit");
         await Assert.That(Factory.Db.Queryable<TenantMember>().Count(m => m.TenantId == org.TenantId)).IsEqualTo(4);
 
         // Somebody removed no longer counts
         var lastId = (await last.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        (await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{lastId}", new { displayName = "Two", phone = "+6590000002", membership = "Removed" })).EnsureSuccessStatusCode();
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", new { displayName = "Three", phone = "+6590000003" })).HasStatus(HttpStatusCode.Created);
+        (await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{lastId}", new { displayName = "Two", phone = "+6590000002", membership = "Removed" })).EnsureSuccessStatusCode();
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/members", new { displayName = "Three", phone = "+6590000003" })).HasStatus(HttpStatusCode.Created);
 
         // ... and letting them back in is one more
-        var back = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{lastId}", new { displayName = "Two", phone = "+6590000002", membership = "In" });
+        var back = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{lastId}", new { displayName = "Two", phone = "+6590000002", membership = "In" });
         await Assert.That(back).HasStatus(HttpStatusCode.Forbidden);
         await Assert.That(await BodyOf(back)).Contains("member-limit");
         await Assert.That(Factory.Db.Queryable<TenantMember>().First(m => m.Id == lastId).Status).IsEqualTo(MemberStatus.Removed);
@@ -125,12 +125,12 @@ public class QuotaTests
             await org.AddMemberAsync($"Member {i}");
         }
 
-        var invite = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Invites", new { });
+        var invite = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/invites", new { });
         var body = await invite.Content.ReadFromJsonAsync<JsonElement>();
         var token = body.GetProperty("token").GetString()!;
         var person = Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId(), "Late Comer");
 
-        var joined = await person.PostAsJsonAsync($"/Invites/{token}/Accept", new { });
+        var joined = await person.PostAsJsonAsync($"/invites/{token}/accept", new { });
 
         await Assert.That(joined).HasStatus(HttpStatusCode.Forbidden);
         await Assert.That(await BodyOf(joined)).Contains("member-limit");
@@ -144,17 +144,17 @@ public class QuotaTests
         var org = await Factory.CreateOrgAsync();
         var hall = org.AddFacility("Hall");
 
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, (2, 9), (2, 11)))).HasStatus(HttpStatusCode.Created);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, (2, 9), (2, 11)))).HasStatus(HttpStatusCode.Created);
 
         // Two more would be four: none of them are made, not one
-        var batch = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, (3, 9), (3, 11)));
+        var batch = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, (3, 9), (3, 11)));
         await Assert.That(batch).HasStatus(HttpStatusCode.Forbidden);
         await Assert.That(await BodyOf(batch)).Contains("booking-limit");
         await Assert.That(Factory.Db.Queryable<DataBooking>().Count(b => b.TenantId == org.TenantId)).IsEqualTo(2);
 
         // One more is three, which is allowed, and the next is not
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, (4, 9)))).HasStatus(HttpStatusCode.Created);
-        var over = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, (5, 9)));
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, (4, 9)))).HasStatus(HttpStatusCode.Created);
+        var over = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, (5, 9)));
         await Assert.That(over).HasStatus(HttpStatusCode.Forbidden);
         await Assert.That(Factory.Db.Queryable<DataBooking>().Count(b => b.TenantId == org.TenantId)).IsEqualTo(3);
     }
@@ -167,17 +167,17 @@ public class QuotaTests
         var ids = new List<Guid>();
         foreach (var day in new[] { 2, 3, 4 })
         {
-            var made = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, (day, 9)));
+            var made = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, (day, 9)));
             await Assert.That(made).HasStatus(HttpStatusCode.Created);
             ids.Add((await made.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Single().GetProperty("id").GetGuid());
         }
 
-        (await org.Admin.DeleteAsync($"/t/{org.Slug}/Bookings/{ids[0]}")).EnsureSuccessStatusCode();
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, (5, 9)))).HasStatus(HttpStatusCode.Forbidden);
+        (await org.Admin.DeleteAsync($"/t/{org.Slug}/bookings/{ids[0]}")).EnsureSuccessStatusCode();
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, (5, 9)))).HasStatus(HttpStatusCode.Forbidden);
 
         // Made two days ago, so it doesn't count any more
         Factory.Db.Updateable<DataBooking>().SetColumns(b => new DataBooking { CreatedAt = DateTimeOffset.UtcNow.AddDays(-2) }).Where(b => b.Id == ids[0]).ExecuteCommand();
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Bookings", Book(hall, (5, 9)))).HasStatus(HttpStatusCode.Created);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/bookings", Book(hall, (5, 9)))).HasStatus(HttpStatusCode.Created);
     }
 
     [Test]
@@ -187,8 +187,8 @@ public class QuotaTests
         var quiet = await Factory.CreateOrgAsync();
         var hall = busy.AddFacility("Hall");
         var quietHall = quiet.AddFacility("Hall");
-        await Assert.That(await busy.Admin.PostAsJsonAsync($"/t/{busy.Slug}/Bookings", Book(hall, (2, 9), (2, 11), (2, 13)))).HasStatus(HttpStatusCode.Created);
+        await Assert.That(await busy.Admin.PostAsJsonAsync($"/t/{busy.Slug}/bookings", Book(hall, (2, 9), (2, 11), (2, 13)))).HasStatus(HttpStatusCode.Created);
 
-        await Assert.That(await quiet.Admin.PostAsJsonAsync($"/t/{quiet.Slug}/Bookings", Book(quietHall, (2, 9), (2, 11), (2, 13)))).HasStatus(HttpStatusCode.Created);
+        await Assert.That(await quiet.Admin.PostAsJsonAsync($"/t/{quiet.Slug}/bookings", Book(quietHall, (2, 9), (2, 11), (2, 13)))).HasStatus(HttpStatusCode.Created);
     }
 }

@@ -20,7 +20,7 @@ public class TenantsTests
     private HttpClient ClientFor(string userId, string? name = "Some One") => Factory.ClientFor(userId, name);
 
     private static Task<HttpResponseMessage> CreateAsync(HttpClient client, string slug, string name = "Test Org", string? timeZone = "Asia/Singapore") =>
-        client.PostAsJsonAsync("/Tenants", new { name, slug, timeZone });
+        client.PostAsJsonAsync("/tenants", new { name, slug, timeZone });
 
     private Task<Guid> AccountIdAsync(HttpClient client) => Factory.AccountIdOfAsync(client);
 
@@ -56,7 +56,7 @@ public class TenantsTests
         await Assert.That(created.GetProperty("slug").GetString()).IsEqualTo(slug);
         await Assert.That(created.GetProperty("timeZone").GetString()).IsEqualTo("Europe/London");
 
-        var me = await client.GetFromJsonAsync<JsonElement>("/Me");
+        var me = await client.GetFromJsonAsync<JsonElement>("/me");
         var membership = me.GetProperty("memberships").EnumerateArray().Single();
         await Assert.That(membership.GetProperty("tenantSlug").GetString()).IsEqualTo(slug);
         await Assert.That(membership.GetProperty("role").GetString()).IsEqualTo("Admin");
@@ -120,7 +120,7 @@ public class TenantsTests
         await Assert.That(await CreateAsync(client, NewSlug(), name: "x")).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(await CreateAsync(client, NewSlug(), name: new string('x', 101))).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(await CreateAsync(client, NewSlug(), timeZone: "Mars/Olympus_Mons")).HasStatus(HttpStatusCode.BadRequest);
-        await Assert.That(await client.PostAsJsonAsync("/Tenants", new { name = "Fine", slug = NewSlug(), defaultCountryCode = "+65" })).HasStatus(HttpStatusCode.BadRequest);
+        await Assert.That(await client.PostAsJsonAsync("/tenants", new { name = "Fine", slug = NewSlug(), defaultCountryCode = "+65" })).HasStatus(HttpStatusCode.BadRequest);
     }
 
     [Test]
@@ -136,7 +136,7 @@ public class TenantsTests
         await Assert.That(response).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(await response.Content.ReadAsStringAsync()).Contains("slug-taken");
         await Assert.That(Factory.Db.Queryable<Tenant>().First(t => t.Slug == slug).Name).IsEqualTo("First");
-        var me = await second.GetFromJsonAsync<JsonElement>("/Me");
+        var me = await second.GetFromJsonAsync<JsonElement>("/me");
         await Assert.That(me.GetProperty("memberships").GetArrayLength()).IsEqualTo(0);
         // And one that was there before, such as a tenant carried over
         await Assert.That(await CreateAsync(second, Factory.Slug)).HasStatus(HttpStatusCode.Conflict);
@@ -197,7 +197,7 @@ public class TenantsTests
         try
         {
             // The account has to exist before they are made at once, as that is what is being locked
-            (await clients[0].GetAsync("/Me")).EnsureSuccessStatusCode();
+            (await clients[0].GetAsync("/me")).EnsureSuccessStatusCode();
 
             List<Task<HttpResponseMessage>> requests;
             using (ExecutionContext.SuppressFlow())
@@ -280,7 +280,7 @@ public class TenantsTests
         Factory.Db.Updateable<Tenant>().SetColumns(t => new Tenant { Status = TenantStatus.Suspended }).Where(t => t.Slug == slug).ExecuteCommand();
 
         await Assert.That(await founder.GetAsync($"/t/{slug}")).HasStatus(HttpStatusCode.Forbidden);
-        await Assert.That(await founder.GetAsync($"/t/{slug}/Settings")).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await founder.GetAsync($"/t/{slug}/settings")).HasStatus(HttpStatusCode.Forbidden);
     }
 
     [Test]
@@ -306,10 +306,10 @@ public class TenantsTests
         (await CreateAsync(first, mine)).EnsureSuccessStatusCode();
         (await CreateAsync(second, theirs, "Theirs")).EnsureSuccessStatusCode();
 
-        await Assert.That(await first.GetAsync($"/t/{mine}/Settings")).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await first.GetAsync($"/t/{mine}/settings")).HasStatus(HttpStatusCode.OK);
         await Assert.That(await first.GetAsync($"/t/{theirs}")).HasStatus(HttpStatusCode.NotFound);
-        await Assert.That(await first.GetAsync($"/t/{theirs}/Settings")).HasStatus(HttpStatusCode.NotFound);
-        var change = await first.PutAsJsonAsync($"/t/{theirs}/Settings", new { name = "Taken over", timeZone = "UTC", defaultCountryCode = "65", slotMinutes = 60, requireApproval = false });
+        await Assert.That(await first.GetAsync($"/t/{theirs}/settings")).HasStatus(HttpStatusCode.NotFound);
+        var change = await first.PutAsJsonAsync($"/t/{theirs}/settings", new { name = "Taken over", timeZone = "UTC", defaultCountryCode = "65", slotMinutes = 60, requireApproval = false });
         await Assert.That(change).HasStatus(HttpStatusCode.NotFound);
         var stored = Factory.Db.Queryable<Tenant>().First(t => t.Slug == theirs);
         await Assert.That(stored.Name).IsEqualTo("Theirs");
@@ -324,12 +324,12 @@ public class TenantsTests
         (await CreateAsync(founder, slug, "Before")).EnsureSuccessStatusCode();
 
         var response = await founder.PutAsJsonAsync(
-            $"/t/{slug}/Settings",
+            $"/t/{slug}/settings",
             new { name = " After ", timeZone = "America/New_York", defaultCountryCode = "1", slotMinutes = 15, requireApproval = false }
         );
 
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
-        var settings = await founder.GetFromJsonAsync<JsonElement>($"/t/{slug}/Settings");
+        var settings = await founder.GetFromJsonAsync<JsonElement>($"/t/{slug}/settings");
         await Assert.That(settings.GetProperty("name").GetString()).IsEqualTo("After");
         await Assert.That(settings.GetProperty("timeZone").GetString()).IsEqualTo("America/New_York");
         await Assert.That(settings.GetProperty("defaultCountryCode").GetString()).IsEqualTo("1");
@@ -351,11 +351,11 @@ public class TenantsTests
 
         var responses = new[]
         {
-            await founder.PutAsJsonAsync($"/t/{slug}/Settings", good with { name = "x" }),
-            await founder.PutAsJsonAsync($"/t/{slug}/Settings", good with { timeZone = "Nowhere/Land" }),
-            await founder.PutAsJsonAsync($"/t/{slug}/Settings", good with { defaultCountryCode = "+65" }),
-            await founder.PutAsJsonAsync($"/t/{slug}/Settings", good with { slotMinutes = 20 }),
-            await founder.PutAsJsonAsync($"/t/{slug}/Settings", good with { slotMinutes = 0 }),
+            await founder.PutAsJsonAsync($"/t/{slug}/settings", good with { name = "x" }),
+            await founder.PutAsJsonAsync($"/t/{slug}/settings", good with { timeZone = "Nowhere/Land" }),
+            await founder.PutAsJsonAsync($"/t/{slug}/settings", good with { defaultCountryCode = "+65" }),
+            await founder.PutAsJsonAsync($"/t/{slug}/settings", good with { slotMinutes = 20 }),
+            await founder.PutAsJsonAsync($"/t/{slug}/settings", good with { slotMinutes = 0 }),
         };
 
         await Assert.That(responses.Select(r => r.StatusCode).Distinct()).IsEquivalentTo([HttpStatusCode.BadRequest]);
@@ -372,11 +372,11 @@ public class TenantsTests
         await JoinAsync(member, slug);
 
         await Assert.That(await member.GetAsync($"/t/{slug}")).HasStatus(HttpStatusCode.OK);
-        var read = await member.GetAsync($"/t/{slug}/Settings");
+        var read = await member.GetAsync($"/t/{slug}/settings");
         await Assert.That(read).HasStatus(HttpStatusCode.Forbidden);
         await Assert.That(await read.Content.ReadAsStringAsync()).Contains("admin-only");
         await Assert.That(read.Content.Headers.ContentType?.MediaType).IsEqualTo("application/problem+json");
-        var change = await member.PutAsJsonAsync($"/t/{slug}/Settings", new { name = "Mine now", timeZone = "UTC", defaultCountryCode = "65", slotMinutes = 30, requireApproval = false });
+        var change = await member.PutAsJsonAsync($"/t/{slug}/settings", new { name = "Mine now", timeZone = "UTC", defaultCountryCode = "65", slotMinutes = 30, requireApproval = false });
         await Assert.That(change).HasStatus(HttpStatusCode.Forbidden);
         var stored = Factory.Db.Queryable<Tenant>().First(t => t.Slug == slug);
         await Assert.That(stored.Name).IsEqualTo("Before");

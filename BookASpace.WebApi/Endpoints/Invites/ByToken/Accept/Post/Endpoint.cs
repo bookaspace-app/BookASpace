@@ -20,7 +20,7 @@ public class Endpoint(ICurrentAccount currentAccount, ISqlSugarClient sql, Tenan
 {
     public override void Configure()
     {
-        Post("/Invites/{token}/Accept");
+        Post("/invites/{token}/accept");
         AuthSchemes(ClerkAuthentication.Scheme);
         Options(x => x.RequireRateLimiting(RateLimitPolicies.Join));
     }

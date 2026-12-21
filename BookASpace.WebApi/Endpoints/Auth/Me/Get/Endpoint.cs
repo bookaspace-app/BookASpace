@@ -9,7 +9,7 @@ public class Endpoint(IUserRepository userRepository) : EndpointWithoutRequest<U
 {
     public override void Configure()
     {
-        Get("/Auth/Me");
+        Get("/auth/me");
     }
 
     public override async Task HandleAsync(CancellationToken ct)

@@ -15,7 +15,7 @@ public class Endpoint(ICurrentAccount currentAccount, MemberClaims claims) : End
 {
     public override void Configure()
     {
-        Get("/Claims/{slug}");
+        Get("/claims/{slug}");
         AuthSchemes(ClerkAuthentication.Scheme);
         Options(x => x.RequireRateLimiting(RateLimitPolicies.Join));
     }

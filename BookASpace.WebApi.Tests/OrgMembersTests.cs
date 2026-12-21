@@ -24,7 +24,7 @@ public class OrgMembersTests
         var org = await Factory.CreateOrgAsync();
         var team = org.AddTeam("Alpha");
 
-        var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", Body(" Booker ", "9123 4567", team, "Member", "Team"));
+        var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/members", Body(" Booker ", "9123 4567", team, "Member", "Team"));
 
         await Assert.That(response).HasStatus(HttpStatusCode.Created);
         var member = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -47,7 +47,7 @@ public class OrgMembersTests
     {
         var org = await Factory.CreateOrgAsync();
 
-        var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", Body(phone: typed));
+        var response = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/members", Body(phone: typed));
 
         await Assert.That(response).HasStatus(HttpStatusCode.Created);
         await Assert.That((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("phone").GetString()).IsEqualTo(stored);
@@ -60,10 +60,10 @@ public class OrgMembersTests
 
         foreach (var phone in new[] { "", "abc", "12", "+65 (9123", "65+91234567", "9123 4567 8901 2345 678" })
         {
-            await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", Body(phone: phone))).HasStatus(HttpStatusCode.BadRequest);
+            await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/members", Body(phone: phone))).HasStatus(HttpStatusCode.BadRequest);
         }
 
-        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", Body(name: " ", phone: "91234567"))).HasStatus(HttpStatusCode.BadRequest);
+        await Assert.That(await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/members", Body(name: " ", phone: "91234567"))).HasStatus(HttpStatusCode.BadRequest);
         // Only the admin who made the organization is in it
         await Assert.That(Factory.Db.Queryable<TenantMember>().Count(m => m.TenantId == org.TenantId)).IsEqualTo(1);
     }
@@ -72,19 +72,19 @@ public class OrgMembersTests
     public async Task The_same_number_written_another_way_is_a_conflict_even_if_they_have_left()
     {
         var org = await Factory.CreateOrgAsync();
-        var first = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", Body("First", "91234567"));
+        var first = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/members", Body("First", "91234567"));
         var id = (await first.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
 
-        var again = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", Body("Second", "+65 9123 4567"));
-        (await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{id}", Body("First", "91234567", membership: "Removed"))).EnsureSuccessStatusCode();
-        var afterLeaving = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", Body("Second", "91234567"));
+        var again = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/members", Body("Second", "+65 9123 4567"));
+        (await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{id}", Body("First", "91234567", membership: "Removed"))).EnsureSuccessStatusCode();
+        var afterLeaving = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/members", Body("Second", "91234567"));
 
         await Assert.That(again).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(await again.Content.ReadAsStringAsync()).Contains("phone-taken");
         await Assert.That(afterLeaving).HasStatus(HttpStatusCode.Conflict);
         // Another organization can have them
         var other = await Factory.CreateOrgAsync();
-        await Assert.That(await other.Admin.PostAsJsonAsync($"/t/{other.Slug}/Members", Body("Second", "91234567"))).HasStatus(HttpStatusCode.Created);
+        await Assert.That(await other.Admin.PostAsJsonAsync($"/t/{other.Slug}/members", Body("Second", "91234567"))).HasStatus(HttpStatusCode.Created);
     }
 
     [Test]
@@ -94,10 +94,10 @@ public class OrgMembersTests
         await org.AddMemberAsync("Active");
         await org.AddMemberAsync("Waiting", status: MemberStatus.Pending);
         await org.AddMemberAsync("Gone", status: MemberStatus.Removed);
-        await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", Body("Unclaimed", "91234567"));
+        await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/members", Body("Unclaimed", "91234567"));
 
-        var current = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Members");
-        var all = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Members?includeRemoved=true");
+        var current = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/members");
+        var all = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/members?includeRemoved=true");
 
         await Assert.That(current.EnumerateArray().Select(m => m.GetProperty("displayName").GetString())).IsEquivalentTo(["Active", "Founder", "Unclaimed", "Waiting"]);
         await Assert.That(all.GetArrayLength()).IsEqualTo(5);
@@ -111,8 +111,8 @@ public class OrgMembersTests
         var (turnedAway, turnedAwayId) = await org.AddMemberAsync("Turned away", status: MemberStatus.Pending);
         await Assert.That(await waiting.GetAsync($"/t/{org.Slug}")).HasStatus(HttpStatusCode.Forbidden);
 
-        var approve = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{waitingId}", Body("Waiting"));
-        var reject = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{turnedAwayId}", Body("Turned away", membership: "Removed"));
+        var approve = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{waitingId}", Body("Waiting"));
+        var reject = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{turnedAwayId}", Body("Turned away", membership: "Removed"));
 
         await Assert.That(approve).HasStatus(HttpStatusCode.OK);
         await Assert.That((await approve.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString()).IsEqualTo("Active");
@@ -120,7 +120,7 @@ public class OrgMembersTests
         await Assert.That(reject).HasStatus(HttpStatusCode.OK);
         await Assert.That(await turnedAway.GetAsync($"/t/{org.Slug}")).HasStatus(HttpStatusCode.NotFound);
 
-        var back = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{turnedAwayId}", Body("Turned away"));
+        var back = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{turnedAwayId}", Body("Turned away"));
         await Assert.That((await back.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString()).IsEqualTo("Active");
         await Assert.That(await turnedAway.GetAsync($"/t/{org.Slug}")).HasStatus(HttpStatusCode.OK);
     }
@@ -129,12 +129,12 @@ public class OrgMembersTests
     public async Task Someone_who_has_not_signed_in_stays_unclaimed_when_let_back_in_and_is_found_by_their_number()
     {
         var org = await Factory.CreateOrgAsync();
-        var added = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", Body("Carried over", "91234567"));
+        var added = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/members", Body("Carried over", "91234567"));
         var id = (await added.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        (await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{id}", Body("Carried over", "91234567", membership: "Removed"))).EnsureSuccessStatusCode();
+        (await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{id}", Body("Carried over", "91234567", membership: "Removed"))).EnsureSuccessStatusCode();
 
-        var back = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{id}", Body("Carried over", "91234567"));
-        var noNumber = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{id}", Body("Carried over", null));
+        var back = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{id}", Body("Carried over", "91234567"));
+        var noNumber = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{id}", Body("Carried over", null));
 
         await Assert.That((await back.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString()).IsEqualTo("Unclaimed");
         await Assert.That(noNumber).HasStatus(HttpStatusCode.BadRequest);
@@ -149,7 +149,7 @@ public class OrgMembersTests
         var team = org.AddTeam("Alpha");
         var (_, id) = await org.AddMemberAsync("Before");
 
-        var response = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{id}", Body("After", "+65 8123 4567", team, "Admin", "All"));
+        var response = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{id}", Body("After", "+65 8123 4567", team, "Admin", "All"));
 
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
         var stored = Stored(id);
@@ -168,8 +168,8 @@ public class OrgMembersTests
         var org = await Factory.CreateOrgAsync("Founder");
         var founderId = Factory.Db.Queryable<TenantMember>().First(m => m.TenantId == org.TenantId).Id;
 
-        var demote = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{founderId}", Body("Founder", role: "Member"));
-        var leave = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{founderId}", Body("Founder", role: "Admin", membership: "Removed"));
+        var demote = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{founderId}", Body("Founder", role: "Member"));
+        var leave = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{founderId}", Body("Founder", role: "Admin", membership: "Removed"));
 
         await Assert.That(demote).HasStatus(HttpStatusCode.Conflict);
         await Assert.That(await demote.Content.ReadAsStringAsync()).Contains("last-admin");
@@ -178,12 +178,12 @@ public class OrgMembersTests
         await Assert.That(Stored(founderId).Status).IsEqualTo(MemberStatus.Active);
 
         var (second, secondId) = await org.AddMemberAsync("Second", MemberRole.Admin);
-        await Assert.That(await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{founderId}", Body("Founder", role: "Member"))).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{founderId}", Body("Founder", role: "Member"))).HasStatus(HttpStatusCode.OK);
 
         // Now they are not an admin any more, and the one who is can't follow them
-        await Assert.That(await org.Admin.GetAsync($"/t/{org.Slug}/Members")).HasStatus(HttpStatusCode.Forbidden);
-        await Assert.That(await second.PutAsJsonAsync($"/t/{org.Slug}/Members/{secondId}", Body("Second", role: "Member"))).HasStatus(HttpStatusCode.Conflict);
-        await Assert.That(await second.PutAsJsonAsync($"/t/{org.Slug}/Members/{secondId}", Body("Second again", role: "Admin"))).HasStatus(HttpStatusCode.OK);
+        await Assert.That(await org.Admin.GetAsync($"/t/{org.Slug}/members")).HasStatus(HttpStatusCode.Forbidden);
+        await Assert.That(await second.PutAsJsonAsync($"/t/{org.Slug}/members/{secondId}", Body("Second", role: "Member"))).HasStatus(HttpStatusCode.Conflict);
+        await Assert.That(await second.PutAsJsonAsync($"/t/{org.Slug}/members/{secondId}", Body("Second again", role: "Admin"))).HasStatus(HttpStatusCode.OK);
     }
 
     [Test]
@@ -201,8 +201,8 @@ public class OrgMembersTests
             {
                 requests =
                 [
-                    Task.Run(() => org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{secondId}", Body("Second", role: "Admin", membership: "Removed"))),
-                    Task.Run(() => second.PutAsJsonAsync($"/t/{org.Slug}/Members/{firstId}", Body("First", role: "Admin", membership: "Removed"))),
+                    Task.Run(() => org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{secondId}", Body("Second", role: "Admin", membership: "Removed"))),
+                    Task.Run(() => second.PutAsJsonAsync($"/t/{org.Slug}/members/{firstId}", Body("First", role: "Admin", membership: "Removed"))),
                 ];
             }
 
@@ -222,10 +222,10 @@ public class OrgMembersTests
         var (_, mine) = await org.AddMemberAsync("Mine");
         var (_, theirs) = await other.AddMemberAsync("Theirs");
 
-        var addWithTeam = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/Members", Body("New", "91234567", theirTeam));
-        var moveToTeam = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{mine}", Body("Mine", teamId: theirTeam));
-        var changeTheirs = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/Members/{theirs}", Body("Taken over", role: "Admin"));
-        var listed = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/Members");
+        var addWithTeam = await org.Admin.PostAsJsonAsync($"/t/{org.Slug}/members", Body("New", "91234567", theirTeam));
+        var moveToTeam = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{mine}", Body("Mine", teamId: theirTeam));
+        var changeTheirs = await org.Admin.PutAsJsonAsync($"/t/{org.Slug}/members/{theirs}", Body("Taken over", role: "Admin"));
+        var listed = await org.Admin.GetFromJsonAsync<JsonElement>($"/t/{org.Slug}/members");
 
         await Assert.That(addWithTeam).HasStatus(HttpStatusCode.BadRequest);
         await Assert.That(moveToTeam).HasStatus(HttpStatusCode.BadRequest);
@@ -244,10 +244,10 @@ public class OrgMembersTests
 
         var responses = new[]
         {
-            await member.GetAsync($"/t/{org.Slug}/Members"),
-            await member.PostAsJsonAsync($"/t/{org.Slug}/Members", Body(phone: "91234567")),
+            await member.GetAsync($"/t/{org.Slug}/members"),
+            await member.PostAsJsonAsync($"/t/{org.Slug}/members", Body(phone: "91234567")),
             // Including making themselves an admin
-            await member.PutAsJsonAsync($"/t/{org.Slug}/Members/{memberId}", Body("A Member", role: "Admin")),
+            await member.PutAsJsonAsync($"/t/{org.Slug}/members/{memberId}", Body("A Member", role: "Admin")),
         };
 
         await Assert.That(responses.Select(r => r.StatusCode).Distinct()).IsEquivalentTo([HttpStatusCode.Forbidden]);

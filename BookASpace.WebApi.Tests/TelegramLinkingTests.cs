@@ -22,13 +22,13 @@ public class TelegramLinkingTests
 
     private static async Task<string> StartAsync(HttpClient client)
     {
-        var response = await client.PostAsync("/Me/Telegram/Link", null);
+        var response = await client.PostAsync("/me/telegram/link", null);
         await Assert.That(response).HasStatus(HttpStatusCode.OK);
         var url = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!;
         return url[(url.IndexOf("start=", StringComparison.Ordinal) + "start=".Length)..];
     }
 
-    private static async Task<bool> LinkedAsync(HttpClient client) => (await client.GetFromJsonAsync<JsonElement>("/Me/Telegram")).GetProperty("linked").GetBoolean();
+    private static async Task<bool> LinkedAsync(HttpClient client) => (await client.GetFromJsonAsync<JsonElement>("/me/telegram")).GetProperty("linked").GetBoolean();
 
     private TelegramLink? LinkOf(HttpClient client, Guid accountId) => Factory.Db.Queryable<TelegramLink>().First(l => l.UserId == accountId);
 
@@ -39,7 +39,7 @@ public class TelegramLinkingTests
     {
         var client = Factory.ClientFor(ClerkBookASpaceApiFactory.NewUserId(), "Linker");
         var accountId = await Factory.AccountIdOfAsync(client);
-        var response = await client.PostAsync("/Me/Telegram/Link", null);
+        var response = await client.PostAsync("/me/telegram/link", null);
         var made = await response.Content.ReadFromJsonAsync<JsonElement>();
         var url = made.GetProperty("url").GetString()!;
         var token = url[(url.IndexOf("start=", StringComparison.Ordinal) + 6)..];
@@ -154,14 +154,14 @@ public class TelegramLinkingTests
         (await BotAsync(Update($"/start {await StartAsync(client)}", chat: 5561))).EnsureSuccessStatusCode();
         var pending = await StartAsync(client);
 
-        var response = await client.DeleteAsync("/Me/Telegram");
+        var response = await client.DeleteAsync("/me/telegram");
         (await BotAsync(Update($"/start {pending}", chat: 5562))).EnsureSuccessStatusCode();
 
         await Assert.That(response).HasStatus(HttpStatusCode.NoContent);
         await Assert.That(await LinkedAsync(client)).IsFalse();
         await Assert.That(Factory.Db.Queryable<TelegramLink>().Any(l => l.ChatId == "5562")).IsFalse();
         // And doing it when nothing is connected is fine
-        await Assert.That(await client.DeleteAsync("/Me/Telegram")).HasStatus(HttpStatusCode.NoContent);
+        await Assert.That(await client.DeleteAsync("/me/telegram")).HasStatus(HttpStatusCode.NoContent);
     }
 
     [Test]
@@ -169,9 +169,9 @@ public class TelegramLinkingTests
     {
         using var nobody = Factory.CreateClient();
 
-        await Assert.That(await nobody.PostAsync("/Me/Telegram/Link", null)).HasStatus(HttpStatusCode.Unauthorized);
-        await Assert.That(await nobody.GetAsync("/Me/Telegram")).HasStatus(HttpStatusCode.Unauthorized);
-        await Assert.That(await nobody.DeleteAsync("/Me/Telegram")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await nobody.PostAsync("/me/telegram/link", null)).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await nobody.GetAsync("/me/telegram")).HasStatus(HttpStatusCode.Unauthorized);
+        await Assert.That(await nobody.DeleteAsync("/me/telegram")).HasStatus(HttpStatusCode.Unauthorized);
     }
 
     [Test]
@@ -183,7 +183,7 @@ public class TelegramLinkingTests
         List<Task<HttpResponseMessage>> requests;
         using (ExecutionContext.SuppressFlow())
         {
-            requests = Enumerable.Range(0, 6).Select(_ => Task.Run(() => client.PostAsync("/Me/Telegram/Link", null))).ToList();
+            requests = Enumerable.Range(0, 6).Select(_ => Task.Run(() => client.PostAsync("/me/telegram/link", null))).ToList();
         }
 
         var responses = await Task.WhenAll(requests);
@@ -203,7 +203,7 @@ public class TelegramLinkingTests
 
         await using var configured = new ConfiguredBotFactory();
         var other = configured.ClientFor(ClerkBookASpaceApiFactory.NewUserId());
-        var url = (await (await other.PostAsync("/Me/Telegram/Link", null)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!;
+        var url = (await (await other.PostAsync("/me/telegram/link", null)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!;
 
         await Assert.That(url).StartsWith("https://t.me/configured_bot?start=");
         await Assert.That(configured.Telegram.GetMeCalls).IsEqualTo(0);
@@ -257,7 +257,7 @@ public class TelegramLinkingTests
         var booker = await SignedInAsMemberAsync(Users.Booker);
         await SignedInAsMemberAsync(Users.AllGroup, chat: "9100");
 
-        var response = await booker.PostAsJsonAsync($"/t/{Factory.Slug}/Bookings", Book(Hall));
+        var response = await booker.PostAsJsonAsync($"/t/{Factory.Slug}/bookings", Book(Hall));
 
         await Assert.That(response).HasStatus(HttpStatusCode.Created);
         // The booker (1001), their team (1002 has the team scope), and everyone's, who is in 9100
@@ -275,7 +275,7 @@ public class TelegramLinkingTests
         var accountId = await Factory.AccountIdOfAsync(everyone);
         Factory.Db.Insertable(new TenantMember { Id = Guid.NewGuid(), TenantId = other.TenantId, UserId = accountId, DisplayName = "Elsewhere", Status = MemberStatus.Active }).ExecuteCommand();
 
-        (await booker.PostAsJsonAsync($"/t/{Factory.Slug}/Bookings", Book(Hall))).EnsureSuccessStatusCode();
+        (await booker.PostAsJsonAsync($"/t/{Factory.Slug}/bookings", Book(Hall))).EnsureSuccessStatusCode();
 
         var messages = await Factory.Telegram.WaitForMessagesAsync(3);
         await Assert.That(messages.Single(m => m.ChatId == 9101).Text).StartsWith("<b>Test</b>\n");
@@ -290,7 +290,7 @@ public class TelegramLinkingTests
         Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { Status = MemberStatus.Pending }).Where(m => m.Id == Factory.MemberIdOf(Users.AllGroup)).ExecuteCommand();
         Factory.Db.Updateable<TenantMember>().SetColumns(m => new TenantMember { Status = MemberStatus.Removed }).Where(m => m.Id == Factory.MemberIdOf(Users.SameTeam)).ExecuteCommand();
 
-        (await booker.PostAsJsonAsync($"/t/{Factory.Slug}/Bookings", Book(Hall))).EnsureSuccessStatusCode();
+        (await booker.PostAsJsonAsync($"/t/{Factory.Slug}/bookings", Book(Hall))).EnsureSuccessStatusCode();
 
         var messages = await Factory.Telegram.WaitForMessagesAsync(1);
         await Task.Delay(1500);

@@ -41,7 +41,7 @@ public class BookingTests(DatabaseBookASpaceApiFactory factory)
 
     private Task<HttpResponseMessage> CreateAsync(string facility, DateTimeOffset start, DateTimeOffset end) =>
         _client.PostAsJsonAsync(
-            "/Booking",
+            "/booking",
             new
             {
                 title = "Practice",
@@ -52,7 +52,7 @@ public class BookingTests(DatabaseBookASpaceApiFactory factory)
         );
 
     private async Task<List<JsonElement>> ListAsync(HttpClient? client = null) =>
-        (await (client ?? _client).GetFromJsonAsync<List<JsonElement>>("/Booking"))!;
+        (await (client ?? _client).GetFromJsonAsync<List<JsonElement>>("/booking"))!;
 
     /// <summary>Adds bookings as if they were made before the test.</summary>
     private async Task AddExistingAsync(params Booking[] bookings)
@@ -77,18 +77,18 @@ public class BookingTests(DatabaseBookASpaceApiFactory factory)
         await Assert.That(listed.GetProperty("title").GetString()).IsEqualTo("Range");
         await Assert.That(listed.GetProperty("user").GetProperty("name").GetString()).IsEqualTo("Booker");
 
-        var updated = await _client.PostAsJsonAsync($"/Booking/{id}", new { title = "Practice session" });
+        var updated = await _client.PostAsJsonAsync($"/booking/{id}", new { title = "Practice session" });
         await Assert.That(updated).HasStatus(HttpStatusCode.Created);
         var relisted = await Assert.That(await ListAsync()).HasSingleItem();
         await Assert.That(relisted.GetProperty("title").GetString()).IsEqualTo("Practice session");
         await Assert
-            .That((await _client.GetFromJsonAsync<JsonElement>($"/Booking/{id}")).GetProperty("title").GetString())
+            .That((await _client.GetFromJsonAsync<JsonElement>($"/booking/{id}")).GetProperty("title").GetString())
             .IsEqualTo("Practice session");
 
-        var deleted = await _client.DeleteAsync($"/Booking/{id}");
+        var deleted = await _client.DeleteAsync($"/booking/{id}");
         await Assert.That(deleted).HasStatus(HttpStatusCode.NoContent);
         await Assert.That(await ListAsync()).IsEmpty();
-        await Assert.That(await _client.GetAsync($"/Booking/{id}")).HasStatus(HttpStatusCode.NotFound);
+        await Assert.That(await _client.GetAsync($"/booking/{id}")).HasStatus(HttpStatusCode.NotFound);
 
         await Factory.AssertStoredBookingsAsync(0);
     }
@@ -112,7 +112,7 @@ public class BookingTests(DatabaseBookASpaceApiFactory factory)
     public async Task Bookings_are_compressed()
     {
         await AddExistingAsync(Existing("Hall", Midnight(5), Midnight(6)));
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/Booking");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/booking");
         request.Headers.AcceptEncoding.ParseAdd("br");
 
         var response = await _client.SendAsync(request);
@@ -132,11 +132,11 @@ public class BookingTests(DatabaseBookASpaceApiFactory factory)
         var id = (await created.Content.ReadFromJsonAsync<Booking>())!.Id;
 
         var updated = await _client
-            .PostAsJsonAsync($"/Booking/{id}", new { title = "Practice session" })
+            .PostAsJsonAsync($"/booking/{id}", new { title = "Practice session" })
             .WaitAsync(timeout);
         await Assert.That(updated).HasStatus(HttpStatusCode.Created);
 
-        var deleted = await _client.DeleteAsync($"/Booking/{id}").WaitAsync(timeout);
+        var deleted = await _client.DeleteAsync($"/booking/{id}").WaitAsync(timeout);
         await Assert.That(deleted).HasStatus(HttpStatusCode.NoContent);
 
         await Assert.That(Factory.Telegram.Messages).IsEmpty();
@@ -158,16 +158,16 @@ public class BookingTests(DatabaseBookASpaceApiFactory factory)
         await AddExistingAsync(existing);
 
         var listed = await Assert
-            .That((await admin.GetFromJsonAsync<List<JsonElement>>("/Admin/Bookings"))!)
+            .That((await admin.GetFromJsonAsync<List<JsonElement>>("/admin/bookings"))!)
             .HasSingleItem();
         await Assert.That(listed.GetProperty("user").GetProperty("name").GetString()).IsEqualTo("Same Team");
 
-        var edited = await admin.PutAsJsonAsync($"/Admin/Bookings/{existing.Id}", new { title = "Edited" });
+        var edited = await admin.PutAsJsonAsync($"/admin/bookings/{existing.Id}", new { title = "Edited" });
         await Assert.That(edited).HasStatus(HttpStatusCode.OK);
         var relisted = await Assert.That(await ListAsync()).HasSingleItem();
         await Assert.That(relisted.GetProperty("title").GetString()).IsEqualTo("Edited");
 
-        var deleted = await admin.DeleteAsync($"/Admin/Bookings/{existing.Id}");
+        var deleted = await admin.DeleteAsync($"/admin/bookings/{existing.Id}");
         await Assert.That(deleted).HasStatus(HttpStatusCode.NoContent);
         await Assert.That(await ListAsync()).IsEmpty();
         await Factory.AssertStoredBookingsAsync(0);
