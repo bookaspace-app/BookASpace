@@ -20,8 +20,8 @@ const operationName = ast.defineMacro({
 })
 
 export default defineConfig({
-  // Start the API first (`./gradlew :api:run` in the repository root), or set OPENAPI_URL to another copy of the spec: the same document is in
-  // api/src/main/resources/openapi/v1.json
+  // Start the API first (`./kotlin run -m api` on port 5204, see the README), or set OPENAPI_URL to another copy of the spec: the same document is in
+  // api/resources/openapi/v1.json
   input: process.env.OPENAPI_URL ?? 'http://localhost:5204/openapi/v1.json',
   output: {
     path: './api',

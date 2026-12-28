@@ -38,7 +38,7 @@ bookaspace-import --dry-run
 bookaspace-import
 ```
 
-In a container of the image, the command is `/app/bin/bookaspace-import`. In the repository, use `./gradlew :importer:run --args="--dry-run"` with the same variables.
+In a container of the image, the command is `java -jar /app/importer.jar`. In the repository, use `./kotlin run -m importer -- --dry-run` with the same variables.
 To try it on your own machine with `docker compose`, set the `IMPORT_SOURCE_*` variables in the shell or in `.env`, and run `docker compose --profile import run --rm importer --dry-run`. The `importer` service of `compose.yaml` is not started by `docker compose up`.
 
 The README of the repository has the same steps for an operator, with the settings and names that change for the new system: [Moving from the .NET version](../README.md#moving-from-the-net-version).
@@ -146,8 +146,8 @@ The outbox holds work that the system has not done yet: Telegram messages and ca
 
 ## Tests
 
-The tests make a database from `src/test/resources/reference-schema.sql` (the old schema) on a test TiDB, fill it with every kind of row, including rows that point at nothing, and run the importer on a freshly migrated database.
+The tests make a database from `testResources/reference-schema.sql` (the old schema) on a test TiDB, fill it with every kind of row, including rows that point at nothing, and run the importer on a freshly migrated database.
 
 ```sh
-BOOKASPACE_TEST_DB_URL=jdbc:mysql://127.0.0.1:4000 ./gradlew :importer:test
+BOOKASPACE_TEST_DB_URL=jdbc:mysql://127.0.0.1:4000 ./kotlin test -m importer
 ```

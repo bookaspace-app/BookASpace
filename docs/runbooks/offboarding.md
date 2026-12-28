@@ -18,7 +18,7 @@ An admin can delete their organization, and it is deleted for good some days lat
 Once a day is enough. On Coolify, a scheduled task in the API's container, or the migrator's:
 
 ```bash
-/app/bin/migrator purge-tenants
+java -jar /app/migrator.jar purge-tenants
 ```
 
 It logs what it deleted, by organization and by kind, and "No organization is due to be deleted." when there is none. It is safe to run twice, or
@@ -27,7 +27,7 @@ at the same time as somebody restoring: an organization is locked and looked at 
 To see what it would do first:
 
 ```bash
-/app/bin/migrator purge-tenants --dry-run
+java -jar /app/migrator.jar purge-tenants --dry-run
 ```
 
 ## Somebody has to be erased sooner
@@ -35,8 +35,8 @@ To see what it would do first:
 For a request to have an organization's data erased before the days are up (a request under the PDPA, say):
 
 1. Have an admin of the organization ask for it to be deleted in the app. Nothing is deleted for an organization that has not been asked to be.
-2. `/app/bin/migrator purge-tenants --tenant <slug> --dry-run`, to see what will go.
-3. `/app/bin/migrator purge-tenants --tenant <slug> --early`.
+2. `java -jar /app/migrator.jar purge-tenants --tenant <slug> --dry-run`, to see what will go.
+3. `java -jar /app/migrator.jar purge-tenants --tenant <slug> --early`.
 
 It exits with 1 if there is no such organization, or it is not to be deleted, or (without `--early`) it is not due yet.
 
@@ -49,6 +49,6 @@ made as a former member's (see the README).
 - The purge deletes the organization's row in `tenants`, in one transaction for each organization. Every table that belongs to an organization
   has a foreign key to `tenants` with `ON DELETE CASCADE`, so the database deletes the rest. Bookings go first, because they refer to facilities and
   members with `RESTRICT`. A new table that belongs to an organization needs that foreign key, and a line in `ownedRowCounts`
-  (`api/src/main/kotlin/app/bookaspace/tenants/tenants.kt`), which is where the counts in the log come from.
+  (`api/src/app/bookaspace/tenants/tenants.kt`), which is where the counts in the log come from.
 - Nothing is kept of a purged organization but the log lines. Take a backup first if it may be wanted again: there is no undoing it.
 - To stop an organization being used without deleting it, suspend it instead (`suspend --tenant <slug>`, see the README).

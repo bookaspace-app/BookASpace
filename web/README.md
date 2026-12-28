@@ -2,8 +2,8 @@
 
 A Nuxt 4 app, shown to people as "Book A Space", for the API in `api/` (Kotlin, at the root of the repository). Its pages are drawn in the browser, but the home page is drawn when the app is built (see
 [The home page, and search engines](#the-home-page-and-search-engines)). Its API client is generated from the API's OpenAPI document with
-[Kubb](https://kubb.dev): start the API (`./gradlew :api:run` in the repository root, which serves http://localhost:5204), then `pnpm codegen` (or `OPENAPI_URL=<file or address> pnpm codegen`), and commit what it writes to `api/` here. The OpenAPI document is
-a file in the API's sources, `api/src/main/resources/openapi/v1.json` in the repository root, so a change to an endpoint changes that file first.
+[Kubb](https://kubb.dev): start the API (`PORT=5204 ./kotlin run -m api` in the repository root, with the settings in the [README](../README.md#get-started)), then `pnpm codegen` (or `OPENAPI_URL=<file or address> pnpm codegen`), and commit what it writes to `api/` here. The OpenAPI document is
+a file in the API's sources, `api/resources/openapi/v1.json` in the repository root, so a change to an endpoint changes that file first.
 
 ## How people sign in
 

@@ -53,7 +53,7 @@ to hand out admin rights. You make the admins yourself, from the command line (s
 3. Once the admins have claimed, make them admins again:
 
    ```sh
-   /app/bin/migrator promote-admin --tenant <slug> --phone +6591234567
+   java -jar /app/migrator.jar promote-admin --tenant <slug> --phone +6591234567
    ```
 
    The phone number can be written as in the old sheet (`6591234567`), with a `+`, or as a local number (`9123 4567`). The

@@ -12,11 +12,27 @@ BookASpace is a facility booking system. People in an organization book the room
 
 You need:
 
-* JDK 21 (Gradle itself comes with the repository, as `./gradlew`. On Windows it is `gradlew.bat`)
 * Node.js and pnpm
 * Docker, for the database
 * DevTunnel
 * Telegram Bot Token
+
+The API, the migrator and the importer are built with [Kotlin Toolchain](https://kotlin-toolchain.org), a build tool from JetBrains.
+It comes with the repository as `./kotlin` (on Windows, `kotlin.bat`). The first run downloads the tool. If the machine has no JDK 21,
+it downloads one too. `project.yaml` lists the modules, each module has a `module.yaml`, and `libs.versions.toml` has the versions of
+the libraries.
+
+| Task | Command |
+| --- | --- |
+| Build everything | `./kotlin build` |
+| Run all tests | `./kotlin test` |
+| Run the tests of one module | `./kotlin test -m importer` |
+| Run one test class | `./kotlin test -m api --include-classes='app.bookaspace.data.SchemaTests'` |
+| Run one test | `./kotlin test -m api --include-test='app.bookaspace.data.SchemaTests.Running the migrations again changes nothing'` |
+| Run a program | `./kotlin run -m api`, `./kotlin run -m migrator -- <arguments>` |
+| Make executable jars | `./kotlin package --format=executable-jar -m api -m migrator -m importer` |
+
+`./kotlin package` writes each jar to `build/tasks/_<module>_executableJarJvm/<module>-jvm-executable.jar`. Run one with `java -jar <jar>`.
 
 Create a tunnel:
 
@@ -38,7 +54,7 @@ devtunnel host bookaspace;
 
 Take note of the URL provided and set it as environment variables as show below. They go in a file called `.env` at the root of the repository,
 which git ignores: copy [`.env.example`](.env.example), which lists everything that can be set, and fill in what you have. `docker compose` passes
-the file to the API and to the web app, and so does `./gradlew :api:run` to the API.
+the file to the API and to the web app. `./kotlin run` does not read the file, so you load it into your shell (see below).
 
 ```bash
 cp .env.example .env
@@ -50,8 +66,8 @@ TELEGRAM_WEBHOOK_URL=<YOUR_DEVTUNNEL_HERE>/bot
 TELEGRAM_WEBHOOK_SECRET=<A_RANDOM_STRING>
 ```
 
-Every setting is an environment variable. [`api/src/main/resources/application.yaml`](api/src/main/resources/application.yaml) lists them all, and this README says what each
-is for. Anything set in the environment of the shell the API is started from is used over the file.
+Every setting is an environment variable. [`api/resources/application.yaml`](api/resources/application.yaml) lists them all, and this README says what each
+is for.
 
 `TELEGRAM_WEBHOOK_SECRET` is registered with Telegram and checked on every update to `/bot`, so that only
 Telegram can talk to the bot. Use 16 to 256 characters of `A-Z`, `a-z`, `0-9`, `_` or `-`, for example the
@@ -73,15 +89,18 @@ Or run the API and the web app yourself, and only the database in a container. T
 
 ```bash
 docker compose up -d tidb
-./gradlew :migrator:run --args="apply --create-database"
-./gradlew :api:run
+set -a; . ./.env; set +a    # load .env into this shell
+export PORT=5204 DATABASE_URL=jdbc:mysql://127.0.0.1:4000/bookaspace DATABASE_USER=root
+export CORS_ORIGINS=http://localhost:3000 COOKIE_SECURE=false
+./kotlin run -m migrator -- apply --create-database
+./kotlin run -m api         # keeps running, so start the web app in a second terminal
 pnpm install
 pnpm --filter bookaspace-web dev
 ```
 
-`./gradlew :api:run` runs the API on http://localhost:5204 and against the TiDB at `127.0.0.1:4000`, as `docker compose` does, and lets the web app at
-http://localhost:3000 in. Another port or database is `PORT` or `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD`, in `.env` or the environment. The migrator
-takes the same database variables.
+With these values, the API runs on http://localhost:5204 against the TiDB at `127.0.0.1:4000`, as with `docker compose`, and lets the web app at
+http://localhost:3000 in. For another port or database, change `PORT`, `DATABASE_URL`, `DATABASE_USER` or `DATABASE_PASSWORD`. The migrator
+takes the same database variables. In PowerShell, set each variable with `$env:NAME = "..."` and use `.\kotlin.bat`.
 
 The web app is built to sign people in with a phone number and a code on Telegram (what is deployed until the switch to accounts), or with Clerk, which
 gives it the pages for accounts and organizations, `/t/{slug}`, for bookings, the timeline, and the admins of an organization. Which is decided when it
@@ -90,8 +109,8 @@ is built: see [`web/README.md`](web/README.md), which also says how its pages ar
 ## Database
 
 Everything is kept in a database on [TiDB](https://www.pingcap.com/tidb/). The API reaches it with [Exposed](https://github.com/JetBrains/Exposed) over JDBC (see `docs/adr/`
-for why TiDB). The table objects in the code, under `api/src/main/kotlin/app/bookaspace/`, describe the schema. The SQL files in
-`api/src/main/resources/db/migration` make it on a database, with [Flyway](https://documentation.red-gate.com/flyway). `V1__initial_schema.sql` is the first. A test makes sure that
+for why TiDB). The table objects in the code, under `api/src/app/bookaspace/`, describe the schema. The SQL files in
+`api/resources/db/migration` make it on a database, with [Flyway](https://documentation.red-gate.com/flyway). `V1__initial_schema.sql` is the first. A test makes sure that
 the migrations produce exactly what the table objects describe.
 
 The tables have plural snake_case names. Foreign keys are declared, and each one says what happens on delete. Ids are UUIDs (`BINARY(16)`), times are UTC (`DATETIME(6)`), and
@@ -117,25 +136,20 @@ The schema is applied with the migrator, which the API never does itself:
 export DATABASE_URL="jdbc:mysql://<host>:4000/bookaspace?sslMode=VERIFY_IDENTITY"
 export DATABASE_USER=<user>
 export DATABASE_PASSWORD=<password>
-./gradlew :migrator:run --args="apply"                       # run the migrations that have not been run
-./gradlew :migrator:run --args="apply --create-database"     # the same, on a fresh server: it makes the database first
-./gradlew :migrator:run --args="diff"                        # what the table objects have that the database lacks
+./kotlin run -m migrator -- apply                       # run the migrations that have not been run
+./kotlin run -m migrator -- apply --create-database     # the same, on a fresh server: it makes the database first
+./kotlin run -m migrator -- diff                        # what the table objects have that the database lacks
 ```
 
-(In PowerShell, `$env:DATABASE_URL = "..."` and `gradlew.bat`.) `diff` needs the database to be there already.
+(In PowerShell, `$env:DATABASE_URL = "..."` and `.\kotlin.bat`.) `diff` needs the database to be there already.
 
-`diff` prints the SQL statements that would make the database match the table objects. It changes nothing. It exits 2 if there are any, but Gradle shows any exit code
-other than 0 as a failed build. To see the 2, build the migrator once, and run it as it is run in the image (`/app/bin/migrator`, see [Deploying](#deploying)):
-
-```bash
-./gradlew :migrator:installDist
-migrator/build/install/migrator/bin/migrator diff; echo $?
-```
+`diff` prints the SQL statements that would make the database match the table objects. It changes nothing. It exits 2 if there are any, and
+`./kotlin run` passes that exit code on.
 
 `migrator --help` lists the other commands, and `migrator <command> --help` their options.
 
 To change the schema, change the table objects. Run `migrator diff` against a database that has the migrations so far. Copy the statements it prints into the next file,
-`api/src/main/resources/db/migration/V<n>__<what>.sql`, and read them before you commit. A migration is SQL that a person has read, so there is no option that drops
+`api/resources/db/migration/V<n>__<what>.sql`, and read them before you commit. A migration is SQL that a person has read, so there is no option that drops
 columns by itself.
 
 The API needs `DATABASE_URL`, which is a JDBC URL that names the database, and refuses to start without it (`DATABASE_USER` and `DATABASE_PASSWORD` are its login, and
@@ -253,7 +267,7 @@ to (`legacy_telegram_chat_id` in `members`). A signed-in user claims their membe
 
 The member keeps its phone, team and notification scope, but its role is always **member**, even for old admins: the old bot
 let anyone link their chat to another person's number, so the chat is not trusted with admin rights. Make the admins with
-`/app/bin/migrator promote-admin --tenant acme --phone +6591234567` once they have claimed.
+`java -jar /app/migrator.jar promote-admin --tenant acme --phone +6591234567` once they have claimed.
 Claiming is on (`is_claiming_enabled` in `tenants`, `claimingEnabled` in the settings) for an organization whose old row had it on, and an admin can turn it off but not back on. See
 [Cutover 2](docs/runbooks/cutover-2-accounts.md).
 
@@ -306,9 +320,9 @@ deleting is [offboarding](docs/runbooks/offboarding.md).
 Anybody can make an organization, so whoever runs the system can stop one being used. From the migrator, which is in the image:
 
 ```bash
-/app/bin/migrator list-tenants            # slug, name, status, how many people, how many bookings in the last day
-/app/bin/migrator suspend --tenant some-org
-/app/bin/migrator unsuspend --tenant some-org
+java -jar /app/migrator.jar list-tenants            # slug, name, status, how many people, how many bookings in the last day
+java -jar /app/migrator.jar suspend --tenant some-org
+java -jar /app/migrator.jar unsuspend --tenant some-org
 ```
 
 Nobody in a suspended organization can use it, its admins included: everything under `/t/{slug}` is a 403 with the code `unavailable` (the web app says it
@@ -422,20 +436,21 @@ inside transactions differently to MySQL. They start it in a container (with Tes
 and every run creates, and drops, a database of its own on it.
 
 ```bash
-./gradlew test
+./kotlin test
 ```
 
-That runs the tests of `api/`, `migrator/` and `importer/`. Run one project with `./gradlew :importer:test`.
+That runs the tests of `api/`, `migrator/` and `importer/`. Run one module with `./kotlin test -m importer`. The test helpers that the
+modules share are in `api-test-fixtures/`.
 
 To use a TiDB that is running already, such as the one of `docker compose up -d tidb`, name its server (a JDBC URL without a database) in `BOOKASPACE_TEST_DB_URL`, and Docker
 is not needed. `BOOKASPACE_TEST_DB_USER` is the user (`root` if not set) and `BOOKASPACE_TEST_DB_PASSWORD` the password, if it has one:
 
 ```bash
-BOOKASPACE_TEST_DB_URL=jdbc:mysql://127.0.0.1:4000 ./gradlew test
+BOOKASPACE_TEST_DB_URL=jdbc:mysql://127.0.0.1:4000 ./kotlin test
 ```
 
 JUnit does not run a `@Test` method that returns a value, and a Kotlin `fun x() = runBlocking { ... }` returns whatever its last expression is, so there is a test in
-each project that fails, naming the method, if there is one.
+each module that fails, naming the method, if there is one.
 
 ## Deploying
 
@@ -445,7 +460,7 @@ only replaces the old container once it passes.
 
 `/health` also checks that the database answers, so a version that cannot reach it is not put in place of the one that is
 running, and says nothing more than `Healthy` or `Unhealthy`. The image carries the migrator too, so a hook that
-runs in the container can apply the schema before the version starts: `/app/bin/migrator apply`.
+runs in the container can apply the schema before the version starts: `java -jar /app/migrator.jar apply`.
 
 Nothing is sent anywhere until `OTEL_EXPORTER_OTLP_ENDPOINT` is set to a collector, such as Grafana Cloud's or one of your own, with `OTEL_EXPORTER_OTLP_HEADERS` for
 whatever it needs to let it in. Then the metrics in [Metrics](#metrics) are sent, and are worth putting alerts on before the first organization other than the ones that came from the .NET version is let in.
@@ -475,9 +490,9 @@ Telegram on startup and rejects bot updates that do not carry it.
 Login cookies are encrypted with a key kept in the directory `COOKIE_KEYS_PATH` names, as the file `bookaspace-cookie-key.txt`. The Docker image keeps it in `/app/keys`, so
 mount a persistent volume at that path or every redeploy generates a new key and logs everyone out. The volume has to be writable by the user the image runs as (1654).
 
-The image starts the API with `/app/bin/api`, which is its entrypoint, and has the migrator as `/app/bin/migrator` and the importer as `/app/bin/bookaspace-import`. The API serves HTTP on port 8080 (`PORT`), and has
-no HTTPS: that is for the proxy in front of it. It reads its settings from the environment alone. The Java heap is 75% of the container's memory (`JAVA_OPTS` changes the options
-of the JVM).
+The image starts the API with `java -jar /app/api.jar`, which is its entrypoint. It also has `/app/migrator.jar` and `/app/importer.jar`. The API serves HTTP on port 8080 (`PORT`), and has
+no HTTPS: that is for the proxy in front of it. It reads its settings from the environment alone. The Java heap is 75% of the container's memory (`JDK_JAVA_OPTIONS` adds options
+to the JVM).
 
 ## Moving from the .NET version
 
@@ -489,7 +504,7 @@ The new API does not run on the database of the .NET version. The schema is new:
 
 You need the old database (still in use), a new empty database on a TiDB server, and the new image.
 
-1. Create the new database and its schema. Set `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD` to the new database, and run `/app/bin/migrator apply --create-database`. The new database must not be the old one: the importer refuses to run when both URLs name the same database.
+1. Create the new database and its schema. Set `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD` to the new database, and run `java -jar /app/migrator.jar apply --create-database`. The new database must not be the old one: the importer refuses to run when both URLs name the same database.
 2. Make a login for the old database that can only read (`SELECT`), and use it for the importer. The importer sends only `SELECT` statements. On MySQL it also asks the server for a read-only transaction. TiDB cannot enforce a read-only transaction, so on TiDB the login is the only safeguard that the server enforces.
 3. Do a dry run. It reads the old database, maps every row, and compares it with the new database. It writes nothing:
 
@@ -500,12 +515,12 @@ You need the old database (still in use), a new empty database on a TiDB server,
    export DATABASE_URL='jdbc:mysql://<new host>:4000/bookaspace'
    export DATABASE_USER=<user>
    export DATABASE_PASSWORD=<password>
-   /app/bin/bookaspace-import --dry-run
+   java -jar /app/importer.jar --dry-run
    ```
 
-   In a container of the image, run the command as shown. In the repository, run `./gradlew :importer:run --args="--dry-run"` with the same variables. To try it on your own machine, put the `IMPORT_SOURCE_*` variables in `.env` or the shell, and run `docker compose --profile import run --rm importer --dry-run`. That command starts the `tidb` and `migrator` services of `compose.yaml` and imports into the database there. The `importer` service is not started by `docker compose up`.
+   In a container of the image, run the command as shown. In the repository, run `./kotlin run -m importer -- --dry-run` with the same variables. To try it on your own machine, put the `IMPORT_SOURCE_*` variables in `.env` or the shell, and run `docker compose --profile import run --rm importer --dry-run`. That command starts the `tidb` and `migrator` services of `compose.yaml` and imports into the database there. The `importer` service is not started by `docker compose up`.
 4. Read the report. It lists failed rows with the reason for each, and notes on what the importer decided. A failed row is not copied, and its children fail with it. Fix the old data, or decide that you accept the loss. The exit code is 0 when every row was imported, 2 when some rows failed, 1 when the run stopped, and 64 when the arguments are wrong.
-5. Run the import without `--dry-run`: `/app/bin/bookaspace-import`. Read the report again.
+5. Run the import without `--dry-run`: `java -jar /app/importer.jar`. Read the report again.
 6. Stop the old API, so that nobody changes the old database and it sends no more Telegram messages or calendar updates. If you want people to keep reading meanwhile, first set `Maintenance__ReadOnly=true` on it and redeploy it. Then run the import again. It skips rows that are the same, updates rows that differ, and creates rows that are new. A message can go out twice if both systems run, because the importer copies the messages that the old system has not sent yet.
 7. Switch the API and the web app to the new system. Deploy the new API with the new `DATABASE_*` variables and the settings in the next section. Deploy the web app from `web/`. Check `GET /health` and sign in.
 
@@ -520,7 +535,7 @@ Settings and files:
 - **Database.** The default database name is `bookaspace`. It was `fbs`. The old database is not changed, so keep it as a backup until you are sure.
 - **Settings.** Every setting has a new name, in the table below. The database is a JDBC URL now, and not an ADO.NET connection string. Durations are ISO 8601 (`PT30S`, `PT5M`, `P1D`), and not `00:00:30`. The `OTEL_*` variables are as they were.
 - **Sessions.** The session cookie is now `bookaspace_session`. The cookies that the .NET version gave people were encrypted with ASP.NET Data Protection, and the new API cannot read them. Everybody who signs in with a phone number and a Telegram code signs in once more. Clerk sessions are not affected. The new key is the file `bookaspace-cookie-key.txt` in `COOKIE_KEYS_PATH` (`/app/keys` in the image). The API does not read what the .NET version left there. Keep the volume, or everybody signs in again at every deploy.
-- **Container.** The entrypoint is `/app/bin/api`, and not `dotnet Fbs.WebApi.dll`. The migrator is `/app/bin/migrator`, and not `dotnet Fbs.DbMigrator.dll`. The importer is `/app/bin/bookaspace-import`. Change every deploy hook or scheduled task that runs them. The image is named `bookaspace`, still runs as user 1654, and listens on port 8080.
+- **Container.** The entrypoint is `java -jar /app/api.jar`, and not `dotnet Fbs.WebApi.dll`. The migrator is `java -jar /app/migrator.jar`, and not `dotnet Fbs.DbMigrator.dll`. The importer is `java -jar /app/importer.jar`. Change every deploy hook or scheduled task that runs them. The image is named `bookaspace`, still runs as user 1654, and listens on port 8080.
 - **Tests and CI.** The test variable is `BOOKASPACE_TEST_DB_URL` (a JDBC URL without a database), with `BOOKASPACE_TEST_DB_USER`. It was `FBS_TEST_DB_SERVER`, and then `BOOKASPACE_TEST_DB_SERVER` as an ADO.NET string.
 
 For monitoring and for other clients of the API:
@@ -594,8 +609,8 @@ new name: it was removed, and the last column says what replaced it.
 
 ### Behavior that differs from the .NET version
 
-- **The OpenAPI document is a file**, `api/src/main/resources/openapi/v1.json`. The API serves it as it is, and nothing generates it. When an endpoint is added, removed or changed, change the file by hand, and then run `pnpm codegen` in `web/`. The test `OpenApiTests` fails when a route is registered and is not in the file, or is in the file and is not registered. It does not check the shapes of what is sent and received.
-- **Settings are read from the environment alone.** `appsettings.json` files next to the application and user secrets are not read, `ASPNETCORE_*` variables have no effect, and `Logging__LogLevel__*` has no effect. Logback writes logs to the standard output in its own format, at `INFO` (`api/src/main/resources/logback.xml`). Logs are not exported with OpenTelemetry (no OTLP log export). Metrics and traces are.
+- **The OpenAPI document is a file**, `api/resources/openapi/v1.json`. The API serves it as it is, and nothing generates it. When an endpoint is added, removed or changed, change the file by hand, and then run `pnpm codegen` in `web/`. The test `OpenApiTests` fails when a route is registered and is not in the file, or is in the file and is not registered. It does not check the shapes of what is sent and received.
+- **Settings are read from the environment alone.** `appsettings.json` files next to the application and user secrets are not read, `ASPNETCORE_*` variables have no effect, and `Logging__LogLevel__*` has no effect. Logback writes logs to the standard output in its own format, at `INFO` (`api/resources/logback.xml`). Logs are not exported with OpenTelemetry (no OTLP log export). Metrics and traces are.
 - **Telemetry** has the requests (`http.server.request.duration` and a span for each) and the metrics of this system. It does not have the metrics that .NET collected for the runtime (garbage collection, the thread pool) and for the HTTP clients.
 - **HTTP only.** There is no HTTPS listener, so no port 7172 as in the old launch profile. The port is `PORT`, and `Urls` and `ASPNETCORE_URLS` have no effect. Locally, the API is at `http://localhost:5204`.
 - **`/health`** answers `GET` only. Point a health check at it with `GET`, such as `curl --fail http://127.0.0.1:8080/health`. There is no `/alive`.

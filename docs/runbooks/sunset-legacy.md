@@ -48,9 +48,9 @@ The last thing that can be undone by deploying the old build. Everything after i
 
 - Remove `endpoints/auth` (which holds the phone sign-in, `/roster` and `/admin/users`, and `OtpAttemptTracker`) and `endpoints/booking` (`/facility`, `/booking` and `/admin/bookings`), the `legacy`
   package, the cookie authentication (`session` in `auth/ClerkJwt.kt`, and `auth/CookieKey.kt`), and the parts of
-  `endpoints/bot` that answer a shared contact (linking, and the claim link, stay). These are under `api/src/main/kotlin/app/bookaspace/`.
+  `endpoints/bot` that answer a shared contact (linking, and the claim link, stay). These are under `api/src/app/bookaspace/`.
   `legacyAuthRoutes` and `legacyBookingsRoutes` are registered in `app/Module.kt`.
-- Remove their tests: the ones that call `/auth`, `/booking`, `/facility` or `/admin` (find them with `grep -rl` in `api/src/test`), the ones for login codes and the cookie, and the phone number parts of `BotTests`.
+- Remove their tests: the ones that call `/auth`, `/booking`, `/facility` or `/admin` (find them with `grep -rl` in `api/test`), the ones for login codes and the cookie, and the phone number parts of `BotTests`.
 - Regenerate the API client for the app, and check the diff is only what was removed.
 
 ### 3. The API: Google as the store (done)
@@ -75,11 +75,11 @@ The last thing that can be undone by deploying the old build. Everything after i
 ### 5. The schema
 
 Only now, and by a migration, which is SQL that a person writes and reads. Remove the table objects and columns from the code first. Then add the next file in
-`api/src/main/resources/db/migration` (`V<n>__remove_phone_sign_in.sql`) with the `DROP` statements, and run it with the migrator:
+`api/resources/db/migration` (`V<n>__remove_phone_sign_in.sql`) with the `DROP` statements, and run it with the migrator:
 
 ```bash
-/app/bin/migrator apply
-/app/bin/migrator diff
+java -jar /app/migrator.jar apply
+java -jar /app/migrator.jar diff
 ```
 
 What goes: the `login_codes`, `roster_entries` and `member_claim_tokens` tables, and the columns `members.legacy_telegram_chat_id` and `tenants.is_claiming_enabled`. Take a backup before
