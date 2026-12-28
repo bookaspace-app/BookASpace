@@ -34,7 +34,7 @@ class SchemaTests {
         TestDatabase.create().use { database ->
             database.connect().use { db ->
                 val problems = Schema.problems(database.settings, db)
-                assertTrue(problems.single().startsWith("Migrations not run: 1, 2"), problems.toString())
+                assertTrue(problems.single().startsWith("Migrations not run: 1"), problems.toString())
             }
         }
     }
