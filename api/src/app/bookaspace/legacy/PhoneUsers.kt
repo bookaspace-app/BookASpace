@@ -46,13 +46,15 @@ class PhoneUser(
  * The people the phone number sign-in knows: the members of the organisation named by [slug], found by their phone number in the form the API
  * uses (`6591234567`). Somebody who has left is not one of them.
  */
-class PhoneUsers(private val repos: Repositories, val slug: String) {
+class PhoneUsers(private val repos: Repositories, val slug: String?) {
     @Volatile
     private var tenantId: UUID? = null
 
     /** The organisation the phone number sign-in is for, as it is now: its settings can change. */
     suspend fun tenant(): Tenant {
         tenantId?.let { id -> repos.tenants.find(id)?.let { return it } }
+        val slug = slug?.takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("PHONE_TENANT_SLUG is required for the phone number sign-in: the slug of the organisation it is for.")
         val tenant = repos.tenants.findBySlug(slug)
             ?: throw IllegalStateException("There is no tenant with the slug '$slug'. Set PHONE_TENANT_SLUG to the organisation the phone number sign-in is for.")
         return tenant.also { tenantId = it.id }

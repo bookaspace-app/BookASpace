@@ -143,8 +143,8 @@ The API needs `DATABASE_URL`, which is a JDBC URL that names the database, and r
 table objects describe. It refuses to start if not, so a version deployed before its schema was applied never takes traffic. Turn the check off with
 `VALIDATE_DATABASE_SCHEMA=false`.
 
-What is booked with the phone number sign-in, and its users, facilities, roster and login codes, belong to the organization named by `PHONE_TENANT_SLUG` (`3sib` if it is
-not set), which has to exist.
+What is booked with the phone number sign-in, and its users, facilities, roster and login codes, belong to the organization named by `PHONE_TENANT_SLUG`, which has to exist.
+The setting has no default: the phone number sign-in needs it. For local runs, use the slug `demo`.
 
 A facility is never booked twice, including by requests at the same moment: booking, or moving a booking onto a
 facility, first locks the facility's row, then looks for a clash with a locking read. Cancelling keeps the booking,
@@ -553,7 +553,7 @@ new name: it was removed, and the last column says what replaced it.
 | --- | --- | --- |
 | `ConnectionStrings__db` | `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD` | A JDBC URL, such as `jdbc:mysql://host:4000/bookaspace?sslMode=VERIFY_IDENTITY`, and not `Server=...;Port=...`. Its `SslMode` is `sslMode` in the URL, with the values of MySQL Connector/J (`DISABLED`, `PREFERRED`, `REQUIRED`, `VERIFY_CA`, `VERIFY_IDENTITY`). `Maximum Pool Size` is `DATABASE_MAX_POOL_SIZE`, and `Connection Timeout` is `DATABASE_CONNECTION_TIMEOUT` |
 | `ASPNETCORE_URLS`, `Urls`, `ASPNETCORE_HTTP_PORTS`, `HTTP_PORTS` | `PORT` (8080), `HOST` (`0.0.0.0`) | HTTP only |
-| `ASPNETCORE_ENVIRONMENT`, `DOTNET_ENVIRONMENT` | `CORS_ORIGINS`, `COOKIE_SECURE`, `COOKIE_DOMAIN` | The environment decided the origins of the web app and the login cookie. Now they are settings. `CORS_ORIGINS` is the origins of the web app, separated by commas (`https://bookaspace.app` if not set, and `*.` in front of a host is any subdomain). `COOKIE_SECURE` is `true` if not set, and `false` allows signing in over http. `COOKIE_DOMAIN` is the domain of the cookie, such as `.bookaspace.app`, and without it the cookie is for the host that set it. Set the three to what the .NET version had in Production before the switch |
+| `ASPNETCORE_ENVIRONMENT`, `DOTNET_ENVIRONMENT` | `CORS_ORIGINS`, `COOKIE_SECURE`, `COOKIE_DOMAIN` | The environment decided the origins of the web app and the login cookie. Now they are settings. `CORS_ORIGINS` is the origins of the web app, separated by commas (`https://bookaspace.app` and `https://*.bookaspace.pages.dev` if not set, and `*.` in front of a host is any subdomain). `COOKIE_SECURE` is `true` if not set, and `false` allows signing in over http. `COOKIE_DOMAIN` is the domain of the cookie, such as `.bookaspace.app`, and without it the cookie is for the host that set it. Set the three to what the .NET version had in Production before the switch |
 | `DataProtection__KeysPath` | `COOKIE_KEYS_PATH` | |
 | `Telegram__Token` | `TELEGRAM_TOKEN` | |
 | `Telegram__WebhookUrl` | `TELEGRAM_WEBHOOK_URL` | |

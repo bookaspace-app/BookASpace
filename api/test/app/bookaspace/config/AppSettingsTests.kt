@@ -82,7 +82,8 @@ class AppSettingsTests {
         assertNull(read.outbox.tenantId)
         assertEquals(true, read.cookie.secure)
         assertEquals(25, read.telegram.messagesPerSecond)
-        assertEquals(listOf("https://bookaspace.app"), read.corsOriginList)
+        assertEquals(listOf("https://bookaspace.app", "https://*.bookaspace.pages.dev"), read.corsOriginList)
+        assertNull(read.phoneTenantSlug)
     }
 
     @Test

@@ -4,6 +4,7 @@ import app.bookaspace.accounts.Account
 import app.bookaspace.audit.AuditEntry
 import app.bookaspace.bookings.Booking
 import app.bookaspace.bookings.BookingCalendarEvent
+import app.bookaspace.bookings.TITLE_LENGTH
 import app.bookaspace.data.Repositories
 import app.bookaspace.data.isDuplicate
 import app.bookaspace.facilities.Facility
@@ -220,7 +221,7 @@ class Importer(
                 map = { r ->
                     val id = r.id("Id")
                     Booking(
-                        id, parent(tenantIds, r.id("TenantId")), parent(facilityIds, r.id("FacilityId")), r.instant("StartUtc"), r.instant("EndUtc"), r.text("Conduct"),
+                        id, parent(tenantIds, r.id("TenantId")), parent(facilityIds, r.id("FacilityId")), r.instant("StartUtc"), r.instant("EndUtc"), title(r.text("Conduct"), id),
                         r.textOrNull("Description"), r.textOrNull("PocName"), r.textOrNull("PocPhone"), parent(memberIds, r.id("BookedByMemberId")),
                         optionalParent(memberIds, r.idOrNull("UpdatedByMemberId"), "Booking.UpdatedByMemberId", id.toString()),
                         optionalParent(memberIds, r.idOrNull("CancelledByMemberId"), "Booking.CancelledByMemberId", id.toString()),
@@ -232,6 +233,14 @@ class Importer(
                 save = { repos.bookings.save(it) },
             )
         )
+
+    /** The old system allowed longer titles than the new one holds: they are cut, without splitting a character, and reported. */
+    private fun title(text: String, id: UUID): String {
+        if (text.length <= TITLE_LENGTH) return text
+        report.note("Booking titles longer than $TITLE_LENGTH characters were cut", id.toString())
+        val end = if (text[TITLE_LENGTH - 1].isHighSurrogate()) TITLE_LENGTH - 1 else TITLE_LENGTH
+        return text.substring(0, end)
+    }
 
     private suspend fun calendarConnections() =
         transfer(

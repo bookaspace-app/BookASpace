@@ -270,6 +270,16 @@ class ImportTests {
     }
 
     @Test
+    fun `A booking title longer than the new schema holds is cut and reported`() = withDatabases { old, new, repos ->
+        OldDatabaseFixture.execute(old, "UPDATE Booking SET Conduct = REPEAT('x', 150) WHERE Id = '${id(61)}'")
+
+        val result = run(old, new)
+
+        assertEquals("x".repeat(100), repos.bookings.find(id(11), id(61))?.title)
+        assertContains(result.output, "Booking titles longer than 100 characters were cut: 1 (for example ${id(61)})")
+    }
+
+    @Test
     fun `A message that was carried over and has been done since is brought up to date, not left to be sent twice`() = withDatabases { old, new, repos ->
         run(old, new)
         OldDatabaseFixture.execute(old, "UPDATE OutboxMessage SET Status = 2, CompletedAt = '2025-03-05 10:00:00' WHERE Id = '${id(151)}'")

@@ -98,7 +98,7 @@ The old database had no foreign keys. Old data can point at rows that do not exi
 | `TenantMember` | `members` | `UserId` is `account_id`. `updated_at` is `created_at`. |
 | `Facility` | `facilities` | `Group` is `category`. `created_at` is the creation time of the organization. |
 | `FacilityUnitAccess` | `facility_teams` | Rows with a missing facility or team fail. |
-| `Booking` | `bookings` | `Conduct` is `title`. `PocName` and `PocPhone` are `contact_name` and `contact_phone`. `StartUtc` and `EndUtc` are `starts_at` and `ends_at`. |
+| `Booking` | `bookings` | `Conduct` is `title`, and a title longer than 100 characters is cut to 100 (the report says how many). `PocName` and `PocPhone` are `contact_name` and `contact_phone`. `StartUtc` and `EndUtc` are `starts_at` and `ends_at`. |
 | `BookingCalendarEvent` | `booking_calendar_events` | |
 | `CalendarConnection` | `calendar_connections` | One for each organization. |
 | `TenantInvite` | `invites` | |

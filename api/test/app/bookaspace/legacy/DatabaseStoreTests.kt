@@ -135,4 +135,13 @@ class DatabaseStoreTests {
         assertTrue(exception.message!!.contains("no-such-tenant"))
         assertTrue(exception.message!!.contains("PHONE_TENANT_SLUG"))
     }
+
+    @Test
+    fun `The phone number sign-in without a tenant slug says that it is required`() = runBlocking {
+        val users = PhoneUsers(Repositories(TestDatabase.shared().connect()), null)
+
+        val exception = assertFailsWith<IllegalStateException> { users.tenantId() }
+
+        assertTrue(exception.message!!.contains("PHONE_TENANT_SLUG is required"))
+    }
 }

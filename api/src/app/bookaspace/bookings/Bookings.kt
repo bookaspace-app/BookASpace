@@ -48,7 +48,7 @@ object Bookings : UUIDTable("bookings") {
     val endsAt = timestamp("ends_at")
 
     /** What it is for. */
-    val title = varchar("title", 200)
+    val title = varchar("title", TITLE_LENGTH)
     val description = varchar("description", 2000).nullable()
 
     /** The person to contact about it: copied onto the booking when it was made, not looked up again. */

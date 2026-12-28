@@ -31,7 +31,7 @@ import org.junit.jupiter.api.TestInstance
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PlatformTests {
     private val development = DatabaseApiFactory().also { it.useSetting("bookaspace.corsOrigins", "http://localhost:3000,https://*.asse.devtunnels.ms") }
-    private val production = DatabaseApiFactory().also { it.useSetting("bookaspace.corsOrigins", "https://*.3sib-bookaspace.pages.dev,https://bookaspace.app") }
+    private val production = DatabaseApiFactory().also { it.useSetting("bookaspace.corsOrigins", "https://*.bookaspace.pages.dev,https://bookaspace.app") }
 
     @AfterAll
     fun close() {
@@ -80,8 +80,8 @@ class PlatformTests {
         }
 
         // The origins are the ones that are set
-        val site = production.createClient().get("/health") { header(HttpHeaders.Origin, "https://preview.3sib-bookaspace.pages.dev") }
-        assertEquals("https://preview.3sib-bookaspace.pages.dev", site.headers[HttpHeaders.AccessControlAllowOrigin])
+        val site = production.createClient().get("/health") { header(HttpHeaders.Origin, "https://preview.bookaspace.pages.dev") }
+        assertEquals("https://preview.bookaspace.pages.dev", site.headers[HttpHeaders.AccessControlAllowOrigin])
         val local = production.createClient().get("/health") { header(HttpHeaders.Origin, "http://localhost:3000") }
         assertNull(local.headers[HttpHeaders.AccessControlAllowOrigin])
     }

@@ -32,7 +32,7 @@ class AppSettings(
     val calendarSync: CalendarSyncOptions = CalendarSyncOptions(),
     val cookie: CookieSettings = CookieSettings(),
     /** The origins of the web app, separated by commas. A `*.` in front of a host is any subdomain of it. */
-    val corsOrigins: String = "https://bookaspace.app",
+    val corsOrigins: String = "https://bookaspace.app,https://*.bookaspace.pages.dev",
     /** Whether a database that doesn't match what this version needs stops it from starting. */
     val validateDatabaseSchema: Boolean = true,
     /** Everything can be read and nothing changed, so that the data can be moved. */
@@ -43,8 +43,8 @@ class AppSettings(
     val trustProxyHeaders: Boolean = false,
     /** How often the gauges that count rows in the database are refreshed. Zero or less turns them off. */
     val databaseGaugesInterval: Duration = Duration.ofSeconds(30),
-    /** The organisation the phone number sign-in is for. */
-    val phoneTenantSlug: String = "3sib",
+    /** The organisation the phone number sign-in is for. It has no default: the phone number sign-in needs it. */
+    val phoneTenantSlug: String? = null,
 ) {
     val corsOriginList: List<String> get() = corsOrigins.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
