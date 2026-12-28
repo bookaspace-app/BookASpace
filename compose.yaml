@@ -5,8 +5,8 @@
 #   docker compose up --build
 #
 # The web app is at http://localhost:3000 and the API at http://localhost:5204. To run the API or the web app yourself while the
-# rest is in containers, start only the database: `docker compose up tidb`, then `./gradlew :api:run` (it connects to
-# the TiDB at 127.0.0.1:4000, after `docker compose run --rm migrator` has made the schema) and `pnpm --filter bookaspace-web dev`.
+# rest is in containers, start only the database: `docker compose up tidb`, then `./kotlin run -m api` (with the settings
+# for the TiDB at 127.0.0.1:4000 in the environment, see the README, after `docker compose run --rm migrator` has made the schema) and `pnpm --filter bookaspace-web dev`.
 
 services:
   # The database everything is kept in. TiDB, as in production, because it reads inside transactions differently to MySQL,
@@ -28,7 +28,7 @@ services:
   migrator:
     build: .
     image: bookaspace
-    entrypoint: ["/app/bin/migrator"]
+    entrypoint: ["java", "-jar", "/app/migrator.jar"]
     command: ["apply", "--create-database"]
     environment:
       DATABASE_URL: "jdbc:mysql://tidb:4000/bookaspace"
@@ -48,7 +48,7 @@ services:
     build: .
     image: bookaspace
     profiles: ["import"]
-    entrypoint: ["/app/bin/bookaspace-import"]
+    entrypoint: ["java", "-jar", "/app/importer.jar"]
     environment:
       DATABASE_URL: "jdbc:mysql://tidb:4000/bookaspace"
       DATABASE_USER: root

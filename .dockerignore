@@ -4,7 +4,6 @@
 **/.gitignore
 **/.idea
 **/.vscode
-**/.gradle
 **/.kotlin
 **/build
 **/docker-compose*
