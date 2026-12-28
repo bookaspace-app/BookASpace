@@ -1,0 +1,22 @@
+# What the tests of the other modules share: factories for the API, a test database, and stand-ins for Telegram, Google and Clerk
+product: jvm/lib
+
+apply:
+  - //common.module-template.yaml
+
+dependencies:
+  - //api: exported
+  - $libs.kotlinx.coroutines.core: exported
+  - $libs.ktor.client.core: exported
+  - $libs.ktor.client.cio: exported
+  - $libs.ktor.client.mock: exported
+  - $libs.opentelemetry.sdk.testing: exported
+  - $libs.testcontainers: exported
+  - bom: $libs.junit.bom
+  - $libs.junit.platform.launcher: exported
+  - $kotlin.test.junit5: exported
+  - $libs.mysql.connector: runtime-only
+
+settings:
+  kotlin:
+    serialization: enabled

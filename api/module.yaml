@@ -1,0 +1,60 @@
+product: jvm/app
+
+apply:
+  - //common.module-template.yaml
+
+dependencies:
+  - $libs.kotlinx.coroutines.core: exported
+  - $kotlin.serialization.json: exported
+  - $libs.hikari: exported
+  - $libs.opentelemetry.api: exported
+  - $libs.slf4j.api: exported
+  - $libs.ktor.server.core: exported
+  - $libs.ktor.server.netty: exported
+  - $libs.ktor.server.config.yaml: exported
+  - $libs.ktor.client.core: exported
+  - $libs.ktor.client.cio: exported
+  - $libs.ktor.client.content.negotiation: exported
+  # CORS, compression, forwarded headers, OTLP export
+  - $libs.ktor.server.cors
+  - $libs.ktor.server.compression
+  - $libs.ktor.server.forwarded.header
+  - $libs.ktor.server.auth: exported
+  - $libs.ktor.server.auth.jwt: exported
+  - $libs.ktor.server.sessions: exported
+  - $libs.ktor.server.content.negotiation: exported
+  - $libs.ktor.serialization.kotlinx.json: exported
+  - $libs.ktor.server.status.pages: exported
+  - $libs.ktor.server.request.validation: exported
+  - $libs.ktor.server.rate.limit: exported
+  - $libs.ktor.server.call.id: exported
+  - $libs.java.jwt: exported
+  - $libs.jwks.rsa: exported
+  - $libs.exposed.core: exported
+  - $libs.exposed.java.time: exported
+  - $libs.exposed.json: exported
+  - $libs.flyway.core: exported
+  - $libs.flyway.mysql: runtime-only
+  - $libs.exposed.jdbc: exported
+  - $libs.exposed.migration.core: exported
+  - $libs.exposed.migration.jdbc: exported
+  - $libs.opentelemetry.ktor
+  - $libs.opentelemetry.autoconfigure
+  - $libs.opentelemetry.sdk: exported
+  - $libs.opentelemetry.exporter.otlp
+  # SCrypt for the phone number sign-in
+  - $libs.bouncycastle.bcprov: exported
+  - $libs.mysql.connector: runtime-only
+  - $libs.logback.classic: runtime-only
+
+test-dependencies:
+  - bom: $libs.junit.bom
+  - //api-test-fixtures
+  - $libs.kotlinx.coroutines.test
+  - $libs.junit.jupiter.params
+
+settings:
+  kotlin:
+    serialization: enabled
+  jvm:
+    mainClass: app.bookaspace.MainKt
