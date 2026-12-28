@@ -3,11 +3,17 @@
 * Do not edit manually.
 */
 
-import type { BookingBody } from './BookingBody'
 import type { BookingSlot } from './BookingSlot'
 
-export type BookingBatchPostRequest = (BookingBody & {
-    slots?: BookingSlot[];
-} & {
+export type BookingBatchPostRequest = {
+    /**
+     * @minLength 0
+     * @maxLength 100
+     * @type string
+    */
+    title: string;
+    description?: string | null;
+    contactName?: string | null;
+    contactPhone?: string | null;
     slots: BookingSlot[];
-});
+};

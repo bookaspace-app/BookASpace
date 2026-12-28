@@ -3,10 +3,17 @@
 * Do not edit manually.
 */
 
-import type { BookingBody } from './BookingBody'
-
-export type BookingPostRequest = (BookingBody & {
+export type BookingPostRequest = {
+    /**
+     * @minLength 0
+     * @maxLength 100
+     * @type string
+    */
+    title: string;
+    description?: string | null;
     facilityName?: string | null;
+    contactName?: string | null;
+    contactPhone?: string | null;
     /**
      * @description
      * Format: `date-time`
@@ -19,4 +26,4 @@ export type BookingPostRequest = (BookingBody & {
      * @type string | undefined
     */
     endDateTime?: Date;
-});
+};

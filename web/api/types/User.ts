@@ -3,11 +3,13 @@
 * Do not edit manually.
 */
 
-export type User = {
+import type { RepositoryEntity } from './RepositoryEntity'
+
+export type User = (RepositoryEntity & {
     teamName?: string | null;
     name?: string | null;
     phone?: string | null;
     telegramChatId?: string | null;
     notificationGroup?: string | null;
     isAdmin?: boolean;
-};
+});

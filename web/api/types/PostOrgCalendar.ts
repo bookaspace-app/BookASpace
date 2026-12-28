@@ -5,7 +5,7 @@
 
 import type { OrgCalendarPostRequest } from './OrgCalendarPostRequest'
 import type { OrgCalendarResponse } from './OrgCalendarResponse'
-import type { ProblemDetails } from './ProblemDetails'
+import type { Problem } from './Problem'
 
 export type PostOrgCalendarPath = {
     slug: string;
@@ -13,11 +13,7 @@ export type PostOrgCalendarPath = {
 
 export type PostOrgCalendarStatus200 = OrgCalendarResponse;
 
-/**
- * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
- * @type object
-*/
-export type PostOrgCalendarStatus400 = ProblemDetails;
+export type PostOrgCalendarStatus400 = Problem;
 
 export type PostOrgCalendarStatus401 = unknown;
 

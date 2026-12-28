@@ -3,17 +3,13 @@
 * Do not edit manually.
 */
 
-import type { ProblemDetails } from './ProblemDetails'
+import type { Problem } from './Problem'
 import type { TenantsPostRequest } from './TenantsPostRequest'
 import type { TenantsPostResponse } from './TenantsPostResponse'
 
 export type PostTenantsStatus200 = TenantsPostResponse;
 
-/**
- * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
- * @type object
-*/
-export type PostTenantsStatus400 = ProblemDetails;
+export type PostTenantsStatus400 = Problem;
 
 export type PostTenantsStatus401 = unknown;
 

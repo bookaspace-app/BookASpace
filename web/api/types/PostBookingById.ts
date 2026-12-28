@@ -5,7 +5,7 @@
 
 import type { Booking } from './Booking'
 import type { BookingByIdPostRequest } from './BookingByIdPostRequest'
-import type { ProblemDetails } from './ProblemDetails'
+import type { Problem } from './Problem'
 
 export type PostBookingByIdPath = {
     /**
@@ -18,11 +18,7 @@ export type PostBookingByIdPath = {
 
 export type PostBookingByIdStatus200 = Booking;
 
-/**
- * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c => c.Errors.UseProblemDetails())
- * @type object
-*/
-export type PostBookingByIdStatus400 = ProblemDetails;
+export type PostBookingByIdStatus400 = Problem;
 
 export type PostBookingByIdStatus401 = unknown;
 

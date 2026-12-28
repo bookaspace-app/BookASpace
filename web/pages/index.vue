@@ -191,7 +191,7 @@ const faqs = [
   },
   {
     label: 'Can I self-host Book A Space?',
-    content: 'Yes. The API is a .NET app with a Dockerfile, the web app is built with Nuxt, and everything is stored in a TiDB database. You will also need a Telegram bot for notifications and a Clerk account for sign-in. The README on GitHub covers setup and deployment, and when you host it yourself you set your own limits on facilities, members and bookings.',
+    content: 'Yes. The API is a Kotlin app with a Dockerfile, the web app is built with Nuxt, and everything is stored in a TiDB database. You will also need a Telegram bot for notifications and a Clerk account for sign-in. The README on GitHub covers setup and deployment, and when you host it yourself you set your own limits on facilities, members and bookings.',
   },
   {
     label: 'Do I have to host it myself?',
@@ -288,7 +288,7 @@ useHead({
           'name': site.name,
           'description': 'The source code of Book A Space, an open source facility booking system that can be self-hosted.',
           'codeRepository': site.repository,
-          'programmingLanguage': ['C#', 'TypeScript'],
+          'programmingLanguage': ['Kotlin', 'TypeScript'],
           'targetProduct': { '@id': `${home}#app` },
           'publisher': { '@id': `${home}#organization` },
         },
