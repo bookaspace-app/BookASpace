@@ -1,6 +1,7 @@
 package app.bookaspace.endpoints.org.facilities
 
 import app.bookaspace.app.CoreServices
+import app.bookaspace.bookings.BookingRules
 import app.bookaspace.data.isDuplicate
 import app.bookaspace.endpoints.org.teams.requireTeams
 import app.bookaspace.facilities.Facility
@@ -8,6 +9,7 @@ import app.bookaspace.http.Refusal
 import app.bookaspace.http.postJson
 import app.bookaspace.http.putJson
 import app.bookaspace.http.uuid
+import app.bookaspace.tenancy.TenantContext
 import app.bookaspace.tenancy.adminOnly
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes
@@ -17,6 +19,13 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import java.util.UUID
+
+/** The facilities the caller can book, by category and name. */
+suspend fun CoreServices.bookableFacilities(context: TenantContext): List<BookableFacilityResponse> =
+    repos.facilities.ofTenant(context.tenant.id)
+        .filter { BookingRules.canBook(context.member, it) }
+        .sortedWith(compareBy<Facility, String>(String.CASE_INSENSITIVE_ORDER) { it.category.orEmpty() }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+        .map { BookableFacilityResponse(it.id, it.name, it.category) }
 
 /**
  * The facilities of an organisation, `/t/{slug}/facilities`: its admins manage them, and any member can list the ones they can book (`/facilities/bookable`),
@@ -29,13 +38,7 @@ fun Route.facilitiesRoutes(core: CoreServices) {
 
     tenantRoutes(core) {
         get("/facilities/bookable") {
-            val context = call.tenantContext
-            call.respond(
-                facilities.ofTenant(context.tenant.id)
-                    .filter { context.isAdmin || it.isBookableBy(context.member.teamId) }
-                    .sortedWith(compareBy<Facility, String>(String.CASE_INSENSITIVE_ORDER) { it.category.orEmpty() }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
-                    .map { BookableFacilityResponse(it.id, it.name, it.category) },
-            )
+            call.respond(core.bookableFacilities(call.tenantContext))
         }
 
         adminOnly {

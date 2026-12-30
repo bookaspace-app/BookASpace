@@ -30,6 +30,8 @@ dependencies:
   - $libs.ktor.server.call.id: exported
   - $libs.java.jwt: exported
   - $libs.jwks.rsa: exported
+  # The Model Context Protocol, for AI assistants
+  - $libs.mcp.server: exported
   - $libs.exposed.core: exported
   - $libs.exposed.java.time: exported
   - $libs.exposed.json: exported

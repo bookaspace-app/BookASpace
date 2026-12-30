@@ -25,6 +25,12 @@ class Problems {
     fun between(name: String, value: Int, min: Int, max: Int) = check(value in min..max, name, "'$name' must be between $min and $max. You entered $value.")
 }
 
+/** Checks [request] with these rules, for what does not arrive as the body of a route: what is wrong is thrown as [Invalid]. */
+fun <R> Rules<R>.require(request: R) {
+    val problems = Problems().apply { this@require(this, request) }
+    if (problems.errors.isNotEmpty()) throw Invalid(problems.errors)
+}
+
 /** Checks every request of class [R] that is received with [rules], so that what is wrong is answered (400) before the endpoint runs. */
 inline fun <reified R : Any> RequestValidationConfig.validateWith(crossinline rules: Rules<R>) {
     validate<R> { request ->

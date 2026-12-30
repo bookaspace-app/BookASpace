@@ -75,6 +75,26 @@ class AppSettingsTests {
     }
 
     @Test
+    fun `The address of MCP is the API's and mcp, over https, and needs Clerk`() {
+        val clerk = arrayOf("bookaspace.clerk.issuer" to "https://clerk.example.test", "bookaspace.clerk.authorizedParties" to "https://a.test")
+        fun mcp(url: String) = settings(*clerk, "bookaspace.mcp.resourceUrl" to url).mcp
+
+        val read = mcp("https://api.example.test/mcp")
+        assertTrue(read.enabled)
+        assertEquals("api.example.test", read.host)
+        assertEquals("https://api.example.test/.well-known/oauth-protected-resource/mcp", read.metadataUrl)
+        assertTrue(mcp("http://localhost:5204/mcp").enabled)
+        assertEquals(false, settings(*clerk).mcp.enabled)
+
+        for (wrong in listOf("http://api.example.test/mcp", "https://api.example.test", "https://api.example.test/mcp/", "https://api.example.test/mcp?a=b", "api.example.test/mcp")) {
+            val failure = assertFailsWith<Exception>(wrong) { mcp(wrong) }
+            assertTrue(failure.toString().contains("MCP_RESOURCE_URL"), failure.toString())
+        }
+        val withoutClerk = assertFailsWith<Exception> { settings("bookaspace.mcp.resourceUrl" to "https://api.example.test/mcp") }
+        assertTrue(withoutClerk.toString().contains("CLERK_ISSUER"), withoutClerk.toString())
+    }
+
+    @Test
     fun `a setting that is not there has its default`() {
         val read = settings("bookaspace.database.url" to "jdbc:mysql://db:4000/app")
 

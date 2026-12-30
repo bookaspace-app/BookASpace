@@ -79,6 +79,8 @@ class ClerkTestIssuer : AutoCloseable {
      *
      * @param validFor How long it is good for from now; negative is one that has expired already.
      * @param signWith Another key than Clerk's (a token signed with it must not be accepted).
+     * @param type What the token says it is (`typ`): `at+jwt` for an OAuth access token.
+     * @param audience What it is for (`aud`), which a session token does not say.
      * @param algorithm `RS256`, or for a token that must be refused `RS512`, `HS256` (with a [SigningKey.Secret]) or `none`.
      */
     fun token(
@@ -90,11 +92,14 @@ class ClerkTestIssuer : AutoCloseable {
         validFor: Duration? = null,
         signWith: SigningKey? = null,
         algorithm: String = "RS256",
+        type: String = "JWT",
+        audience: String? = null,
     ): String {
         val now = Instant.now()
         val lifetime = validFor ?: Duration.ofMinutes(1)
         val payload = buildJsonObject {
-            put("sid", "sess_test")
+            if (type == "JWT") put("sid", "sess_test") else put("client_id", "https://assistant.test.example/client.json")
+            if (audience != null) put("aud", audience)
             if (authorizedParty != null) put("azp", authorizedParty)
             if (email != null) put("email", email)
             if (name != null) put("name", name)
@@ -109,7 +114,7 @@ class ClerkTestIssuer : AutoCloseable {
         val key = signWith ?: SigningKey.Rsa(pair, keyId)
         val header = buildJsonObject {
             put("alg", algorithm)
-            put("typ", "JWT")
+            put("typ", type)
             if (key is SigningKey.Rsa) put("kid", key.keyId)
         }
 
@@ -133,7 +138,14 @@ class ClerkTestIssuer : AutoCloseable {
         return "$signed.${url.encodeToString(signature)}"
     }
 
+    /** The access token Clerk gives an AI assistant that somebody let act for them: it has nobody's name or email in it, and says which address it is for. */
+    fun accessToken(userId: String, audience: String? = MCP_URL, validFor: Duration? = null, signWith: SigningKey? = null, issuer: String = ISSUER): String =
+        token(userId, email = null, name = null, authorizedParty = null, issuer = issuer, validFor = validFor, signWith = signWith, type = "at+jwt", audience = audience)
+
     companion object {
+        /** The address assistants connect to, as it is registered with Clerk. The host is the one the tests reach the API at. */
+        const val MCP_URL = "http://127.0.0.1/mcp"
+
         const val ISSUER = "https://clerk.test.example"
         const val APP = "https://app.test.example"
 
