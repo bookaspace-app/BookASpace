@@ -68,7 +68,8 @@ class TelegramBookingNotifier(
         }
 
         // In the order they were made in, which the message lists them in
-        val bookings = payload.bookingIds.mapNotNull { repos.bookings.find(tenantId, it) }
+        val found = repos.bookings.findAll(payload.bookingIds).filter { it.tenantId == tenantId }.associateBy { it.id }
+        val bookings = payload.bookingIds.mapNotNull(found::get)
         if (bookings.isEmpty()) {
             throw OutboxPermanentFailureException("None of the bookings exist.")
         }

@@ -70,6 +70,14 @@ class Database(
         config.addDataSourceProperty("forceConnectionTimeZoneToSession", "true")
         config.addDataSourceProperty("rewriteBatchedStatements", "true")
         config.addDataSourceProperty("characterEncoding", "UTF-8")
+        // A transaction is what everything runs in, so connections are kept in the mode it needs. Otherwise the pool gives them out in autocommit, and each transaction
+        // costs two more round trips, to turn it off and on again. The driver has to trust what it knows of the session to leave them out
+        config.isAutoCommit = false
+        config.addDataSourceProperty("useLocalSessionState", "true")
+        // The driver takes every statement apart to find its parameters, and they are the same few statements
+        config.addDataSourceProperty("cachePrepStmts", "true")
+        config.addDataSourceProperty("prepStmtCacheSize", "100")
+        config.addDataSourceProperty("prepStmtCacheSqlLimit", "2048")
         // Connecting is not done until it is needed, so that making the pool can't fail, and what can't connect says so where it is used
         config.initializationFailTimeout = -1
         pool = HikariDataSource(config)

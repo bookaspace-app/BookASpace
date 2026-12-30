@@ -68,9 +68,7 @@ class CalendarOutbox(repos: Repositories, private val writer: OutboxWriter) {
         val working = tenants.calendarConnection(tenantId)?.status == CalendarConnectionStatus.Active
         if (!working) return false
 
-        for (bookingId in bookingIds) {
-            writer.enqueue(tenantId, MESSAGE_TYPE, CalendarBookingPayload(bookingId = bookingId))
-        }
+        writer.enqueueAll(tenantId, MESSAGE_TYPE, bookingIds.map { CalendarBookingPayload(bookingId = it) })
 
         return true
     }

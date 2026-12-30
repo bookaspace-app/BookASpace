@@ -51,9 +51,7 @@ object CalendarSyncPlanner {
         // a message for a booking that is up to date does nothing
         val writer = OutboxWriter(repos, clock)
         repos.db.transaction {
-            for (id in outOfDate) {
-                writer.enqueue(tenantId, CalendarOutbox.MESSAGE_TYPE, CalendarBookingPayload(bookingId = id, force = id in forced))
-            }
+            writer.enqueueAll(tenantId, CalendarOutbox.MESSAGE_TYPE, outOfDate.map { CalendarBookingPayload(bookingId = it, force = it in forced) })
         }
 
         if (outOfDate.isNotEmpty()) {

@@ -4,6 +4,7 @@ import app.bookaspace.accounts.Accounts
 import app.bookaspace.data.Database
 import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
+import app.bookaspace.data.timestamp
 import app.bookaspace.tenants.Teams
 import app.bookaspace.tenants.Tenants
 import java.time.Instant
@@ -23,7 +24,6 @@ import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
-import org.jetbrains.exposed.v1.javatime.timestamp
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
@@ -296,6 +296,10 @@ class MemberRepository(private val db: Database) {
     suspend fun save(member: Member) {
         db.transaction { Members.saveWhere({ Members.id eq member.id }) { it.write(member) } }
     }
+
+    /** Those of [ids] that are in the organisation, including those who have left. */
+    suspend fun findAll(tenantId: UUID, ids: Collection<UUID>): List<Member> =
+        db.transaction { if (ids.isEmpty()) emptyList() else Members.selectAll().where { (Members.tenantId eq tenantId) and (Members.id inList ids) }.map { it.toMember() } }
 
     /** Those that exist, in whichever organisation. */
     suspend fun findAll(ids: Collection<UUID>): List<Member> =

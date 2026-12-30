@@ -3,6 +3,7 @@ package app.bookaspace.outbox
 import app.bookaspace.data.Database
 import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
+import app.bookaspace.data.timestamp
 import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.tenants.Tenants
 import java.time.Instant
@@ -30,7 +31,6 @@ import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
-import org.jetbrains.exposed.v1.javatime.timestamp
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select

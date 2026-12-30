@@ -44,8 +44,9 @@ suspend fun CoreServices.bookingResponses(context: TenantContext, rows: List<Boo
     val tenant = context.tenant
     val zone = TenantTimeZone.of(tenant)
     val facilities = repos.facilities.ofTenant(tenant.id).associateBy { it.id }
-    // Including those who have left: what they booked is still theirs
-    val members = repos.members.ofTenant(tenant.id).associateBy { it.id }
+    // Including those who have left: what they booked is still theirs. Only those the bookings name, as an organisation can have hundreds and one booking has two
+    val people = rows.flatMapTo(mutableSetOf()) { listOfNotNull(it.bookedByMemberId, it.updatedByMemberId) }
+    val members = repos.members.findAll(tenant.id, people).associateBy { it.id }
 
     fun personOf(member: Member?): Person? = member?.let { Person(it.id, it.displayName, it.teamId) }
 

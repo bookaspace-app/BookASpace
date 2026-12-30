@@ -4,6 +4,7 @@ import app.bookaspace.data.Database
 import app.bookaspace.data.PhoneNumbers
 import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
+import app.bookaspace.data.timestamp
 import app.bookaspace.tenants.Tenants
 import java.security.MessageDigest
 import java.time.Duration
@@ -21,7 +22,6 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
-import org.jetbrains.exposed.v1.javatime.timestamp
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
 

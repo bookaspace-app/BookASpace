@@ -102,9 +102,22 @@ class OutboxWriter(repos: Repositories, private val clock: Clock = Clock.systemU
     suspend inline fun <reified T> enqueue(tenantId: UUID, type: String, payload: T): UUID = enqueue(tenantId, type, serializer<T>(), payload)
 
     suspend fun <T> enqueue(tenantId: UUID, type: String, serializer: KSerializer<T>, payload: T): UUID {
+        val message = message(tenantId, type, serializer, payload)
+        repository.add(message)
+        return message.id
+    }
+
+    /** Adds a message for each of [payloads], in one round trip. */
+    suspend inline fun <reified T> enqueueAll(tenantId: UUID, type: String, payloads: List<T>) = enqueueAll(tenantId, type, serializer<T>(), payloads)
+
+    suspend fun <T> enqueueAll(tenantId: UUID, type: String, serializer: KSerializer<T>, payloads: List<T>) {
+        payloads.chunked(500).forEach { chunk -> repository.insertAll(chunk.map { message(tenantId, type, serializer, it) }) }
+    }
+
+    private fun <T> message(tenantId: UUID, type: String, serializer: KSerializer<T>, payload: T): OutboxMessage {
         val now = clock.instant()
-        val id = UUID.randomUUID()
-        repository.add(OutboxMessage(id = id, tenantId = tenantId, type = type, payload = AppJson.encodeToJsonElement(serializer, payload), nextAttemptAt = now, createdAt = now))
-        return id
+        return OutboxMessage(
+            id = UUID.randomUUID(), tenantId = tenantId, type = type, payload = AppJson.encodeToJsonElement(serializer, payload), nextAttemptAt = now, createdAt = now,
+        )
     }
 }
