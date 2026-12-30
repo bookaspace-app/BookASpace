@@ -44,39 +44,42 @@ function problem(index: number) {
     <li
       v-for="(slot, index) in slots"
       :key="slot.id ?? index"
-      class="flex items-center gap-3 py-2"
+      class="flex items-center gap-3 py-2 ps-3 pe-2 data-clash:bg-destructive/8"
       :data-clash="!!problem(index) || undefined"
     >
-      <span class="w-5 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{{ index + 1 }}</span>
+      <span class="w-5 shrink-0 text-sm font-bold tabular-nums">{{ index + 1 }}</span>
 
-      <div class="min-w-0 flex-1">
-        <p class="truncate text-sm font-medium text-foreground">
-          {{ slot.facilityName }}
-        </p>
-        <p class="truncate text-xs text-muted-foreground">
-          {{ describeSlot(slot, df, tf).date }} · {{ describeSlot(slot, df, tf).time }}
-        </p>
+      <div class="min-w-0 flex-1 text-sm">
+        <div class="flex flex-wrap gap-x-4">
+          <p class="w-full truncate font-semibold sm:w-44">
+            {{ slot.facilityName }}
+          </p>
+          <p class="flex flex-wrap gap-x-3 text-muted-foreground tabular-nums">
+            <span>{{ describeSlot(slot, df, tf).date }}</span>
+            <span>{{ describeSlot(slot, df, tf).time }}</span>
+          </p>
+        </div>
         <p
           v-if="problem(index)"
-          class="mt-0.5 flex items-center gap-1 text-xs text-destructive"
+          class="mt-0.5 flex items-start gap-1.5 font-semibold text-destructive"
         >
           <Icon
             name="lucide:circle-alert"
-            class="size-3.5 shrink-0"
+            class="mt-0.5 size-4 shrink-0"
           />
-          <span class="truncate">{{ problem(index) }}</span>
+          {{ problem(index) }}
         </p>
       </div>
 
-      <UButton
+      <Button
         v-if="removable"
-        color="neutral"
         variant="ghost"
-        size="sm"
-        icon="lucide:x"
+        size="icon-sm"
         :aria-label="`Remove ${slot.facilityName}, ${describeSlot(slot, df, tf).date}`"
         @click="emit('remove', index)"
-      />
+      >
+        <Icon name="lucide:x" />
+      </Button>
     </li>
   </ol>
 </template>

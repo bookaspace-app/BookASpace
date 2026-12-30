@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import type { FormError } from '~/lib/form'
 import { usePostAuthVerify } from '~/api'
+import type { FormError } from '~/lib/form'
 
 definePageMeta({
   layout: 'landing',
 })
 
 const router = useRouter()
+const form = useTemplateRef('form')
 const state = reactive({
   otp: [] as number[],
 })
 const otp = computed(() => state.otp.join(''))
 
-const toast = useToast()
 const phone = useRoute().query.phone as string
 const { mutate: mutateVerify, isPending: isPendingVerify } = usePostAuthVerify()
 
@@ -31,112 +31,93 @@ function validate(): FormError[] {
   return errors
 }
 
-function onFormError() {
-  toast.add({
-    title: 'Please enter the 6-digit code.',
-    color: 'error',
-    icon: 'lucide:circle-x',
-    duration: 3000,
-  })
-}
-
-function onFormSubmit() {
+function submit() {
   mutateVerify({ body: { code: otp.value, phone } }, {
     onError(error) {
-      const e = getProblemDetails(error)
-      for (const error of e?.errors ?? []) {
-        toast.add({
-          title: error.reason ?? 'Unable to verify code',
-          color: 'error',
-          icon: 'lucide:circle-x',
-          duration: 3000,
-        })
-      }
-
       // The API rejects a wrong or expired OTP with a bare 401
-      if (!e?.errors?.length) {
-        toast.add({
-          title: 'The code is invalid or has expired.',
-          color: 'error',
-          icon: 'lucide:circle-x',
-          duration: 3000,
-        })
-      }
+      form.value?.setErrors([{ name: 'otp', message: getErrorReasons(error).join(' ') || 'The code is invalid or has expired.' }])
     },
     async onSuccess() {
       await router.push('/booking')
     },
   })
 }
+
+const slots = useTemplateRef('slots')
+onMounted(() => slots.value?.[0]?.$el.focus())
 </script>
 
 <template>
   <div class="flex flex-1 justify-center px-4 py-10 lg:py-20">
-    <div class="w-full max-w-sm">
-      <UPageCard variant="subtle">
-        <div class="flex flex-col items-start gap-3">
-          <div class="space-y-1.5">
-            <h1 class="text-2xl font-semibold text-foreground">
-              Enter verification code
-            </h1>
-            <p class="text-sm text-muted-foreground">
-              Enter the 6-digit code sent to your Telegram account
-            </p>
-          </div>
+    <Card class="h-fit w-full max-w-md gap-6 py-6 sm:py-8">
+      <CardHeader class="gap-2.5 sm:px-8">
+        <h1 class="type-display text-3xl sm:text-4xl">
+          Enter verification code
+        </h1>
+        <CardDescription>
+          Enter the 6-digit code sent to your Telegram account
+        </CardDescription>
+        <Badge
+          v-if="displayPhone"
+          variant="outline"
+          class="text-sm"
+        >
+          <Icon name="lucide:smartphone" />
+          {{ displayPhone }}
+        </Badge>
+      </CardHeader>
 
-          <UBadge
-            :label="displayPhone"
-            icon="lucide:smartphone"
-            color="neutral"
-            variant="subtle"
-            size="lg"
-          />
-        </div>
-
-        <UForm
+      <CardContent class="sm:px-8">
+        <AppForm
+          ref="form"
           :state="state"
           :validate="validate"
-          :validate-on="['input']"
-          class="flex flex-col gap-4"
-          @submit="onFormSubmit"
-          @error="onFormError"
+          class="flex flex-col gap-5 pe-1 pb-1.5"
+          @submit="submit"
         >
-          <UFormField name="otp">
-            <UPinInput
-              id="otp"
+          <AppField
+            v-slot="{ control }"
+            name="otp"
+          >
+            <PinInput
               v-model="state.otp"
-              :length="6"
               type="number"
               otp
-              autofocus
-              size="xl"
-              class="w-full justify-between"
-              :disabled="isPendingVerify"
-            />
-          </UFormField>
+            >
+              <PinInputGroup class="w-full">
+                <PinInputSlot
+                  v-for="(_, index) in 6"
+                  :key="index"
+                  ref="slots"
+                  :index="index"
+                  :aria-invalid="control['aria-invalid']"
+                  :aria-describedby="control['aria-describedby']"
+                  class="h-14 min-w-0 flex-1 text-2xl"
+                />
+              </PinInputGroup>
+            </PinInput>
+          </AppField>
 
-          <div class="mt-4 flex flex-col gap-3">
-            <UButton
-              type="submit"
-              label="Login"
-              size="lg"
-              :loading="isPendingVerify"
-              block
-            />
+          <Button
+            type="submit"
+            size="lg"
+            :loading="isPendingVerify"
+          >
+            Login
+          </Button>
 
-            <UButton
-              to="tg://resolve?domain=temasek_facility_booking_bot"
-              external
-              icon="simple-icons:telegram"
-              label="Open Telegram"
-              color="neutral"
-              variant="subtle"
-              size="lg"
-              block
-            />
-          </div>
-        </UForm>
-      </UPageCard>
-    </div>
+          <Button
+            as-child
+            variant="outline"
+            size="lg"
+          >
+            <a href="tg://resolve?domain=temasek_facility_booking_bot">
+              <Icon name="simple-icons:telegram" />
+              Open Telegram
+            </a>
+          </Button>
+        </AppForm>
+      </CardContent>
+    </Card>
   </div>
 </template>

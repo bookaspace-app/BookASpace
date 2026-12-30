@@ -12,18 +12,12 @@ useSeoMeta({
 </script>
 
 <template>
-  <UDashboardPanel id="faqs">
-    <template #header>
-      <AppNavbar title="FAQs" />
-    </template>
-
-    <template #body>
-      <article class="w-full lg:max-w-3xl mx-auto">
-        <ContentRenderer
-          v-if="home"
-          :value="home"
-        />
-      </article>
-    </template>
-  </UDashboardPanel>
+  <AppPage title="FAQs">
+    <article class="prose w-full">
+      <ContentRenderer
+        v-if="home"
+        :value="home"
+      />
+    </article>
+  </AppPage>
 </template>

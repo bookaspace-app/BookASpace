@@ -151,6 +151,8 @@ export default defineNuxtConfig({
       // theirs from @lucide/vue.
       scan: true,
     },
+    // Under Tailwind's utilities, so that `size-4` on an <Icon> is what it says (where the layer is: assets/css/main.css)
+    cssLayer: 'icons',
   },
 
   // Where the shadcn-vue components are: each is imported by its name (<Button>, <DialogContent>)

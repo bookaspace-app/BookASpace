@@ -1,3 +1,5 @@
+/* The icons' own layer (nuxt.config.ts) goes first: their styles can be added to the page before these are, and the first to name a layer places it */
+@layer icons, theme, base, components, utilities;
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./solid.css";

@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T">
-import { FlexRender, type Row, type Table } from '@tanstack/vue-table'
+import { FlexRender, type Column, type Row, type Table } from '@tanstack/vue-table'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 
 // Draws a table that a page has made with TanStack Table (`useVueTable`): only the rows that are on show are drawn, as there can be
@@ -35,6 +35,19 @@ const drawn = computed(() => virtualizer.value.getVirtualItems().flatMap((item) 
 const above = computed(() => drawn.value[0]?.item.start ?? 0)
 const below = computed(() => virtualizer.value.getTotalSize() - (drawn.value.at(-1)?.item.end ?? 0))
 
+// Where columns can be resized (`enableColumnResizing`), they are as wide as what is in them, but one that has been resized is as wide as it
+// was made: the others make up for it, and what no longer fits in it is cut off. Otherwise a column's `size` is about how wide it is.
+const isResized = (column: Column<T>) => !!props.table.options.enableColumnResizing && column.id in props.table.getState().columnSizing
+
+function headerStyle(column: Column<T>) {
+  return props.table.options.enableColumnResizing ? cellStyle(column) : { width: `${column.getSize()}px` }
+}
+
+function cellStyle(column: Column<T>) {
+  const width = `${column.getSize()}px`
+  return isResized(column) ? { width, minWidth: width, maxWidth: width } : undefined
+}
+
 function measure(element: unknown) {
   if (element instanceof HTMLElement) {
     virtualizer.value.measureElement(element)
@@ -58,7 +71,7 @@ function measure(element: unknown) {
             v-for="header in group.headers"
             :key="header.id"
             :aria-sort="header.column.getIsSorted() === 'asc' ? 'ascending' : header.column.getIsSorted() === 'desc' ? 'descending' : undefined"
-            :style="{ width: `${header.getSize()}px` }"
+            :style="headerStyle(header.column)"
             class="relative h-11 border-b-2 border-ink px-3 text-left font-semibold whitespace-nowrap"
           >
             <FlexRender
@@ -118,7 +131,9 @@ function measure(element: unknown) {
             <td
               v-for="cell in row.getVisibleCells()"
               :key="cell.id"
+              :style="cellStyle(cell.column)"
               class="border-b border-border px-3 py-2.5 align-middle"
+              :class="isResized(cell.column) && 'truncate'"
             >
               <slot
                 :name="`cell-${cell.column.id}`"
