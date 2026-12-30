@@ -41,7 +41,7 @@ const description = computed(() => props.touch
       </div>
     </div>
     <div class="demo__column">
-      <div class="demo__taken solid">
+      <div class="demo__taken">
         Taken
       </div>
     </div>
@@ -116,12 +116,12 @@ const description = computed(() => props.touch
 }
 
 .demo__taken {
-  --rest: 4px;
   position: absolute;
   inset-inline: 6% 12%;
   top: calc(var(--row) * 0.5);
   height: calc(var(--row) * 1.5);
   padding: 0.125rem 0.375rem;
+  border: 2px solid var(--ink);
   background-color: var(--secondary);
   font-weight: 700;
 }

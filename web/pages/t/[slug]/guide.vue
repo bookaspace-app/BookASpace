@@ -18,13 +18,13 @@ const walkthrough = computed(() => ({ path: path('book'), state: { tour: true } 
 const afterwards = computed(() => [
   {
     title: 'Bookings',
-    description: 'View all organization bookings, newest first. Filter by "Only mine" to see your own bookings.',
+    description: 'What is booked from now on, day by day. "Only mine" shows just yours, and Past what has been.',
     icon: 'lucide:calendar-days',
     to: path(),
   },
   {
     title: 'Timeline',
-    description: 'See what is booked across every facility over the coming days.',
+    description: 'Every facility on one day, side by side. Press a free time to book it.',
     icon: 'lucide:chart-gantt',
     to: path('timeline'),
   },
@@ -80,7 +80,7 @@ const plays = ref(0)
               Pick a facility type
             </h3>
             <p class="step__text">
-              Open <strong>New booking</strong> and choose a type at the top. Each facility of that type gets a column on the calendar.
+              Press <strong>Book a space</strong> and choose a type at the top. Each facility of that type gets a column on the calendar.
             </p>
           </div>
         </li>

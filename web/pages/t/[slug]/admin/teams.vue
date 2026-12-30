@@ -13,6 +13,7 @@ type Team = OrgTeamsTeamResponse
 
 const queryClient = useQueryClient()
 const { slug, isAdmin } = useTenant()
+const pages = useTenantPages()
 const path = computed(() => ({ slug: slug.value }))
 
 const { data: teams, isPending, error } = useGetOrgTeams({ path }, { query: { enabled: isAdmin } })
@@ -113,10 +114,10 @@ async function confirmDelete() {
 <template>
   <TenantAdminGate>
     <AppPage
-      title="Teams"
+      :tabs="pages.people.value"
       :count="teams?.length"
     >
-      <div class="max-w-3xl space-y-6">
+      <div class="max-w-3xl space-y-4">
         <p class="text-sm text-muted-foreground">
           Group members into teams or departments. Teams let you restrict facility access, and members in the same team can cancel each other's bookings.
         </p>
@@ -133,7 +134,7 @@ async function confirmDelete() {
         <!-- The list, with the next one written in at the top of it -->
         <div class="border-2 border-ink bg-card">
           <form
-            class="flex items-start gap-3 border-b-2 border-ink bg-muted p-4"
+            class="flex items-start gap-3 border-b-2 border-ink bg-muted px-4 py-3"
             @submit.prevent="add"
           >
             <AppField
@@ -189,7 +190,7 @@ async function confirmDelete() {
             <li
               v-for="team in sorted"
               :key="team.id"
-              class="flex items-start gap-2 px-4 py-3"
+              class="flex items-start gap-2 px-4 py-1.5"
             >
               <form
                 v-if="renamingId === team.id"

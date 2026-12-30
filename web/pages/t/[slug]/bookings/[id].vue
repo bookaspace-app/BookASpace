@@ -24,6 +24,7 @@ const { data: booking, isPending, error } = useGetOrgBookingsById(
 
 const now = useNow({ interval: 30_000 })
 const isOver = computed(() => !!booking.value && booking.value.endDateTime <= now.value)
+const isMine = computed(() => booking.value?.bookedBy.memberId === org.value?.me.memberId)
 const hasStarted = computed(() => !!booking.value && booking.value.startDateTime <= now.value)
 
 const editing = ref(false)
@@ -164,9 +165,9 @@ const details = computed(() => {
 
     <div
       v-if="isPending"
-      class="max-w-3xl space-y-8"
+      class="max-w-3xl space-y-4"
     >
-      <Skeleton class="h-36 w-full" />
+      <Skeleton class="h-24 w-full" />
       <Skeleton class="h-52 w-full" />
     </div>
 
@@ -190,27 +191,30 @@ const details = computed(() => {
 
     <div
       v-else
-      class="max-w-3xl space-y-8 pe-2.5"
+      class="max-w-3xl space-y-4"
     >
-      <!-- What it is, where and when, as the block it is on the timeline: orange once it is underway -->
-      <div
-        class="solid p-5 [--rest:10px] sm:p-6"
-        :class="hasStarted && !isOver ? 'solid-primary bg-primary text-primary-foreground' : 'bg-secondary'"
-      >
-        <h2 class="type-display text-3xl wrap-anywhere sm:text-5xl">
-          {{ booking.title }}
-        </h2>
-        <p class="type-title mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xl tabular-nums sm:text-2xl">
-          <span>{{ booking.facilityName }}</span>
-          <span>{{ when?.date }}</span>
-          <span>{{ when?.time }}</span>
-          <Badge
-            v-if="hasStarted"
-            variant="outline"
-          >
-            {{ isOver ? 'Completed' : 'In progress' }}
-          </Badge>
-        </p>
+      <!-- What it is, where and when, with a side in the colour it has on the timeline -->
+      <div class="flex border-2 border-ink bg-card">
+        <div
+          class="w-3 shrink-0 border-e-2 border-ink"
+          :class="isMine ? 'bg-ink' : 'bg-secondary'"
+        />
+        <div class="min-w-0 p-4 sm:p-5">
+          <h2 class="type-display text-2xl wrap-anywhere sm:text-3xl">
+            {{ booking.title }}
+          </h2>
+          <p class="type-title mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-base tabular-nums sm:text-lg">
+            <span>{{ booking.facilityName }}</span>
+            <span>{{ when?.date }}</span>
+            <span>{{ when?.time }}</span>
+            <Badge
+              v-if="hasStarted"
+              :variant="isOver ? 'outline' : 'default'"
+            >
+              {{ isOver ? 'Completed' : 'In progress' }}
+            </Badge>
+          </p>
+        </div>
       </div>
 
       <template v-if="!editing">

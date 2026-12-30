@@ -11,10 +11,8 @@ const links = computed(() => [
     label: 'Bookings',
     icon: 'lucide:calendar-days',
     to: '/booking',
-    active: route.path === '/booking' || (route.path.startsWith('/booking/') && !route.path.startsWith('/booking/new') && !route.path.startsWith('/booking/timeline')),
+    active: route.path === '/booking' || (route.path.startsWith('/booking/') && !route.path.startsWith('/booking/new')),
   },
-  { label: 'Timeline', icon: 'lucide:chart-gantt', to: '/booking/timeline' },
-  { label: 'New booking', icon: 'lucide:calendar-plus', to: '/booking/new', active: route.path.startsWith('/booking/new') },
   { label: 'My profile', icon: 'lucide:circle-user-round', to: '/profile' },
   { label: `What's new`, icon: 'lucide:sparkles', to: '/changelog' },
 ])
@@ -47,6 +45,10 @@ const help = [
       as="nav"
       aria-label="Main"
     >
+      <AppSidebarBook
+        to="/booking/new"
+        :active="route.path.startsWith('/booking/new')"
+      />
       <AppSidebarNav :links="links" />
       <AppSidebarNav
         label="Help"

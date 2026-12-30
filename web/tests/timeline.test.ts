@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { startOfDayIn } from '../lib/slots'
-import { DAY_WIDTH, HOUR_WIDTH, dayStarts, layoutTimeline, positionOf, type TimelineBooking, type TimelineFacility } from '../lib/timeline'
+import { DAY_WIDTH, HOUR_WIDTH, dayStarts, hoursToDraw, layoutTimeline, positionOf, slotAt, type Scale, type TimelineBooking, type TimelineFacility } from '../lib/timeline'
 
 const utc = (iso: string) => new Date(iso)
 
@@ -119,5 +119,60 @@ describe('what the timeline draws', () => {
 
     expect(one.map(s => s.rows.map(r => r.name))).toEqual([['Field']])
     expect(none).toEqual([])
+  })
+})
+
+describe('when only some hours of the day are drawn', () => {
+  const scale: Scale = { from: 7, to: 22, hourWidth: 60 }
+  const at = (iso: string) => positionOf(utc(iso), singapore.from, singapore.timeZone, scale)
+
+  it('starts from the first of them, on every day', () => {
+    // Ten in the morning on Monday, and on Tuesday
+    expect(at('2026-10-05T02:00:00Z')).toBe(3 * 60)
+    expect(at('2026-10-06T02:00:00Z')).toBe((15 + 3) * 60)
+  })
+
+  it('has a moment in the night at the edge of the day it is in', () => {
+    expect(at('2026-10-04T20:00:00Z')).toBe(0)
+    expect(at('2026-10-05T15:30:00Z')).toBe(15 * 60)
+    expect(at('2026-10-05T20:00:00Z')).toBe(15 * 60)
+  })
+
+  it('finds the slot that is at a place, and back', () => {
+    for (const iso of ['2026-10-04T23:00:00Z', '2026-10-05T02:30:00Z', '2026-10-05T13:30:00Z', '2026-10-06T02:00:00Z']) {
+      expect(slotAt(at(iso), singapore.from, singapore.timeZone, scale, 30).toISOString()).toBe(utc(iso).toISOString())
+      expect(slotAt(at(iso) + 29, singapore.from, singapore.timeZone, scale, 30).toISOString()).toBe(utc(iso).toISOString())
+    }
+  })
+
+  it('finds it by the wall clock on the day the clocks change', () => {
+    // Clocks go back in London at 2 in the morning on 25 October 2026, so ten in the morning is 10:00 UTC, eleven hours after midnight
+    const from = startOfDayIn(utc('2026-10-25T12:00:00Z'), 'Europe/London')
+    expect(slotAt(3 * 60, from, 'Europe/London', scale, 30).toISOString()).toBe('2026-10-25T10:00:00.000Z')
+  })
+})
+
+describe('the hours that are drawn', () => {
+  const hours = (start: string, end: string, now?: string) =>
+    hoursToDraw([booking('b', 'hall', start, end)], singapore.timeZone, now ? utc(now) : undefined)
+
+  it('are the daytime, when that is when everything is', () => {
+    expect(hours('2026-10-05T01:00:00Z', '2026-10-05T03:00:00Z')).toEqual({ from: 7, to: 22 })
+  })
+
+  it('go on for what is before or after it', () => {
+    // From 5:30 to 8 in the morning, and from 9 until 11:30 at night
+    expect(hours('2026-10-04T21:30:00Z', '2026-10-05T00:00:00Z')).toEqual({ from: 5, to: 22 })
+    expect(hours('2026-10-05T13:00:00Z', '2026-10-05T15:30:00Z')).toEqual({ from: 7, to: 24 })
+  })
+
+  it('are all of them for what goes over midnight, but not for what is all day', () => {
+    expect(hours('2026-10-05T14:00:00Z', '2026-10-05T18:00:00Z')).toEqual({ from: 0, to: 24 })
+    expect(hours('2026-10-04T16:00:00Z', '2026-10-05T16:00:00Z')).toEqual({ from: 7, to: 22 })
+  })
+
+  it('have now in them', () => {
+    expect(hoursToDraw([], singapore.timeZone, utc('2026-10-04T19:15:00Z'))).toEqual({ from: 3, to: 22 })
+    expect(hoursToDraw([], singapore.timeZone, utc('2026-10-05T15:15:00Z'))).toEqual({ from: 7, to: 24 })
   })
 })

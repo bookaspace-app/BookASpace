@@ -218,8 +218,7 @@ function submit() {
       <AppBreadcrumb
         id="crumbs"
         :items="[
-          { label: 'Bookings', to: '/booking' },
-          { label: 'New', to: `/booking/new${originalQuery}` },
+          { label: 'Book a space', to: `/booking/new${originalQuery}` },
           { label: querySlot?.facilityName ?? (created.length ? 'Done' : slots.length ? `${slots.length} ${slots.length === 1 ? 'slot' : 'slots'}` : 'Confirm') },
         ]"
       />

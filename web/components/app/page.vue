@@ -1,41 +1,67 @@
 <script setup lang="ts">
-// A page inside the app's shell (layouts/tenant.vue and layouts/app.vue): a bar with its title and what can be done on it, and under it
-// what the page is about, which scrolls by itself. A page that fills the height, such as the timeline, puts `flex-1 min-h-0` on what does.
+import type { PageTab } from './tabs.vue'
+
+// A page inside the app's shell (layouts/tenant.vue and layouts/app.vue): one bar with its title, what narrows it down and what can be done
+// on it, and under it what the page is about, which scrolls by itself.
 defineProps<{
   title?: string
+  /** The pages it is one of, which are in the bar in place of a title */
+  tabs?: PageTab[]
   /** How many of what the page lists there are, beside the title */
   count?: number
 }>()
 </script>
 
 <template>
-  <header class="flex h-(--header-height) shrink-0 items-center gap-2 border-b-2 border-ink bg-card px-3 sm:gap-3 sm:px-5">
-    <SidebarTrigger class="-ms-1" />
+  <!-- The tools are beside the title where there is room for them, and under it where there isn't -->
+  <header class="@container shrink-0 border-b-2 border-ink bg-card px-3 sm:px-4">
+    <div class="flex min-h-[calc(var(--header-height)-2px)] flex-wrap items-center gap-x-3 @5xl:flex-nowrap">
+      <SidebarTrigger class="-ms-1" />
 
-    <div class="flex min-w-0 flex-1 items-center gap-2.5">
-      <slot name="title">
-        <h1 class="type-title truncate text-xl">
-          {{ title }}
-        </h1>
-      </slot>
-      <Badge
-        v-if="count !== undefined"
-        variant="secondary"
+      <div class="flex h-[calc(var(--header-height)-2px)] min-w-0 flex-1 items-center gap-2.5 @5xl:flex-none">
+        <AppTabs
+          v-if="tabs"
+          :tabs="tabs"
+          :count="count"
+        />
+        <slot
+          v-else
+          name="title"
+        >
+          <h1 class="type-title truncate text-lg">
+            {{ title }}
+          </h1>
+        </slot>
+        <Badge
+          v-if="!tabs && count !== undefined"
+          variant="secondary"
+        >
+          {{ count }}
+        </Badge>
+      </div>
+
+      <div
+        v-if="$slots.tools"
+        class="order-last flex w-full flex-wrap items-center gap-2 pb-2.5 @5xl:order-none @5xl:ms-4 @5xl:w-auto @5xl:min-w-0 @5xl:flex-1 @5xl:flex-nowrap @5xl:pb-0"
       >
-        {{ count }}
-      </Badge>
-    </div>
+        <slot name="tools" />
+      </div>
+      <span
+        v-else
+        class="hidden flex-1 @5xl:block"
+      />
 
-    <!-- Room on the right for the sides of solid buttons -->
-    <div
-      v-if="$slots.actions"
-      class="flex shrink-0 items-center gap-3 pe-1"
-    >
-      <slot name="actions" />
+      <!-- Room on the right for the side of a solid button -->
+      <div
+        v-if="$slots.actions"
+        class="flex shrink-0 items-center gap-3 pe-1"
+      >
+        <slot name="actions" />
+      </div>
     </div>
   </header>
 
-  <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-6">
+  <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 sm:p-4">
     <slot />
   </div>
 </template>

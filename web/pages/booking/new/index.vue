@@ -3,7 +3,7 @@ import { DateFormatter } from '@internationalized/date'
 import { VueCal } from 'vue-cal'
 import 'vue-cal/style'
 import { toast } from 'vue-sonner'
-import { useGetBooking, useGetFacility } from '~/api'
+import { useGetAuthMe, useGetBooking, useGetFacility } from '~/api'
 import type { NewBookingSlot, SlotClash } from '~/composables/booking-slots'
 
 definePageMeta({
@@ -20,6 +20,7 @@ const router = useRouter()
 const colorMode = useColorMode()
 const { df, tf } = useFormatter()
 const basket = useBookingBasket()
+const { data: me } = useGetAuthMe()
 
 const selection = ref<NewBookingSlot>()
 const helpVisible = ref(false)
@@ -78,7 +79,7 @@ const calOptions = computed(() => {
       start: booking.startDateTime,
       end: booking.endDateTime,
       schedule: scheduleOf(booking.facilityName ?? ''),
-      class: 'solid',
+      class: !!me.value && booking.user?.phone === me.value.phone ? 'own-booking' : undefined,
       title: [booking.user?.teamName, booking.title].filter(Boolean).join(' / '),
       notes: [booking.contactName, booking.contactPhone, booking.description].filter(Boolean),
       draggable: false,
@@ -112,7 +113,7 @@ const calOptions = computed(() => {
       end: new Date(selection.value.end),
       schedule: scheduleOf(selection.value.facilityName),
       title: 'New booking',
-      class: 'solid solid-primary new-booking',
+      class: 'new-booking',
       draggable: true,
       resizable: true,
       deletable: false,
@@ -126,6 +127,7 @@ const calOptions = computed(() => {
     snapToInterval: 30,
     eventCreateMinDrag: 20,
     timeStep: 30,
+    twelveHour: true,
     editableEvents: true,
     minDate: today,
     dark: colorMode.value === 'dark',
@@ -350,14 +352,40 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
 </script>
 
 <template>
-  <AppPage>
-    <template #title>
-      <AppBreadcrumb
-        :items="[
-          { label: 'Bookings', to: '/booking' },
-          { label: 'New' },
-        ]"
-      />
+  <AppPage title="Book a space">
+    <template #tools>
+      <Label
+        for="facility-type"
+        class="sr-only"
+      >Facility type</Label>
+      <Select v-model="facilityType">
+        <SelectTrigger
+          id="facility-type"
+          class="min-w-0 flex-1 font-semibold sm:max-w-60"
+        >
+          <SelectValue placeholder="Select a facility type" />
+          <Spinner v-if="facilitiesIsPending" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem
+            v-for="type in facilityTypes"
+            :key="type"
+            :value="type"
+          >
+            {{ type }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+
+      <Button
+        id="book-multiple"
+        variant="secondary"
+        class="@5xl:ms-auto"
+        @click="builderOpen = true"
+      >
+        <Icon name="lucide:calendar-range" />
+        Book multiple
+      </Button>
     </template>
 
     <template #actions>
@@ -425,48 +453,6 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
       v-model:open="builderOpen"
       @add="onBuilderAdd"
     />
-
-    <div class="flex flex-wrap items-center gap-3">
-      <Label
-        for="facility-type"
-        class="max-sm:sr-only"
-      >Facility type</Label>
-      <Select v-model="facilityType">
-        <SelectTrigger
-          id="facility-type"
-          class="min-w-0 flex-1 font-semibold sm:w-60 sm:flex-none"
-        >
-          <SelectValue placeholder="Select a facility type" />
-          <Spinner v-if="facilitiesIsPending" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem
-            v-for="type in facilityTypes"
-            :key="type"
-            :value="type"
-          >
-            {{ type }}
-          </SelectItem>
-        </SelectContent>
-      </Select>
-
-      <p
-        id="calendar-help"
-        class="hidden min-w-0 flex-1 basis-0 text-sm text-balance text-muted-foreground lg:block"
-      >
-        Click and drag to select a slot, or choose times from a list with Book multiple. Double-click a booking to view it.
-      </p>
-
-      <Button
-        id="book-multiple"
-        variant="outline"
-        class="me-1 sm:ms-auto"
-        @click="builderOpen = true"
-      >
-        <Icon name="lucide:calendar-range" />
-        Book multiple
-      </Button>
-    </div>
 
     <div
       id="booking-calendar"
@@ -609,7 +595,7 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
     <!-- What is picked, and on from it, along the bottom of the page however long the page is -->
     <div
       id="booking-summary"
-      class="sticky [@media(height<30rem)]:static -bottom-4 z-10 -mx-4 -mb-4 flex flex-col gap-3 border-t-2 border-ink bg-card px-4 pt-3 pb-4 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+      class="sticky [@media(height<30rem)]:static -bottom-3 z-10 -mx-3 -mb-3 flex flex-col gap-3 border-t-2 border-ink bg-card px-3 py-3 sm:-bottom-4 sm:-mx-4 sm:-mb-4 sm:flex-row sm:items-center sm:justify-between sm:px-4"
     >
       <div class="min-w-0 text-sm">
         <template v-if="selectionSummary">
@@ -631,12 +617,18 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
             {{ selectionSummary.clash }}
           </p>
         </template>
-        <p
-          v-else
-          class="text-muted-foreground"
-        >
-          {{ basket.slots.value.length ? 'Select another slot, or continue with your list.' : 'No time slot selected yet.' }}
-        </p>
+        <!-- How, until it has been done -->
+        <template v-else>
+          <p class="font-semibold">
+            {{ basket.slots.value.length ? 'Pick another time, or continue with your list.' : 'Drag down a facility\'s column to pick a time.' }}
+          </p>
+          <p
+            id="calendar-help"
+            class="text-muted-foreground max-sm:hidden"
+          >
+            Can't drag? Choose times from a list with Book multiple. Double-click a booking to view it.
+          </p>
+        </template>
       </div>
 
       <div class="flex shrink-0 flex-wrap items-center gap-3 pe-1.5 sm:flex-nowrap sm:justify-end">

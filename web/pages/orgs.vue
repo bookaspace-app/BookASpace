@@ -70,7 +70,7 @@ function remember(place: Place) {
           <NuxtLink
             v-if="leadsSomewhere(place)"
             :to="`/t/${place.tenantSlug}`"
-            class="solid flex min-h-20 items-stretch bg-card hover:bg-accent"
+            class="solid solid-lift flex min-h-20 items-stretch bg-card hover:bg-accent"
             @click="remember(place)"
           >
             <span

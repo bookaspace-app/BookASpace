@@ -1,57 +1,95 @@
 <script setup lang="ts">
+import { useGetMe } from '~/api'
+import { useSidebar } from '~/components/ui/sidebar'
+
+// Ordered by what is done: book, see what is booked, and, for admins, look after it. A part with more than one page has them as tabs
+// (composables/tenant-pages.ts), so that there is one link to it here.
 const route = useRoute()
-const { org, isAdmin, path } = useTenant()
+const { org, slug, isAdmin, path } = useTenant()
+const { setOpenMobile } = useSidebar()
+const pages = useTenantPages()
+
+const at = (tabs: { to: string }[]) => tabs.some(tab => tab.to === route.path)
 
 const booking = computed(() => [
   {
     label: 'Bookings',
     icon: 'lucide:calendar-days',
     to: path(),
-    active: route.path === path() || route.path.startsWith(`${path('bookings')}/`),
-  },
-  { label: 'Timeline', icon: 'lucide:chart-gantt', to: path('timeline') },
-  {
-    label: 'New booking',
-    icon: 'lucide:calendar-plus',
-    to: path('book'),
-    active: route.path === path('book') || route.path.startsWith(`${path('book')}/`),
+    active: at(pages.bookings.value) || route.path.startsWith(`${path('bookings')}/`),
   },
 ])
 
 const managing = computed(() => [
-  { label: 'People', icon: 'lucide:users-round', to: path('admin', 'members') },
   { label: 'Facilities', icon: 'lucide:building-2', to: path('admin', 'facilities') },
-  { label: 'Teams', icon: 'lucide:layers', to: path('admin', 'teams') },
-  { label: 'Invite links', icon: 'lucide:link', to: path('admin', 'invites') },
-  { label: 'Settings', icon: 'lucide:settings', to: path('admin', 'settings') },
-  { label: 'History', icon: 'lucide:history', to: path('admin', 'audit') },
+  { label: 'People', icon: 'lucide:users-round', to: path('admin', 'members'), active: at(pages.people.value) },
+  { label: 'Settings', icon: 'lucide:settings', to: path('admin', 'settings'), active: at(pages.settings.value) },
 ])
 
-const rest = computed(() => [
+const help = computed(() => [
   { label: 'How to book', icon: 'lucide:book-open', to: path('guide') },
-  { label: 'Switch organization', icon: 'lucide:arrow-left-right', to: '/orgs' },
-  { label: 'Your account', icon: 'lucide:circle-user-round', to: '/account' },
 ])
+
+const { data: me } = useGetMe()
+const others = computed(() => (me.value?.memberships ?? []).filter(m => m.status === 'Active' && m.tenantSlug !== slug.value))
 </script>
 
 <template>
   <Sidebar collapsible="icon">
-    <SidebarHeader class="h-(--header-height) justify-center border-b-2 border-ink px-3 max-md:pe-12">
-      <NuxtLink
-        :to="path()"
-        class="flex min-w-0 items-center gap-2.5"
-      >
-        <AppMark class="size-8 shrink-0" />
-        <span class="type-title truncate group-data-[collapsible=icon]:hidden">
-          {{ org?.name ?? 'Loading...' }}
-        </span>
-      </NuxtLink>
+    <SidebarHeader class="h-(--header-height) justify-center border-b-2 border-ink p-0 max-md:pe-12">
+      <!-- Where they are, and the way to somewhere else -->
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          class="flex h-full min-w-0 items-center gap-2.5 px-3 -outline-offset-2 hover:bg-sidebar-accent group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+          :aria-label="`${org?.name ?? 'Organization'}: switch organization`"
+        >
+          <AppMark class="size-8 shrink-0" />
+          <span class="type-title min-w-0 flex-1 truncate text-start group-data-[collapsible=icon]:hidden">{{ org?.name ?? 'Loading...' }}</span>
+          <Icon
+            name="lucide:chevrons-up-down"
+            class="size-4 shrink-0 group-data-[collapsible=icon]:hidden"
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="start"
+          class="ms-2 w-60"
+          @click="setOpenMobile(false)"
+        >
+          <DropdownMenuItem
+            v-for="place in others"
+            :key="place.tenantSlug"
+            as-child
+          >
+            <NuxtLink :to="`/t/${place.tenantSlug}`">
+              <Icon name="lucide:arrow-left-right" />
+              <span class="truncate">{{ place.tenantName }}</span>
+            </NuxtLink>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator v-if="others.length" />
+          <DropdownMenuItem as-child>
+            <NuxtLink to="/orgs">
+              <Icon name="lucide:layout-list" />
+              All your organizations
+            </NuxtLink>
+          </DropdownMenuItem>
+          <DropdownMenuItem as-child>
+            <NuxtLink to="/account">
+              <Icon name="lucide:circle-user-round" />
+              Your account
+            </NuxtLink>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </SidebarHeader>
 
     <SidebarContent
       as="nav"
       aria-label="Main"
     >
+      <AppSidebarBook
+        :to="path('book')"
+        :active="route.path.startsWith(path('book')) && !route.path.startsWith(path('bookings'))"
+      />
       <AppSidebarNav :links="booking" />
       <AppSidebarNav
         v-if="isAdmin"
@@ -59,7 +97,7 @@ const rest = computed(() => [
         :links="managing"
       />
       <AppSidebarNav
-        :links="rest"
+        :links="help"
         class="mt-auto"
       />
     </SidebarContent>

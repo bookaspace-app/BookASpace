@@ -13,6 +13,7 @@ useHead({ title: 'Settings' })
 const queryClient = useQueryClient()
 const router = useRouter()
 const { slug, path, isAdmin } = useTenant()
+const pages = useTenantPages()
 const { df } = useTenantFormatter()
 
 const { data: settings, isPending, error } = useGetOrgSettings({ path: computed(() => ({ slug: slug.value })) }, { query: { enabled: isAdmin } })
@@ -151,7 +152,7 @@ async function submit() {
 
 <template>
   <TenantAdminGate>
-    <AppPage title="Settings">
+    <AppPage :tabs="pages.settings.value">
       <!-- Beside the title, as they are for the whole form, which is longer than a phone -->
       <template
         v-if="settings"
@@ -175,7 +176,7 @@ async function submit() {
         </Button>
       </template>
 
-      <div class="max-w-3xl space-y-8">
+      <div class="max-w-3xl space-y-6 2xl:max-w-none">
         <Alert
           v-if="error"
           variant="destructive"
@@ -198,7 +199,7 @@ async function submit() {
           ref="form"
           :state="state"
           :validate="validate"
-          class="space-y-8"
+          class="grid items-start gap-6 2xl:grid-cols-2"
           @submit="submit"
         >
           <section class="space-y-2">

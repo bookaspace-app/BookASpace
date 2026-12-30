@@ -16,6 +16,7 @@ type Role = Invite['role']
 const queryClient = useQueryClient()
 const origin = useRequestURL().origin
 const { slug, isAdmin } = useTenant()
+const pages = useTenantPages()
 const { df } = useTenantFormatter()
 const path = computed(() => ({ slug: slug.value }))
 
@@ -121,9 +122,9 @@ async function confirmStop() {
 
 <template>
   <TenantAdminGate>
-    <AppPage title="Invite links">
-      <div class="max-w-3xl space-y-6">
-        <p class="text-sm text-muted-foreground">
+    <AppPage :tabs="pages.people.value">
+      <div class="grid max-w-3xl items-start gap-x-6 gap-y-4 xl:max-w-none xl:grid-cols-[26rem_minmax(0,1fr)]">
+        <p class="text-sm text-muted-foreground xl:col-span-2">
           <template v-if="settings?.requireApproval">
             Send the link to whoever should join. Making an account when they open it is fine, and with approval on they wait until you let them in.
           </template>
@@ -132,7 +133,7 @@ async function confirmStop() {
           </template>
         </p>
 
-        <Card>
+        <Card class="xl:row-span-2">
           <CardHeader>
             <h2 class="type-title text-lg">
               Make a link
@@ -317,7 +318,7 @@ async function confirmStop() {
             <li
               v-for="invite in invites"
               :key="invite.id"
-              class="flex min-h-16 items-center gap-3 px-4 py-3"
+              class="flex min-h-14 items-center gap-3 px-4 py-2"
               :data-status="invite.status"
             >
               <div class="min-w-0 flex-1">

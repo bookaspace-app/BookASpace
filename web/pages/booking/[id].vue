@@ -320,30 +320,30 @@ function updateBooking() {
       </Empty>
 
       <template v-else>
-        <!-- The block it is on the timeline, close up: orange while it is underway -->
-        <div
-          class="solid me-3 flex flex-col gap-5 p-5 [--rest:10px] sm:p-6"
-          :class="hasStarted && !isOver ? 'solid-primary bg-primary text-primary-foreground' : 'bg-secondary'"
-        >
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <h2 class="type-display min-w-0 text-3xl break-words sm:text-4xl">
+        <!-- What it is, where and when, with a side in the colour it has on the timeline -->
+        <div class="flex border-2 border-ink bg-card">
+          <div
+            class="w-3 shrink-0 border-e-2 border-ink"
+            :class="isOwnBooking ? 'bg-ink' : 'bg-secondary'"
+          />
+          <div class="min-w-0 p-4 sm:p-5">
+            <h2 class="type-display text-2xl wrap-anywhere sm:text-3xl">
               {{ booking.title || 'Untitled booking' }}
             </h2>
-            <Badge
-              v-if="hasStarted"
-              variant="outline"
-            >
-              {{ isOver ? 'Over' : 'Underway' }}
-            </Badge>
+            <p class="type-title mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-base tabular-nums sm:text-lg">
+              <span>{{ booking.facilityName }}</span>
+              <template v-if="when">
+                <span>{{ when.date }}</span>
+                <span>{{ when.time }}</span>
+              </template>
+              <Badge
+                v-if="hasStarted"
+                :variant="isOver ? 'outline' : 'default'"
+              >
+                {{ isOver ? 'Over' : 'Underway' }}
+              </Badge>
+            </p>
           </div>
-
-          <p class="type-title flex flex-wrap gap-x-5 text-xl tabular-nums sm:text-2xl">
-            <span>{{ booking.facilityName }}</span>
-            <template v-if="when">
-              <span>{{ when.date }}</span>
-              <span>{{ when.time }}</span>
-            </template>
-          </p>
         </div>
 
         <dl class="divide-y divide-border border-2 border-ink bg-card">

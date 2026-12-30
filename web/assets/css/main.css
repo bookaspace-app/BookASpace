@@ -14,7 +14,7 @@
  * The look is an architect's drawing of a building: ink on drafting paper, and a blueprint in the dark. Two rules hold it together:
  *
  * - Nothing is rounded.
- * - Depth means something. What can be pressed, and what is booked, is a solid (see solid.css). Everything else is flat linework.
+ * - Depth means one thing: press this (see solid.css). Everything else is flat linework, what is booked included.
  */
 :root {
   --background: #f1f4f7;
@@ -65,7 +65,7 @@
   --sidebar-border: #15203d;
   --sidebar-ring: #2b59d9;
 
-  --header-height: 4rem;
+  --header-height: 3.5rem;
 }
 
 .dark {

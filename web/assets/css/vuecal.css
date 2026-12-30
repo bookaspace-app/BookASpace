@@ -27,7 +27,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem 1rem;
-    padding: 0.5rem;
+    padding: 0.375rem;
     background-color: var(--muted);
     color: var(--foreground);
     border-bottom: 2px solid var(--ink);
@@ -51,7 +51,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 2.25rem;
+    height: 2rem;
     margin: 0;
     border: 2px solid var(--ink);
     border-radius: 0;
@@ -287,13 +287,13 @@
     backdrop-filter: none;
   }
 
-  /* Room beside what is booked for the side of a solid, and to start a drag from */
+  /* Room beside what is booked to start a drag from */
   .vuecal__schedule--cell .vuecal__cell-events {
     position: absolute;
-    inset: 0 0.625rem 0 0.125rem;
+    inset: 0 0.375rem 0 0.125rem;
   }
 
-  /* What is on it. A booking is a solid, by the class the page gives it (see solid.css). */
+  /* What is on it, flat, so that each ends where its time does. The caller's own are in ink, as they are on the timeline. */
   .vuecal__event {
     border: 2px solid var(--ink);
     border-radius: 0;
@@ -334,6 +334,11 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .vuecal__event.own-booking {
+    background-color: var(--ink);
+    color: var(--background);
+  }
+
   /* The one being picked */
   .vuecal__event.new-booking {
     z-index: 2;
@@ -342,7 +347,7 @@
     cursor: grab;
   }
 
-  /* Already in the list: marked out, but not booked yet, so it has no depth */
+  /* Already in the list: marked out, but not booked yet */
   .vuecal__event.queued-booking {
     border-style: dashed;
     background:
@@ -357,7 +362,7 @@
   }
 
   .vuecal__event-placeholder {
-    inset-inline: 0.125rem 0.625rem;
+    inset-inline: 0.125rem 0.375rem;
     z-index: 2;
     padding: 0.125rem 0.375rem;
     border: 2px dashed var(--ink);

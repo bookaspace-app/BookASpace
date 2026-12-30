@@ -168,7 +168,7 @@ async function confirmDelete() {
         </Button>
       </template>
 
-      <div class="space-y-6">
+      <div class="space-y-4">
         <p class="text-sm text-muted-foreground">
           Make facilities available to everyone or limit them to specific teams. Admins can always book any facility.
         </p>
@@ -211,48 +211,52 @@ async function confirmDelete() {
           </EmptyContent>
         </Empty>
 
-        <section
-          v-for="section in sections"
-          :key="section.group"
-          class="space-y-2"
+        <div
+          v-if="sections.length"
+          class="divide-y divide-ink border-2 border-ink bg-card"
         >
-          <h2 class="type-title text-lg">
-            {{ section.group }}
-          </h2>
-          <ul class="divide-y divide-border border-2 border-ink bg-card">
-            <li
-              v-for="facility in section.rows"
-              :key="facility.id"
-              class="flex items-center gap-2 px-4 py-3"
-            >
-              <div class="min-w-0 flex-1 lg:flex lg:items-center lg:gap-6">
-                <p class="truncate font-semibold lg:w-80 lg:shrink-0">
-                  {{ facility.name }}
-                </p>
-                <p class="text-sm text-muted-foreground">
-                  Bookable by: {{ whoCanBook(facility) }}
-                </p>
-              </div>
-              <Button
-                size="icon"
-                variant="ghost"
-                :aria-label="`Change ${facility.name}`"
-                @click="startEdit(facility)"
+          <section
+            v-for="section in sections"
+            :key="section.group"
+          >
+            <h2 class="border-b border-border bg-muted px-4 py-1 text-sm font-bold">
+              {{ section.group }}
+            </h2>
+            <ul class="divide-y divide-border">
+              <li
+                v-for="facility in section.rows"
+                :key="facility.id"
+                class="flex items-center gap-2 px-4 py-1"
               >
-                <Icon name="lucide:pencil" />
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                class="text-destructive"
-                :aria-label="`Delete ${facility.name}`"
-                @click="askDelete(facility)"
-              >
-                <Icon name="lucide:trash-2" />
-              </Button>
-            </li>
-          </ul>
-        </section>
+                <div class="min-w-0 flex-1 lg:flex lg:items-center lg:gap-6">
+                  <p class="truncate font-semibold lg:w-80 lg:shrink-0">
+                    {{ facility.name }}
+                  </p>
+                  <p class="text-sm text-muted-foreground">
+                    Bookable by: {{ whoCanBook(facility) }}
+                  </p>
+                </div>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  :aria-label="`Change ${facility.name}`"
+                  @click="startEdit(facility)"
+                >
+                  <Icon name="lucide:pencil" />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  class="text-destructive"
+                  :aria-label="`Delete ${facility.name}`"
+                  @click="askDelete(facility)"
+                >
+                  <Icon name="lucide:trash-2" />
+                </Button>
+              </li>
+            </ul>
+          </section>
+        </div>
       </div>
     </AppPage>
 

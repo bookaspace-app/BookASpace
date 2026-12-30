@@ -1,9 +1,10 @@
 /*
  * A solid: a box drawn in oblique projection, with a face down its right side and one along its bottom, each with its own outline, rather
- * than a shadow. It is how a drawing says "you can press this" or "this time is taken".
+ * than a shadow. It is how a drawing says "press this", and nothing else has it but what lies on top of the page (menus and dialogs). What is
+ * booked is flat: a side would run on past the time it ends.
  *
- *   <button class="solid">                     5px deep, in the neutral colours
- *   <button class="solid solid-primary">       orange
+ *   <button class="solid solid-primary">       5px deep, in orange: what to press next
+ *   <button class="solid solid-lift">          flat until it is pointed at, for what else can be pressed
  *   <div class="solid [--rest:12px]">          deeper
  *
  * The faces are ::before and ::after, outside the box, so the box can't have `overflow: hidden` on it (put that on something inside), and
@@ -73,6 +74,29 @@
   :is(a, button, [role="button"]).solid:active:not(:disabled) {
     --depth: 1px;
     translate: calc(var(--rest) - 1px) calc(var(--rest) - 1px);
+  }
+
+  /* Comes off the page to be pressed */
+  .solid-lift {
+    --depth: 0px;
+  }
+
+  .solid-lift:is(:hover, [data-state="open"]):not(:disabled, [aria-disabled="true"]) {
+    --depth: 3px;
+    translate: -2px -2px;
+  }
+
+  /* The outline of a face is 4px across at the least, so at no depth it has to go */
+  .solid-lift:not(:hover, [data-state="open"])::before,
+  .solid-lift:not(:hover, [data-state="open"])::after,
+  .solid-lift:active::before,
+  .solid-lift:active::after {
+    visibility: hidden;
+  }
+
+  :is(a, button, [role="button"]).solid-lift.solid:active:not(:disabled) {
+    --depth: 0px;
+    translate: 0 0;
   }
 
   /* Not there yet: only its outline is pencilled in */

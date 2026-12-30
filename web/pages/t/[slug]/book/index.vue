@@ -10,7 +10,7 @@ definePageMeta({
   layout: 'tenant',
 })
 
-useHead({ title: 'New booking' })
+useHead({ title: 'Book a space' })
 
 const router = useRouter()
 const colorMode = useColorMode()
@@ -88,7 +88,7 @@ const calOptions = computed(() => {
       start: toWall(booking.startDateTime, timeZone.value),
       end: toWall(booking.endDateTime, timeZone.value),
       schedule,
-      class: 'solid',
+      class: booking.bookedBy.memberId === org.value?.me.memberId ? 'own-booking' : undefined,
       title: booking.title,
       notes: [booking.bookedBy.displayName, booking.contactName !== booking.bookedBy.displayName && booking.contactName, booking.contactPhone, booking.description].filter(Boolean),
       draggable: false,
@@ -122,7 +122,7 @@ const calOptions = computed(() => {
       end: toWall(selection.value.end, timeZone.value),
       schedule: scheduleOf(selection.value.facilityId),
       title: 'New booking',
-      class: 'solid solid-primary new-booking',
+      class: 'new-booking',
       draggable: true,
       resizable: true,
       deletable: false,
@@ -136,6 +136,7 @@ const calOptions = computed(() => {
     snapToInterval: zone.value.slotMinutes,
     eventCreateMinDrag: 20,
     timeStep: zone.value.slotMinutes,
+    twelveHour: true,
     editableEvents: true,
     minDate: toWall(now.value, timeZone.value),
     dark: colorMode.value === 'dark',
@@ -362,14 +363,42 @@ function onViewChange({ start, end, id }: { start: Date, end: Date, id: string }
 </script>
 
 <template>
-  <AppPage>
-    <template #title>
-      <AppBreadcrumb
-        :items="[
-          { label: 'Bookings', to: path() },
-          { label: 'New' },
-        ]"
-      />
+  <AppPage title="Book a space">
+    <template
+      v-if="facilities?.length"
+      #tools
+    >
+      <Label
+        for="facility-type"
+        class="sr-only"
+      >Facility type</Label>
+      <Select v-model="facilityGroup">
+        <SelectTrigger
+          id="facility-type"
+          class="min-w-0 flex-1 font-semibold sm:max-w-60"
+        >
+          <SelectValue placeholder="Select a facility type" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem
+            v-for="group in facilityGroups"
+            :key="group"
+            :value="group"
+          >
+            {{ group }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+
+      <Button
+        id="book-multiple"
+        variant="secondary"
+        class="@5xl:ms-auto"
+        @click="openBuilder"
+      >
+        <Icon name="lucide:calendar-range" />
+        Book multiple
+      </Button>
     </template>
 
     <template #actions>
@@ -414,47 +443,6 @@ function onViewChange({ start, end, id }: { start: Date, end: Date, id: string }
     </Empty>
 
     <template v-else>
-      <div class="flex flex-wrap items-center gap-3">
-        <Label
-          for="facility-type"
-          class="max-sm:sr-only"
-        >Facility type</Label>
-        <Select v-model="facilityGroup">
-          <SelectTrigger
-            id="facility-type"
-            class="min-w-0 flex-1 font-semibold sm:w-60 sm:flex-none"
-          >
-            <SelectValue placeholder="Select a facility type" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem
-              v-for="group in facilityGroups"
-              :key="group"
-              :value="group"
-            >
-              {{ group }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-
-        <p
-          id="calendar-help"
-          class="hidden min-w-0 flex-1 basis-0 text-sm text-balance text-muted-foreground lg:block"
-        >
-          Click and drag to select a slot, or choose times from a list with Book multiple. Double-click a booking to view it.
-        </p>
-
-        <Button
-          id="book-multiple"
-          variant="outline"
-          class="me-1 sm:ms-auto"
-          @click="openBuilder"
-        >
-          <Icon name="lucide:calendar-range" />
-          Book multiple
-        </Button>
-      </div>
-
       <p
         v-if="zoneDiffers"
         class="-mt-2 flex items-center gap-2 text-sm text-muted-foreground"
@@ -609,7 +597,7 @@ function onViewChange({ start, end, id }: { start: Date, end: Date, id: string }
       <!-- What is picked, and on from it, along the bottom of the page however long the page is -->
       <div
         id="booking-summary"
-        class="sticky [@media(height<30rem)]:static -bottom-4 z-10 -mx-4 -mb-4 flex flex-col gap-3 border-t-2 border-ink bg-card px-4 pt-3 pb-4 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+        class="sticky [@media(height<30rem)]:static -bottom-3 z-10 -mx-3 -mb-3 flex flex-col gap-3 border-t-2 border-ink bg-card px-3 py-3 sm:-bottom-4 sm:-mx-4 sm:-mb-4 sm:flex-row sm:items-center sm:justify-between sm:px-4"
       >
         <div class="min-w-0 text-sm">
           <template v-if="selectionSummary">
@@ -631,12 +619,18 @@ function onViewChange({ start, end, id }: { start: Date, end: Date, id: string }
               {{ selectionSummary.clash }}
             </p>
           </template>
-          <p
-            v-else
-            class="text-muted-foreground"
-          >
-            {{ basket.slots.value.length ? 'Select another slot, or continue with your list.' : 'No time slot selected yet.' }}
-          </p>
+          <!-- How, until it has been done -->
+          <template v-else>
+            <p class="font-semibold">
+              {{ basket.slots.value.length ? 'Pick another time, or continue with your list.' : 'Drag down a facility\'s column to pick a time.' }}
+            </p>
+            <p
+              id="calendar-help"
+              class="text-muted-foreground max-sm:hidden"
+            >
+              Can't drag? Choose times from a list with Book multiple. Double-click a booking to view it.
+            </p>
+          </template>
         </div>
 
         <div class="flex flex-wrap items-center gap-3 pe-1.5 sm:shrink-0 sm:flex-nowrap">

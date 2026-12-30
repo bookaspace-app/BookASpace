@@ -167,8 +167,7 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
     <template #title>
       <AppBreadcrumb
         :items="[
-          { label: 'Bookings', to: path() },
-          { label: 'New', to: path('book') },
+          { label: 'Book a space', to: path('book') },
           { label: created.length ? 'Done' : 'Confirm' },
         ]"
       />
@@ -180,18 +179,19 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
           <Icon name="lucide:calendar-x" />
         </EmptyMedia>
         <EmptyTitle>No time slot selected</EmptyTitle>
-        <EmptyDescription>Please select a facility and time from the timeline.</EmptyDescription>
+        <EmptyDescription>Pick a facility and a time first.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button as-child>
-          <NuxtLink :to="path('book')">Back to new booking</NuxtLink>
+          <NuxtLink :to="path('book')">Pick a time</NuxtLink>
         </Button>
       </EmptyContent>
     </Empty>
 
     <div
       v-else
-      class="w-full max-w-3xl"
+      :class="created.length ? 'max-w-3xl' : 'max-w-6xl'"
+      class="w-full"
     >
       <template v-if="created.length">
         <h2 class="type-display text-3xl sm:text-4xl">
@@ -245,10 +245,10 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
         v-else
         :state="state"
         :validate="validate"
-        class="flex flex-col gap-8"
+        class="grid items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:gap-8"
         @submit="onSubmit"
       >
-        <section class="space-y-4">
+        <section class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="type-title text-xl">
               {{ slots.length === 1 ? 'Confirm your booking' : `Confirm ${slots.length} bookings` }}
@@ -307,7 +307,7 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
           </Alert>
         </section>
 
-        <div class="grid gap-6 sm:grid-cols-2">
+        <div class="grid gap-5 border-2 border-ink bg-card p-4 sm:grid-cols-2 sm:p-5">
           <AppField
             v-slot="{ control }"
             label="Title"
@@ -364,17 +364,17 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
               class="min-h-24"
             />
           </AppField>
-        </div>
 
-        <Button
-          type="submit"
-          size="lg"
-          class="me-1.5 mb-1.5 sm:self-start sm:px-10"
-          :loading="creating"
-          :disabled="!!problemCount"
-        >
-          {{ slots.length === 1 ? 'Confirm' : `Confirm ${slots.length} bookings` }}
-        </Button>
+          <Button
+            type="submit"
+            size="lg"
+            class="me-1.5 sm:col-span-2 sm:justify-self-start sm:px-10"
+            :loading="creating"
+            :disabled="!!problemCount"
+          >
+            {{ slots.length === 1 ? 'Confirm' : `Confirm ${slots.length} bookings` }}
+          </Button>
+        </div>
       </AppForm>
     </div>
   </AppPage>

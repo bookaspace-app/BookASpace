@@ -11,6 +11,7 @@ type Entry = OrgAuditGetResponse
 
 const PAGE = 50
 const { slug, isAdmin } = useTenant()
+const tabs = useTenantPages().settings
 const { df, tf } = useTenantFormatter()
 
 // A page at a time, the latest first, and each older one is asked for from the time of the last one seen. The pages are kept by
@@ -68,7 +69,7 @@ const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'luc
 
 <template>
   <TenantAdminGate>
-    <AppPage title="History">
+    <AppPage :tabs="tabs">
       <div class="space-y-5">
         <p class="text-sm text-muted-foreground">
           Audit trail for settings, teams, facilities, invite links, and members, ordered newest first. Booking activity can be viewed on the bookings page.

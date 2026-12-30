@@ -17,7 +17,7 @@ defineProps<{
     :class="[touch ? 'gesture--touch' : 'gesture--mouse', once && 'gesture--once']"
     aria-hidden="true"
   >
-    <div class="gesture__block solid solid-primary">
+    <div class="gesture__block">
       <span
         v-if="label"
         class="gesture__label"
@@ -44,13 +44,13 @@ defineProps<{
   pointer-events: none;
 }
 
-/* The time, as it is drawn on the calendar: a solid, in orange */
+/* The time, as it is drawn on the calendar */
 .gesture__block {
-  --rest: 4px;
   position: absolute;
   inset-inline: 0;
   top: 0;
   height: 100%;
+  border: 2px solid var(--ink);
   background-color: var(--primary);
   animation: var(--gesture-duration) ease-in-out infinite;
 }

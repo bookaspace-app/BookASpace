@@ -16,6 +16,7 @@ type Scope = Member['notificationScope']
 
 const queryClient = useQueryClient()
 const { slug, isAdmin } = useTenant()
+const pages = useTenantPages()
 const path = computed(() => ({ slug: slug.value }))
 
 const showRemoved = ref(false)
@@ -196,9 +197,28 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 <template>
   <TenantAdminGate>
     <AppPage
-      title="People"
+      :tabs="pages.people.value"
       :count="members?.length"
     >
+      <template #tools>
+        <div class="relative min-w-40 flex-1 @5xl:max-w-72">
+          <Icon
+            name="lucide:search"
+            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+          />
+          <Input
+            v-model="search"
+            placeholder="Name, phone or team"
+            aria-label="Search people"
+            class="pl-9"
+          />
+        </div>
+        <AppSwitchField
+          v-model="showRemoved"
+          label="Show removed"
+        />
+      </template>
+
       <template #actions>
         <Button @click="startAdd">
           <Icon name="lucide:user-plus" />
@@ -206,7 +226,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
         </Button>
       </template>
 
-      <div class="space-y-5">
+      <div class="space-y-4">
         <Alert
           v-if="waitingCount"
           variant="warning"
@@ -224,25 +244,6 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
           <AlertTitle>Couldn't load members</AlertTitle>
           <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Please try again in a moment.' }}</AlertDescription>
         </Alert>
-
-        <div class="flex flex-wrap items-center gap-4">
-          <div class="relative w-full sm:w-72">
-            <Icon
-              name="lucide:search"
-              class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-            />
-            <Input
-              v-model="search"
-              placeholder="Name, phone or team"
-              aria-label="Search people"
-              class="pl-9"
-            />
-          </div>
-          <AppSwitchField
-            v-model="showRemoved"
-            label="Show removed"
-          />
-        </div>
 
         <div
           v-if="isPending"
@@ -267,11 +268,11 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
           <li
             v-for="member in [...waiting, ...others]"
             :key="member.id"
-            class="flex flex-wrap items-center gap-3 px-4 py-3"
+            class="flex flex-wrap items-center gap-3 px-3 py-1.5 sm:px-4"
             :data-status="member.status"
           >
             <Avatar
-              class="size-9"
+              class="size-8"
               aria-hidden="true"
             >
               <AvatarFallback>{{ initials(member.displayName) }}</AvatarFallback>

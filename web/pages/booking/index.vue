@@ -1,18 +1,15 @@
 <script setup lang="ts">
-import { h } from 'vue'
 import { getLocalTimeZone, today, type DateValue } from '@internationalized/date'
-import { getCoreRowModel, getFilteredRowModel, getSortedRowModel, useVueTable, type ColumnDef, type ColumnFiltersState, type ColumnSizingState, type FilterFn, type Row, type SortingState, type Updater } from '@tanstack/vue-table'
-import { useGetBooking, useGetFacility, type BookingWithUser } from '~/api'
-import DataTableHeader from '~/components/data-table-header.vue'
+import { useGetBooking, useGetFacility } from '~/api'
+import { dayOf } from '~/lib/slots'
 
 definePageMeta({
   layout: 'app',
 })
 
-type Booking = BookingWithUser
-
 const router = useRouter()
-const { df, tf } = useFormatter()
+const { df } = useFormatter()
+const timeZone = getLocalTimeZone()
 
 const { data: facilities } = useGetFacility()
 const { data: bookings, isPending, error } = useGetBooking()
@@ -46,153 +43,65 @@ whenever(() => !!keys['slash']?.value && notUsingInput.value, () => {
 
 // Filters
 const globalFilter = ref('')
-const columnFilters = ref<ColumnFiltersState>([])
+const facilityFilter = ref<string[]>([])
+const startDateFilter = shallowRef<DateValue>()
+const when = useRouteQuery<'upcoming' | 'past'>('when', 'upcoming')
+const whenOptions = [
+  { label: 'Upcoming', value: 'upcoming' as const },
+  { label: 'Past', value: 'past' as const },
+]
 
 const facilityOptions = computed(() => facilities.value?.map(f => f.name).filter((n): n is string => !!n) ?? [])
-
-const facilityFilter = computed<string[]>({
-  get: () => (columnFilters.value.find(f => f.id === 'facilityName')?.value as string[] | undefined) ?? [],
-  set: value => setColumnFilter('facilityName', value.length ? value : undefined),
-})
-
-const startDateFilter = computed<DateValue | undefined>({
-  get: () => columnFilters.value.find(f => f.id === 'startDateTime')?.value as DateValue | undefined,
-  set: value => setColumnFilter('startDateTime', value),
-})
-
-const hasFilters = computed(() => !!globalFilter.value || columnFilters.value.length > 0)
-
-function setColumnFilter(id: string, value: unknown) {
-  const others = columnFilters.value.filter(f => f.id !== id)
-  columnFilters.value = value === undefined ? others : [...others, { id, value }]
-}
+const hasFilters = computed(() => !!globalFilter.value || facilityFilter.value.length > 0 || !!startDateFilter.value)
 
 function clearFilters() {
   globalFilter.value = ''
-  columnFilters.value = []
+  facilityFilter.value = []
+  startDateFilter.value = undefined
 }
 
-const globalFilterFields = ['id', 'title', 'facilityName', 'contactName', 'contactPhone'] as const
-
-const globalFilterFn: FilterFn<Booking> = (row, _columnId, value: string) => {
-  const query = value.toLowerCase()
-  return globalFilterFields.some(field => String(row.original[field] ?? '').toLowerCase().includes(query))
-}
-
-const facilityFilterFn: FilterFn<Booking> = (row, columnId, value: string[]) => {
-  return !value?.length || value.includes(row.getValue<string>(columnId))
-}
-
-const startDateFilterFn: FilterFn<Booking> = (row, columnId, value: DateValue) => {
-  const date = row.getValue<Date | undefined>(columnId)
-  if (!value || !date) return !value
-  return date.getFullYear() === value.year && date.getMonth() + 1 === value.month && date.getDate() === value.day
-}
-
-// Columns
-function durationInHours(booking: Booking) {
-  if (!booking.startDateTime || !booking.endDateTime) return undefined
-  return (booking.endDateTime.getTime() - booking.startDateTime.getTime()) / (1000 * 60 * 60)
-}
-
-function describeDuration(booking: Booking) {
-  const hours = durationInHours(booking)
-  return hours === undefined ? '' : `${hours} ${hours === 1 ? 'hour' : 'hours'}`
-}
-
-/** A column is resized from as wide as it is drawn, which isn't what the table thinks it is until then. */
-function startResizing(id: string, event: Event) {
-  const target = event.target as Element
-  const width = target.closest('[role="separator"]') && target.closest('th')?.offsetWidth
-  if (width) {
-    columnSizing.value = { ...columnSizing.value, [id]: width }
-  }
-}
-
-const column = (id: string, label: string, rest: Partial<ColumnDef<Booking>>): ColumnDef<Booking> => ({
-  id,
-  minSize: 96,
-  header: ({ header }) => h(DataTableHeader, {
-    header: header as never,
-    label,
-    onMousedownCapture: (event: Event) => startResizing(id, event),
-    onTouchstartCapture: (event: Event) => startResizing(id, event),
-  }),
-  ...rest,
-  meta: { label, ...rest.meta },
-} as ColumnDef<Booking>)
-
-const sorting = ref<SortingState>([])
-const columnSizing = ref<ColumnSizingState>({})
-
-function setTo<T>(state: Ref<T>) {
-  return (change: Updater<T>) => {
-    state.value = typeof change === 'function' ? (change as (old: T) => T)(state.value) : change
-  }
-}
-
-const table = useVueTable({
-  get data() { return bookings.value ?? [] },
-  columns: [
-    column('startDateTime', 'Start', { accessorFn: b => b.startDateTime, sortingFn: 'datetime', filterFn: startDateFilterFn, meta: { phone: 'max-sm:order-3 max-sm:flex max-sm:gap-2' } }),
-    column('facilityName', 'Facility', { accessorFn: b => b.facilityName, filterFn: facilityFilterFn, meta: { phone: 'max-sm:order-2' } }),
-    column('title', 'Title', { accessorFn: b => b.title, meta: { phone: 'max-sm:order-1 max-sm:text-base max-sm:font-semibold' } }),
-    column('contact', 'Contact', { accessorFn: b => `${b.contactName} (${b.contactPhone})`, enableSorting: false, meta: { phone: 'max-sm:order-4 max-sm:flex max-sm:gap-2' } }),
-    column('duration', 'Duration', { accessorFn: durationInHours, enableSorting: false, meta: { phone: 'max-sm:hidden' } }),
-    column('id', 'ID', { accessorFn: b => b.id, enableSorting: false, meta: { phone: 'max-sm:hidden' } }),
-  ],
-  state: {
-    get sorting() { return sorting.value },
-    get globalFilter() { return globalFilter.value },
-    get columnFilters() { return columnFilters.value },
-    get columnSizing() { return columnSizing.value },
-  },
-  onSortingChange: setTo(sorting),
-  onColumnSizingChange: setTo(columnSizing),
-  enableColumnResizing: true,
-  columnResizeMode: 'onChange',
-  globalFilterFn,
-  getRowId: b => b.id ?? '',
-  getCoreRowModel: getCoreRowModel(),
-  getFilteredRowModel: getFilteredRowModel(),
-  getSortedRowModel: getSortedRowModel(),
+const all = useLegacyEntries(bookings)
+const rows = computed(() => {
+  const words = globalFilter.value.trim().toLowerCase()
+  const past = when.value === 'past'
+  const day = startDateFilter.value
+  return all.value
+    .filter(b => day ? dayOf(b.startDateTime, timeZone).compare(day) === 0 : (b.endDateTime <= now.value) === past)
+    .filter(b => !facilityFilter.value.length || facilityFilter.value.includes(b.facilityId))
+    .filter(b => !words || [b.id, b.title, b.facilityName, b.contact].some(v => (v ?? '').toLowerCase().includes(words)))
+    .sort((a, b) => (a.startDateTime.getTime() - b.startDateTime.getTime()) * (past ? -1 : 1))
 })
 
-function status(booking: Booking) {
-  if (!booking.startDateTime || !booking.endDateTime || booking.startDateTime > now.value) {
-    return undefined
-  }
-
-  return booking.endDateTime <= now.value ? 'Over' : 'Underway'
-}
-
-function open(row: Row<Booking>) {
-  if (row.original.id) {
-    router.push(`/booking/${row.original.id}`)
-  }
-}
+const empty = computed(() => {
+  if (hasFilters.value) return 'No bookings match.'
+  return when.value === 'past' ? 'There are no past bookings.' : 'Nothing is booked.'
+})
 </script>
 
 <template>
   <AppPage
-    title="Bookings"
-    :count="bookings && table.getRowModel().rows.length"
+    :tabs="legacyBookingPages"
+    :count="bookings && rows.length"
   >
+    <!-- The menu has it too, but that is put away on a phone -->
     <template #actions>
-      <Button as-child>
-        <NuxtLink to="/booking/new">
-          <Icon name="lucide:plus" />
-          New
-          <KbdGroup class="max-sm:hidden">
-            <Kbd>Alt</Kbd>
-            <Kbd>N</Kbd>
-          </KbdGroup>
-        </NuxtLink>
+      <Button
+        as-child
+        class="md:hidden"
+      >
+        <NuxtLink to="/booking/new">Book</NuxtLink>
       </Button>
     </template>
 
-    <div class="flex flex-wrap items-center gap-3">
-      <div class="relative w-full sm:w-72">
+    <template #tools>
+      <AppSegments
+        v-if="!startDateFilter"
+        v-model="when"
+        :options="whenOptions"
+        label="When"
+      />
+
+      <div class="relative min-w-40 flex-1 @5xl:max-w-64">
         <Icon
           name="lucide:search"
           class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
@@ -216,7 +125,7 @@ function open(row: Row<Booking>) {
         icon="lucide:building-2"
         placeholder="Any facility"
         aria-label="Filter by facility"
-        class="flex-1 sm:w-56 sm:flex-none"
+        class="min-w-36 flex-1 @5xl:max-w-52"
       />
 
       <Popover v-slot="{ close }">
@@ -260,15 +169,15 @@ function open(row: Row<Booking>) {
       </Popover>
 
       <Button
+        v-if="hasFilters"
         variant="ghost"
+        size="icon"
         aria-label="Clear filters"
-        :disabled="!hasFilters"
         @click="clearFilters"
       >
         <Icon name="lucide:funnel-x" />
-        <span class="max-sm:hidden">Clear</span>
       </Button>
-    </div>
+    </template>
 
     <Alert
       v-if="error"
@@ -279,56 +188,12 @@ function open(row: Row<Booking>) {
       <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again.' }}</AlertDescription>
     </Alert>
 
-    <DataTable
-      :table="table"
+    <ScheduleAgenda
+      :bookings="rows"
+      :now="now"
+      :time-zone="timeZone"
       :loading="isPending"
-      :empty="bookings?.length ? 'No bookings match.' : 'No bookings.'"
-      :row-height="61"
-      class="min-h-72"
-      @select="open"
-    >
-      <template #cell-startDateTime="{ row }">
-        <template v-if="row.original.startDateTime">
-          <span class="block truncate font-semibold">{{ df.format(row.original.startDateTime) }}</span>
-          <span class="block truncate text-muted-foreground tabular-nums">{{ tf.format(row.original.startDateTime) }}<template v-if="row.original.endDateTime"> – {{ tf.format(row.original.endDateTime) }}</template></span>
-        </template>
-      </template>
-
-      <template #cell-title="{ row }">
-        <span class="flex items-center gap-2">
-          <!-- For the keyboard, and to open in a tab of its own: the rest of the row is only for a mouse -->
-          <NuxtLink
-            :to="`/booking/${row.original.id}`"
-            class="min-w-0 truncate decoration-primary decoration-2 underline-offset-4 hover:underline"
-            @click.stop
-          >{{ row.original.title || 'Untitled' }}</NuxtLink>
-          <Badge
-            v-if="status(row.original)"
-            :variant="status(row.original) === 'Underway' ? 'default' : 'outline'"
-          >
-            {{ status(row.original) }}
-          </Badge>
-        </span>
-      </template>
-
-      <template #cell-contact="{ row }">
-        <span class="block truncate">{{ row.original.contactName }}</span>
-        <span class="block truncate text-muted-foreground tabular-nums">{{ row.original.contactPhone }}</span>
-      </template>
-
-      <template #cell-duration="{ row }">
-        <span class="whitespace-nowrap tabular-nums">{{ describeDuration(row.original) }}</span>
-      </template>
-
-      <template #cell-id="{ row }">
-        <NuxtLink
-          :to="`/booking/${row.original.id}`"
-          class="underline decoration-primary decoration-2 underline-offset-4 tabular-nums hover:decoration-4"
-          @click.stop
-        >
-          {{ row.original.id?.substring(0, 8) }}
-        </NuxtLink>
-      </template>
-    </DataTable>
+      :empty="empty"
+    />
   </AppPage>
 </template>
