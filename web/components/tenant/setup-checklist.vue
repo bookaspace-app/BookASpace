@@ -46,6 +46,7 @@ const steps = computed(() => [
 // Teams are optional, so an organization without them is set up
 const finished = computed(() => steps.value.every(step => step.done || step.optional))
 const shown = computed(() => wanted.value && loaded.value && !finished.value)
+defineExpose({ shown })
 
 function hide() {
   dismissed.value = true

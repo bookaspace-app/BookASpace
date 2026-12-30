@@ -229,9 +229,9 @@ test.describe('how to book', () => {
 
   test('is in the sidebar', async ({ page, goto, api }) => {
     await api(table())
-    await goto('/t/acme/timeline', { waitUntil: 'hydration' })
+    await goto('/t/acme', { waitUntil: 'hydration' })
 
-    await page.getByRole('link', { name: 'How to book' }).click()
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'How to book' }).click()
 
     await expect(page).toHaveURL(/\/t\/acme\/guide$/)
   })
@@ -243,7 +243,7 @@ test.describe('how to book', () => {
     await expect(page.getByTestId('welcome')).toHaveCount(0)
 
     await page.reload()
-    await expect(page.getByPlaceholder('Keyword search')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Timeline' })).toBeVisible()
     await page.waitForTimeout(500)
     await expect(page.getByTestId('welcome')).toHaveCount(0)
   })
@@ -253,7 +253,7 @@ test.describe('how to book', () => {
     await remember(page, { 'bookaspace:booking-tour-done': 'true' })
     await goto('/t/acme', { waitUntil: 'hydration' })
 
-    await expect(page.getByPlaceholder('Keyword search')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Timeline' })).toBeVisible()
     await page.waitForTimeout(500)
     await expect(page.getByTestId('welcome')).toHaveCount(0)
   })
@@ -262,7 +262,7 @@ test.describe('how to book', () => {
     await api(table('Admin'))
     await goto('/t/acme', { waitUntil: 'hydration' })
 
-    await expect(page.getByPlaceholder('Keyword search')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Timeline' })).toBeVisible()
     await page.waitForTimeout(500)
     await expect(page.getByTestId('welcome')).toHaveCount(0)
   })

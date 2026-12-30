@@ -7,10 +7,10 @@ export function useTenantPages() {
   const { path } = useTenant()
 
   return {
-    /** The same bookings, by day and by facility */
+    /** The same bookings, by facility and by day */
     bookings: computed<PageTab[]>(() => [
-      { label: 'Bookings', to: path() },
-      { label: 'Timeline', to: path('timeline') },
+      { label: 'Timeline', to: path() },
+      { label: 'List', to: path('list') },
     ]),
     people: computed<PageTab[]>(() => [
       { label: 'People', to: path('admin', 'members') },

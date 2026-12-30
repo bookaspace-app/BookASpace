@@ -89,7 +89,7 @@ test('it can be hidden for the organization, and stays hidden', async ({ page, g
   await expect(list(page)).toHaveCount(0)
 
   await page.reload()
-  await expect(page.getByPlaceholder('Keyword search')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Timeline' })).toBeVisible()
   await page.waitForTimeout(500)
   await expect(list(page)).toHaveCount(0)
   // And what it is worked out from isn't asked for again

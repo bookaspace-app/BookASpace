@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { startOfDayIn, type KnownBooking, type Slot } from '~/lib/slots'
-import { HOUR_WIDTH, WHOLE_DAY, slotAt } from '~/lib/timeline'
+import { HOUR_WIDTH, slotAt } from '~/lib/timeline'
 
 // The time that has been picked on the timeline, along the bottom of it: when it starts and ends can be changed here, to any time that is
 // free, and it is gone on with from here. It is also what is in the list, when nothing is picked.
@@ -28,7 +28,7 @@ const { tf, weekday } = useScheduleFormatter(() => props.timeZone)
 const times = computed(() => {
   if (!slot.value) return []
   const midnight = startOfDayIn(slot.value.start, props.timeZone)
-  return Array.from({ length: 24 * 60 / props.slotMinutes + 1 }, (_, i) => slotAt(i * props.slotMinutes / 60 * HOUR_WIDTH, midnight, props.timeZone, WHOLE_DAY, props.slotMinutes))
+  return Array.from({ length: 24 * 60 / props.slotMinutes + 1 }, (_, i) => slotAt(i * props.slotMinutes / 60 * HOUR_WIDTH, midnight, props.timeZone, HOUR_WIDTH, props.slotMinutes))
 })
 const isFree = (time: Date) => !props.bookings.some(b => b.startDateTime <= time && b.endDateTime > time)
 const starts = computed(() => times.value.slice(0, -1).filter(time => time >= props.now && isFree(time)))

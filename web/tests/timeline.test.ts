@@ -1,6 +1,7 @@
+import { CalendarDate } from '@internationalized/date'
 import { describe, expect, it } from 'vitest'
 import { startOfDayIn } from '../lib/slots'
-import { DAY_WIDTH, HOUR_WIDTH, dayStarts, hoursToDraw, layoutTimeline, positionOf, slotAt, type Scale, type TimelineBooking, type TimelineFacility } from '../lib/timeline'
+import { DAY_WIDTH, HOUR_WIDTH, STRETCH_DAYS, dayStarts, layoutTimeline, positionOf, slotAt, stretchesOver, type TimelineBooking, type TimelineFacility } from '../lib/timeline'
 
 const utc = (iso: string) => new Date(iso)
 
@@ -13,7 +14,7 @@ function booking(id: string, facilityId: string, start: string, end: string, fac
 }
 
 // Monday 5 October 2026 begins at 16:00 UTC on the Sunday, in Singapore
-const singapore = { timeZone: 'Asia/Singapore', from: utc('2026-10-04T16:00:00Z'), now: utc('2026-10-04T16:30:00Z') }
+const singapore = { timeZone: 'Asia/Singapore', from: utc('2026-10-04T16:00:00Z') }
 
 describe('where a booking is on the timeline', () => {
   it('is where its hour is in the organization, however far that is from UTC', () => {
@@ -62,9 +63,8 @@ describe('what the timeline draws', () => {
     expect(sections[1]!.rows[0]!.blocks.map(b => [b.booking.id, b.left, b.width])).toEqual([['a', 10 * HOUR_WIDTH, HOUR_WIDTH]])
   })
 
-  it('leaves out what is over, and what is not in the window', () => {
+  it('leaves out what is not in the window, and keeps what is over', () => {
     const sections = layout([
-      booking('over', 'hall', '2026-10-04T16:00:00Z', '2026-10-04T16:20:00Z'),
       booking('before', 'hall', '2026-10-03T02:00:00Z', '2026-10-03T03:00:00Z'),
       booking('after', 'hall', '2026-10-12T02:00:00Z', '2026-10-12T03:00:00Z'),
       booking('in', 'hall', '2026-10-05T02:00:00Z', '2026-10-05T03:00:00Z'),
@@ -113,66 +113,55 @@ describe('what the timeline draws', () => {
     expect(sections.map(s => s.rows.map(r => r.name))).toEqual([['Gym']])
   })
 
-  it('is only the facilities with bookings, if that is asked for, and nothing if none has', () => {
-    const one = layout([booking('a', 'field', '2026-10-05T02:00:00Z', '2026-10-05T03:00:00Z')], { onlyBooked: true })
-    const none = layout([], { onlyBooked: true })
+  it('is only the facilities with something booked in part of the window, if that is asked for, and nothing if none has', () => {
+    const bookings = [
+      booking('a', 'field', '2026-10-05T02:00:00Z', '2026-10-05T03:00:00Z'),
+      booking('b', 'hall', '2026-10-07T02:00:00Z', '2026-10-07T03:00:00Z'),
+    ]
+    const one = layout(bookings, { bookedIn: { from: singapore.from, to: utc('2026-10-05T16:00:00Z') } })
+    const none = layout(bookings, { bookedIn: { from: utc('2026-10-05T16:00:00Z'), to: utc('2026-10-06T16:00:00Z') } })
 
     expect(one.map(s => s.rows.map(r => r.name))).toEqual([['Field']])
     expect(none).toEqual([])
   })
 })
 
-describe('when only some hours of the day are drawn', () => {
-  const scale: Scale = { from: 7, to: 22, hourWidth: 60 }
-  const at = (iso: string) => positionOf(utc(iso), singapore.from, singapore.timeZone, scale)
+describe('the slot that is at a place', () => {
+  const hourWidth = 60
+  const at = (iso: string) => positionOf(utc(iso), singapore.from, singapore.timeZone, hourWidth)
 
-  it('starts from the first of them, on every day', () => {
-    // Ten in the morning on Monday, and on Tuesday
-    expect(at('2026-10-05T02:00:00Z')).toBe(3 * 60)
-    expect(at('2026-10-06T02:00:00Z')).toBe((15 + 3) * 60)
-  })
-
-  it('has a moment in the night at the edge of the day it is in', () => {
-    expect(at('2026-10-04T20:00:00Z')).toBe(0)
-    expect(at('2026-10-05T15:30:00Z')).toBe(15 * 60)
-    expect(at('2026-10-05T20:00:00Z')).toBe(15 * 60)
-  })
-
-  it('finds the slot that is at a place, and back', () => {
-    for (const iso of ['2026-10-04T23:00:00Z', '2026-10-05T02:30:00Z', '2026-10-05T13:30:00Z', '2026-10-06T02:00:00Z']) {
-      expect(slotAt(at(iso), singapore.from, singapore.timeZone, scale, 30).toISOString()).toBe(utc(iso).toISOString())
-      expect(slotAt(at(iso) + 29, singapore.from, singapore.timeZone, scale, 30).toISOString()).toBe(utc(iso).toISOString())
+  it('is the one that is drawn there, and is it until the next one starts', () => {
+    for (const iso of ['2026-10-04T16:00:00Z', '2026-10-05T02:30:00Z', '2026-10-05T15:30:00Z', '2026-10-06T02:00:00Z']) {
+      expect(slotAt(at(iso), singapore.from, singapore.timeZone, hourWidth, 30).toISOString()).toBe(utc(iso).toISOString())
+      expect(slotAt(at(iso) + 29, singapore.from, singapore.timeZone, hourWidth, 30).toISOString()).toBe(utc(iso).toISOString())
     }
   })
 
-  it('finds it by the wall clock on the day the clocks change', () => {
+  it('is by the wall clock on the day the clocks change', () => {
     // Clocks go back in London at 2 in the morning on 25 October 2026, so ten in the morning is 10:00 UTC, eleven hours after midnight
     const from = startOfDayIn(utc('2026-10-25T12:00:00Z'), 'Europe/London')
-    expect(slotAt(3 * 60, from, 'Europe/London', scale, 30).toISOString()).toBe('2026-10-25T10:00:00.000Z')
+    expect(slotAt(10 * hourWidth, from, 'Europe/London', hourWidth, 30).toISOString()).toBe('2026-10-25T10:00:00.000Z')
   })
 })
 
-describe('the hours that are drawn', () => {
-  const hours = (start: string, end: string, now?: string) =>
-    hoursToDraw([booking('b', 'hall', start, end)], singapore.timeZone, now ? utc(now) : undefined)
+describe('the stretches of days that bookings are asked for in', () => {
+  const names = (day: CalendarDate, days: number) => stretchesOver(day, days).map(String)
 
-  it('are the daytime, when that is when everything is', () => {
-    expect(hours('2026-10-05T01:00:00Z', '2026-10-05T03:00:00Z')).toEqual({ from: 7, to: 22 })
+  it('cover the days, one after the other', () => {
+    const first = new CalendarDate(2026, 12, 20)
+    const stretches = stretchesOver(first, 30)
+
+    expect(stretches[0]!.compare(first)).toBeLessThanOrEqual(0)
+    expect(stretches.at(-1)!.add({ days: STRETCH_DAYS }).compare(first.add({ days: 30 }))).toBeGreaterThanOrEqual(0)
+    expect(stretches.slice(1).map((stretch, i) => stretch.compare(stretches[i]!))).toEqual(stretches.slice(1).map(() => STRETCH_DAYS))
   })
 
-  it('go on for what is before or after it', () => {
-    // From 5:30 to 8 in the morning, and from 9 until 11:30 at night
-    expect(hours('2026-10-04T21:30:00Z', '2026-10-05T00:00:00Z')).toEqual({ from: 5, to: 22 })
-    expect(hours('2026-10-05T13:00:00Z', '2026-10-05T15:30:00Z')).toEqual({ from: 7, to: 24 })
-  })
+  it('are the same ones from whichever day in them', () => {
+    const [start] = stretchesOver(new CalendarDate(2026, 12, 20), 1)
 
-  it('are all of them for what goes over midnight, but not for what is all day', () => {
-    expect(hours('2026-10-05T14:00:00Z', '2026-10-05T18:00:00Z')).toEqual({ from: 0, to: 24 })
-    expect(hours('2026-10-04T16:00:00Z', '2026-10-05T16:00:00Z')).toEqual({ from: 7, to: 22 })
-  })
-
-  it('have now in them', () => {
-    expect(hoursToDraw([], singapore.timeZone, utc('2026-10-04T19:15:00Z'))).toEqual({ from: 3, to: 22 })
-    expect(hoursToDraw([], singapore.timeZone, utc('2026-10-05T15:15:00Z'))).toEqual({ from: 7, to: 24 })
+    for (let i = 0; i < STRETCH_DAYS; i++) {
+      expect(names(start!.add({ days: i }), 1)).toEqual([start!.toString()])
+    }
+    expect(names(start!.add({ days: STRETCH_DAYS }), 1)).not.toEqual([start!.toString()])
   })
 })

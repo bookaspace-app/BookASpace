@@ -51,10 +51,11 @@ Everything under `/t/:slug`, in the organization's time zone (not the browser's:
 
 | Address | For | What |
 |---|---|---|
-| `/t/:slug` | everyone in it | the bookings in a window of time, filtered by facility, and only mine |
+| `/t/:slug` | everyone in it | the timeline: a row for each facility, along days that go on for as long as they are scrolled, either way |
+| `/t/:slug/list` | everyone in it | the bookings by day, to come or past, filtered by words, by facility, and only mine |
 | `/t/:slug/bookings/:id` | everyone in it | one booking, changed or cancelled by whoever may |
 | `/t/:slug/book`, `/t/:slug/book/confirm` | everyone in it | pick a slot on the calendar, or several facilities and days with the builder, then confirm with a contact |
-| `/t/:slug/timeline` | everyone in it | a row for each facility, along the days of a window |
+| `/t/:slug/timeline` | everyone in it | goes to `/t/:slug`, for links from when the timeline was here |
 | `/t/:slug/guide` | everyone in it | how to book, with the walkthrough of the booking page a press away |
 | `/t/:slug/admin/settings` | admins | name, time zone, calling code, shortest booking, whether people wait to be let in, and turning off claiming from before accounts |
 | `/t/:slug/admin/teams`, `.../facilities` | admins | what people belong to, and what they can book |
@@ -90,7 +91,8 @@ Where the code is:
 An architect's drawing: ink on drafting paper, or a blueprint in dark mode. The components are [shadcn-vue](https://www.shadcn-vue.com)'s, in `components/ui/`, and
 are ours to change; `pnpm dlx shadcn-vue@latest add <name>` adds one, which then needs its corners and shadows taken off. What is made of them for this app is in
 `components/app/`: `<AppPage>`, `<AppForm>` and `<AppField>`, `<AppPicker>` (a list that can be searched), and the sidebar. The list and the
-timeline of bookings are in `components/schedule/`, for both ways of signing in.
+timeline of bookings are in `components/schedule/`, for both ways of signing in. The timeline (`board.vue`) has no end: it is a canvas of 800 days that is moved along
+before an edge of it is reached, with only the days around those on show drawn, and bookings are asked for in stretches of 14 days (`composables/tenant-schedule.ts`).
 
 - **Depth means one thing: press this.** The main action of a page is a solid (`.solid` in `assets/css/solid.css`, which the `default` `<Button>` has on it), and
   menus, dialogs and toasts lie on top. Other buttons are flat, and `outline` ones lift when they are pointed at. All else is flat, with

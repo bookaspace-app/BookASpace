@@ -1,3 +1,11 @@
+### 30/12/2026
+
+#### New
+
+- **Bookings** opens on the timeline. The list by day is in its **List** tab.
+- The timeline has no end. Scroll sideways, or drag the dates, to see any day, past or future.
+- Choose how many days fit on the timeline, from 1 to 30. Press a day to look closer at it.
+
 ### 30/09/2026
 
 #### New

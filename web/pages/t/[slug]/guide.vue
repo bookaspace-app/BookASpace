@@ -17,20 +17,20 @@ const walkthrough = computed(() => ({ path: path('book'), state: { tour: true } 
 
 const afterwards = computed(() => [
   {
-    title: 'Bookings',
-    description: 'Upcoming bookings, day by day. Use "Only mine" to see yours, and "Past" to see earlier ones.',
-    icon: 'lucide:calendar-days',
+    title: 'Timeline',
+    description: 'Every facility on one page. Scroll sideways to any day, and press a free time to book it.',
+    icon: 'lucide:chart-gantt',
     to: path(),
   },
   {
-    title: 'Timeline',
-    description: 'Every facility on one page. Press a free time to book it.',
-    icon: 'lucide:chart-gantt',
-    to: path('timeline'),
+    title: 'List',
+    description: 'Upcoming bookings, day by day. Use "Only mine" to see yours, and "Past" to see earlier ones.',
+    icon: 'lucide:calendar-days',
+    to: path('list'),
   },
   {
     title: 'Edit or cancel',
-    description: 'Open a booking from the list or the calendar. You can edit or cancel your own and your team\'s.',
+    description: 'Open a booking from the timeline, the list or the calendar. You can edit or cancel your own and your team\'s.',
     icon: 'lucide:pencil',
     to: path(),
   },

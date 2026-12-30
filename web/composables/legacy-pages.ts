@@ -3,10 +3,10 @@ import { useGetAuthMe } from '~/api'
 import type { PageTab } from '~/components/app/tabs.vue'
 import type { ScheduleEntry } from '~/lib/timeline'
 
-/** The same bookings, by day and by facility */
+/** The same bookings, by facility and by day */
 export const legacyBookingPages: PageTab[] = [
-  { label: 'Bookings', to: '/booking' },
-  { label: 'Timeline', to: '/booking/timeline' },
+  { label: 'Timeline', to: '/booking' },
+  { label: 'List', to: '/booking/list' },
 ]
 
 /** Bookings as the list and the timeline show them. Here a facility is known by its name, and a person by their phone number. */
