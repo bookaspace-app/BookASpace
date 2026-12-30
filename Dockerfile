@@ -1,37 +1,48 @@
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble AS base
+# syntax=docker/dockerfile:1
+# The API, the database migrator and the importer, in one image. Build from the repository root:
+#   docker build -t bookaspace .
+FROM eclipse-temurin:21-jdk-noble AS build
+WORKDIR /src
+# The wrapper comes first, so that the Kotlin Toolchain is downloaded once while only the sources change
+COPY kotlin ./
+ENV KOTLIN_CLI_NO_WELCOME_BANNER=1
+RUN --mount=type=cache,target=/root/.cache ./kotlin --version
+COPY project.yaml common.module-template.yaml libs.versions.toml ./
+COPY api ./api
+COPY api-test-fixtures ./api-test-fixtures
+COPY migrator ./migrator
+COPY importer ./importer
+# Three executable jars, each with its libraries inside
+RUN --mount=type=cache,target=/root/.cache \
+    ./kotlin package --format=executable-jar -m api -m migrator -m importer \
+    && mkdir /app \
+    && cp build/tasks/_api_executableJarJvm/api-jvm-executable.jar /app/api.jar \
+    && cp build/tasks/_migrator_executableJarJvm/migrator-jvm-executable.jar /app/migrator.jar \
+    && cp build/tasks/_importer_executableJarJvm/importer-jvm-executable.jar /app/importer.jar \
+    # Created here so it can be copied below, owned by the app user
+    && mkdir /app/keys
+
+FROM eclipse-temurin:21-jre-noble AS final
 # Hosts like Coolify run the container health check with curl inside the container, and time zones
 # other than UTC need tzdata
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl tzdata \
     && rm -rf /var/lib/apt/lists/*
-USER $APP_UID
+# Always user 1654, so a volume that was mounted for the keys before stays writable
+RUN groupadd --system --gid 1654 app \
+    && useradd --system --uid 1654 --gid app --no-create-home --shell /usr/sbin/nologin app
 WORKDIR /app
+COPY --from=build --chown=1654:1654 /app .
+USER app
 EXPOSE 8080
-EXPOSE 8081
-
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-ARG BUILD_CONFIGURATION=Release
-WORKDIR /src
-COPY ["Fbs.WebApi/Fbs.WebApi.csproj", "Fbs.WebApi/"]
-RUN dotnet restore "Fbs.WebApi/Fbs.WebApi.csproj"
-COPY . .
-WORKDIR "/src/Fbs.WebApi"
-RUN dotnet build "Fbs.WebApi.csproj" -c $BUILD_CONFIGURATION -o /app/build
-
-FROM build AS publish
-ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "Fbs.WebApi.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
-# The migrator goes in the same folder, so a hook that runs in the container can apply the schema:
-# dotnet Fbs.DbMigrator.dll apply. It shares the API's assemblies, so this adds little
-RUN dotnet publish "/src/Fbs.DbMigrator/Fbs.DbMigrator.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
-# Created here so it can be copied below, owned by the app user
-RUN mkdir /app/keys
-
-FROM base AS final
-WORKDIR /app
-COPY --from=publish /app/publish .
-# Data Protection key ring (see Program.cs). Mount a persistent volume here to keep users logged in
+# The API listens on every address, on port 8080 (PORT changes it)
+ENV PORT=8080
+# Where the key of the login cookie is kept. Mount a persistent volume here to keep users logged in
 # across redeploys. Owned by the app user so a new volume mounted over it is writable too.
-COPY --from=publish --chown=$APP_UID:$APP_UID /app/keys ./keys
-ENV DataProtection__KeysPath=/app/keys
-ENTRYPOINT ["dotnet", "Fbs.WebApi.dll"]
+ENV COOKIE_KEYS_PATH=/app/keys
+# The API is the default command, with the heap sized from the container's memory. The migrator is in the same image, and what a
+# hook that runs in the container uses to apply the schema:
+#   java -jar /app/migrator.jar apply [--create-database]
+#   java -jar /app/migrator.jar diff | list-tenants | suspend --tenant <slug> | purge-tenants ...
+# with DATABASE_URL, DATABASE_USER and DATABASE_PASSWORD in the environment, as for the API.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/api.jar"]

@@ -6,7 +6,7 @@ settings:
 
 importers:
 
-  Fbs.WebApp:
+  web:
     dependencies:
       '@clerk/nuxt':
         specifier: ^3.1.7

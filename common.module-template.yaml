@@ -1,0 +1,12 @@
+# What every module has in common
+settings:
+  kotlin:
+    version: 2.5.0
+    allWarningsAsErrors: true
+    # The hand-written layers that are being replaced are @Deprecated; until the last use of them is gone they are warnings and not errors
+    freeCompilerArgs: [ -Xjsr305=strict, "-Xwarning-level=DEPRECATION:warning" ]
+  jvm:
+    jdk:
+      version: 21
+    test:
+      freeJvmArgs: [ -Xmx512m ]

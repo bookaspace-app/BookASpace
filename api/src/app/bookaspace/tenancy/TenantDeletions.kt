@@ -1,0 +1,79 @@
+package app.bookaspace.tenancy
+
+import app.bookaspace.data.Repositories
+import app.bookaspace.members.Member
+import app.bookaspace.members.MemberRole
+import app.bookaspace.members.MemberStatus
+import app.bookaspace.tenants.Tenant
+import app.bookaspace.tenants.TenantStatus
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import java.util.UUID
+
+enum class DeletionOutcome {
+    /** It is to be deleted now, or it was, and is restored now. */
+    Changed,
+
+    /** There is no such organisation, or they are not an admin of it, which are told the same way. */
+    NotFound,
+
+    /** Asked to delete what is to be deleted, or to restore what isn't, or what is not theirs to: nothing was done. */
+    NotInThatState,
+}
+
+/** The outcome of [TenantDeletions.request], and when it is deleted for good, if it is now to be. */
+data class DeletionRequest(val outcome: DeletionOutcome, val deleteAfter: Instant?)
+
+/**
+ * An admin deleting their organisation, which is done in two steps so that a mistake, or a change of mind, can be undone: it
+ * is asked for, and nobody can use it from then, and it is deleted for good some days later, by [TenantPurges]. Until
+ * then any admin of it can restore it, from where they are told it is to be deleted, as everything else of it is refused.
+ */
+class TenantDeletions(private val repos: Repositories, private val limits: TenantLimits, private val clock: Clock = Clock.systemUTC()) {
+    private val audit = AuditLog(repos, clock)
+
+    /** The outcome, and when it is deleted for good, if it is now to be. */
+    suspend fun request(slug: String, accountId: UUID): DeletionRequest {
+        val deleteAfter = clock.instant().plusSeconds(limits.deletionGraceDays * 86_400L)
+        return repos.db.transaction {
+            val (tenant, admin) = find(slug, accountId) ?: return@transaction DeletionRequest(DeletionOutcome.NotFound, null)
+            if (tenant.status != TenantStatus.Active) return@transaction DeletionRequest(DeletionOutcome.NotInThatState, null)
+
+            repos.tenants.setStatus(tenant.id, TenantStatus.PendingDeletion, deleteAfter, clock.instant())
+            audit.write(
+                tenant.id,
+                admin.id,
+                "tenant.deletion_requested",
+                "Asked for the organisation to be deleted, on ${DAY.format(deleteAfter)} at the earliest.",
+                "tenant",
+                tenant.id,
+            )
+            DeletionRequest(DeletionOutcome.Changed, deleteAfter)
+        }
+    }
+
+    suspend fun restore(slug: String, accountId: UUID): DeletionOutcome =
+        repos.db.transaction {
+            val (tenant, admin) = find(slug, accountId) ?: return@transaction DeletionOutcome.NotFound
+            if (tenant.status != TenantStatus.PendingDeletion) return@transaction DeletionOutcome.NotInThatState
+
+            repos.tenants.setStatus(tenant.id, TenantStatus.Active, null, clock.instant())
+            audit.write(tenant.id, admin.id, "tenant.restored", "Restored the organisation, which was to be deleted.", "tenant", tenant.id)
+            DeletionOutcome.Changed
+        }
+
+    /** The organisation, locked, and the admin of it that the account is: nobody else can ask for this. */
+    private suspend fun find(slug: String, accountId: UUID): Pair<Tenant, Member>? {
+        val tenant = repos.tenants.lockBySlug(slug) ?: return null
+        val member = repos.members.findByAccount(tenant.id, accountId)?.takeIf { it.role == MemberRole.Admin && it.status == MemberStatus.Active } ?: return null
+        return tenant to member
+    }
+
+    private companion object {
+        /** `d MMMM yyyy` */
+        val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH).withZone(ZoneOffset.UTC)
+    }
+}

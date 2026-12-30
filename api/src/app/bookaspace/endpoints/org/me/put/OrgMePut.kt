@@ -1,0 +1,42 @@
+package app.bookaspace.endpoints.org.me.put
+
+import app.bookaspace.app.CoreServices
+import app.bookaspace.endpoints.org.get.OrgMe
+import app.bookaspace.http.putJson
+import app.bookaspace.http.Rules
+import app.bookaspace.tenancy.tenantContext
+import app.bookaspace.tenancy.tenantRoutes
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import kotlinx.serialization.Serializable
+
+@Serializable
+class MePutRequest(
+    /** What they are called in the organisation. While it is the name on their account, it changes when that does. */
+    val displayName: String = "",
+)
+
+private val requestRules: Rules<MePutRequest> = { check(it.displayName.trim().length in 1..200, "displayName", "The name has to be between 1 and 200 characters.") }
+
+/**
+ * `PUT /t/{slug}/me`: changes what the caller is called in the organisation, which is what everyone in it sees. Calling themselves by the name on
+ * their account again has it follow that name once more.
+ */
+fun Route.orgMePutRoutes(core: CoreServices) {
+    tenantRoutes(core) {
+        putJson<MePutRequest>("/me", requestRules) { request ->
+            val context = call.tenantContext
+            val displayName = request.displayName.trim()
+            var member = context.member
+            if (displayName != member.displayName) {
+                member = member.copy(displayName = displayName, updatedAt = core.clock.instant())
+                core.db.transaction {
+                    core.repos.members.save(member)
+                    core.audit.write(member.tenantId, member.id, "member.renamed", "Changed their name.", "member", member.id)
+                }
+            }
+
+            call.respond(OrgMe.of(member))
+        }
+    }
+}

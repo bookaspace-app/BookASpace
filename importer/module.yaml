@@ -1,0 +1,17 @@
+product: jvm/app
+
+apply:
+  - //common.module-template.yaml
+
+dependencies:
+  - //api
+  - $libs.clikt
+  - $libs.mysql.connector: runtime-only
+  - $libs.logback.classic: runtime-only
+
+test-dependencies:
+  - //api-test-fixtures
+
+settings:
+  jvm:
+    mainClass: app.bookaspace.importer.MainKt
