@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { getMeExport, getMeTelegramQueryKey, useDeleteMeTelegram, useGetMe, useGetMeTelegram, usePostMeTelegramLink } from '~/api'
 
 definePageMeta({
@@ -8,7 +9,6 @@ definePageMeta({
 
 useHead({ title: 'Your account' })
 
-const toast = useToast()
 const queryClient = useQueryClient()
 const { data: me } = useGetMe()
 const { canManageAccount, manageAccount } = useAccountSession()
@@ -21,7 +21,7 @@ watch(() => telegram.value?.linked, (linked) => {
   if (linked && connecting.value) {
     connecting.value = false
     linkUrl.value = undefined
-    toast.add({ title: 'Telegram is connected', color: 'success' })
+    toast.success('Telegram is connected')
   }
 })
 
@@ -34,7 +34,7 @@ async function connect() {
     window.open(link.url, '_blank', 'noopener')
   }
   catch (error) {
-    toast.add({ title: getErrorStatus(error) === 429 ? 'Too many attempts' : 'Couldn\'t create link', description: 'Try again in a moment.', color: 'error' })
+    toast.error(getErrorStatus(error) === 429 ? 'Too many attempts' : 'Couldn\'t create link', { description: 'Try again in a moment.' })
   }
 }
 
@@ -54,11 +54,7 @@ async function downloadMyData() {
     downloadJson('my-data.json', await getMeExport().unwrap())
   }
   catch (error) {
-    toast.add({
-      title: getErrorStatus(error) === 429 ? 'Too many attempts' : 'Couldn\'t export data',
-      description: 'Try again in a moment.',
-      color: 'error',
-    })
+    toast.error(getErrorStatus(error) === 429 ? 'Too many attempts' : 'Couldn\'t export data', { description: 'Try again in a moment.' })
   }
   finally {
     downloading.value = false
@@ -72,124 +68,133 @@ const fields = computed(() => [
 </script>
 
 <template>
-  <div class="space-y-6">
-    <UPageCard
-      title="Your account"
-      description="Manage your account details, notifications, and personal data."
-      variant="naked"
-    />
+  <div class="space-y-8">
+    <div>
+      <h1 class="type-display text-3xl">
+        Your account
+      </h1>
+      <p class="mt-2 text-muted-foreground">
+        Manage your account details, notifications, and personal data.
+      </p>
+    </div>
 
-    <UPageCard variant="subtle">
-      <template
-        v-for="(field, index) in fields"
-        :key="field.label"
-      >
-        <USeparator v-if="index > 0" />
-
-        <UFormField
-          :label="field.label"
-          :description="field.description"
-          class="flex max-sm:flex-col justify-between sm:items-center gap-4"
+    <div class="divide-y divide-border border-2 border-ink bg-card">
+      <dl class="divide-y divide-border">
+        <div
+          v-for="field in fields"
+          :key="field.label"
+          class="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 p-4"
         >
-          <UInput
-            :model-value="field.value ?? ''"
-            :aria-label="field.label"
-            class="w-full sm:w-64"
-            disabled
-          />
-        </UFormField>
-      </template>
-
-      <template v-if="canManageAccount">
-        <USeparator />
-
-        <div class="flex justify-end">
-          <UButton
-            label="Change name or email"
-            icon="lucide:user-pen"
-            color="neutral"
-            variant="subtle"
-            @click="manageAccount"
-          />
+          <dt class="text-sm">
+            <span class="font-semibold">{{ field.label }}</span>
+            <span class="block text-muted-foreground">{{ field.description }}</span>
+          </dt>
+          <dd class="min-w-0 font-semibold wrap-anywhere">
+            {{ field.value ?? 'None' }}
+          </dd>
         </div>
-      </template>
-    </UPageCard>
+      </dl>
+
+      <div
+        v-if="canManageAccount"
+        class="p-4 pb-5"
+      >
+        <Button
+          variant="outline"
+          @click="manageAccount"
+        >
+          <Icon name="lucide:user-pen" />
+          Change name or email
+        </Button>
+      </div>
+    </div>
 
     <AccountNames :me="me" />
 
-    <UPageCard
-      title="Your data"
-      description="Download your profile, memberships, and booking history as a JSON file."
-      variant="subtle"
-      icon="lucide:download"
-    >
-      <UButton
-        label="Download my data"
-        icon="lucide:download"
-        color="neutral"
-        variant="subtle"
-        :loading="downloading"
-        @click="downloadMyData"
-      />
-    </UPageCard>
-
-    <UPageCard
-      title="Telegram"
-      description="Receive booking updates across all your organizations on Telegram."
-      variant="subtle"
-      icon="simple-icons:telegram"
-    >
-      <div
-        v-if="telegram?.linked"
-        class="flex flex-wrap items-center gap-3"
-      >
-        <UBadge
-          label="Connected"
-          color="success"
-          variant="subtle"
-        />
-        <UButton
-          label="Connect another chat"
-          color="neutral"
-          variant="subtle"
-          :loading="makingLink"
-          @click="connect"
-        />
-        <UButton
-          label="Disconnect"
-          color="error"
-          variant="ghost"
-          :loading="disconnecting"
-          @click="disconnect"
-        />
+    <section class="space-y-2">
+      <div class="flex items-center gap-2.5">
+        <h2 class="type-title text-lg">
+          Telegram
+        </h2>
+        <Badge
+          v-if="telegram?.linked"
+          variant="success"
+        >
+          Connected
+        </Badge>
       </div>
 
-      <div
-        v-else
-        class="space-y-2"
-      >
-        <UButton
-          label="Connect Telegram"
-          icon="simple-icons:telegram"
-          :loading="makingLink"
-          @click="connect"
-        />
+      <div class="space-y-4 border-2 border-ink bg-card p-4 pb-5">
+        <p class="text-sm text-muted-foreground">
+          Receive booking updates across all your organizations on Telegram.
+        </p>
+
+        <div class="flex flex-wrap gap-3">
+          <template v-if="telegram?.linked">
+            <Button
+              variant="outline"
+              :loading="makingLink"
+              @click="connect"
+            >
+              Connect another chat
+            </Button>
+            <Button
+              variant="ghost"
+              class="text-destructive"
+              :loading="disconnecting"
+              @click="disconnect"
+            >
+              Disconnect
+            </Button>
+          </template>
+          <Button
+            v-else
+            :loading="makingLink"
+            @click="connect"
+          >
+            <Icon name="simple-icons:telegram" />
+            Connect Telegram
+          </Button>
+        </div>
+
         <p
-          v-if="connecting"
-          class="text-sm text-muted-foreground"
+          v-if="connecting && !telegram?.linked"
+          class="flex items-start gap-2 text-sm"
         >
+          <Spinner class="mt-0.5 shrink-0" />
           Press Start in Telegram to connect your account. This page will update automatically.
         </p>
-      </div>
 
-      <ULink
-        v-if="linkUrl"
-        :to="linkUrl"
-        target="_blank"
-        class="text-sm text-primary underline"
-      >
-        Telegram didn't open? Open the bot
-      </ULink>
-    </UPageCard>
+        <Button
+          v-if="linkUrl"
+          as-child
+          variant="link"
+        >
+          <NuxtLink
+            :to="linkUrl"
+            target="_blank"
+          >Telegram didn't open? Open the bot</NuxtLink>
+        </Button>
+      </div>
+    </section>
+
+    <section class="space-y-2">
+      <h2 class="type-title text-lg">
+        Your data
+      </h2>
+      <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-2 border-ink bg-card p-4 pe-5 pb-5">
+        <p class="max-w-xs text-sm text-muted-foreground">
+          Download your profile, memberships, and booking history as a JSON file.
+        </p>
+        <Button
+          variant="outline"
+          :loading="downloading"
+          @click="downloadMyData"
+        >
+          <Icon name="lucide:download" />
+          Download my data
+        </Button>
+      </div>
+    </section>
   </div>
 </template>

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { FormError } from '~/lib/form'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import type { OrgCalendar } from '~/composables/orgCalendar'
 
 const queryClient = useQueryClient()
-const toast = useToast()
 const { slug, isAdmin } = useTenant()
 const { dtf } = useTenantFormatter()
 
@@ -47,7 +47,7 @@ function complain(title: string, e: unknown, setErrors?: (errors: FormError[]) =
     setErrors(fields)
   }
   else {
-    toast.add({ title, description: getErrorReasons(e)[0] ?? 'Try again in a moment.', color: 'error' })
+    toast.error(title, { description: getErrorReasons(e)[0] ?? 'Try again in a moment.' })
   }
 }
 
@@ -81,7 +81,7 @@ async function start() {
   starting.value = true
   try {
     remember(await startOrgCalendar(slug.value, connect.calendarId.trim()))
-    toast.add({ title: 'Look on the calendar for the code', color: 'success' })
+    toast.success('Look on the calendar for the code')
   }
   catch (e) {
     complain('Couldn\'t connect the calendar', e, errors => connectForm.value?.setErrors(errors))
@@ -95,7 +95,7 @@ async function submitCode() {
   confirming.value = true
   try {
     remember(await confirmOrgCalendar(slug.value, confirm.code.trim()))
-    toast.add({ title: 'The calendar is connected', description: 'Bookings are copied to it.', color: 'success' })
+    toast.success('The calendar is connected', { description: 'Bookings are copied to it.' })
   }
   catch (e) {
     complain('That code wasn\'t accepted', e, errors => confirmForm.value?.setErrors(errors))
@@ -116,10 +116,10 @@ async function stop() {
       verificationExpiresAt: null,
       serviceAccountEmail: calendar.value?.serviceAccountEmail ?? null,
     })
-    toast.add({ title: 'Stopped copying to the calendar', color: 'success' })
+    toast.success('Stopped copying to the calendar')
   }
   catch (e) {
-    toast.add({ title: 'Could not disconnect calendar', description: getErrorReasons(e)[0] ?? 'Try again in a moment.', color: 'error' })
+    complain('Could not disconnect calendar', e)
   }
   finally {
     stopping.value = false
@@ -128,179 +128,187 @@ async function stop() {
 </script>
 
 <template>
-  <UPageCard
-    title="Google Calendar"
-    description="Sync bookings to a Google Calendar. Changes you make in Google Calendar won't sync back to BookASpace."
-    variant="subtle"
-    icon="lucide:calendar"
-  >
-    <UAlert
-      v-if="error"
-      title="Couldn't load calendar settings"
-      :description="getErrorReasons(error)[0] ?? 'Try again in a moment.'"
-      color="error"
-      variant="subtle"
-      icon="lucide:circle-alert"
-    />
+  <section class="space-y-2">
+    <h2 class="type-title text-lg">
+      Google Calendar
+    </h2>
 
-    <div
-      v-else-if="isPending"
-      class="flex items-center gap-2 text-sm text-muted-foreground"
-    >
-      <Icon
-        name="lucide:loader-circle"
-        class="size-4 animate-spin"
-      />
-      Loading calendar settings...
-    </div>
+    <div class="divide-y divide-border border-2 border-ink bg-card">
+      <p class="p-4 text-sm text-muted-foreground">
+        Sync bookings to a Google Calendar. Changes you make in Google Calendar won't sync back to BookASpace.
+      </p>
 
-    <div
-      v-else-if="calendar"
-      class="space-y-4"
-    >
-      <UAlert
-        v-if="calendar.status === 'Failed'"
-        title="Sync paused"
-        :description="calendar.lastError || 'Sync failed. Check that BookASpace has permission to edit the calendar, then reconnect.'"
-        color="error"
-        variant="subtle"
-        icon="lucide:circle-alert"
-      />
+      <div class="space-y-5 p-4">
+        <Alert
+          v-if="error"
+          variant="destructive"
+        >
+          <Icon name="lucide:circle-alert" />
+          <AlertTitle>Couldn't load calendar settings</AlertTitle>
+          <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again in a moment.' }}</AlertDescription>
+        </Alert>
 
-      <div
-        v-if="connected"
-        class="space-y-3"
-      >
-        <p class="text-sm">
-          Bookings are synced to <span class="font-medium">{{ calendar.calendarId }}</span>.
-        </p>
-        <UButton
-          label="Stop copying"
-          icon="lucide:calendar-x"
-          color="neutral"
-          variant="subtle"
-          :loading="stopping"
-          @click="stop"
-        />
-        <p class="text-sm text-muted-foreground">
-          Events already synced will stay on your Google Calendar.
-        </p>
+        <div
+          v-else-if="isPending"
+          class="flex items-center gap-2 text-sm text-muted-foreground"
+        >
+          <Spinner />
+          Loading calendar settings...
+        </div>
+
+        <template v-else-if="calendar">
+          <Alert
+            v-if="calendar.status === 'Failed'"
+            variant="destructive"
+          >
+            <Icon name="lucide:circle-alert" />
+            <AlertTitle>Sync paused</AlertTitle>
+            <AlertDescription>{{ calendar.lastError || 'Sync failed. Check that BookASpace has permission to edit the calendar, then reconnect.' }}</AlertDescription>
+          </Alert>
+
+          <div
+            v-if="connected"
+            class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 pe-1"
+          >
+            <div class="min-w-0 space-y-1 text-sm">
+              <p>
+                Bookings are synced to <span class="font-semibold wrap-anywhere">{{ calendar.calendarId }}</span>.
+              </p>
+              <p class="text-muted-foreground">
+                Events already synced will stay on your Google Calendar.
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              :loading="stopping"
+              @click="stop"
+            >
+              <Icon name="lucide:calendar-x" />
+              Stop copying
+            </Button>
+          </div>
+
+          <AppForm
+            v-else-if="showCode"
+            ref="confirmForm"
+            :state="confirm"
+            :validate="validateCode"
+            class="space-y-5"
+            @submit="submitCode"
+          >
+            <p class="text-sm">
+              Look for an event starting with "BookASpace" in <span class="font-semibold wrap-anywhere">{{ calendar.calendarId }}</span>, and enter the code from its title here.
+              <template v-if="until(calendar.verificationExpiresAt)">
+                Code expires {{ until(calendar.verificationExpiresAt) }}.
+              </template>
+            </p>
+            <AppField
+              v-slot="{ control }"
+              label="Code"
+              name="code"
+              required
+              class="sm:max-w-56"
+            >
+              <Input
+                v-bind="control"
+                v-model="confirm.code"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+              />
+            </AppField>
+            <div class="flex flex-wrap gap-3">
+              <Button
+                type="submit"
+                variant="outline"
+                :loading="confirming"
+              >
+                <Icon name="lucide:check" />
+                Confirm the code
+              </Button>
+              <Button
+                variant="ghost"
+                :disabled="confirming"
+                @click="replacing = true"
+              >
+                Use a different calendar
+              </Button>
+              <Button
+                variant="ghost"
+                :loading="stopping"
+                :disabled="confirming"
+                @click="stop"
+              >
+                Cancel
+              </Button>
+            </div>
+          </AppForm>
+
+          <AppForm
+            v-else-if="showConnect"
+            ref="connectForm"
+            :state="connect"
+            :validate="validateCalendar"
+            class="space-y-5"
+            @submit="start"
+          >
+            <p class="text-sm">
+              Share your Google Calendar with
+              <span
+                v-if="calendar.serviceAccountEmail"
+                class="font-semibold wrap-anywhere"
+              >{{ calendar.serviceAccountEmail }}</span>
+              <template v-else>
+                the service account
+              </template>
+              and give it permission to "Make changes to events".
+            </p>
+            <AppField
+              v-slot="{ control }"
+              label="Calendar id"
+              name="calendarId"
+              description="In Google Calendar settings, copy the Calendar ID under 'Integrate calendar'. It usually ends with @group.calendar.google.com."
+              required
+            >
+              <Input
+                v-bind="control"
+                v-model="connect.calendarId"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+              />
+            </AppField>
+            <div class="flex flex-wrap gap-3">
+              <!-- Not the orange, which is for saving the settings above -->
+              <Button
+                type="submit"
+                variant="outline"
+                :loading="starting"
+              >
+                <Icon name="lucide:calendar-plus" />
+                Connect the calendar
+              </Button>
+              <Button
+                v-if="calendar.status === 'Pending'"
+                variant="ghost"
+                :disabled="starting"
+                @click="replacing = false"
+              >
+                Back to verification
+              </Button>
+              <Button
+                v-if="calendar.status === 'Failed' || calendar.status === 'Disabled'"
+                variant="ghost"
+                :loading="stopping"
+                :disabled="starting"
+                @click="stop"
+              >
+                Stop copying
+              </Button>
+            </div>
+          </AppForm>
+        </template>
       </div>
-
-      <UForm
-        v-else-if="showCode"
-        ref="confirmForm"
-        :state="confirm"
-        :validate="validateCode"
-        class="space-y-4"
-        @submit="submitCode"
-      >
-        <p class="text-sm">
-          Look for an event starting with "BookASpace" in <span class="font-medium">{{ calendar.calendarId }}</span>, and enter the code from its title here.
-          <template v-if="until(calendar.verificationExpiresAt)">
-            Code expires {{ until(calendar.verificationExpiresAt) }}.
-          </template>
-        </p>
-        <UFormField
-          label="Code"
-          name="code"
-          required
-        >
-          <UInput
-            v-model="confirm.code"
-            class="w-full sm:w-56"
-            autocomplete="off"
-            spellcheck="false"
-          />
-        </UFormField>
-        <div class="flex flex-wrap gap-2">
-          <UButton
-            type="submit"
-            label="Confirm the code"
-            icon="lucide:check"
-            :loading="confirming"
-          />
-          <UButton
-            type="button"
-            label="Use a different calendar"
-            color="neutral"
-            variant="ghost"
-            :disabled="confirming"
-            @click="replacing = true"
-          />
-          <UButton
-            type="button"
-            label="Cancel"
-            color="neutral"
-            variant="ghost"
-            :loading="stopping"
-            :disabled="confirming"
-            @click="stop"
-          />
-        </div>
-      </UForm>
-
-      <UForm
-        v-else-if="showConnect"
-        ref="connectForm"
-        :state="connect"
-        :validate="validateCalendar"
-        class="space-y-4"
-        @submit="start"
-      >
-        <p
-          v-if="calendar.serviceAccountEmail"
-          class="text-sm text-muted-foreground"
-        >
-          Share your Google Calendar with <span class="text-foreground">{{ calendar.serviceAccountEmail }}</span> with permission to "Make changes to events".
-        </p>
-        <p
-          v-else
-          class="text-sm text-muted-foreground"
-        >
-          Share your Google Calendar with the service account and give it permission to "Make changes to events".
-        </p>
-        <UFormField
-          label="Calendar id"
-          name="calendarId"
-          description="In Google Calendar settings, copy the Calendar ID under 'Integrate calendar'. It usually ends with @group.calendar.google.com."
-          required
-        >
-          <UInput
-            v-model="connect.calendarId"
-            class="w-full"
-            autocomplete="off"
-            spellcheck="false"
-          />
-        </UFormField>
-        <div class="flex flex-wrap gap-2">
-          <UButton
-            type="submit"
-            label="Connect the calendar"
-            icon="lucide:calendar-plus"
-            :loading="starting"
-          />
-          <UButton
-            v-if="calendar.status === 'Pending'"
-            type="button"
-            label="Back to verification"
-            color="neutral"
-            variant="ghost"
-            :disabled="starting"
-            @click="replacing = false"
-          />
-          <UButton
-            v-if="calendar.status === 'Failed' || calendar.status === 'Disabled'"
-            type="button"
-            label="Stop copying"
-            color="neutral"
-            variant="ghost"
-            :loading="stopping"
-            :disabled="starting"
-            @click="stop"
-          />
-        </div>
-      </UForm>
     </div>
-  </UPageCard>
+  </section>
 </template>
