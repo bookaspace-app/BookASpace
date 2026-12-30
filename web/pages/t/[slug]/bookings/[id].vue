@@ -329,7 +329,7 @@ const details = computed(() => {
                 v-bind="control"
                 v-model="state.start"
                 type="datetime-local"
-                class="tabular-nums dark:scheme-dark"
+                class="tabular-nums"
                 :step="(org?.slotMinutes ?? 30) * 60"
                 :disabled="hasStarted"
               />
@@ -343,7 +343,7 @@ const details = computed(() => {
                 v-bind="control"
                 v-model="state.end"
                 type="datetime-local"
-                class="tabular-nums dark:scheme-dark"
+                class="tabular-nums"
                 :step="(org?.slotMinutes ?? 30) * 60"
                 :disabled="isOver"
               />

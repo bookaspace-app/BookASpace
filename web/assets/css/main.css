@@ -66,6 +66,9 @@
 }
 
 .dark {
+  /* Scrollbars, and the browser's own pickers */
+  color-scheme: dark;
+
   --background: #0d1a3a;
   --foreground: #eaf0ff;
   --card: #12234b;
