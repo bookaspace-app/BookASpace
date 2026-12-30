@@ -99,6 +99,8 @@ fun Route.membersRoutes(core: CoreServices) {
                             // The admins are locked before anything is decided from them, or two admins making each other members at the same moment would each see
                             // the other still there
                             val admins = members.lockActiveAdmins(tenantId)
+                            // Whoever asks was an admin when the request was let in. One who has been removed since could otherwise let themselves back in
+                            if (admins.none { it.id == context.member.id }) throw Refusal(403, "admin-only", "Only an admin can do this.")
                             val before = members.lock(tenantId, id) ?: return@transaction null
 
                             // Letting somebody back in is one more person, though they are on the list already
