@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { h } from 'vue'
-import { getLocalTimeZone, today, type CalendarDate } from '@internationalized/date'
-import type { TableColumn } from '@nuxt/ui'
-import type { Column, ColumnFiltersState, FilterFn, HeaderContext } from '@tanstack/vue-table'
+import { getLocalTimeZone, today, type DateValue } from '@internationalized/date'
+import { getCoreRowModel, getFilteredRowModel, getSortedRowModel, useVueTable, type ColumnDef, type ColumnFiltersState, type ColumnSizingState, type FilterFn, type Row, type SortingState, type Updater } from '@tanstack/vue-table'
 import { useGetBooking, useGetFacility, type BookingWithUser } from '~/api'
 import DataTableHeader from '~/components/data-table-header.vue'
 
@@ -16,7 +15,8 @@ const router = useRouter()
 const { df, tf } = useFormatter()
 
 const { data: facilities } = useGetFacility()
-const { data: bookings, isPending: bookingsIsPending } = useGetBooking()
+const { data: bookings, isPending, error } = useGetBooking()
+const now = useNow({ interval: 60_000 })
 
 // Keyboard shortcuts: alt+n for a new booking, / to focus the keyword search
 const activeElement = useActiveElement()
@@ -34,28 +34,19 @@ const keys = useMagicKeys({
   },
 })
 
-const keywordSearchInput = useTemplateRef('keywordSearchInput')
+const keywordSearch = useTemplateRef('keywordSearch')
 
 whenever(() => !!keys['Alt_KeyN']?.value, async () => {
   await router.push('/booking/new')
 })
 
 whenever(() => !!keys['slash']?.value && notUsingInput.value, () => {
-  keywordSearchInput.value?.inputRef?.focus()
+  keywordSearch.value?.$el.focus()
 })
 
 // Filters
 const globalFilter = ref('')
 const columnFilters = ref<ColumnFiltersState>([])
-const columnSizing = ref<Record<string, number>>({})
-
-// UTable only re-computes its rows when table state changes, not when `data` does,
-// so hand it a fresh filter array once it has received newly (re)fetched bookings.
-watch(bookings, () => {
-  columnFilters.value = [...columnFilters.value]
-}, { flush: 'post' })
-
-const globalFilterFields = ['id', 'title', 'facilityName', 'contactName', 'contactPhone'] as const
 
 const facilityOptions = computed(() => facilities.value?.map(f => f.name).filter((n): n is string => !!n) ?? [])
 
@@ -64,8 +55,8 @@ const facilityFilter = computed<string[]>({
   set: value => setColumnFilter('facilityName', value.length ? value : undefined),
 })
 
-const startDateFilter = computed<CalendarDate | undefined>({
-  get: () => columnFilters.value.find(f => f.id === 'startDateTime')?.value as CalendarDate | undefined,
+const startDateFilter = computed<DateValue | undefined>({
+  get: () => columnFilters.value.find(f => f.id === 'startDateTime')?.value as DateValue | undefined,
   set: value => setColumnFilter('startDateTime', value),
 })
 
@@ -81,6 +72,8 @@ function clearFilters() {
   columnFilters.value = []
 }
 
+const globalFilterFields = ['id', 'title', 'facilityName', 'contactName', 'contactPhone'] as const
+
 const globalFilterFn: FilterFn<Booking> = (row, _columnId, value: string) => {
   const query = value.toLowerCase()
   return globalFilterFields.some(field => String(row.original[field] ?? '').toLowerCase().includes(query))
@@ -90,7 +83,7 @@ const facilityFilterFn: FilterFn<Booking> = (row, columnId, value: string[]) => 
   return !value?.length || value.includes(row.getValue<string>(columnId))
 }
 
-const startDateFilterFn: FilterFn<Booking> = (row, columnId, value: CalendarDate) => {
+const startDateFilterFn: FilterFn<Booking> = (row, columnId, value: DateValue) => {
   const date = row.getValue<Date | undefined>(columnId)
   if (!value || !date) return !value
   return date.getFullYear() === value.year && date.getMonth() + 1 === value.month && date.getDate() === value.day
@@ -102,31 +95,77 @@ function durationInHours(booking: Booking) {
   return (booking.endDateTime.getTime() - booking.startDateTime.getTime()) / (1000 * 60 * 60)
 }
 
-// Once a column has been resized, pin its width and truncate overflowing text
-function sizedColumn(column: TableColumn<Booking>, label: string): TableColumn<Booking> {
-  const style = ({ column }: { column: Column<Booking> }): Record<string, string> => columnSizing.value[column.id]
-    ? { width: `${column.getSize()}px`, minWidth: `${column.getSize()}px`, maxWidth: `${column.getSize()}px` }
-    : {}
-
-  return Object.assign(column, {
-    header: ({ header }: HeaderContext<Booking, unknown>) => h(DataTableHeader, { header, label }),
-    meta: {
-      style: { th: style, td: style },
-      class: { td: ({ column }: { column: Column<Booking> }) => columnSizing.value[column.id] ? 'truncate' : '' },
-    },
-  })
+function describeDuration(booking: Booking) {
+  const hours = durationInHours(booking)
+  return hours === undefined ? '' : `${hours} ${hours === 1 ? 'hour' : 'hours'}`
 }
 
-const columns: TableColumn<Booking>[] = [
-  sizedColumn({ accessorKey: 'id', enableSorting: false }, 'ID'),
-  sizedColumn({ accessorKey: 'facilityName', filterFn: facilityFilterFn }, 'Facility'),
-  sizedColumn({ accessorKey: 'title' }, 'Title'),
-  sizedColumn({ id: 'duration', accessorFn: durationInHours, enableSorting: false }, 'Duration'),
-  sizedColumn({ accessorKey: 'startDateTime', sortingFn: 'datetime', filterFn: startDateFilterFn }, 'Start'),
-  sizedColumn({ id: 'contact', accessorFn: b => `${b.contactName} (${b.contactPhone})`, enableSorting: false }, 'Contact'),
-]
+/** A column is resized from as wide as it is drawn, which isn't what the table thinks it is until then. */
+function startResizing(id: string, event: Event) {
+  const target = event.target as Element
+  const width = target.closest('[role="separator"]') && target.closest('th')?.offsetWidth
+  if (width) {
+    columnSizing.value = { ...columnSizing.value, [id]: width }
+  }
+}
 
-function onSelect(_: Event, row: { original: Booking }) {
+const column = (id: string, label: string, rest: Partial<ColumnDef<Booking>>): ColumnDef<Booking> => ({
+  id,
+  minSize: 96,
+  header: ({ header }) => h(DataTableHeader, {
+    header: header as never,
+    label,
+    onMousedownCapture: (event: Event) => startResizing(id, event),
+    onTouchstartCapture: (event: Event) => startResizing(id, event),
+  }),
+  ...rest,
+} as ColumnDef<Booking>)
+
+const sorting = ref<SortingState>([])
+const columnSizing = ref<ColumnSizingState>({})
+
+function setTo<T>(state: Ref<T>) {
+  return (change: Updater<T>) => {
+    state.value = typeof change === 'function' ? (change as (old: T) => T)(state.value) : change
+  }
+}
+
+const table = useVueTable({
+  get data() { return bookings.value ?? [] },
+  columns: [
+    column('startDateTime', 'Start', { accessorFn: b => b.startDateTime, sortingFn: 'datetime', filterFn: startDateFilterFn }),
+    column('facilityName', 'Facility', { accessorFn: b => b.facilityName, filterFn: facilityFilterFn }),
+    column('title', 'Title', { accessorFn: b => b.title }),
+    column('contact', 'Contact', { accessorFn: b => `${b.contactName} (${b.contactPhone})`, enableSorting: false }),
+    column('duration', 'Duration', { accessorFn: durationInHours, enableSorting: false }),
+    column('id', 'ID', { accessorFn: b => b.id, enableSorting: false }),
+  ],
+  state: {
+    get sorting() { return sorting.value },
+    get globalFilter() { return globalFilter.value },
+    get columnFilters() { return columnFilters.value },
+    get columnSizing() { return columnSizing.value },
+  },
+  onSortingChange: setTo(sorting),
+  onColumnSizingChange: setTo(columnSizing),
+  enableColumnResizing: true,
+  columnResizeMode: 'onChange',
+  globalFilterFn,
+  getRowId: b => b.id ?? '',
+  getCoreRowModel: getCoreRowModel(),
+  getFilteredRowModel: getFilteredRowModel(),
+  getSortedRowModel: getSortedRowModel(),
+})
+
+function status(booking: Booking) {
+  if (!booking.startDateTime || !booking.endDateTime || booking.startDateTime > now.value) {
+    return undefined
+  }
+
+  return booking.endDateTime <= now.value ? 'Over' : 'Underway'
+}
+
+function open(row: Row<Booking>) {
   if (row.original.id) {
     router.push(`/booking/${row.original.id}`)
   }
@@ -134,168 +173,156 @@ function onSelect(_: Event, row: { original: Booking }) {
 </script>
 
 <template>
-  <UDashboardPanel id="bookings">
-    <template #header>
-      <AppNavbar title="Bookings">
-        <template #trailing>
-          <UBadge
-            v-if="bookings"
-            :label="bookings.length"
-            variant="subtle"
-          />
-        </template>
-
-        <template #right>
-          <UButton
-            to="/booking/new"
-            icon="lucide:plus"
-            label="New"
-          >
-            <template #trailing>
-              <span class="hidden sm:inline-flex items-center gap-0.5">
-                <UKbd
-                  value="alt"
-                  size="sm"
-                  class="bg-white/20 text-primary-foreground ring-0"
-                />
-                <UKbd
-                  value="N"
-                  size="sm"
-                  class="bg-white/20 text-primary-foreground ring-0"
-                />
-              </span>
-            </template>
-          </UButton>
-        </template>
-      </AppNavbar>
+  <AppPage
+    title="Bookings"
+    :count="bookings && table.getRowModel().rows.length"
+  >
+    <template #actions>
+      <Button as-child>
+        <NuxtLink to="/booking/new">
+          <Icon name="lucide:plus" />
+          New
+          <KbdGroup class="max-sm:hidden">
+            <Kbd>Alt</Kbd>
+            <Kbd>N</Kbd>
+          </KbdGroup>
+        </NuxtLink>
+      </Button>
     </template>
 
-    <template #body>
-      <div class="flex flex-wrap items-center gap-2">
-        <UInput
-          ref="keywordSearchInput"
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="relative w-full sm:w-72">
+        <Icon
+          name="lucide:search"
+          class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+        />
+        <Input
+          ref="keywordSearch"
           v-model="globalFilter"
-          icon="lucide:search"
           placeholder="Keyword search"
           aria-label="Keyword search"
-          class="w-full sm:w-72"
-        >
-          <template #trailing>
-            <UKbd
-              value="/"
-              class="hidden sm:inline-flex"
-            />
-          </template>
-        </UInput>
-
-        <USelectMenu
-          v-model="facilityFilter"
-          :items="facilityOptions"
-          multiple
-          icon="lucide:building-2"
-          placeholder="Any facility"
-          aria-label="Filter by facility"
-          class="min-w-0 flex-1 sm:w-56 sm:flex-none"
+          class="pl-9 sm:pr-10"
         />
-
-        <UPopover>
-          <UButton
-            color="neutral"
-            variant="outline"
-            icon="lucide:calendar"
-            :label="startDateFilter ? df.format(startDateFilter.toDate(getLocalTimeZone())) : 'Any date'"
-            aria-label="Filter by start date"
-          />
-
-          <template #content="{ close }">
-            <div class="p-2">
-              <UCalendar
-                v-model="startDateFilter"
-                @update:model-value="close"
-              />
-              <div class="flex justify-between gap-2 border-t border-border pt-2">
-                <UButton
-                  label="Today"
-                  color="neutral"
-                  variant="ghost"
-                  size="sm"
-                  @click="startDateFilter = today(getLocalTimeZone()); close()"
-                />
-                <UButton
-                  label="Clear"
-                  color="neutral"
-                  variant="ghost"
-                  size="sm"
-                  :disabled="!startDateFilter"
-                  @click="startDateFilter = undefined; close()"
-                />
-              </div>
-            </div>
-          </template>
-        </UPopover>
-
-        <UButton
-          type="button"
-          color="neutral"
-          variant="ghost"
-          icon="lucide:funnel-x"
-          aria-label="Clear filters"
-          :disabled="!hasFilters"
-          @click="clearFilters"
-        >
-          <span class="hidden sm:inline">Clear</span>
-        </UButton>
+        <Kbd class="absolute top-1/2 right-3 -translate-y-1/2 max-sm:hidden">
+          /
+        </Kbd>
       </div>
 
-      <UTable
-        v-model:global-filter="globalFilter"
-        v-model:column-filters="columnFilters"
-        v-model:column-sizing="columnSizing"
-        :data="bookings ?? []"
-        :columns="columns"
-        :loading="bookingsIsPending"
-        :global-filter-options="{ globalFilterFn }"
-        :column-sizing-options="{ enableColumnResizing: true, columnResizeMode: 'onChange' }"
-        :get-row-id="(row: Booking) => row.id ?? ''"
-        :virtualize="{ estimateSize: 53 }"
-        empty="No bookings."
-        class="flex-1 min-h-0 border border-border"
-        :ui="{
-          base: 'border-separate border-spacing-0',
-          thead: 'sticky top-0 z-[1] bg-card/90 backdrop-blur',
-          th: 'relative border-b border-border',
-          td: 'border-b border-border',
-          separator: 'hidden',
-        }"
-        @select="onSelect"
-      >
-        <template #id-cell="{ row }">
-          <ULink
-            :to="`/booking/${row.original.id}`"
-            class="font-mono text-primary hover:underline"
+      <AppPicker
+        v-model="facilityFilter"
+        :items="facilityOptions"
+        multiple
+        icon="lucide:building-2"
+        placeholder="Any facility"
+        aria-label="Filter by facility"
+        class="flex-1 sm:w-56 sm:flex-none"
+      />
+
+      <Popover v-slot="{ close }">
+        <PopoverTrigger as-child>
+          <Button
+            variant="secondary"
+            class="font-normal"
+            aria-label="Filter by start date"
           >
-            {{ row.original.id?.substring(0, 8) }}
-          </ULink>
-        </template>
+            <Icon name="lucide:calendar" />
+            {{ startDateFilter ? df.format(startDateFilter.toDate(getLocalTimeZone())) : 'Any date' }}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          class="w-auto p-0"
+        >
+          <Calendar
+            v-model="startDateFilter"
+            initial-focus
+            @update:model-value="close"
+          />
+          <div class="flex justify-between gap-2 border-t border-border p-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              @click="startDateFilter = today(getLocalTimeZone()); close()"
+            >
+              Today
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              :disabled="!startDateFilter"
+              @click="startDateFilter = undefined; close()"
+            >
+              Clear
+            </Button>
+          </div>
+        </PopoverContent>
+      </Popover>
 
-        <template #facilityName-cell="{ row }">
-          <span class="font-medium text-foreground">{{ row.original.facilityName }}</span>
-        </template>
+      <Button
+        variant="ghost"
+        aria-label="Clear filters"
+        :disabled="!hasFilters"
+        @click="clearFilters"
+      >
+        <Icon name="lucide:funnel-x" />
+        <span class="max-sm:hidden">Clear</span>
+      </Button>
+    </div>
 
-        <template #duration-cell="{ getValue }">
-          {{ getValue() }} {{ getValue() === 1 ? 'hour' : 'hours' }}
-        </template>
+    <Alert
+      v-if="error"
+      variant="destructive"
+    >
+      <Icon name="lucide:circle-alert" />
+      <AlertTitle>Couldn't load the bookings</AlertTitle>
+      <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again.' }}</AlertDescription>
+    </Alert>
 
-        <template #startDateTime-cell="{ row }">
-          <template v-if="row.original.startDateTime">
-            {{ df.format(row.original.startDateTime) }}, {{ tf.format(row.original.startDateTime) }}
-          </template>
+    <DataTable
+      :table="table"
+      :loading="isPending"
+      :empty="bookings?.length ? 'No bookings match.' : 'No bookings.'"
+      :row-height="61"
+      class="min-h-72"
+      @select="open"
+    >
+      <template #cell-startDateTime="{ row }">
+        <template v-if="row.original.startDateTime">
+          <span class="block truncate font-semibold">{{ df.format(row.original.startDateTime) }}</span>
+          <span class="block truncate text-muted-foreground tabular-nums">{{ tf.format(row.original.startDateTime) }}<template v-if="row.original.endDateTime"> – {{ tf.format(row.original.endDateTime) }}</template></span>
         </template>
+      </template>
 
-        <template #contact-cell="{ row }">
-          {{ row.original.contactName }} <span class="text-muted-foreground">({{ row.original.contactPhone }})</span>
-        </template>
-      </UTable>
-    </template>
-  </UDashboardPanel>
+      <template #cell-title="{ row }">
+        <span class="flex items-center gap-2">
+          <span class="min-w-0 truncate">{{ row.original.title }}</span>
+          <Badge
+            v-if="status(row.original)"
+            :variant="status(row.original) === 'Underway' ? 'default' : 'outline'"
+          >
+            {{ status(row.original) }}
+          </Badge>
+        </span>
+      </template>
+
+      <template #cell-contact="{ row }">
+        <span class="block truncate">{{ row.original.contactName }}</span>
+        <span class="block truncate text-muted-foreground tabular-nums">{{ row.original.contactPhone }}</span>
+      </template>
+
+      <template #cell-duration="{ row }">
+        <span class="whitespace-nowrap tabular-nums">{{ describeDuration(row.original) }}</span>
+      </template>
+
+      <template #cell-id="{ row }">
+        <NuxtLink
+          :to="`/booking/${row.original.id}`"
+          class="underline decoration-primary decoration-2 underline-offset-4 tabular-nums hover:decoration-4"
+          @click.stop
+        >
+          {{ row.original.id?.substring(0, 8) }}
+        </NuxtLink>
+      </template>
+    </DataTable>
+  </AppPage>
 </template>

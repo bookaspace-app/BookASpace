@@ -27,7 +27,7 @@ const router = useRouter()
 const { df, tf } = useFormatter()
 
 const { data: facilities, isPending: facilitiesIsPending } = useGetFacility()
-const { data: bookings, isPending: bookingsIsPending } = useGetBooking()
+const { data: bookings, isPending: bookingsIsPending, error } = useGetBooking()
 
 const now = useNow({ interval: 60_000 })
 
@@ -69,10 +69,7 @@ const facilityItems = computed(() => {
   for (const [name, group] of groupByFacility.value) {
     groups.set(group, [...(groups.get(group) ?? []), name])
   }
-  return [...groups].map(([group, names]) => [
-    { type: 'label' as const, label: group },
-    ...names.map(name => ({ label: name, value: name })),
-  ])
+  return [...groups].map(([label, names]) => ({ label, options: names.map(name => ({ label: name, value: name })) }))
 })
 
 const selectedFacilities = computed({
@@ -181,233 +178,239 @@ function open(booking: Booking) {
 </script>
 
 <template>
-  <UDashboardPanel id="timeline">
-    <template #header>
-      <AppNavbar title="Timeline">
-        <template #trailing>
-          <UBadge
-            v-if="!isPending"
-            :label="upcomingCount"
-            variant="subtle"
-          />
-        </template>
-
-        <template #right>
-          <UButton
-            to="/booking/new"
-            icon="lucide:plus"
-            label="New"
-          />
-        </template>
-      </AppNavbar>
+  <AppPage
+    title="Timeline"
+    :count="isPending ? undefined : upcomingCount"
+  >
+    <template #actions>
+      <Button as-child>
+        <NuxtLink to="/booking/new">
+          <Icon name="lucide:plus" />
+          New
+        </NuxtLink>
+      </Button>
     </template>
 
-    <template #body>
-      <div class="flex flex-wrap items-center gap-2">
-        <USelectMenu
-          v-model="selectedFacilities"
-          :items="facilityItems"
-          value-key="value"
-          multiple
-          icon="lucide:building-2"
-          placeholder="All facilities"
-          aria-label="Filter by facility"
-          class="min-w-0 flex-1 sm:w-72 sm:flex-none"
-        />
+    <div class="flex flex-wrap items-center gap-3">
+      <AppPicker
+        v-model="selectedFacilities"
+        :items="facilityItems"
+        multiple
+        icon="lucide:building-2"
+        placeholder="All facilities"
+        aria-label="Filter by facility"
+        class="flex-1 sm:w-72 sm:flex-none"
+      />
 
-        <USelect
-          v-model="rangeQuery"
-          :items="rangeOptions"
-          icon="lucide:calendar-range"
+      <Select v-model="rangeQuery">
+        <SelectTrigger
           aria-label="Days to show"
-          class="w-32"
-        />
-
-        <USwitch
-          v-model="onlyBooked"
-          label="Only with bookings"
-          class="mx-1"
-        />
-
-        <UButton
-          type="button"
-          color="neutral"
-          variant="ghost"
-          icon="lucide:funnel-x"
-          aria-label="Clear filters"
-          :disabled="!hasFilters"
-          @click="clearFilters"
+          class="w-36"
         >
-          <span class="hidden sm:inline">Clear</span>
-        </UButton>
-
-        <UButton
-          type="button"
-          color="neutral"
-          variant="outline"
-          icon="lucide:locate-fixed"
-          class="sm:ml-auto"
-          @click="scrollToNow"
-        >
-          <span class="hidden sm:inline">Now</span>
-        </UButton>
-      </div>
-
-      <div
-        v-if="selectedFacilities.length"
-        class="flex flex-wrap items-center gap-1.5"
-      >
-        <UButton
-          v-for="name in selectedFacilities"
-          :key="name"
-          color="primary"
-          variant="subtle"
-          size="xs"
-          trailing-icon="lucide:x"
-          :label="name"
-          :aria-label="`Remove ${name} from the filter`"
-          @click="toggleFacility(name)"
-        />
-      </div>
-
-      <div
-        v-if="isPending"
-        class="flex flex-1 items-center justify-center text-muted-foreground"
-      >
-        <Icon
-          name="lucide:loader-circle"
-          class="size-6 animate-spin"
-        />
-      </div>
-
-      <div
-        v-else-if="!sections.length"
-        class="flex flex-1 flex-col items-center justify-center gap-2 text-center text-muted-foreground"
-      >
-        <Icon
-          name="lucide:calendar-x"
-          class="size-8"
-        />
-        <p>No facilities to show.</p>
-        <UButton
-          v-if="hasFilters"
-          label="Clear filters"
-          color="neutral"
-          variant="outline"
-          @click="clearFilters"
-        />
-      </div>
-
-      <div
-        v-else
-        ref="scroller"
-        class="flex-1 min-h-0 overflow-auto border border-border"
-      >
-        <div
-          class="relative"
-          :style="{ width: `calc(10rem + ${totalWidth}px)` }"
-        >
-          <!-- Days and hours -->
-          <div class="sticky top-0 z-30 flex border-b border-border bg-card">
-            <div class="sticky left-0 z-40 w-40 shrink-0 border-r border-border bg-card" />
-            <div
-              v-for="day in dayColumns"
-              :key="day.getTime()"
-              class="shrink-0 border-r border-border"
-              :style="{ width: `${DAY_WIDTH}px` }"
-            >
-              <div class="sticky left-40 w-max px-2 py-1 text-xs font-medium text-foreground">
-                {{ df.format(day) }}
-              </div>
-              <div class="flex">
-                <span
-                  v-for="hour in HOURS"
-                  :key="hour"
-                  class="shrink-0 border-l border-border/60 pl-1 text-[10px] text-muted-foreground"
-                  :style="{ width: `${HOUR_WIDTH}px` }"
-                >
-                  <template v-if="hour % 3 === 0">{{ String(hour).padStart(2, '0') }}</template>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Now marker -->
-          <div
-            class="pointer-events-none absolute bottom-0 top-0 z-[5] w-0.5 bg-red-500"
-            :style="{ left: `calc(10rem + ${nowPosition}px)` }"
-          />
-
-          <template
-            v-for="section in sections"
-            :key="section.group"
+          <Icon name="lucide:calendar-range" />
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem
+            v-for="option in rangeOptions"
+            :key="option.value"
+            :value="option.value"
           >
-            <div class="sticky left-0 z-10 flex w-full border-b border-border bg-muted">
-              <span class="sticky left-0 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {{ section.group }}
+            {{ option.label }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+
+      <AppSwitchField
+        v-model="onlyBooked"
+        label="Only with bookings"
+      />
+
+      <Button
+        variant="ghost"
+        aria-label="Clear filters"
+        :disabled="!hasFilters"
+        @click="clearFilters"
+      >
+        <Icon name="lucide:funnel-x" />
+        <span class="max-sm:hidden">Clear</span>
+      </Button>
+
+      <Button
+        variant="outline"
+        class="me-1 sm:ml-auto"
+        @click="scrollToNow"
+      >
+        <Icon name="lucide:locate-fixed" />
+        Now
+      </Button>
+    </div>
+
+    <div
+      v-if="selectedFacilities.length"
+      class="flex flex-wrap items-center gap-2"
+    >
+      <Button
+        v-for="name in selectedFacilities"
+        :key="name"
+        variant="secondary"
+        size="xs"
+        :aria-label="`Remove ${name} from the filter`"
+        @click="toggleFacility(name)"
+      >
+        {{ name }}
+        <Icon name="lucide:x" />
+      </Button>
+    </div>
+
+    <Alert
+      v-if="error"
+      variant="destructive"
+    >
+      <Icon name="lucide:circle-alert" />
+      <AlertTitle>Couldn't load the bookings</AlertTitle>
+      <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again.' }}</AlertDescription>
+    </Alert>
+
+    <div
+      v-if="isPending"
+      class="flex flex-1 items-center justify-center"
+    >
+      <Spinner class="size-6" />
+    </div>
+
+    <Empty v-else-if="!sections.length">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon name="lucide:calendar-x" />
+        </EmptyMedia>
+        <EmptyTitle>No facilities to show.</EmptyTitle>
+      </EmptyHeader>
+      <EmptyContent v-if="hasFilters">
+        <Button
+          variant="outline"
+          @click="clearFilters"
+        >
+          Clear filters
+        </Button>
+      </EmptyContent>
+    </Empty>
+
+    <div
+      v-else
+      ref="scroller"
+      class="min-h-0 flex-1 overflow-auto border-2 border-ink bg-card"
+    >
+      <div
+        class="relative"
+        :style="{ width: `calc(10rem + ${totalWidth}px)` }"
+      >
+        <!-- Days and hours -->
+        <div class="sticky top-0 z-30 flex border-b-2 border-ink bg-card">
+          <div class="sticky left-0 z-40 w-40 shrink-0 border-r-2 border-ink bg-card" />
+          <div
+            v-for="day in dayColumns"
+            :key="day.getTime()"
+            class="shrink-0 border-r border-ink"
+            :style="{ width: `${DAY_WIDTH}px` }"
+          >
+            <div class="type-title sticky left-40 w-max px-2 py-1.5 text-sm">
+              {{ df.format(day) }}
+            </div>
+            <div class="flex">
+              <span
+                v-for="hour in HOURS"
+                :key="hour"
+                class="shrink-0 border-l border-border pl-1 text-[11px] text-muted-foreground tabular-nums"
+                :style="{ width: `${HOUR_WIDTH}px` }"
+              >
+                <template v-if="hour % 3 === 0">{{ String(hour).padStart(2, '0') }}</template>
               </span>
             </div>
+          </div>
+        </div>
+
+        <!-- Now marker, behind the bookings -->
+        <div
+          class="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-destructive"
+          :style="{ left: `calc(10rem + ${nowPosition}px)` }"
+          data-testid="now-marker"
+        />
+
+        <template
+          v-for="section in sections"
+          :key="section.group"
+        >
+          <div class="sticky left-0 z-10 flex w-full border-b border-ink bg-muted">
+            <span class="sticky left-0 px-3 py-1 text-xs font-semibold">
+              {{ section.group }}
+            </span>
+          </div>
+
+          <div
+            v-for="row in section.rows"
+            :key="row.facility"
+            class="flex h-14 border-b border-border"
+          >
+            <button
+              type="button"
+              class="sticky left-0 z-10 w-40 shrink-0 truncate border-r-2 border-ink bg-card px-3 text-left text-sm font-semibold -outline-offset-2 hover:bg-accent"
+              :title="selectedFacilities.includes(row.facility) ? 'Show all facilities' : `Only show ${row.facility}`"
+              @click="selectedFacilities = selectedFacilities.length === 1 && selectedFacilities[0] === row.facility ? [] : [row.facility]"
+            >
+              {{ row.facility }}
+            </button>
 
             <div
-              v-for="row in section.rows"
-              :key="row.facility"
-              class="flex h-12 border-b border-border"
+              class="relative shrink-0"
+              :style="{
+                'width': `${totalWidth}px`,
+                'backgroundImage': 'repeating-linear-gradient(to right, transparent 0, transparent calc(var(--day) - 1px), var(--ink) calc(var(--day) - 1px), var(--ink) var(--day))',
+                '--day': `${DAY_WIDTH}px`,
+              }"
             >
-              <button
-                type="button"
-                class="sticky left-0 z-10 w-40 shrink-0 cursor-pointer truncate border-r border-border bg-card px-3 text-left text-sm font-medium text-foreground hover:bg-muted"
-                :title="selectedFacilities.includes(row.facility) ? 'Show all facilities' : `Only show ${row.facility}`"
-                @click="selectedFacilities = selectedFacilities.length === 1 && selectedFacilities[0] === row.facility ? [] : [row.facility]"
+              <Tooltip
+                v-for="block in row.blocks"
+                :key="block.booking.id"
+                :delay-duration="100"
               >
-                {{ row.facility }}
-              </button>
-
-              <div
-                class="relative shrink-0"
-                :style="{
-                  'width': `${totalWidth}px`,
-                  'backgroundImage': 'repeating-linear-gradient(to right, transparent 0, transparent calc(var(--day) - 1px), var(--ui-border) calc(var(--day) - 1px), var(--ui-border) var(--day))',
-                  '--day': `${DAY_WIDTH}px`,
-                }"
-              >
-                <!-- Tooltips are a fixed height by default, which cuts off the background behind multiple lines -->
-                <UTooltip
-                  v-for="block in row.blocks"
-                  :key="block.booking.id"
-                  :delay-duration="100"
-                  :ui="{ content: 'h-auto' }"
-                >
+                <TooltipTrigger as-child>
+                  <!-- A solid for each booking: orange once it is underway -->
                   <button
                     type="button"
-                    class="absolute inset-y-1.5 cursor-pointer overflow-hidden px-2 text-left text-xs font-medium ring-1 ring-inset transition-colors"
+                    class="solid absolute top-2 bottom-3.5 text-left text-xs font-semibold"
                     :class="isUnderway(block.booking)
-                      ? 'bg-primary text-primary-foreground ring-primary hover:bg-primary/90'
-                      : 'bg-primary/15 text-foreground ring-primary/40 hover:bg-primary/25'"
+                      ? 'solid-primary bg-primary text-primary-foreground'
+                      : 'bg-secondary hover:bg-accent'"
                     :style="{ left: `${block.left}px`, width: `${Math.max(block.width, 4)}px` }"
                     :aria-label="`${row.facility}: ${block.booking.title}, ${describe(block.booking)}`"
                     @click="open(block.booking)"
                   >
-                    <span class="block truncate">{{ block.booking.title }}</span>
+                    <span class="block truncate px-1.5">{{ block.booking.title }}</span>
                   </button>
+                </TooltipTrigger>
 
-                  <template #content>
-                    <div class="space-y-0.5 p-1 text-xs">
-                      <p class="font-semibold">
-                        {{ block.booking.title }}
-                      </p>
-                      <p>{{ row.facility }}</p>
-                      <p>{{ describe(block.booking) }}</p>
-                      <p v-if="block.booking.contactName">
-                        {{ block.booking.contactName }} ({{ block.booking.contactPhone }})
-                      </p>
-                    </div>
-                  </template>
-                </UTooltip>
-              </div>
+                <TooltipContent class="space-y-0.5 py-2">
+                  <p class="font-bold">
+                    {{ block.booking.title }}
+                  </p>
+                  <p>{{ row.facility }}</p>
+                  <p>{{ describe(block.booking) }}</p>
+                  <p v-if="block.booking.contactName">
+                    {{ block.booking.contactName }} ({{ block.booking.contactPhone }})
+                  </p>
+                  <p
+                    v-if="block.booking.user?.name"
+                    class="opacity-80"
+                  >
+                    Booked by {{ block.booking.user.name }}
+                  </p>
+                </TooltipContent>
+              </Tooltip>
             </div>
-          </template>
-        </div>
+          </div>
+        </template>
       </div>
-    </template>
-  </UDashboardPanel>
+    </div>
+  </AppPage>
 </template>

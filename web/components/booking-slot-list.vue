@@ -47,36 +47,36 @@ function problem(index: number) {
       class="flex items-center gap-3 py-2"
       :data-clash="!!problem(index) || undefined"
     >
-      <span class="w-5 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{{ index + 1 }}</span>
+      <span class="w-5 shrink-0 text-right text-xs text-muted-foreground tabular-nums">{{ index + 1 }}</span>
 
-      <div class="min-w-0 flex-1">
-        <p class="truncate text-sm font-medium text-foreground">
+      <div class="min-w-0 flex-1 text-sm">
+        <p class="truncate font-semibold">
           {{ slot.facilityName }}
         </p>
-        <p class="truncate text-xs text-muted-foreground">
-          {{ describeSlot(slot, df, tf).date }} · {{ describeSlot(slot, df, tf).time }}
+        <p class="truncate tabular-nums">
+          {{ describeSlot(slot, df, tf).date }}, {{ describeSlot(slot, df, tf).time }}
         </p>
         <p
           v-if="problem(index)"
-          class="mt-0.5 flex items-center gap-1 text-xs text-destructive"
+          class="mt-0.5 flex items-center gap-1.5 font-medium text-destructive"
         >
           <Icon
             name="lucide:circle-alert"
-            class="size-3.5 shrink-0"
+            class="size-4 shrink-0"
           />
           <span class="truncate">{{ problem(index) }}</span>
         </p>
       </div>
 
-      <UButton
+      <Button
         v-if="removable"
-        color="neutral"
         variant="ghost"
-        size="sm"
-        icon="lucide:x"
+        size="icon-sm"
         :aria-label="`Remove ${slot.facilityName}, ${describeSlot(slot, df, tf).date}`"
         @click="emit('remove', index)"
-      />
+      >
+        <Icon name="lucide:x" />
+      </Button>
     </li>
   </ol>
 </template>

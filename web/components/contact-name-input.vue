@@ -2,13 +2,10 @@
 // Free-text input for a contact's name, with suggestions from the roster
 // and from saved contacts the user has used before.
 // Picking a suggestion emits `select` with the person's phone number so callers can fill it in.
-const model = defineModel<string | null | undefined>()
+// What else is given to it (id, placeholder, what ties it to its label) is for the input.
+const model = defineModel<string>({ required: true })
 
-const props = defineProps<{
-  id?: string
-  placeholder?: string
-  disabled?: boolean
-}>()
+defineOptions({ inheritAttrs: false })
 
 const emit = defineEmits<{
   select: [option: { name: string, phone: string }]
@@ -24,8 +21,8 @@ const anchor = useTemplateRef<HTMLElement>('anchor')
 const listId = useId()
 
 const suggestions = computed(() => {
-  const query = model.value?.trim()
-  const q = query?.toLowerCase() ?? ''
+  const query = model.value.trim()
+  const q = query.toLowerCase()
   const rollPhones = new Set<string>()
 
   const rollOptions = (() => {
@@ -48,7 +45,7 @@ const suggestions = computed(() => {
     .filter((contact) => {
       if (rollPhones.has(contact.phone)) return false
       if (!q) return true
-      return contact.name.toLowerCase().includes(q) || contact.phone.includes(query!)
+      return contact.name.toLowerCase().includes(q) || contact.phone.includes(query)
     })
     .map(contact => ({ phone: contact.phone, name: contact.name, saved: true }))
 
@@ -59,8 +56,8 @@ watch(suggestions, () => {
   highlighted.value = -1
 })
 
-function onInput(value: string | number | null | undefined) {
-  open.value = !!String(value ?? '').trim()
+function onInput(event: Event) {
+  open.value = !!(event.target as HTMLInputElement).value.trim()
 }
 
 function toggle() {
@@ -105,56 +102,52 @@ function onInteractOutside(e: Event) {
 </script>
 
 <template>
-  <UPopover
-    v-model:open="open"
-    :content="{
-      align: 'start',
-      sideOffset: 4,
-      onOpenAutoFocus: (e: Event) => e.preventDefault(),
-      onCloseAutoFocus: (e: Event) => e.preventDefault(),
-      onInteractOutside,
-    }"
-    :ui="{ content: 'w-(--reka-popper-anchor-width) max-h-72 overflow-y-auto p-1' }"
-  >
-    <template #anchor>
+  <Popover v-model:open="open">
+    <PopoverAnchor as-child>
       <div
         ref="anchor"
-        class="w-full"
+        class="relative"
       >
-        <UInput
-          :id="props.id"
+        <Input
+          v-bind="$attrs"
           v-model="model"
-          :placeholder="placeholder"
-          :disabled="disabled"
-          :loading="rosterIsPending"
           autocomplete="off"
           role="combobox"
           aria-autocomplete="list"
           :aria-expanded="open"
           :aria-controls="listId"
           :aria-activedescendant="highlighted >= 0 ? `${listId}-${highlighted}` : undefined"
-          class="w-full"
-          :ui="{ trailing: 'pe-1' }"
-          @update:model-value="onInput"
+          class="pr-10"
+          @input="onInput"
           @keydown="onKeydown"
+        />
+        <Spinner
+          v-if="rosterIsPending"
+          class="absolute top-1/2 right-3 -translate-y-1/2"
+        />
+        <button
+          v-else
+          type="button"
+          aria-label="Show suggestions"
+          tabindex="-1"
+          class="absolute inset-y-0 right-0 flex w-10 items-center justify-center"
+          @click="toggle"
         >
-          <template #trailing>
-            <UButton
-              color="neutral"
-              variant="link"
-              size="sm"
-              icon="lucide:chevron-down"
-              aria-label="Show suggestions"
-              tabindex="-1"
-              :disabled="disabled"
-              @click="toggle"
-            />
-          </template>
-        </UInput>
+          <Icon
+            name="lucide:chevron-down"
+            class="size-4"
+          />
+        </button>
       </div>
-    </template>
+    </PopoverAnchor>
 
-    <template #content>
+    <PopoverContent
+      align="start"
+      class="max-h-72 w-(--reka-popover-trigger-width) overflow-y-auto p-1"
+      @open-auto-focus.prevent
+      @close-auto-focus.prevent
+      @interact-outside="onInteractOutside"
+    >
       <ul
         :id="listId"
         role="listbox"
@@ -165,14 +158,14 @@ function onInteractOutside(e: Event) {
           :key="`${option.saved ? 'saved' : 'roll'}-${option.phone}`"
           role="option"
           :aria-selected="index === highlighted"
-          class="flex cursor-pointer items-center justify-between gap-3 px-2 py-1.5 text-sm"
-          :class="index === highlighted ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/50'"
+          class="flex cursor-pointer items-center justify-between gap-3 px-2 py-2 text-sm"
+          :class="index === highlighted && 'bg-accent text-accent-foreground'"
           @pointerdown.prevent
           @click="select(option)"
           @pointermove="highlighted = index"
         >
           <span class="truncate">{{ option.name }}</span>
-          <span class="shrink-0 text-xs text-muted-foreground">
+          <span class="shrink-0 text-xs tabular-nums">
             <template v-if="option.saved">Saved · </template>{{ option.phone }}
           </span>
         </li>
@@ -183,6 +176,6 @@ function onInteractOutside(e: Event) {
           No contacts found. You can still enter a name manually.
         </li>
       </ul>
-    </template>
-  </UPopover>
+    </PopoverContent>
+  </Popover>
 </template>

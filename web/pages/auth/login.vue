@@ -1,30 +1,30 @@
 <script setup lang="ts">
-import type { FormError } from '~/lib/form'
 import { useGetAuthMe, usePostAuthLogin } from '~/api'
+import type { FormError } from '~/lib/form'
 
 definePageMeta({
   layout: 'landing',
 })
 
 const { data: me } = useGetAuthMe()
+const form = useTemplateRef('form')
 const showSignUpOnTelegramButton = ref(false)
 
 const router = useRouter()
-const toast = useToast()
 const { mutate: mutateLogin, isPending: isPendingLogin } = usePostAuthLogin()
 
 const state = reactive({
   phone: '',
 })
 
-// Mask the input as 9999-9999
+// Mask the input as 9999-9999. It is drawn as it was typed first, or the input isn't told of what is taken out again.
 watch(() => state.phone, (value) => {
   const digits = value.replace(/\D/g, '').slice(0, 8)
   const masked = digits.length > 4 ? `${digits.slice(0, 4)}-${digits.slice(4)}` : digits
   if (masked !== value) {
     state.phone = masked
   }
-})
+}, { flush: 'post' })
 
 function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
@@ -40,47 +40,22 @@ function validate(values: typeof state): FormError[] {
   return errors
 }
 
-function onFormError() {
-  toast.add({
-    title: 'Please check your phone number.',
-    color: 'error',
-    icon: 'lucide:circle-x',
-    duration: 3000,
-  })
-}
-
-function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
-  const phone = `65${data.phone.replace('-', '')}`
+function submit() {
+  const phone = `65${state.phone.replace('-', '')}`
 
   mutateLogin({
     body: { phone },
   }, {
     onError(error) {
-      const e = getProblemDetails(error)
-      for (const error of e?.errors ?? []) {
-        if (error.code === 'EX02') {
-          showSignUpOnTelegramButton.value = true
-        }
-
-        toast.add({
-          title: error.reason ?? 'Unable to send verification code',
-          color: 'error',
-          icon: 'lucide:circle-x',
-          duration: 3000,
-        })
+      if (getErrorCodes(error).includes('EX02')) {
+        showSignUpOnTelegramButton.value = true
       }
 
       // The API answers with a bare 401 when an OTP was requested less than a minute ago
-      if (!e?.errors?.length) {
-        toast.add({
-          title: error.status === 401
-            ? 'Please wait a minute before requesting another code.'
-            : 'Something went wrong. Please try again.',
-          color: 'error',
-          icon: 'lucide:circle-x',
-          duration: 3000,
-        })
-      }
+      const message = getErrorReasons(error).join(' ') || (error.status === 401
+        ? 'Please wait a minute before requesting another code.'
+        : 'Something went wrong. Please try again.')
+      form.value?.setErrors([{ name: 'phone', message }])
     },
     async onSuccess() {
       await router.push({
@@ -94,77 +69,71 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
 
 <template>
   <div class="flex flex-1 justify-center px-4 py-10 lg:py-20">
-    <div class="w-full max-w-sm">
-      <UPageCard variant="subtle">
-        <div class="space-y-1.5">
-          <h1 class="text-2xl font-semibold text-foreground">
+    <div class="w-full max-w-md">
+      <Card class="gap-6 py-6 sm:py-8">
+        <CardHeader class="gap-2.5 sm:px-8">
+          <h1 class="type-display text-4xl">
             Login
           </h1>
-          <p class="text-sm text-muted-foreground">
-            Use your registered phone number to login.
-          </p>
-        </div>
+          <CardDescription>Use your registered phone number to login.</CardDescription>
+        </CardHeader>
 
-        <UForm
-          :state="state"
-          :validate="validate"
-          :validate-on="['input']"
-          class="flex flex-col gap-4"
-          @submit="onFormSubmit"
-          @error="onFormError"
-        >
-          <UFormField
-            label="Phone number"
-            name="phone"
+        <CardContent class="sm:px-8">
+          <AppForm
+            ref="form"
+            :state="state"
+            :validate="validate"
+            class="flex flex-col gap-5 pe-1 pb-1.5"
+            @submit="submit"
           >
-            <UInput
-              id="phone"
-              v-model="state.phone"
-              type="tel"
-              inputmode="numeric"
-              autocomplete="tel-national"
-              placeholder="Example: 8888-9999"
-              size="xl"
-              class="w-full"
-              :disabled="isPendingLogin"
-              :ui="{ base: 'ps-13', leading: 'pointer-events-none' }"
+            <AppField
+              v-slot="{ control }"
+              label="Phone number"
+              name="phone"
             >
-              <template #leading>
-                <span class="text-sm text-muted-foreground">+65</span>
-              </template>
-            </UInput>
-          </UFormField>
+              <PhoneInput
+                v-bind="control"
+                v-model="state.phone"
+                autocomplete="tel-national"
+                placeholder="8888-9999"
+                class="h-14 text-xl font-semibold placeholder:font-normal md:text-xl"
+              />
+            </AppField>
 
-          <UButton
-            v-if="showSignUpOnTelegramButton"
-            to="https://t.me/temasek_facility_booking_bot"
-            target="_blank"
-            icon="simple-icons:telegram"
-            label="Sign up on Telegram"
-            color="neutral"
-            variant="outline"
-            size="lg"
-            block
-          />
+            <Button
+              type="submit"
+              size="lg"
+              :loading="isPendingLogin"
+            >
+              Login
+            </Button>
 
-          <UButton
-            :loading="isPendingLogin"
-            type="submit"
-            label="Login"
-            size="lg"
-            block
-          />
-        </UForm>
-      </UPageCard>
+            <Button
+              v-if="showSignUpOnTelegramButton"
+              as-child
+              variant="outline"
+              size="lg"
+            >
+              <a
+                href="https://t.me/temasek_facility_booking_bot"
+                target="_blank"
+              >
+                <Icon name="simple-icons:telegram" />
+                Sign up on Telegram
+              </a>
+            </Button>
+          </AppForm>
+        </CardContent>
+      </Card>
 
       <p
         v-if="me?.phone"
-        class="mt-5 text-center text-sm text-muted-foreground"
+        class="mt-5 text-center text-sm"
       >
         You are already logged in as
         <NuxtLink
           to="/booking"
-          class="font-semibold text-foreground hover:underline"
+          class="font-semibold tabular-nums underline decoration-primary decoration-2 underline-offset-4 hover:decoration-4"
         >
           {{ me?.phone }}
         </NuxtLink>

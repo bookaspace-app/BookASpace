@@ -5,7 +5,7 @@ definePageMeta({
   layout: 'app',
 })
 
-const { data: me } = useGetAuthMe()
+const { data: me, isPending } = useGetAuthMe()
 
 const fields = computed(() => [
   { label: 'Name', description: 'Your display name in the system', value: me.value?.name },
@@ -16,42 +16,38 @@ const fields = computed(() => [
 </script>
 
 <template>
-  <UDashboardPanel id="profile">
-    <template #header>
-      <AppNavbar title="Your profile" />
-    </template>
+  <AppPage title="Your profile">
+    <Card class="mx-auto w-full max-w-3xl gap-0 pb-0">
+      <CardHeader class="border-b-2 border-ink pb-5 [.border-b]:pb-5">
+        <CardTitle>Profile</CardTitle>
+        <CardDescription>Your profile information and linked notification settings.</CardDescription>
+      </CardHeader>
 
-    <template #body>
-      <div class="w-full lg:max-w-2xl mx-auto">
-        <UPageCard
-          title="Profile"
-          description="Your profile information and linked notification settings."
-          variant="naked"
-          class="mb-4"
-        />
-
-        <UPageCard variant="subtle">
-          <template
-            v-for="(field, index) in fields"
-            :key="field.label"
-          >
-            <USeparator v-if="index > 0" />
-
-            <UFormField
-              :label="field.label"
-              :description="field.description"
-              class="flex max-sm:flex-col justify-between sm:items-center gap-4"
-            >
-              <UInput
-                :model-value="field.value ?? ''"
-                :aria-label="field.label"
-                class="w-full sm:w-64"
-                disabled
-              />
-            </UFormField>
-          </template>
-        </UPageCard>
-      </div>
-    </template>
-  </UDashboardPanel>
+      <dl class="divide-y divide-border">
+        <div
+          v-for="field in fields"
+          :key="field.label"
+          class="grid gap-x-6 gap-y-2 px-5 py-4 sm:grid-cols-2 sm:items-center"
+        >
+          <dt>
+            <span class="block font-semibold">{{ field.label }}</span>
+            <span class="block text-sm text-muted-foreground">{{ field.description }}</span>
+          </dt>
+          <dd class="min-w-0 break-words tabular-nums">
+            <Skeleton
+              v-if="isPending"
+              class="h-5 w-40"
+            />
+            <template v-else-if="field.value">
+              {{ field.value }}
+            </template>
+            <span
+              v-else
+              class="text-muted-foreground"
+            >Not set</span>
+          </dd>
+        </div>
+      </dl>
+    </Card>
+  </AppPage>
 </template>

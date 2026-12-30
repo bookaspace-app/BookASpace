@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date'
-import type { DropdownMenuItem } from '@nuxt/ui'
-import { useGetAuthMe, useGetBooking, useGetBookingById, type BookingWithUser } from '~/api'
+import { CalendarDate, getLocalTimeZone, today, type DateValue } from '@internationalized/date'
+import { toast } from 'vue-sonner'
+import { useGetAuthMe, useGetBooking, useGetBookingById } from '~/api'
+import type { FormError } from '~/lib/form'
 
 definePageMeta({
   layout: 'app',
@@ -9,17 +10,16 @@ definePageMeta({
 
 const id = useRoute().params.id as string
 
-const { data: me } = useGetAuthMe()
-const toast = useToast()
+const { data: me, isPending: meIsPending } = useGetAuthMe()
 const { df, tf } = useFormatter()
-const { data: booking, isPending: bookingIsPending } = useGetBookingById({ path: { id } })
+const { data: booking, isPending: bookingIsPending, error: bookingError } = useGetBookingById({ path: { id } })
 const { data: bookings } = useGetBooking()
 const { remember: rememberCustomContact } = useCustomContacts()
 
 const { mutate: deleteMutate, isPending: deleteIsPending } = useDeleteBookingMutation()
 const { mutate: updateMutate, isPending: updateIsPending } = useUpdateBookingMutation()
 
-const updateValues = ref<BookingWithUser>({})
+const state = reactive({ title: '', contactName: '', contactPhone: '', description: '' })
 const deleteConfirmationDialog = ref(false)
 
 const isOwnBooking = computed(() => !!booking.value && !!me.value && booking.value.user?.phone === me.value.phone)
@@ -31,18 +31,6 @@ const canCancel = computed(() => {
   return !!me.value.teamName && me.value.teamName === booking.value.user?.teamName
 })
 
-const menuItems = computed<DropdownMenuItem[]>(() => [
-  {
-    label: 'Cancel booking',
-    icon: 'lucide:calendar-x',
-    color: 'error',
-    disabled: !canCancel.value,
-    onSelect() {
-      deleteConfirmationDialog.value = true
-    },
-  },
-])
-
 // Time slot
 const times = Array.from({ length: 48 }, (_, i) => {
   const hours = Math.floor(i / 2)
@@ -53,9 +41,9 @@ const times = Array.from({ length: 48 }, (_, i) => {
   }
 })
 
-// shallowRef keeps the DateValue class types intact for UCalendar
-const startDay = shallowRef<CalendarDate>()
-const endDay = shallowRef<CalendarDate>()
+// shallowRef keeps the DateValue class types intact for Calendar
+const startDay = shallowRef<DateValue>()
+const endDay = shallowRef<DateValue>()
 const startTime = ref('00:00')
 const endTime = ref('00:00')
 
@@ -67,7 +55,7 @@ function toTime(date: Date) {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 }
 
-function toDateTime(day: CalendarDate | undefined, time: string) {
+function toDateTime(day: DateValue | undefined, time: string) {
   if (!day) return undefined
   const [hours, minutes] = time.split(':').map(Number)
   const date = day.toDate(getLocalTimeZone())
@@ -138,60 +126,74 @@ function describeRange(start?: Date | null, end?: Date | null) {
     : `${df.format(start)}, ${tf.format(start)} – ${df.format(end)}, ${tf.format(end)}`
 }
 
+const when = computed(() => {
+  const { startDateTime: start, endDateTime: end } = booking.value ?? {}
+  return start && end ? describeSlot({ start, end }, df, tf) : undefined
+})
+
 const timeSlotHelp = computed(() => {
-  if (!isOwnBooking.value) return undefined
   if (isOver.value) return 'This booking has ended and its time can no longer be changed.'
   if (hasStarted.value) return 'This booking has started, so only its end time can be changed.'
   return undefined
 })
 
-const saveDisabled = computed(() => !isOwnBooking.value || !!rescheduleError.value)
-
-const userLink = computed(() => {
-  if (!booking.value?.user?.phone) return ''
-  return `https://api.whatsapp.com/send?phone=${booking.value?.user?.phone}`
+// What there is to know about it that isn't in its heading. Who can change it sees the rest in the form.
+const details = computed(() => {
+  const { user, contactName, contactPhone, description } = booking.value ?? {}
+  return [
+    { label: 'Booked by', value: [user?.name, user?.teamName && `(${user.teamName})`].filter(Boolean).join(' ') || 'Somebody who has left', phone: user?.phone },
+    { label: 'Contact', value: contactName || 'Nobody', phone: contactPhone },
+    ...(description && !isOwnBooking.value ? [{ label: 'Description', value: description, phone: undefined }] : []),
+  ]
 })
 
-const contactLink = computed(() => {
-  if (!booking.value?.contactPhone) return ''
-  return `https://api.whatsapp.com/send?phone=${booking.value?.contactPhone}`
-})
+const whatsAppLink = (phone?: string | null) => (phone ? `https://api.whatsapp.com/send?phone=${phone}` : undefined)
 
-// Contact phones are stored with the 65 country code; the input only takes the local number.
+// Contact phones are stored with the 65 country code; the input only takes the local number. Any other kind of number is left as it is.
 function toLocalPhone(phone?: string | null) {
-  return phone && /^65\d{8}$/.test(phone) ? phone.slice(2) : phone
+  return phone && /^65\d{8}$/.test(phone) ? phone.slice(2) : phone ?? ''
 }
 
+const toStoredPhone = (phone: string) => /^\d{8}$/.test(phone) ? `65${phone}` : phone
+
 whenever(booking, (newBooking) => {
-  updateValues.value = { ...newBooking, contactPhone: toLocalPhone(newBooking.contactPhone) }
+  Object.assign(state, {
+    title: newBooking.title ?? '',
+    contactName: newBooking.contactName ?? '',
+    contactPhone: toLocalPhone(newBooking.contactPhone),
+    description: newBooking.description ?? '',
+  })
   resetTimeSlot()
 }, { immediate: true })
 
 function optionSelect({ phone }: { phone: string }) {
-  updateValues.value.contactPhone = phone.slice(2)
+  state.contactPhone = toLocalPhone(phone)
+}
+
+function validate(values: typeof state): FormError[] {
+  const errors: FormError[] = []
+
+  if (!values.title.trim()) {
+    errors.push({ name: 'title', message: 'Title is required.' })
+  }
+
+  // A number from before there was a check is only looked at once it is changed
+  if (values.contactPhone && values.contactPhone !== toLocalPhone(booking.value?.contactPhone) && !/^\d{8}$/.test(values.contactPhone)) {
+    errors.push({ name: 'contactPhone', message: 'Enter an 8-digit phone number.' })
+  }
+
+  return errors
 }
 
 function showError(summary: string, error: unknown) {
-  const e = getProblemDetails(error)
-  toast.add({
-    title: summary,
-    description: e?.errors?.find(a => a)?.reason ?? e?.title ?? undefined,
-    color: 'error',
-    icon: 'lucide:circle-x',
-    duration: 3000,
-  })
+  toast.error(summary, { description: getErrorReasons(error)[0] ?? getProblemDetails(error)?.title })
 }
 
 function deleteBooking() {
   deleteMutate({ path: { id } }, {
     async onSuccess() {
       deleteConfirmationDialog.value = false
-      toast.add({
-        title: 'Booking cancelled.',
-        color: 'success',
-        icon: 'lucide:circle-check',
-        duration: 3000,
-      })
+      toast.success('Booking cancelled.')
       await navigateTo('/booking')
     },
     onError(error) {
@@ -201,26 +203,22 @@ function deleteBooking() {
 }
 
 function updateBooking() {
+  const contactPhone = toStoredPhone(state.contactPhone)
   updateMutate({
     path: { id },
     body: {
-      title: updateValues.value.title ?? '',
-      description: updateValues.value.description,
-      contactName: updateValues.value.contactName,
-      contactPhone: '65' + updateValues.value.contactPhone,
+      title: state.title,
+      description: state.description,
+      contactName: state.contactName,
+      contactPhone,
       // Leaving the times out keeps the current time slot
       startDateTime: timeChanged.value ? newStart.value : undefined,
       endDateTime: timeChanged.value ? newEnd.value : undefined,
     },
   }, {
     async onSuccess() {
-      rememberCustomContact({ name: updateValues.value.contactName, phone: '65' + updateValues.value.contactPhone })
-      toast.add({
-        title: 'Booking updated.',
-        color: 'success',
-        icon: 'lucide:circle-check',
-        duration: 3000,
-      })
+      rememberCustomContact({ name: state.contactName, phone: contactPhone })
+      toast.success('Booking updated.')
     },
     onError(error) {
       showError('Failed to update the booking.', error)
@@ -230,302 +228,363 @@ function updateBooking() {
 </script>
 
 <template>
-  <UDashboardPanel id="booking">
-    <template #header>
-      <AppNavbar>
-        <template #title>
-          <UBreadcrumb
-            :items="[
-              { label: 'Bookings', to: '/booking' },
-              { label: booking?.facilityName ?? 'Loading...', to: `/booking/${booking?.id}` },
-            ]"
-          />
-        </template>
-
-        <template #right>
-          <UDropdownMenu
-            :items="menuItems"
-            :content="{ align: 'end' }"
-          >
-            <UButton
-              color="neutral"
-              variant="ghost"
-              icon="lucide:ellipsis-vertical"
-              aria-label="More actions"
-            />
-          </UDropdownMenu>
-        </template>
-      </AppNavbar>
+  <AppPage>
+    <template #title>
+      <AppBreadcrumb
+        :items="[
+          { label: 'Bookings', to: '/booking' },
+          { label: booking?.facilityName ?? (bookingError ? 'Not found' : 'Loading...') },
+        ]"
+      />
     </template>
 
-    <template #body>
-      <UModal
-        v-model:open="deleteConfirmationDialog"
-        title="Cancel booking"
-        description="Are you sure you want to cancel this booking?"
+    <template
+      v-if="booking"
+      #actions
+    >
+      <Button
+        variant="secondary"
+        aria-label="Cancel booking"
+        :disabled="!canCancel"
+        @click="deleteConfirmationDialog = true"
       >
-        <template #body>
-          <div class="space-y-3">
-            <UAlert
-              color="error"
-              variant="subtle"
-              icon="lucide:triangle-alert"
-              title="Cancellation is permanent and cannot be undone."
-            />
-            <p
-              v-if="!isOwnBooking && booking?.user?.name"
-              class="text-sm text-muted-foreground"
+        <Icon name="lucide:calendar-x" />
+        <span class="max-sm:hidden">Cancel booking</span>
+      </Button>
+    </template>
+
+    <Dialog v-model:open="deleteConfirmationDialog">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Cancel booking</DialogTitle>
+          <DialogDescription>Are you sure you want to cancel this booking?</DialogDescription>
+        </DialogHeader>
+
+        <Alert variant="destructive">
+          <Icon name="lucide:triangle-alert" />
+          <AlertDescription>Cancellation is permanent and cannot be undone.</AlertDescription>
+        </Alert>
+
+        <p
+          v-if="!isOwnBooking && booking?.user?.name"
+          class="text-sm"
+        >
+          This booking was made by <strong>{{ booking.user.name }}</strong>.
+          They will be notified on Telegram that you cancelled it.
+        </p>
+
+        <DialogFooter>
+          <Button
+            variant="destructive"
+            :loading="deleteIsPending"
+            @click="deleteBooking"
+          >
+            <Icon name="lucide:calendar-x" />
+            Cancel booking
+          </Button>
+          <Button
+            variant="ghost"
+            @click="deleteConfirmationDialog = false"
+          >
+            Keep booking
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <div class="mx-auto flex w-full max-w-3xl flex-col gap-8">
+      <div
+        v-if="bookingIsPending || meIsPending"
+        class="space-y-8"
+      >
+        <Skeleton class="h-40 w-full" />
+        <Skeleton class="h-80 w-full" />
+      </div>
+
+      <Alert v-else-if="!booking">
+        <Icon name="lucide:circle-slash" />
+        <AlertTitle>Booking not found</AlertTitle>
+        <AlertDescription>
+          <p>It may have been cancelled.</p>
+          <Button
+            as-child
+            variant="link"
+          >
+            <NuxtLink to="/booking">All bookings</NuxtLink>
+          </Button>
+        </AlertDescription>
+      </Alert>
+
+      <template v-else>
+        <!-- The block it is on the timeline, close up: orange while it is underway -->
+        <div
+          class="solid me-3 flex flex-col gap-5 p-5 [--rest:10px] sm:p-6"
+          :class="hasStarted && !isOver ? 'solid-primary bg-primary text-primary-foreground' : 'bg-secondary'"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <h2 class="type-display min-w-0 text-3xl break-words sm:text-4xl">
+              {{ booking.facilityName }}
+            </h2>
+            <Badge
+              v-if="hasStarted"
+              variant="outline"
             >
-              This booking was made by <span class="font-medium text-foreground">{{ booking.user.name }}</span>.
-              They will be notified on Telegram that you cancelled it.
+              {{ isOver ? 'Over' : 'Underway' }}
+            </Badge>
+          </div>
+
+          <div>
+            <p
+              v-if="when"
+              class="type-title flex flex-wrap gap-x-5 text-xl tabular-nums sm:text-2xl"
+            >
+              <span>{{ when.date }}</span>
+              <span>{{ when.time }}</span>
+            </p>
+            <p class="mt-1 break-words">
+              {{ booking.title || 'Untitled booking' }}
             </p>
           </div>
-        </template>
-
-        <template #footer>
-          <div class="flex w-full justify-end gap-2">
-            <UButton
-              type="button"
-              label="Keep booking"
-              color="neutral"
-              variant="outline"
-              @click="deleteConfirmationDialog = false"
-            />
-            <UButton
-              type="button"
-              label="Cancel booking"
-              color="error"
-              icon="lucide:calendar-x"
-              :loading="deleteIsPending"
-              @click="deleteBooking"
-            />
-          </div>
-        </template>
-      </UModal>
-
-      <div class="w-full lg:max-w-3xl mx-auto flex flex-col gap-6">
-        <div
-          v-if="bookingIsPending"
-          class="space-y-3"
-        >
-          <USkeleton class="h-5 w-32" />
-          <USkeleton class="h-8 w-2/3" />
-          <USkeleton class="h-80 w-full" />
         </div>
 
-        <template v-else>
-          <div class="flex flex-col gap-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <UBadge
-                :label="booking?.facilityName ?? undefined"
-                icon="lucide:map-pin"
-                color="neutral"
-                variant="subtle"
-              />
-
-              <span class="text-sm text-muted-foreground">
-                Created by
-                <ULink
-                  :to="userLink"
-                  target="_blank"
-                  class="font-medium text-foreground hover:underline"
-                >
-                  {{ booking?.user?.name }}
-                </ULink>
-              </span>
-            </div>
-
-            <h2 class="text-2xl font-semibold text-foreground break-words">
-              {{ updateValues.title || 'Untitled booking' }}
-            </h2>
-
-            <p
-              v-if="booking?.startDateTime && booking?.endDateTime"
-              class="flex items-center gap-1.5 text-sm text-muted-foreground"
-            >
-              <Icon
-                name="lucide:clock"
-                class="size-4"
-              />
-              {{ df.format(booking.startDateTime) }}, {{ tf.format(booking.startDateTime) }} – {{ tf.format(booking.endDateTime) }}
-            </p>
-          </div>
-
-          <form
-            class="flex flex-col gap-6"
-            @submit.prevent="updateBooking"
+        <dl class="divide-y divide-border border-2 border-ink bg-card">
+          <div
+            v-for="detail in details"
+            :key="detail.label"
+            class="grid gap-1 px-4 py-3 sm:grid-cols-[10rem_1fr] sm:gap-4 sm:px-5"
           >
-            <UPageCard variant="subtle">
-              <div class="grid gap-5 sm:grid-cols-2">
-                <UFormField
-                  label="Title"
-                  class="sm:col-span-2"
-                >
-                  <UInput
-                    id="title"
-                    v-model="updateValues.title"
-                    class="w-full"
-                  />
-                </UFormField>
-
-                <UFormField label="Contact name">
-                  <ContactNameInput
-                    id="contactName"
-                    v-model="updateValues.contactName"
-                    @select="optionSelect"
-                  />
-                </UFormField>
-
-                <UFormField label="Contact phone">
-                  <UInput
-                    id="contactPhone"
-                    v-model="updateValues.contactPhone"
-                    type="tel"
-                    inputmode="numeric"
-                    class="w-full"
-                    :ui="{ base: 'ps-12', leading: 'pointer-events-none' }"
-                  >
-                    <template #leading>
-                      <span class="text-sm text-muted-foreground">+65</span>
-                    </template>
-                  </UInput>
-                </UFormField>
-
-                <UFormField
-                  label="Description"
-                  class="sm:col-span-2"
-                >
-                  <UTextarea
-                    id="description"
-                    v-model="updateValues.description"
-                    :rows="3"
-                    autoresize
-                    class="w-full"
-                  />
-                </UFormField>
-
-                <UFormField
-                  label="Start"
-                  :help="timeSlotHelp"
-                  :error="rescheduleError ? true : undefined"
-                >
-                  <div class="flex gap-2">
-                    <UPopover>
-                      <UButton
-                        id="start"
-                        color="neutral"
-                        variant="outline"
-                        icon="lucide:calendar"
-                        :label="startDay ? df.format(startDay.toDate(getLocalTimeZone())) : 'Choose date'"
-                        :disabled="!isOwnBooking || hasStarted"
-                        class="flex-1"
-                      />
-
-                      <template #content="{ close }">
-                        <div class="p-2">
-                          <UCalendar
-                            v-model="startDay"
-                            :min-value="minDate"
-                            @update:model-value="close"
-                          />
-                        </div>
-                      </template>
-                    </UPopover>
-
-                    <USelect
-                      v-model="startTime"
-                      :items="times"
-                      :disabled="!isOwnBooking || hasStarted"
-                      aria-label="Start time"
-                      class="w-32"
-                    />
-                  </div>
-                </UFormField>
-
-                <UFormField
-                  label="End"
-                  :error="rescheduleError"
-                >
-                  <div class="flex gap-2">
-                    <UPopover>
-                      <UButton
-                        id="end"
-                        color="neutral"
-                        variant="outline"
-                        icon="lucide:calendar"
-                        :label="endDay ? df.format(endDay.toDate(getLocalTimeZone())) : 'Choose date'"
-                        :disabled="!isOwnBooking || isOver"
-                        class="flex-1"
-                      />
-
-                      <template #content="{ close }">
-                        <div class="p-2">
-                          <UCalendar
-                            v-model="endDay"
-                            :min-value="startDay ?? minDate"
-                            @update:model-value="close"
-                          />
-                        </div>
-                      </template>
-                    </UPopover>
-
-                    <USelect
-                      v-model="endTime"
-                      :items="times"
-                      :disabled="!isOwnBooking || isOver"
-                      aria-label="End time"
-                      class="w-32"
-                    />
-                  </div>
-                </UFormField>
-
-                <div
-                  v-if="timeChanged"
-                  class="sm:col-span-2 flex items-center justify-between gap-2 text-xs text-muted-foreground"
-                >
-                  <span>Currently {{ describeRange(booking?.startDateTime, booking?.endDateTime) }}</span>
-                  <UButton
-                    label="Undo time change"
-                    color="neutral"
-                    variant="link"
-                    size="xs"
-                    @click="resetTimeSlot"
-                  />
-                </div>
-              </div>
-            </UPageCard>
-
-            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <UButton
-                :to="contactLink"
+            <dt class="text-sm text-muted-foreground">
+              {{ detail.label }}
+            </dt>
+            <dd class="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              <span class="min-w-0 font-semibold break-words whitespace-pre-line">{{ detail.value }}</span>
+              <a
+                v-if="detail.phone"
+                :href="whatsAppLink(detail.phone)"
                 target="_blank"
-                label="Contact"
-                icon="simple-icons:whatsapp"
-                color="neutral"
-                variant="outline"
-                class="justify-center"
-              />
+                :aria-label="`Message ${detail.value} on WhatsApp`"
+                class="inline-flex items-center gap-1.5 text-sm tabular-nums underline decoration-primary decoration-2 underline-offset-4 hover:decoration-4"
+              >
+                <Icon name="simple-icons:whatsapp" />
+                {{ detail.phone }}
+              </a>
+            </dd>
+          </div>
+        </dl>
 
-              <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <p
-                  v-if="!isOwnBooking && booking && me"
-                  class="text-xs text-muted-foreground"
-                >
-                  Only the person who made this booking can save changes.
-                </p>
-                <UButton
-                  label="Save"
-                  type="submit"
-                  icon="lucide:save"
-                  :loading="updateIsPending"
-                  :disabled="saveDisabled"
-                  class="justify-center"
+        <p
+          v-if="!isOwnBooking"
+          class="text-sm text-muted-foreground"
+        >
+          Only the person who made this booking can save changes.
+        </p>
+
+        <AppForm
+          v-else
+          :state="state"
+          :validate="validate"
+          @submit="updateBooking"
+        >
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                Change this booking
+              </CardTitle>
+            </CardHeader>
+
+            <CardContent class="grid gap-5 sm:grid-cols-2">
+              <AppField
+                v-slot="{ control }"
+                label="Title"
+                name="title"
+                required
+                class="sm:col-span-2"
+              >
+                <Input
+                  v-bind="control"
+                  v-model="state.title"
                 />
-              </div>
-            </div>
-          </form>
-        </template>
-      </div>
-    </template>
-  </UDashboardPanel>
+              </AppField>
+
+              <AppField
+                v-slot="{ control }"
+                label="Contact name"
+                name="contactName"
+              >
+                <ContactNameInput
+                  v-bind="control"
+                  v-model="state.contactName"
+                  @select="optionSelect"
+                />
+              </AppField>
+
+              <AppField
+                v-slot="{ control }"
+                label="Contact phone"
+                name="contactPhone"
+              >
+                <PhoneInput
+                  v-bind="control"
+                  v-model="state.contactPhone"
+                />
+              </AppField>
+
+              <AppField
+                v-slot="{ control }"
+                label="Description"
+                name="description"
+                class="sm:col-span-2"
+              >
+                <Textarea
+                  v-bind="control"
+                  v-model="state.description"
+                  rows="3"
+                />
+              </AppField>
+
+              <AppField
+                v-slot="{ control }"
+                label="Start"
+                name="start"
+              >
+                <div class="flex gap-2">
+                  <Popover v-slot="{ close }">
+                    <PopoverTrigger as-child>
+                      <Button
+                        v-bind="control"
+                        variant="secondary"
+                        :disabled="hasStarted"
+                        :aria-invalid="rescheduleError ? true : undefined"
+                        class="flex-1 justify-start font-normal"
+                      >
+                        <Icon name="lucide:calendar" />
+                        {{ startDay ? df.format(startDay.toDate(getLocalTimeZone())) : 'Choose date' }}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="start"
+                      class="w-auto p-0"
+                    >
+                      <Calendar
+                        v-model="startDay"
+                        :min-value="minDate"
+                        initial-focus
+                        @update:model-value="close"
+                      />
+                    </PopoverContent>
+                  </Popover>
+
+                  <Select
+                    v-model="startTime"
+                    :disabled="hasStarted"
+                  >
+                    <SelectTrigger
+                      aria-label="Start time"
+                      class="w-32 tabular-nums"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem
+                        v-for="time in times"
+                        :key="time.value"
+                        :value="time.value"
+                      >
+                        {{ time.label }}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </AppField>
+
+              <AppField
+                v-slot="{ control }"
+                label="End"
+                :error="rescheduleError"
+              >
+                <div class="flex gap-2">
+                  <Popover v-slot="{ close }">
+                    <PopoverTrigger as-child>
+                      <Button
+                        v-bind="control"
+                        variant="secondary"
+                        :disabled="isOver"
+                        class="flex-1 justify-start font-normal"
+                      >
+                        <Icon name="lucide:calendar" />
+                        {{ endDay ? df.format(endDay.toDate(getLocalTimeZone())) : 'Choose date' }}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="start"
+                      class="w-auto p-0"
+                    >
+                      <Calendar
+                        v-model="endDay"
+                        :min-value="startDay ?? minDate"
+                        initial-focus
+                        @update:model-value="close"
+                      />
+                    </PopoverContent>
+                  </Popover>
+
+                  <Select
+                    v-model="endTime"
+                    :disabled="isOver"
+                  >
+                    <SelectTrigger
+                      aria-label="End time"
+                      class="w-32 tabular-nums"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem
+                        v-for="time in times"
+                        :key="time.value"
+                        :value="time.value"
+                      >
+                        {{ time.label }}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </AppField>
+
+              <p
+                v-if="timeSlotHelp"
+                class="text-sm text-muted-foreground sm:col-span-2"
+              >
+                {{ timeSlotHelp }}
+              </p>
+
+              <p
+                v-if="timeChanged"
+                class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-4 text-sm tabular-nums sm:col-span-2"
+              >
+                Currently {{ describeRange(booking.startDateTime, booking.endDateTime) }}
+                <Button
+                  variant="link"
+                  @click="resetTimeSlot"
+                >
+                  Undo time change
+                </Button>
+              </p>
+            </CardContent>
+
+            <CardFooter class="border-t border-border [.border-t]:pt-5">
+              <Button
+                type="submit"
+                :loading="updateIsPending"
+                :disabled="!!rescheduleError"
+              >
+                <Icon name="lucide:save" />
+                Save
+              </Button>
+            </CardFooter>
+          </Card>
+        </AppForm>
+      </template>
+    </div>
+  </AppPage>
 </template>
