@@ -12,9 +12,14 @@ whenever(error, async () => {
 
 <template>
   <SidebarProvider>
+    <AppSkipLink />
     <AppSidebar />
 
-    <SidebarInset class="h-svh min-w-0 overflow-hidden">
+    <SidebarInset
+      id="main"
+      tabindex="-1"
+      class="h-svh min-w-0 overflow-hidden"
+    >
       <slot />
     </SidebarInset>
   </SidebarProvider>

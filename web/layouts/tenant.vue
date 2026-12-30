@@ -13,9 +13,14 @@ watch(org, (value) => {
 
 <template>
   <SidebarProvider>
+    <AppSkipLink />
     <TenantSidebar v-if="org" />
 
-    <SidebarInset class="h-svh min-w-0 overflow-hidden">
+    <SidebarInset
+      id="main"
+      tabindex="-1"
+      class="h-svh min-w-0 overflow-hidden"
+    >
       <div
         v-if="isPending"
         class="flex flex-1 items-center justify-center"

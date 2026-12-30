@@ -102,7 +102,10 @@ function hide() {
             class="font-semibold"
             :class="step.done && 'text-muted-foreground line-through'"
           >
-            {{ step.title }}
+            {{ step.title }}<span
+              v-if="step.done"
+              class="sr-only"
+            > (done)</span>
           </p>
           <p class="mt-0.5 text-sm text-muted-foreground">
             {{ step.description }}

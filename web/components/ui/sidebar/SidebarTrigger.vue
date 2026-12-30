@@ -9,7 +9,7 @@ const props = defineProps<{
   class?: HTMLAttributes['class']
 }>()
 
-const { toggleSidebar } = useSidebar()
+const { toggleSidebar, isMobile, open, openMobile } = useSidebar()
 </script>
 
 <template>
@@ -18,10 +18,11 @@ const { toggleSidebar } = useSidebar()
     data-slot="sidebar-trigger"
     variant="ghost"
     size="icon"
+    :aria-expanded="isMobile ? openMobile : open"
     :class="cn('size-9', props.class)"
     @click="toggleSidebar"
   >
     <PanelLeft />
-    <span class="sr-only">Toggle Sidebar</span>
+    <span class="sr-only">Menu</span>
   </Button>
 </template>

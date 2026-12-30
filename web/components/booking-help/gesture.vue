@@ -6,13 +6,15 @@ defineProps<{
   touch?: boolean
   /** Shown in the time once it has been dragged out, such as `10:00 – 11:30` */
   label?: string
+  /** Only the one time, and what it ends with stays */
+  once?: boolean
 }>()
 </script>
 
 <template>
   <div
     class="gesture"
-    :class="touch ? 'gesture--touch' : 'gesture--mouse'"
+    :class="[touch ? 'gesture--touch' : 'gesture--mouse', once && 'gesture--once']"
     aria-hidden="true"
   >
     <div class="gesture__block solid solid-primary">
@@ -166,6 +168,18 @@ defineProps<{
   0%, 62% { opacity: 0; }
   72%, 90% { opacity: 1; }
   100% { opacity: 0; }
+}
+
+/* What it ends with is what is drawn without an animation, so it stops there before it fades */
+.gesture--once .gesture__block,
+.gesture--once .gesture__pointer,
+.gesture--once .gesture__label,
+.gesture--once .gesture__hold {
+  animation-iteration-count: 0.9;
+}
+
+.gesture--once .gesture__hold {
+  opacity: 0;
 }
 
 /* Without motion, what it ends with: the time dragged out, and the pointer where it was let go */

@@ -20,6 +20,7 @@ const isRender = computed(() => !!filterState.search && filterState.filtered.cou
   <Primitive
     v-if="isRender"
     data-slot="command-empty"
+    role="status"
     v-bind="delegatedProps"
     :class="cn('py-6 text-center text-sm', props.class)"
   >

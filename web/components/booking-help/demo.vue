@@ -36,6 +36,7 @@ const description = computed(() => props.touch
         <BookingHelpGesture
           :touch="touch"
           label="10:00 – 11:30"
+          once
         />
       </div>
     </div>

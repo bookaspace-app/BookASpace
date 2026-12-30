@@ -574,7 +574,7 @@ useHead({
 
     <section
       aria-labelledby="closing-title"
-      class="border-t-2 border-ink bg-primary text-primary-foreground"
+      class="border-t-2 border-ink bg-primary text-primary-foreground [--ring:var(--primary-foreground)]"
     >
       <div class="page-width flex flex-col gap-8 py-14 lg:flex-row lg:items-end lg:justify-between lg:py-20">
         <div>

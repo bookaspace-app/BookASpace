@@ -28,6 +28,7 @@ const props = defineProps<{
 
 const model = defineModel<M extends true ? string[] : string | undefined>({ required: true })
 const open = ref(false)
+const listId = useId()
 
 const groups = computed<Group[]>(() => {
   const options: Option[] = []
@@ -69,7 +70,7 @@ function onUpdate(value: unknown) {
       <button
         type="button"
         role="combobox"
-        aria-haspopup="listbox"
+        aria-haspopup="dialog"
         :aria-expanded="open"
         :disabled="disabled"
         v-bind="$attrs"
@@ -102,8 +103,17 @@ function onUpdate(value: unknown) {
         :multiple="multiple"
         @update:model-value="onUpdate"
       >
-        <CommandInput placeholder="Search" />
-        <CommandList>
+        <CommandInput
+          placeholder="Search"
+          role="combobox"
+          aria-label="Search"
+          aria-expanded="true"
+          :aria-controls="listId"
+        />
+        <CommandList
+          :id="listId"
+          :aria-label="String($attrs['aria-label'] ?? placeholder ?? 'Options')"
+        >
           <CommandEmpty>Nothing matches.</CommandEmpty>
           <CommandGroup
             v-for="(group, index) in groups"

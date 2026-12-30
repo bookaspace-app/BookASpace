@@ -350,7 +350,16 @@ async function eventDoubleClick({ event }: { event: { id: string | number } }) {
   await router.push(path('bookings', String(event.id)))
 }
 
+// Which of vue-cal's Day and Week is on is only a class on it
+async function markView() {
+  await nextTick()
+  for (const button of document.querySelectorAll('#booking-calendar .vuecal__view-button')) {
+    button.setAttribute('aria-pressed', String(button.classList.contains('vuecal__view-button--active')))
+  }
+}
+
 function onViewChange({ start, end, id }: { start: Date, end: Date, id: string }) {
+  markView()
   startDate.value = new Date(start).toISOString()
   view.value = id
   selection.value = undefined
@@ -434,8 +443,11 @@ function onViewChange({ start, end, id }: { start: Date, end: Date, id: string }
           </SelectContent>
         </Select>
 
-        <p class="hidden min-w-0 flex-1 basis-0 text-sm text-balance text-muted-foreground lg:block">
-          Click and drag on the timeline to select a slot. Double-click a booking to view it.
+        <p
+          id="calendar-help"
+          class="hidden min-w-0 flex-1 basis-0 text-sm text-balance text-muted-foreground lg:block"
+        >
+          Click and drag to select a slot, or choose times from a list with Book multiple. Double-click a booking to view it.
         </p>
 
         <Button
@@ -463,6 +475,9 @@ function onViewChange({ start, end, id }: { start: Date, end: Date, id: string }
       <div
         id="booking-calendar"
         ref="calendar"
+        role="group"
+        aria-label="Calendar"
+        aria-describedby="calendar-help"
         class="relative flex min-h-80 flex-1"
         :class="{ 'zone-differs': zoneDiffers }"
       >
@@ -470,8 +485,25 @@ function onViewChange({ start, end, id }: { start: Date, end: Date, id: string }
           <VueCal
             v-bind="calOptions"
             @event-dblclick="eventDoubleClick"
+            @ready="markView"
             @view-change="onViewChange"
           >
+            <template #previous-button>
+              <Icon
+                name="lucide:chevron-left"
+                class="size-5"
+              />
+              <span class="sr-only">Previous</span>
+            </template>
+
+            <template #next-button>
+              <Icon
+                name="lucide:chevron-right"
+                class="size-5"
+              />
+              <span class="sr-only">Next</span>
+            </template>
+
             <template #schedule-heading="{ schedule }">
               <span
                 class="line-clamp-2 w-full px-1.5 text-center leading-tight text-balance whitespace-normal"
@@ -583,7 +615,7 @@ function onViewChange({ start, end, id }: { start: Date, end: Date, id: string }
       <!-- What is picked, and on from it, along the bottom of the page however long the page is -->
       <div
         id="booking-summary"
-        class="sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-col gap-3 border-t-2 border-ink bg-card px-4 pt-3 pb-4 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+        class="sticky [@media(height<30rem)]:static -bottom-4 z-10 -mx-4 -mb-4 flex flex-col gap-3 border-t-2 border-ink bg-card px-4 pt-3 pb-4 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:flex-row sm:items-center sm:justify-between sm:px-6"
       >
         <div class="min-w-0 text-sm">
           <template v-if="selectionSummary">

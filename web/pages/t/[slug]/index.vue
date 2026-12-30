@@ -47,7 +47,7 @@ const column = (id: string, label: string, accessorFn: (booking: Booking) => unk
   size,
   sortingFn: id === 'startDateTime' ? 'datetime' : 'alphanumeric',
   enableResizing: false,
-  meta: { phone },
+  meta: { label, phone },
   header: ({ header }) => h(DataTableHeader, { header: header as never, label }),
 })
 
@@ -163,7 +163,12 @@ const noFacilities = computed(() => bookable.value !== undefined && bookable.val
 
       <template #cell-title="{ row }">
         <span class="flex items-center gap-2">
-          {{ row.original.title }}
+          <!-- For the keyboard, and to open in a tab of its own: the rest of the row is only for a mouse -->
+          <NuxtLink
+            :to="path('bookings', row.original.id)"
+            class="decoration-primary decoration-2 underline-offset-4 hover:underline"
+            @click.stop
+          >{{ row.original.title }}</NuxtLink>
           <Badge
             v-if="status(row.original)"
             :variant="status(row.original) === 'Underway' ? 'default' : 'outline'"

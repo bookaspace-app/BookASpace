@@ -93,6 +93,7 @@ watch([isPending, days], async () => {
 }, { immediate: true, flush: 'post' })
 
 function clearFilters() {
+  focusNext('#facility-filter')
   selectedFacilities.value = []
   onlyBooked.value = false
 }
@@ -138,6 +139,7 @@ function open(booking: Booking) {
 
     <div class="flex flex-wrap items-center gap-3">
       <AppPicker
+        id="facility-filter"
         v-model="selectedFacilities"
         :items="facilityItems"
         multiple
@@ -201,7 +203,7 @@ function open(booking: Booking) {
         variant="secondary"
         size="xs"
         :aria-label="`Remove ${nameOfFacility(id)} from the filter`"
-        @click="toggleFacility(id)"
+        @click="toggleFacility(id); focusNext('#facility-filter')"
       >
         {{ nameOfFacility(id) }}
         <Icon name="lucide:x" />
@@ -256,7 +258,7 @@ function open(booking: Booking) {
     <div
       v-else
       ref="scroller"
-      class="min-h-0 flex-1 overflow-auto border-2 border-ink bg-card"
+      class="min-h-72 flex-1 overflow-auto border-2 border-ink bg-card"
     >
       <div
         class="relative"
@@ -340,7 +342,7 @@ function open(booking: Booking) {
                       ? 'solid-primary bg-primary text-primary-foreground'
                       : 'bg-secondary hover:bg-accent'"
                     :style="{ left: `${block.left}px`, width: `${Math.max(block.width, 4)}px` }"
-                    :aria-label="`${row.name}: ${block.booking.title}, ${describe(block.booking)}`"
+                    :aria-label="`${row.name}: ${block.booking.title}, ${describe(block.booking)}${isUnderway(block.booking) ? ', underway' : ''}`"
                     @click="open(block.booking)"
                   >
                     <span class="line-clamp-2 px-1.5 leading-tight wrap-break-word">{{ block.booking.title }}</span>

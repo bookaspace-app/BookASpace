@@ -412,7 +412,7 @@ async function submit() {
               autocomplete="off"
               autocapitalize="none"
               spellcheck="false"
-              aria-label="The address of the organization"
+              :aria-label="`The address of the organization: type ${slug} to confirm`"
             />
           </AppField>
 

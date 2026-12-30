@@ -3,6 +3,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./solid.css";
+@import "./forced-colors.css";
 @import "./prose.css";
 @import "./driver.css";
 @import "./vuecal.css";
@@ -184,6 +185,11 @@
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+
+  /* Given the focus by the app, to go on from (plugins/focus.client.ts): there is nothing to press */
+  [tabindex="-1"]:is(h1, section, main):focus {
+    outline: none;
   }
 
   button:not(:disabled),

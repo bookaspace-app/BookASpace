@@ -64,12 +64,17 @@ async function rename() {
 
   try {
     await update({ path: { ...path.value, id: renamingId.value }, body: { name: renameTo.value.trim() } })
-    renamingId.value = undefined
+    stopRename()
     await refresh()
   }
   catch (e) {
     renameProblem.value = getFieldErrors(e)[0]?.message ?? getErrorReasons(e)[0] ?? 'Couldn\'t rename it. Try again.'
   }
+}
+
+function stopRename() {
+  focusNext(`#rename-${renamingId.value}`)
+  renamingId.value = undefined
 }
 
 // Deleting, which is only for a team that nothing refers to
@@ -190,7 +195,7 @@ async function confirmDelete() {
                 v-if="renamingId === team.id"
                 class="flex min-w-0 flex-1 flex-wrap items-start gap-3 pe-1 pb-1"
                 @submit.prevent="rename"
-                @keydown.esc="renamingId = undefined"
+                @keydown.esc="stopRename"
               >
                 <AppField
                   v-slot="{ control }"
@@ -215,7 +220,7 @@ async function confirmDelete() {
                   </Button>
                   <Button
                     variant="ghost"
-                    @click="renamingId = undefined"
+                    @click="stopRename"
                   >
                     Cancel
                   </Button>
@@ -225,6 +230,7 @@ async function confirmDelete() {
               <template v-else>
                 <span class="min-w-0 flex-1 self-center font-medium wrap-break-word">{{ team.name }}</span>
                 <Button
+                  :id="`rename-${team.id}`"
                   size="icon"
                   variant="ghost"
                   :aria-label="`Rename ${team.name}`"

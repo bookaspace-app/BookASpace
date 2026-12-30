@@ -41,6 +41,9 @@ const afterwards = computed(() => [
     to: '/account',
   },
 ])
+
+// How many times the drawing of a drag has been asked for again
+const plays = ref(0)
 </script>
 
 <template>
@@ -145,9 +148,19 @@ const afterwards = computed(() => [
                 </Button>
               </div>
               <BookingHelpDemo
+                :key="`${touch}-${plays}`"
                 :touch="touch"
                 class="border-t-0"
               />
+              <Button
+                variant="link"
+                size="sm"
+                class="mt-2 motion-reduce:hidden"
+                @click="plays++"
+              >
+                <Icon name="lucide:rotate-ccw" />
+                Play it again
+              </Button>
             </div>
           </div>
         </li>

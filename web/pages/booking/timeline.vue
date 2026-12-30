@@ -149,6 +149,7 @@ watch([isPending, days], async () => {
 }, { immediate: true, flush: 'post' })
 
 function clearFilters() {
+  focusNext('#facility-filter')
   selectedFacilities.value = []
   onlyBooked.value = false
 }
@@ -193,6 +194,7 @@ function open(booking: Booking) {
 
     <div class="flex flex-wrap items-center gap-3">
       <AppPicker
+        id="facility-filter"
         v-model="selectedFacilities"
         :items="facilityItems"
         multiple
@@ -256,7 +258,7 @@ function open(booking: Booking) {
         variant="secondary"
         size="xs"
         :aria-label="`Remove ${name} from the filter`"
-        @click="toggleFacility(name)"
+        @click="toggleFacility(name); focusNext('#facility-filter')"
       >
         {{ name }}
         <Icon name="lucide:x" />
@@ -299,7 +301,7 @@ function open(booking: Booking) {
     <div
       v-else
       ref="scroller"
-      class="min-h-0 flex-1 overflow-auto border-2 border-ink bg-card"
+      class="min-h-72 flex-1 overflow-auto border-2 border-ink bg-card"
     >
       <div
         class="relative"

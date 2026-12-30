@@ -47,6 +47,7 @@ function startEditing() {
   })
   problems.value = []
   editing.value = true
+  focusNext('#main form input')
 }
 
 const { mutateAsync: save, isPending: saving } = usePutOrgBookingsById()
@@ -80,7 +81,7 @@ async function submit() {
       },
     })
     await invalidateBookings(slug.value)
-    editing.value = false
+    stopEditing()
     toast.success('Saved', { duration: 3000 })
   }
   catch (e) {
@@ -107,6 +108,7 @@ function keep() {
 
 function stopEditing() {
   editing.value = false
+  focusNext('#edit-booking')
 }
 const { mutateAsync: cancel, isPending: cancelPending } = useDeleteOrgBookingsById()
 
@@ -231,7 +233,10 @@ const details = computed(() => {
           v-if="booking.canManage"
           class="flex flex-wrap gap-4"
         >
-          <Button @click="startEditing">
+          <Button
+            id="edit-booking"
+            @click="startEditing"
+          >
             <Icon name="lucide:pencil" />
             Edit
           </Button>

@@ -25,6 +25,10 @@ function startChange(place: Place) {
   changeTo.value = place.displayName
   problem.value = undefined
 }
+function stopChange() {
+  focusNext(`#change-name-${changing.value}`)
+  changing.value = undefined
+}
 function takeAccountName() {
   changeTo.value = accountName.value ?? changeTo.value
   problem.value = undefined
@@ -40,7 +44,7 @@ async function save(place: Place) {
 
   try {
     await rename({ path: { slug: place.tenantSlug }, body: { displayName } })
-    changing.value = undefined
+    stopChange()
     // It is on their bookings, the list of people and the history too
     await queryClient.invalidateQueries()
     toast.success(`You're ${displayName} in ${place.tenantName}`)
@@ -79,7 +83,7 @@ async function save(place: Place) {
           v-if="changing === place.tenantSlug"
           class="space-y-3 pe-1 pb-1"
           @submit.prevent="save(place)"
-          @keydown.esc="changing = undefined"
+          @keydown.esc="stopChange"
         >
           <p class="text-sm font-semibold">
             {{ place.tenantName }}
@@ -109,7 +113,7 @@ async function save(place: Place) {
               </Button>
               <Button
                 variant="ghost"
-                @click="changing = undefined"
+                @click="stopChange"
               >
                 Cancel
               </Button>
@@ -145,6 +149,7 @@ async function save(place: Place) {
           </div>
           <Button
             v-if="canChange(place)"
+            :id="`change-name-${place.tenantSlug}`"
             size="icon"
             variant="ghost"
             :aria-label="`Change your name in ${place.tenantName}`"

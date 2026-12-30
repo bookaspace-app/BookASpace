@@ -129,6 +129,7 @@ function close() {
             v-model="selectedDays"
             multiple
             :min-value="minDate"
+            calendar-label="Days"
             class="border-2 border-ink bg-card"
           />
         </Field>

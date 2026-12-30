@@ -23,12 +23,14 @@ defineProps<{ items: { label: string, to?: string }[] }>()
           >
             <NuxtLink :to="item.to">{{ item.label }}</NuxtLink>
           </BreadcrumbLink>
-          <BreadcrumbPage
+          <h1
             v-else
-            class="type-title truncate text-lg"
+            class="flex min-w-0"
           >
-            {{ item.label }}
-          </BreadcrumbPage>
+            <BreadcrumbPage class="type-title truncate text-lg">
+              {{ item.label }}
+            </BreadcrumbPage>
+          </h1>
         </BreadcrumbItem>
       </template>
     </BreadcrumbList>

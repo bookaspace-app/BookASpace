@@ -36,7 +36,7 @@ const rest = computed(() => [
 
 <template>
   <Sidebar collapsible="icon">
-    <SidebarHeader class="h-(--header-height) justify-center border-b-2 border-ink px-3">
+    <SidebarHeader class="h-(--header-height) justify-center border-b-2 border-ink px-3 max-md:pe-12">
       <NuxtLink
         :to="path()"
         class="flex min-w-0 items-center gap-2.5"
@@ -48,7 +48,10 @@ const rest = computed(() => [
       </NuxtLink>
     </SidebarHeader>
 
-    <SidebarContent>
+    <SidebarContent
+      as="nav"
+      aria-label="Main"
+    >
       <AppSidebarNav :links="booking" />
       <AppSidebarNav
         v-if="isAdmin"

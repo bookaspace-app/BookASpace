@@ -10,8 +10,6 @@ const props = defineProps<{
 <template>
   <span
     data-slot="breadcrumb-page"
-    role="link"
-    aria-disabled="true"
     aria-current="page"
     :class="cn('text-foreground font-semibold', props.class)"
   >

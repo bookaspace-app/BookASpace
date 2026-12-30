@@ -19,6 +19,14 @@ interface Props extends PrimitiveProps {
 const props = withDefaults(defineProps<Props>(), {
   as: 'button',
 })
+
+// While it is loading it is still there for the keyboard, which would be back at the top of the page if it were disabled
+function onClick(event: Event) {
+  if (props.loading) {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+}
 </script>
 
 <template>
@@ -41,9 +49,11 @@ const props = withDefaults(defineProps<Props>(), {
     :data-loading="loading || undefined"
     :as="as"
     :type="as === 'button' ? 'button' : undefined"
-    :disabled="disabled || loading || undefined"
+    :disabled="(disabled && !loading) || undefined"
+    :aria-disabled="loading || undefined"
     :aria-busy="loading || undefined"
-    :class="cn(buttonVariants({ variant, size }), loading && '[&>svg:not([role=status]),&>.iconify]:hidden', props.class)"
+    :class="cn(buttonVariants({ variant, size }), loading && 'cursor-progress', loading && '[&>svg:not([role=status]),&>.iconify]:hidden', props.class)"
+    @click.capture="onClick"
   >
     <Spinner v-if="loading" />
     <slot />

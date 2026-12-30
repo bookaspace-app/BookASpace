@@ -17,6 +17,18 @@ const year = new Date().getFullYear()
 
 // The menu where the header is too narrow for the sections. Following a link in it closes it.
 const menuOpen = ref(false)
+let followed = false
+function follow() {
+  followed = true
+  menuOpen.value = false
+}
+// The focus goes to the section then (plugins/focus.client.ts), rather than back to the menu's button
+function onMenuClosed(event: Event) {
+  if (followed) {
+    event.preventDefault()
+    followed = false
+  }
+}
 
 // Going to a section glides there, unless somebody would rather it didn't
 useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
@@ -82,7 +94,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
                 <Icon name="lucide:menu" />
               </Button>
             </SheetTrigger>
-            <SheetContent>
+            <SheetContent @close-auto-focus="onMenuClosed">
               <SheetHeader class="h-(--header-height) justify-center border-b-2 border-ink py-0">
                 <SheetTitle>Menu</SheetTitle>
                 <SheetDescription class="sr-only">
@@ -102,7 +114,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
                     <NuxtLink
                       :to="section.to"
                       class="type-title block px-4 py-3.5 text-lg -outline-offset-2 hover:bg-accent"
-                      @click="menuOpen = false"
+                      @click="follow"
                     >
                       {{ section.label }}
                     </NuxtLink>

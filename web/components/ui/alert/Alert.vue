@@ -4,6 +4,7 @@ import type { AlertVariants } from '.'
 import { cn } from 'cn'
 import { alertVariants } from '.'
 
+// Only what has gone wrong interrupts a screen reader
 const props = defineProps<{
   class?: HTMLAttributes['class']
   variant?: AlertVariants['variant']
@@ -14,7 +15,7 @@ const props = defineProps<{
   <div
     data-slot="alert"
     :class="cn(alertVariants({ variant }), props.class)"
-    role="alert"
+    :role="variant === 'destructive' ? 'alert' : undefined"
   >
     <slot />
   </div>

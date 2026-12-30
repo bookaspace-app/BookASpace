@@ -119,6 +119,7 @@ const column = (id: string, label: string, rest: Partial<ColumnDef<Booking>>): C
     onTouchstartCapture: (event: Event) => startResizing(id, event),
   }),
   ...rest,
+  meta: { label, ...rest.meta },
 } as ColumnDef<Booking>)
 
 const sorting = ref<SortingState>([])
@@ -295,7 +296,12 @@ function open(row: Row<Booking>) {
 
       <template #cell-title="{ row }">
         <span class="flex items-center gap-2">
-          <span class="min-w-0 truncate">{{ row.original.title }}</span>
+          <!-- For the keyboard, and to open in a tab of its own: the rest of the row is only for a mouse -->
+          <NuxtLink
+            :to="`/booking/${row.original.id}`"
+            class="min-w-0 truncate decoration-primary decoration-2 underline-offset-4 hover:underline"
+            @click.stop
+          >{{ row.original.title || 'Untitled' }}</NuxtLink>
           <Badge
             v-if="status(row.original)"
             :variant="status(row.original) === 'Underway' ? 'default' : 'outline'"
