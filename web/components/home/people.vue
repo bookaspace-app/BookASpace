@@ -48,7 +48,7 @@ const people = [
           </p>
         </div>
         <!-- As the buttons are there, but they are only a picture of them -->
-        <span class="solid me-1 bg-card px-3 py-1 text-sm font-semibold [--rest:3px]">Let in</span>
+        <span class="border-2 border-ink bg-card px-3 py-1 text-sm font-semibold">Let in</span>
       </li>
       <li
         v-for="person in people"
