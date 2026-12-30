@@ -5,6 +5,7 @@ package app.bookaspace.config
 import app.bookaspace.auth.clerk.ClerkOptions
 import app.bookaspace.calendarsync.CalendarSyncOptions
 import app.bookaspace.calendarsync.GoogleOptions
+import app.bookaspace.mcp.McpOptions
 import app.bookaspace.telegram.TelegramOptions
 import app.bookaspace.outbox.OutboxOptions
 import app.bookaspace.tenancy.TenantLimits
@@ -27,6 +28,7 @@ class AppSettings(
     val telegram: TelegramOptions,
     val google: GoogleOptions,
     val clerk: ClerkOptions = ClerkOptions(),
+    val mcp: McpOptions = McpOptions(),
     val limits: TenantLimits = TenantLimits(),
     val outbox: OutboxOptions = OutboxOptions(),
     val calendarSync: CalendarSyncOptions = CalendarSyncOptions(),
@@ -46,6 +48,10 @@ class AppSettings(
     /** The organisation the phone number sign-in is for. It has no default: the phone number sign-in needs it. */
     val phoneTenantSlug: String? = null,
 ) {
+    init {
+        require(!mcp.enabled || clerk.enabled) { "MCP_RESOURCE_URL needs CLERK_ISSUER: AI assistants sign people in with Clerk." }
+    }
+
     val corsOriginList: List<String> get() = corsOrigins.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
     companion object {

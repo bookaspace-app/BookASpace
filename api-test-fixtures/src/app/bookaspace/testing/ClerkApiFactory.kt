@@ -68,6 +68,7 @@ class ClerkApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? = null) 
         useSetting("bookaspace.clerk.authorizedParties", ClerkTestIssuer.APP)
         useSetting("bookaspace.clerk.jwksUrl", clerk.jwksUrl)
         useSetting("bookaspace.clerk.webhookSecret", ClerkTestIssuer.WEBHOOK_SECRET)
+        useSetting("bookaspace.mcp.resourceUrl", ClerkTestIssuer.MCP_URL)
     }
 
     companion object {

@@ -25,6 +25,8 @@ bookaspace:
     authorizedParties: "$?CLERK_AUTHORIZED_PARTIES"
     jwksUrl: "$?CLERK_JWKS_URL"
     webhookSecret: "$?CLERK_WEBHOOK_SECRET"
+  mcp:
+    resourceUrl: "$?MCP_RESOURCE_URL"
   limits:
     maxTenantsPerUser: "$?LIMIT_TENANTS_PER_USER"
     maxActiveInvites: "$?LIMIT_ACTIVE_INVITES"

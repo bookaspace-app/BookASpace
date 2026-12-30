@@ -1,6 +1,7 @@
 package app.bookaspace.app
 
 import app.bookaspace.auth.CookieKey
+import app.bookaspace.auth.clerkKeys
 import app.bookaspace.bookings.TenantBookings
 import app.bookaspace.calendarsync.CalendarBookingSync
 import app.bookaspace.calendarsync.CalendarConnector
@@ -26,6 +27,7 @@ import app.bookaspace.telegram.TelegramBotClient
 import app.bookaspace.telegram.TelegramBotIdentity
 import app.bookaspace.tenancy.AuditLog
 import app.bookaspace.tenancy.TenantQuotas
+import com.auth0.jwk.JwkProvider
 import io.ktor.client.HttpClient
 import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +59,9 @@ class CoreServices internal constructor(
 
     /** The bot's own name, kept once it is known. */
     val telegramIdentity: TelegramBotIdentity = TelegramBotIdentity(telegram, settings.telegram.botUsername)
+
+    /** The keys Clerk signs tokens with, fetched when a token is first checked. Only with Clerk turned on. */
+    val clerkKeys: JwkProvider by lazy { clerkKeys(settings.clerk) }
 
     val outboxSignal: OutboxSignal = OutboxSignal()
 

@@ -1,8 +1,12 @@
 package app.bookaspace.auth
 
 import app.bookaspace.app.CoreServices
+import app.bookaspace.auth.clerk.ClerkOptions
+import com.auth0.jwk.JwkProvider
 import com.auth0.jwk.JwkProviderBuilder
+import com.auth0.jwt.JWT
 import com.auth0.jwt.interfaces.Payload
+import com.auth0.jwt.interfaces.Verification
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
@@ -45,8 +49,8 @@ data class BookASpaceSession(val claims: List<List<String>>, val issuedAt: Long)
  * Authentication, as Ktor does it:
  *
  * - `jwt("clerk")`: a Clerk session token, which is RS256 only, signed with a key in Clerk's JWKS (found by its `kid`, kept for a while and fetched again at most
- *   so often), issued by `CLERK_ISSUER`, not expired (30 seconds of leeway), with a `sub`, and issued to one of `CLERK_AUTHORIZED_PARTIES` (`azp`). Only there when Clerk is
- *   turned on. The principal is a [Principal] with the token's claims.
+ *   so often), issued by `CLERK_ISSUER`, not expired (30 seconds of leeway), with a `sub`, and issued to one of `CLERK_AUTHORIZED_PARTIES` (`azp`). An OAuth access token is
+ *   refused: those are for `/mcp` only (see [ClerkAccessTokens]). Only there when Clerk is turned on. The principal is a [Principal] with the token's claims.
  * - `session`: the cookie of the phone number sign-in, a Ktor session whose cookie is encrypted and signed with the key in `COOKIE_KEYS_PATH`
  *   ([CookieKey]). A test can put its own provider in its place.
  *
@@ -93,19 +97,17 @@ private const val SESSION_LIFETIME = 24 * 3600L
 
 private fun AuthenticationConfig.clerk(core: CoreServices) {
     val options = core.settings.clerk
-    val issuer = options.issuer!!.trimEnd('/')
-    val jwks = JwkProviderBuilder(URI(options.jwksUrl ?: "$issuer/.well-known/jwks.json").toURL()).cached(10, 24, TimeUnit.HOURS).rateLimited(10, 1, TimeUnit.MINUTES).build()
     jwt(AuthProviders.CLERK) {
-        verifier(jwks, issuer) {
-            acceptLeeway(30)
-            withClaimPresence("exp")
-            withClaimPresence("sub")
+        verifier(core.clerkKeys, options.issuerUrl) {
+            clerkTokenRules()
         }
         validate { credential ->
             val payload = credential.payload
             when {
                 payload.getClaim("azp").asString()?.let { it in options.authorizedPartyList } != true -> refuse("azp")
                 payload.subject.isNullOrEmpty() -> refuse("subject")
+                // What somebody let an AI assistant do is not everything they can do themselves
+                bearerToken()?.let { JWT.decode(it).isAccessToken } != false -> refuse("access_token")
                 else -> Principal(Principal.CLERK, claimsOf(payload))
             }
         }
@@ -119,6 +121,17 @@ private fun AuthenticationConfig.clerk(core: CoreServices) {
     }
 }
 
+/** Clerk's keys, which tokens are signed with: kept for a while, and fetched again at most so often. */
+fun clerkKeys(options: ClerkOptions): JwkProvider =
+    JwkProviderBuilder(URI(options.jwksUrl ?: "${options.issuerUrl}/.well-known/jwks.json").toURL()).cached(10, 24, TimeUnit.HOURS).rateLimited(10, 1, TimeUnit.MINUTES).build()
+
+/** What every token from Clerk has to be, whichever kind it is: for someone, and not expired (30 seconds of leeway). */
+internal fun Verification.clerkTokenRules() {
+    acceptLeeway(30)
+    withClaimPresence("exp")
+    withClaimPresence("sub")
+}
+
 private val RefusedBecause = AttributeKey<String>("bookaspace.auth.refused")
 
 private fun ApplicationCall.refuse(reason: String): Principal? {
@@ -127,5 +140,5 @@ private fun ApplicationCall.refuse(reason: String): Principal? {
 }
 
 /** The claims of the token that are text, by their name: `sub`, `email`, `name`, `azp`, and the rest. */
-private fun claimsOf(payload: Payload): List<Pair<String, String>> =
+internal fun claimsOf(payload: Payload): List<Pair<String, String>> =
     payload.claims.mapNotNull { (name, claim) -> (claim.asString() ?: claim.asLong()?.toString())?.let { name to it } }

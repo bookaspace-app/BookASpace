@@ -178,6 +178,36 @@ Whoever signs in gets an account (a row in `accounts`), made the first time they
 organization until they are a member of one. `GET /me` says who is signed in and which organizations they belong to. Enums are
 written in words in JSON.
 
+### Using it from an AI assistant (MCP)
+
+With `MCP_RESOURCE_URL` set to the API's public address and `/mcp`, such as `https://api.example.com/mcp`, people can use BookASpace from an assistant that speaks the
+[Model Context Protocol](https://modelcontextprotocol.io), such as Claude, ChatGPT or an editor. They add that address to it, sign in with Clerk in the browser, and agree to it
+acting for them. It is off if the setting is empty. It needs `CLERK_ISSUER`, so it is for people with accounts, and not for the phone number and Telegram code sign-in.
+
+| Tool | What it does |
+| --- | --- |
+| `list_organizations` | The organizations they are in, with the time zone and slot length of each |
+| `list_facilities` | What they can book in one |
+| `list_bookings`, `get_booking` | What is booked, by anyone: the next 31 days, or a window of up to 93, and 200 at most |
+| `create_bookings` | Books one or more slots as them: all, or none |
+| `update_booking`, `cancel_booking` | Changes or cancels a booking of theirs or their team's (or anyone's, for an admin). What is left out of a change stays as it was |
+
+The tools and the API's routes run the same code, so an assistant is held to the same rules, limits and record of changes as the person. Running an organization (members, teams,
+facilities, settings, deleting it) is only in the web app.
+
+To turn it on:
+
+1. In the Clerk Dashboard, under **Agents**, **MCP servers**, add the address, exactly as `MCP_RESOURCE_URL` has it (or run `clerk agents mcp configure <address>`). This makes Clerk put the address in the
+   tokens (`aud`), which the API insists on, and lets assistants introduce themselves with a client ID metadata document. For older ones that can't, also turn on dynamic client registration.
+2. Set `MCP_RESOURCE_URL` on the API, and restart it. Its host has to be the one requests arrive with, so a proxy in front has to leave `Host` as it was.
+3. Check it with `clerk agents mcp check <address>`, or see that `GET /.well-known/oauth-protected-resource/mcp` names Clerk.
+
+An assistant that runs in a web page (and not on its maker's servers) also needs its origin in `CORS_ORIGINS`.
+
+The tokens are Clerk's OAuth access tokens, and are good for `/mcp` only: the rest of the API refuses them, and `/mcp` refuses the web app's session tokens. They are checked without asking
+Clerk, so **an assistant that somebody disconnects in Clerk can go on until its token runs out, which is up to a day**. Somebody removed from an organization, or whose account is deleted, is
+refused at once, as that is looked up for every request.
+
 ### Organizations
 
 Anyone signed in with Clerk can make an organization with `POST /tenants` (`name`, `slug`, and optionally `timeZone`, an IANA
@@ -402,7 +432,7 @@ which organization it is, look in the audit log, at the `outbox_messages` table,
 | `bookaspace.bookings.made`, `.changed`, `.cancelled` | | Bookings, one for each slot |
 | `bookaspace.bookings.clashes` | | Requests to book or move refused because somebody else has the time |
 | `bookaspace.quota.refusals` | `limit` | An organization at a limit: `team-limit`, `facility-limit`, `member-limit` or `booking-limit` |
-| `bookaspace.auth.failures` | `reason` | Session tokens that were sent and refused: `azp` (not issued to one of `CLERK_AUTHORIZED_PARTIES`), `subject` or `invalid` (expired, wrongly signed, from an unknown key or issuer, or not a token). Having none is not a failure |
+| `bookaspace.auth.failures` | `reason` | Session tokens that were sent and refused: `azp` (not issued to one of `CLERK_AUTHORIZED_PARTIES`), `subject` or `invalid` (expired, wrongly signed, from an unknown key or issuer, or not a token), `access_token` (one meant for `/mcp`, sent to the rest of the API), and `mcp` (sent to `/mcp` and refused, for any reason). Having none is not a failure |
 | `bookaspace.webhooks.received` | `type`, `result` | Clerk's webhooks: `accepted`, `invalid_signature` or `not_configured`. A type that is not one of Clerk's is `other`, and one that was not signed is `unknown` |
 | `bookaspace.rate_limit.rejections` | `policy` | Requests refused for being too many, by which limit |
 | `bookaspace.tenants` (gauge) | `status` | Organizations: `Active`, `Suspended`, `PendingDeletion` |

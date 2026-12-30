@@ -128,6 +128,16 @@ class ClerkAuthTests {
     }
 
     @Test
+    fun `A token that was given to an AI assistant does not open the rest of the API`() = runBlocking {
+        // Even if it says it is from the web app, which is what a session token is known by
+        val access = factory.clerk.token("user_assistant", type = "at+jwt", audience = ClerkTestIssuer.MCP_URL)
+
+        assertEquals(HttpStatusCode.Unauthorized, get(access).status)
+        assertEquals(HttpStatusCode.Unauthorized, get(factory.clerk.accessToken("user_assistant")).status)
+        assertNull(account("user_assistant"))
+    }
+
+    @Test
     fun `A token with a different algorithm is unauthorized`() = runBlocking {
         // Signed with a key of its own, with another algorithm than the one that is accepted
         assertEquals(HttpStatusCode.Unauthorized, get(factory.clerk.token("user_hs", signWith = SigningKey.Secret(ByteArray(64)), algorithm = "HS256")).status)

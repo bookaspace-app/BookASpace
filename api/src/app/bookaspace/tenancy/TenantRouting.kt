@@ -37,6 +37,33 @@ val ApplicationCall.tenantContext: TenantContext
 suspend fun ApplicationCall.account(core: CoreServices): Account =
     currentAccount(core).get() ?: error("There is no account: the route has to be in clerkRoutes { } and the account must not have been deleted.")
 
+/** Whether somebody can use an organisation, as [tenantAccess] finds it. */
+sealed interface TenantAccessResult {
+    class Granted(val context: TenantContext) : TenantAccessResult
+
+    /** A stranger, someone who has left, or an organisation that isn't there, which are never told apart. */
+    data object NotFound : TenantAccessResult
+
+    class Refused(val title: String, val detail: String, val code: String) : TenantAccessResult
+}
+
+/** The one place that decides whether [account] can use the organisation at [slug], whichever way they came: the address of a route, or a tool of an AI assistant. */
+suspend fun CoreServices.tenantAccess(account: Account, slug: String?): TenantAccessResult {
+    // The slug is looked up as it is written: the column is case-sensitive (utf8mb4_bin)
+    val tenant = slug?.let { repos.tenants.findBySlug(it) }
+    val member = tenant?.let { repos.members.findByAccount(it.id, account.id) }
+
+    return when {
+        tenant == null || member == null || member.status == MemberStatus.Removed -> TenantAccessResult.NotFound
+        member.status == MemberStatus.Pending -> TenantAccessResult.Refused("Waiting for approval", "An admin has to let you in first.", "pending")
+        member.status == MemberStatus.Active && tenant.status == TenantStatus.PendingDeletion ->
+            TenantAccessResult.Refused("Scheduled for deletion", "An admin asked for this organisation to be deleted, and it can be restored until then.", "pending-deletion")
+        member.status != MemberStatus.Active || tenant.status != TenantStatus.Active ->
+            TenantAccessResult.Refused("Not available", "This organisation is not available.", "unavailable")
+        else -> TenantAccessResult.Granted(TenantContext(tenant, member, account))
+    }
+}
+
 /**
  * Finds the organisation in the address, and the member of it who is making the request, before the endpoint's request is read, so that a stranger is
  * told 404 whatever they sent. The endpoint is then only reached by an active member of an active organisation, who is in [tenantContext]:
@@ -54,23 +81,10 @@ val TenantAccess =
                 return@on
             }
 
-            // The slug is looked up as it is written: the column is case-sensitive (utf8mb4_bin)
-            val tenant = call.parameters["slug"]?.let { core.repos.tenants.findBySlug(it) }
-            val member = tenant?.let { core.repos.members.findByAccount(it.id, account.id) }
-
-            when {
-                tenant == null || member == null || member.status == MemberStatus.Removed -> call.respond(HttpStatusCode.NotFound)
-                member.status == MemberStatus.Pending -> call.respondProblem(403, "Waiting for approval", "An admin has to let you in first.", "pending")
-                member.status == MemberStatus.Active && tenant.status == TenantStatus.PendingDeletion ->
-                    call.respondProblem(
-                        403,
-                        "Scheduled for deletion",
-                        "An admin asked for this organisation to be deleted, and it can be restored until then.",
-                        "pending-deletion",
-                    )
-                member.status != MemberStatus.Active || tenant.status != TenantStatus.Active ->
-                    call.respondProblem(403, "Not available", "This organisation is not available.", "unavailable")
-                else -> call.attributes.put(TenantContextKey, TenantContext(tenant, member, account))
+            when (val access = core.tenantAccess(account, call.parameters["slug"])) {
+                is TenantAccessResult.Granted -> call.attributes.put(TenantContextKey, access.context)
+                is TenantAccessResult.NotFound -> call.respond(HttpStatusCode.NotFound)
+                is TenantAccessResult.Refused -> call.respondProblem(403, access.title, access.detail, access.code)
             }
         }
     }

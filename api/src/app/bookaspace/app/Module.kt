@@ -15,6 +15,7 @@ import app.bookaspace.endpoints.tenants.tenantsRoutes
 import app.bookaspace.endpoints.webhooks.clerkAccountsRoutes
 import app.bookaspace.health.healthRoutes
 import app.bookaspace.http.installPlatformPlugins
+import app.bookaspace.mcp.mcpRoutes
 import app.bookaspace.openapi.apiReferenceRoutes
 import app.bookaspace.ratelimiting.installRateLimits
 import io.ktor.server.application.Application
@@ -46,4 +47,7 @@ fun Application.module(core: CoreServices) {
         facilitiesRoutes(core)
         orgBookingsRoutes(core)
     }
+
+    // What AI assistants connect to, which the MCP library adds to the application and not to a route
+    mcpRoutes(core)
 }

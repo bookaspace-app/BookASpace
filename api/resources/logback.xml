@@ -11,4 +11,6 @@
   <logger name="io.ktor" level="DEBUG" />
   <logger name="io.netty" level="WARN" />
   <logger name="com.zaxxer.hikari" level="WARN" />
+  <!-- It says something for every request, and warns at startup about the JSON of the rest of the API, which /mcp does not use (see McpRoutes.kt) -->
+  <logger name="io.modelcontextprotocol" level="ERROR" />
 </configuration>

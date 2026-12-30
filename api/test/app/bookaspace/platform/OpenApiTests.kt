@@ -51,8 +51,11 @@ class OpenApiTests {
         assertEquals(committed, response.bodyAsText())
     }
 
-    /** `POST /bot` is tagged Telegram, which the document leaves out, and the Clerk webhook is excluded from it. */
-    private val notDescribed = setOf("post /bot", "post /webhooks/clerk")
+    /**
+     * `POST /bot` is tagged Telegram, which the document leaves out, and the Clerk webhook is excluded from it. What AI assistants use describes itself, in the
+     * Model Context Protocol, and is nothing to the web app.
+     */
+    private val notDescribed = setOf("post /bot", "post /webhooks/clerk", "post /mcp", "get /mcp", "delete /mcp", "get /.well-known/oauth-protected-resource/mcp")
 
     /** The method and path of every route under [route], for the ones that are for a method: `GET /t/{slug}/teams`. */
     private fun ktorRoutes(route: Route, path: String = ""): List<String> {
