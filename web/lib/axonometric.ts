@@ -33,12 +33,6 @@ export function project(u: number, v: number, z = 0): Point {
 
 export const polygon = (...points: Point[]) => points.map(p => `${p.x},${p.y}`).join(' ')
 
-/** For an SVG `transform`: lays what is drawn (letters, mostly) on a face, starting at a point of the building */
-export function onFloor(u: number, v: number, z = 0) {
-  const { x, y } = project(u, v, z)
-  return `matrix(${COS} ${-SIN} ${COS} ${SIN} ${x} ${y})`
-}
-
 /** Between -1 and 1, and always the same for the same numbers */
 function tremble(...seeds: number[]) {
   let hash = 0x9E3779B9

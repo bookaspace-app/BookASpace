@@ -61,7 +61,10 @@ const people = [
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2 font-semibold">
             {{ person.name }}
-            <Badge v-if="person.admin">
+            <Badge
+              v-if="person.admin"
+              variant="secondary"
+            >
               Admin
             </Badge>
           </div>

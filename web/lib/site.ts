@@ -7,7 +7,7 @@ export const site = {
   /** Search engines show about 160 characters of it */
   description: 'Open source facility booking software for rooms, courts and halls. Host it yourself, or use the hosted version on a free plan that never expires.',
   /** What the picture link previews show (public/og-image.png, 1200 by 630) says */
-  imageAlt: 'Book A Space: a drawing of a building with its roof off, with the bookings standing in its rooms as blocks',
+  imageAlt: 'Book A Space: a drawing of a building with its roof off, with the rooms that are booked filled in and the free ones empty',
   /** Where the code is, for anybody who would rather host it themselves */
   repository: 'https://github.com/bookaspace-app/BookASpace',
   /** Who publishes it there */
