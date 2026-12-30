@@ -491,8 +491,12 @@ Login cookies are encrypted with a key kept in the directory `COOKIE_KEYS_PATH` 
 mount a persistent volume at that path or every redeploy generates a new key and logs everyone out. The volume has to be writable by the user the image runs as (1654).
 
 The image starts the API with `java -jar /app/api.jar`, which is its entrypoint. It also has `/app/migrator.jar` and `/app/importer.jar`. The API serves HTTP on port 8080 (`PORT`), and has
-no HTTPS: that is for the proxy in front of it. It reads its settings from the environment alone. The Java heap is 75% of the container's memory (`JDK_JAVA_OPTIONS` adds options
-to the JVM).
+no HTTPS: that is for the proxy in front of it. It reads its settings from the environment alone. The Java heap is at most 75% of the container's memory (`JDK_JAVA_OPTIONS` adds options
+to the JVM), so give the container a memory limit: without one it is 75% of the machine's. 512 MB is enough for the API.
+
+The jars are small, and name their libraries, which all three share in `/app/lib`. While the image is built the API is started once, with no database, to write `/app/api.jsa`: an archive
+of the classes it loads, which the entrypoint gives to the JVM so that it starts in about half the time. An entrypoint of your own works without it, only slower. For even less memory where
+there are few requests, add `JDK_JAVA_OPTIONS=-XX:TieredStopAtLevel=1`: the JVM then compiles less, starts with less, and takes more CPU for each request once it is busy.
 
 ## Moving from the .NET version
 

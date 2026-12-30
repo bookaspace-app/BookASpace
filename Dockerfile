@@ -12,13 +12,19 @@ COPY api ./api
 COPY api-test-fixtures ./api-test-fixtures
 COPY migrator ./migrator
 COPY importer ./importer
-# Three executable jars, each with its libraries inside
+# Each program is packaged as one jar with its libraries inside. That is unpacked here into a small jar for each, which names its libraries, and the libraries next to
+# them, once for all three. The JVM loads classes from these a lot quicker, and can only keep an archive of them (see below) when they are not jars inside a jar
 RUN --mount=type=cache,target=/root/.cache \
     ./kotlin package --format=executable-jar -m api -m migrator -m importer \
-    && mkdir /app \
-    && cp build/tasks/_api_executableJarJvm/api-jvm-executable.jar /app/api.jar \
-    && cp build/tasks/_migrator_executableJarJvm/migrator-jvm-executable.jar /app/migrator.jar \
-    && cp build/tasks/_importer_executableJarJvm/importer-jvm-executable.jar /app/importer.jar \
+    && mkdir -p /app/lib \
+    && for name in api migrator importer; do \
+        mkdir "/tmp/$name" && cd "/tmp/$name" \
+        && jar xf "/src/build/tasks/_${name}_executableJarJvm/$name-jvm-executable.jar" \
+        && cp -n BOOT-INF/lib/*.jar /app/lib/ \
+        && { sed -n 's/^Start-Class/Main-Class/p' META-INF/MANIFEST.MF; echo 'Class-Path: '; sed 's|^- "BOOT-INF/\(.*\)"$|  \1|' BOOT-INF/classpath.idx; } > manifest \
+        && jar cfm "/app/$name.jar" manifest \
+        || exit 1; \
+    done \
     # Created here so it can be copied below, owned by the app user
     && mkdir /app/keys
 
@@ -33,6 +39,13 @@ RUN groupadd --system --gid 1654 app \
     && useradd --system --uid 1654 --gid app --no-create-home --shell /usr/sbin/nologin app
 WORKDIR /app
 COPY --from=build --chown=1654:1654 /app .
+# Starts the API once, with no database and settings that go nowhere, to write down the classes it loads: with them it starts in less than half the time and
+# takes less memory (see ClassArchive.kt). It has to be this JVM and these jars. If they are ever not, the JVM says so and starts the slower way
+RUN DATABASE_URL=jdbc:mysql://127.0.0.1:1/none DATABASE_CONNECTION_TIMEOUT=PT0.25S VALIDATE_DATABASE_SCHEMA=false PORT=0 \
+    TELEGRAM_TOKEN=none TELEGRAM_WEBHOOK_URL=http://127.0.0.1/bot TELEGRAM_WEBHOOK_SECRET=only-to-start-while-building GOOGLE_SERVICE_ACCOUNT_JSON_BASE64=none \
+    CLERK_ISSUER=https://127.0.0.1 CLERK_AUTHORIZED_PARTIES=http://localhost:3000 \
+    java -XX:ArchiveClassesAtExit=/app/api.jsa -XX:+UseSerialGC -cp /app/api.jar app.bookaspace.app.ClassArchiveKt > /tmp/archive.log 2>&1 \
+    && test -s /app/api.jsa && rm /tmp/archive.log || { cat /tmp/archive.log; exit 1; }
 USER app
 EXPOSE 8080
 # The API listens on every address, on port 8080 (PORT changes it)
@@ -45,4 +58,5 @@ ENV COOKIE_KEYS_PATH=/app/keys
 #   java -jar /app/migrator.jar apply [--create-database]
 #   java -jar /app/migrator.jar diff | list-tenants | suspend --tenant <slug> | purge-tenants ...
 # with DATABASE_URL, DATABASE_USER and DATABASE_PASSWORD in the environment, as for the API.
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/api.jar"]
+# The serial collector is named because on a machine with more memory the JVM would choose G1, which took nearly twice the memory for the same requests
+ENTRYPOINT ["java", "-XX:SharedArchiveFile=/app/api.jsa", "-XX:+UseSerialGC", "-XX:MaxRAMPercentage=75", "-jar", "/app/api.jar"]
