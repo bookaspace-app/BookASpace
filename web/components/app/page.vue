@@ -42,7 +42,7 @@ defineProps<{
 
       <div
         v-if="$slots.tools"
-        class="order-last flex w-full flex-wrap items-center gap-2 pb-2.5 @5xl:order-none @5xl:ms-4 @5xl:w-auto @5xl:min-w-0 @5xl:flex-1 @5xl:flex-nowrap @5xl:pb-0"
+        class="order-last flex w-full flex-wrap items-center gap-2 pt-2 pb-2.5 @5xl:order-none @5xl:ms-4 @5xl:w-auto @5xl:min-w-0 @5xl:flex-1 @5xl:flex-nowrap @5xl:py-0"
       >
         <slot name="tools" />
       </div>

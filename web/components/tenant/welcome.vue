@@ -16,7 +16,7 @@ function hide() {
     v-if="shown"
     aria-label="New here?"
     data-testid="welcome"
-    class="flex flex-wrap items-center gap-x-8 bleed -mb-4 gap-y-4 bg-muted px-(--gutter) py-4"
+    class="bleed -mb-4 flex flex-wrap items-center gap-x-8 gap-y-4 border-b-2 border-ink bg-muted px-(--gutter) py-4"
   >
     <div class="min-w-64 flex-1">
       <h2 class="type-title text-lg">

@@ -246,14 +246,14 @@ function submit() {
           </div>
         </div>
 
-        <ul class="divide-y divide-border border-y border-border">
+        <ul class="-mx-(--gutter) divide-y divide-border border-y border-border">
           <li
             v-for="booking in createdRows"
             :key="booking.id"
           >
             <NuxtLink
               :to="`/booking/${booking.id}`"
-              class="flex items-center justify-between gap-3 px-4 py-3 -outline-offset-2 hover:bg-accent sm:px-5"
+              class="flex items-center justify-between gap-3 px-(--gutter) py-3 -outline-offset-2 hover:bg-accent"
             >
               <span class="min-w-0">
                 <span class="block truncate font-semibold">{{ booking.facilityName }}</span>

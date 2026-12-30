@@ -358,6 +358,7 @@
   .vuecal__event.queued-booking .vuecal__event-details {
     flex-grow: 0;
     align-self: flex-start;
+    height: auto;
     background-color: var(--card);
   }
 

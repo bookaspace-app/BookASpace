@@ -201,14 +201,14 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
           Subscribed members receive a single summary notification for this batch.
         </p>
 
-        <ul class="mt-6 divide-y divide-border border-y border-border">
+        <ul class="mt-6 -mx-(--gutter) divide-y divide-border border-y border-border">
           <li
             v-for="booking in created"
             :key="booking.id"
           >
             <NuxtLink
               :to="path('bookings', booking.id)"
-              class="flex items-center gap-3 px-4 py-3 -outline-offset-2 hover:bg-accent"
+              class="flex items-center gap-3 px-(--gutter) py-3 -outline-offset-2 hover:bg-accent"
             >
               <span class="flex min-w-0 flex-1 flex-wrap gap-x-4 text-sm">
                 <span class="w-full truncate font-semibold sm:w-52">{{ booking.facilityName }}</span>

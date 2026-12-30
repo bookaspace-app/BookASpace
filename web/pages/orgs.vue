@@ -74,7 +74,7 @@ function remember(place: Place) {
             @click="remember(place)"
           >
             <span
-              class="flex w-14 shrink-0 items-center justify-center border-e-2 border-ink sm:w-18"
+              class="flex w-14 shrink-0 items-center justify-center sm:w-18"
               :class="place.tenantStatus === 'Active' ? 'bg-primary text-primary-foreground' : 'bg-secondary'"
             >
               <Icon
@@ -104,7 +104,7 @@ function remember(place: Place) {
             v-else
             class="flex min-h-20 items-stretch border-2 border-dashed border-muted-foreground bg-card"
           >
-            <span class="hatched flex w-14 shrink-0 items-center justify-center border-e-2 border-dashed border-muted-foreground sm:w-18">
+            <span class="hatched flex w-14 shrink-0 items-center justify-center sm:w-18">
               <Icon
                 name="lucide:hourglass"
                 class="size-6"

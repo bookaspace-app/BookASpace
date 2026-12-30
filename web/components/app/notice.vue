@@ -10,14 +10,14 @@ defineProps<{
 </script>
 
 <template>
-  <section class="flex w-full max-w-xl border-2 border-ink bg-card">
-    <div class="flex w-14 shrink-0 justify-center border-e-2 border-ink bg-secondary pt-5 sm:w-18">
+  <section class="flex w-full max-w-xl gap-4 sm:gap-5">
+    <div class="flex size-12 shrink-0 items-center justify-center bg-secondary text-secondary-foreground sm:size-14">
       <Icon
         :name="icon"
         class="size-6 sm:size-7"
       />
     </div>
-    <div class="min-w-0 flex-1 p-5 pb-6">
+    <div class="min-w-0 flex-1 pt-1">
       <h1 class="type-title text-xl wrap-break-word">
         {{ title }}
       </h1>
