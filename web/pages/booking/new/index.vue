@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { DateFormatter } from '@internationalized/date'
 import { VueCal } from 'vue-cal'
 import 'vue-cal/style'
-import { useGetBooking, useGetFacility } from '~/api'
+import { toast } from 'vue-sonner'
+import { useGetAuthMe, useGetBooking, useGetFacility } from '~/api'
 import type { NewBookingSlot, SlotClash } from '~/composables/booking-slots'
 
 definePageMeta({
@@ -15,10 +17,10 @@ const tomorrow = new Date(today)
 tomorrow.setDate(today.getDate() + 1)
 
 const router = useRouter()
-const toast = useToast()
 const colorMode = useColorMode()
 const { df, tf } = useFormatter()
 const basket = useBookingBasket()
+const { data: me } = useGetAuthMe()
 
 const selection = ref<NewBookingSlot>()
 const helpVisible = ref(false)
@@ -44,7 +46,9 @@ const sawOldTour = useLocalStorage<boolean>('new-index-onboarded', false)
 
 const facilityType = useRouteQuery<string>('facility-type')
 const startDate = useRouteQuery('start-date')
-const view = useRouteQuery('view', 'day')
+const view = useRouteQuery<string>('view', 'day')
+// Where the calendar opens. From then on it goes from day to day by itself, and says where it is in `onViewChange`.
+const openOn = new Date(startDate.value ? String(startDate.value) : today)
 
 const facilitiesUnderFacilityType = computed(() => {
   if (facilitiesIsPending.value) {
@@ -74,9 +78,10 @@ const calOptions = computed(() => {
       id: booking?.id,
       start: booking.startDateTime,
       end: booking.endDateTime,
-      schedule: facilitiesUnderFacilityType.value?.findIndex(n => n.name === booking.facilityName) + 1,
-      title: booking?.user?.teamName + ' / ' + booking?.title,
-      content: '<br>' + booking?.description + '<br>' + booking?.contactName + '<br>' + booking?.contactPhone,
+      schedule: scheduleOf(booking.facilityName ?? ''),
+      class: !!me.value && booking.user?.phone === me.value.phone ? 'own-booking' : undefined,
+      title: [booking.user?.teamName, booking.title].filter(Boolean).join(' / '),
+      notes: [booking.contactName, booking.contactPhone, booking.description].filter(Boolean),
       draggable: false,
       resizable: false,
       deletable: false,
@@ -118,10 +123,11 @@ const calOptions = computed(() => {
   return {
     view: view.value,
     views: ['day', 'week'],
-    viewDate: startDate.value,
+    viewDate: openOn,
     snapToInterval: 30,
     eventCreateMinDrag: 20,
     timeStep: 30,
+    twelveHour: true,
     editableEvents: true,
     minDate: today,
     dark: colorMode.value === 'dark',
@@ -134,6 +140,10 @@ const calOptions = computed(() => {
     style: 'flex: 1',
   }
 })
+
+const dayFormat = new DateFormatter('en-SG', { day: 'numeric', month: 'short' })
+const weekdayFormat = new DateFormatter('en-SG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+const timesOf = (event: { start: Date, end: Date }) => `${tf.format(event.start)} – ${tf.format(event.end)}`
 
 const basketClashes = computed(() => findClashes(basket.slots.value, bookings.value))
 const basketClashCount = computed(() => basketClashes.value.filter(Boolean).length)
@@ -189,17 +199,25 @@ watch(facilityType, () => {
   selection.value = undefined
 })
 
-function onReady({ view }) {
+function onReady({ view }: { view: { scrollToCurrentTime: () => void } }) {
   view.scrollToCurrentTime()
   calendarReady.value = true
 }
+
+// Half an hour has room for one line, above the bar it is resized by
+function isShort({ start, end }: { start: Date, end: Date }) {
+  return end.getTime() - start.getTime() <= 30 * 60 * 1000
+}
+
+// Along the top, as what is pressed next is along the bottom
+const notice = { duration: 3000, position: 'top-center' } as const
 
 function selectWholeDay() {
   if (!selection.value) return
 
   const { start, end } = wholeDay(selection.value.start)
   if (end <= start) {
-    toast.add({ title: 'Cannot select full day', description: 'This day has already ended. Please select a future date to book the entire day.', color: 'warning', icon: 'i-lucide-triangle-alert', duration: 3000 })
+    toast.warning('This day has ended', { description: 'Go to a later date to book a whole day.', ...notice })
     return
   }
 
@@ -209,12 +227,7 @@ function selectWholeDay() {
 function hasRoomFor(count: number) {
   if (basket.slots.value.length + count <= MAX_BATCH_SLOTS) return true
 
-  toast.add({
-    title: `You can book up to ${MAX_BATCH_SLOTS} slots at a time.`,
-    color: 'warning',
-    icon: 'i-lucide-triangle-alert',
-    duration: 3000,
-  })
+  toast.warning(`You can book up to ${MAX_BATCH_SLOTS} slots at a time`, notice)
   return false
 }
 
@@ -229,12 +242,7 @@ function onBuilderAdd(slots: NewBookingSlot[]) {
   if (!hasRoomFor(slots.length)) return
 
   basket.add(slots)
-  toast.add({
-    title: `Added ${slots.length} ${slots.length === 1 ? 'slot' : 'slots'} to your list`,
-    color: 'success',
-    icon: 'i-lucide-circle-check',
-    duration: 3000,
-  })
+  toast.success(`Added ${slots.length} ${slots.length === 1 ? 'slot' : 'slots'} to your list`, notice)
 }
 
 function removeFromList(index: number) {
@@ -278,6 +286,14 @@ function confirmSelection() {
   })
 }
 
+/** What vue-cal says of an event on it, of which this is what is used here */
+interface CalendarEvent {
+  id?: string
+  start: Date
+  end: Date
+  schedule: number
+}
+
 function facilityOf(event: { schedule: number }) {
   const facilityName = facilitiesUnderFacilityType.value?.[event.schedule - 1]?.name
   if (!facilityName) {
@@ -286,7 +302,7 @@ function facilityOf(event: { schedule: number }) {
   return facilityName
 }
 
-async function onEventResizeEnd({ event, ...rest }) {
+async function onEventResizeEnd({ event, ...rest }: { event: CalendarEvent, overlaps: unknown[] }) {
   if (rest.overlaps.length) {
     return false
   }
@@ -295,7 +311,7 @@ async function onEventResizeEnd({ event, ...rest }) {
   return true
 }
 
-async function onEventDrop({ event, ...rest }) {
+async function onEventDrop({ event, ...rest }: { event: CalendarEvent, overlaps: unknown[] }) {
   if (rest.overlaps.length) {
     return false
   }
@@ -304,14 +320,14 @@ async function onEventDrop({ event, ...rest }) {
   return true
 }
 
-async function onEventCreate({ event, resolve }) {
+async function onEventCreate({ event, resolve }: { event: CalendarEvent, resolve: (keep: boolean) => void }) {
   selection.value = { start: new Date(event.start), end: new Date(event.end), facilityName: facilityOf(event) }
 
   // The selection is rendered from `calOptions.events`, so don't let vue-cal keep its own copy
   resolve(false)
 }
 
-async function eventDoubleClick({ event }) {
+async function eventDoubleClick({ event }: { event: CalendarEvent }) {
   if (event.id === 'new-booking' || String(event.id).startsWith('basket-')) {
     return
   }
@@ -319,424 +335,332 @@ async function eventDoubleClick({ event }) {
   await router.push(`/booking/${event.id}`)
 }
 
-function onViewChange({ start, id }) {
-  startDate.value = start
+// Which of vue-cal's Day and Week is on is only a class on it
+async function markView() {
+  await nextTick()
+  for (const button of document.querySelectorAll('#booking-calendar .vuecal__view-button')) {
+    button.setAttribute('aria-pressed', String(button.classList.contains('vuecal__view-button--active')))
+  }
+}
+
+function onViewChange({ start, id }: { start: Date, id: string }) {
+  markView()
+  startDate.value = new Date(start).toISOString()
   view.value = id
   selection.value = undefined
 }
 </script>
 
 <template>
-  <UDashboardPanel id="booking-new">
-    <template #header>
-      <AppNavbar>
-        <template #title>
-          <UBreadcrumb
-            :items="[
-              { label: 'Bookings', to: '/booking' },
-              { label: 'New', to: '/booking/new' },
-            ]"
-          />
-        </template>
+  <AppPage title="Book a space">
+    <template #tools>
+      <Label
+        for="facility-type"
+        class="sr-only"
+      >Facility type</Label>
+      <Select v-model="facilityType">
+        <SelectTrigger
+          id="facility-type"
+          class="min-w-0 flex-1 font-semibold sm:max-w-60"
+        >
+          <SelectValue placeholder="Choose a facility type" />
+          <Spinner v-if="facilitiesIsPending" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem
+            v-for="type in facilityTypes"
+            :key="type"
+            :value="type"
+          >
+            {{ type }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
 
-        <template #right>
-          <UTooltip text="Show me around">
-            <UButton
-              color="neutral"
+      <Button
+        id="book-multiple"
+        variant="secondary"
+        class="@5xl:ms-auto"
+        @click="builderOpen = true"
+      >
+        <Icon name="lucide:calendar-range" />
+        Book multiple
+      </Button>
+    </template>
+
+    <template #actions>
+      <div class="flex items-center">
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button
               variant="ghost"
-              icon="i-lucide-route"
-              aria-label="Show me around"
+              size="icon"
+              aria-label="Take the tour"
               @click="bookingHelp.startTour()"
-            />
-          </UTooltip>
-          <UTooltip text="Help">
-            <UButton
-              color="neutral"
+            >
+              <Icon name="lucide:route" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Take the tour</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button
               variant="ghost"
-              icon="i-lucide-circle-help"
+              size="icon"
               aria-label="Help"
               @click="helpVisible = true"
-            />
-          </UTooltip>
-        </template>
-      </AppNavbar>
+            >
+              <Icon name="lucide:circle-help" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Help</TooltipContent>
+        </Tooltip>
+      </div>
     </template>
 
-    <template #body>
-      <UModal
-        v-model:open="helpVisible"
-        title="Help"
-        :fullscreen="helpMaximized"
-        :ui="{ body: 'sm:p-6' }"
+    <Dialog v-model:open="helpVisible">
+      <DialogContent
+        :style="helpMaximized && { maxWidth: 'calc(100% - 4rem)' }"
+        :class="helpMaximized && 'h-dvh'"
       >
-        <template #actions>
-          <UButton
-            color="neutral"
-            variant="ghost"
-            :icon="helpMaximized ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"
-            :aria-label="helpMaximized ? 'Restore' : 'Maximise'"
-            class="hidden sm:inline-flex"
-            @click="helpMaximized = !helpMaximized"
+        <DialogHeader class="pe-16">
+          <DialogTitle>Help</DialogTitle>
+          <DialogDescription class="sr-only">
+            How to find, make and change bookings.
+          </DialogDescription>
+        </DialogHeader>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          :aria-label="helpMaximized ? 'Restore' : 'Maximize'"
+          class="absolute top-2.5 right-11 max-sm:hidden"
+          @click="helpMaximized = !helpMaximized"
+        >
+          <Icon :name="helpMaximized ? 'lucide:minimize-2' : 'lucide:maximize-2'" />
+        </Button>
+
+        <article class="prose">
+          <ContentRenderer
+            v-if="help"
+            :value="help"
           />
-        </template>
+        </article>
+      </DialogContent>
+    </Dialog>
 
-        <template #body>
-          <article>
-            <ContentRenderer
-              v-if="help"
-              :value="help"
+    <BookingBuilder
+      v-model:open="builderOpen"
+      @add="onBuilderAdd"
+    />
+
+    <div
+      id="booking-calendar"
+      ref="calendar"
+      role="group"
+      aria-label="Calendar"
+      aria-describedby="calendar-help"
+      class="bleed relative -mb-4 flex min-h-80 flex-1"
+    >
+      <div class="absolute inset-0">
+        <VueCal
+          v-bind="calOptions"
+          @event-dblclick="eventDoubleClick"
+          @ready="markView"
+          @view-change="onViewChange"
+        >
+          <template #previous-button>
+            <Icon
+              name="lucide:chevron-left"
+              class="size-5"
             />
-          </article>
-        </template>
-      </UModal>
+            <span class="sr-only">Earlier dates</span>
+          </template>
 
-      <BookingBuilder
-        v-model:open="builderOpen"
-        @add="onBuilderAdd"
+          <template #next-button>
+            <Icon
+              name="lucide:chevron-right"
+              class="size-5"
+            />
+            <span class="sr-only">Later dates</span>
+          </template>
+
+          <template #schedule-heading="{ schedule }">
+            <span
+              class="line-clamp-2 w-full px-1.5 text-center leading-tight text-balance whitespace-normal"
+              :title="schedule.label"
+            >{{ schedule.label }}</span>
+          </template>
+
+          <template #title="{ id, start, end }">
+            {{ id === 'week' ? `${dayFormat.format(start)} – ${df.format(end)}` : weekdayFormat.format(start) }}
+          </template>
+
+          <!-- What somebody else has booked is known by what it is for, and what is being picked by when it is -->
+          <template #event="{ event }">
+            <template v-if="event.notes">
+              <p class="vuecal__event-title">
+                {{ event.title }}
+              </p>
+              <p class="vuecal__event-time">
+                {{ timesOf(event) }}
+              </p>
+              <p
+                v-for="note in event.notes"
+                :key="note"
+              >
+                {{ note }}
+              </p>
+            </template>
+            <template v-else>
+              <p
+                class="vuecal__event-title tabular-nums"
+                :class="{ truncate: isShort(event) }"
+              >
+                {{ timesOf(event) }}
+              </p>
+              <p v-if="!isShort(event)">
+                {{ event.title }}
+              </p>
+            </template>
+          </template>
+        </VueCal>
+      </div>
+
+      <BookingHelpGhost
+        v-if="bookingHelp.tourStep.value === 'pick' && !selection"
+        :touch="bookingHelp.touch.value"
       />
 
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <UFormField
-          label="Facility Type"
-          class="w-full sm:w-72"
+      <Transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="translate-y-2 opacity-0"
+        leave-active-class="transition duration-150 ease-in"
+        leave-to-class="translate-y-2 opacity-0"
+      >
+        <div
+          v-if="bookingHelp.hint.value"
+          class="pointer-events-none absolute inset-x-3 bottom-4 z-20 flex justify-center sm:justify-end"
         >
-          <USelect
-            id="facility-type"
-            v-model="facilityType"
-            :items="facilityTypes"
-            :loading="facilitiesIsPending"
-            placeholder="Select a facility type"
-            class="w-full"
+          <BookingHelpHint
+            :hint="bookingHelp.hint.value"
+            :touch="bookingHelp.touch.value"
+            @tour="bookingHelp.showMe"
+            @list="pickFromList"
+            @close="bookingHelp.dismiss"
           />
-        </UFormField>
+        </div>
+      </Transition>
+    </div>
 
-        <div class="flex w-full items-center justify-between gap-3 sm:w-auto">
-          <p class="hidden lg:flex items-center gap-1.5 text-sm text-muted">
-            <UIcon
-              name="i-lucide-mouse-pointer-click"
-              class="size-4"
-            />
-            Click and drag on the timeline to select a slot. Double-click a booking to view it.
+    <section
+      v-if="basket.slots.value.length"
+      aria-label="Your list"
+      class="bleed -mb-4 border-t-2 border-ink"
+    >
+      <div class="flex flex-wrap items-center gap-2 border-b border-border bg-muted py-1 ps-3 pe-1">
+        <h2 class="type-title whitespace-nowrap">
+          Your list
+        </h2>
+        <Badge variant="secondary">
+          {{ basket.slots.value.length }}
+        </Badge>
+        <Button
+          v-if="basketClashCount"
+          variant="ghost"
+          size="sm"
+          class="text-destructive max-sm:order-last sm:ms-auto"
+          @click="removeClashing"
+        >
+          Remove {{ basketClashCount }} unavailable
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          :class="basketClashCount ? 'max-sm:ms-auto' : 'ms-auto'"
+          @click="basket.clear()"
+        >
+          Clear
+        </Button>
+      </div>
+      <BookingSlotList
+        :slots="basket.slots.value"
+        :clashes="basketClashes"
+        removable
+        class="max-h-40 overflow-y-auto"
+        @remove="removeFromList"
+      />
+    </section>
+
+    <!-- What is picked, and on from it, along the bottom of the page however long the page is -->
+    <div
+      id="booking-summary"
+      class="sticky [@media(height<30rem)]:static -bottom-3 z-10 -mx-3 -mb-3 flex flex-col gap-3 border-t-2 border-ink bg-card px-3 py-3 sm:-bottom-4 sm:-mx-4 sm:-mb-4 sm:flex-row sm:items-center sm:justify-between sm:px-4"
+    >
+      <div class="min-w-0 text-sm">
+        <template v-if="selectionSummary">
+          <p class="type-title truncate text-lg">
+            {{ selectionSummary.facilityName }}
           </p>
-
-          <UButton
-            id="book-multiple"
-            label="Book multiple"
-            icon="i-lucide-calendar-range"
-            color="neutral"
-            variant="outline"
-            class="w-full justify-center sm:w-auto"
-            @click="builderOpen = true"
-          />
-        </div>
-      </div>
-
-      <div
-        id="booking-calendar"
-        ref="calendar"
-        class="relative flex flex-1 min-h-80"
-      >
-        <div class="absolute inset-0">
-          <VueCal
-            v-bind="calOptions"
-            @event-dblclick="eventDoubleClick"
-            @view-change="onViewChange"
-          >
-            <template #schedule-heading="{ schedule }">
-              <strong
-                class="block w-full truncate px-1 text-center"
-                :title="schedule.label"
-              >{{ schedule.label }}</strong>
-            </template>
-          </VueCal>
-        </div>
-
-        <BookingHelpGhost
-          v-if="bookingHelp.tourStep.value === 'pick' && !selection"
-          :touch="bookingHelp.touch.value"
-        />
-
-        <Transition
-          enter-active-class="transition duration-200 ease-out"
-          enter-from-class="translate-y-2 opacity-0"
-          leave-active-class="transition duration-150 ease-in"
-          leave-to-class="translate-y-2 opacity-0"
-        >
-          <div
-            v-if="bookingHelp.hint.value"
-            class="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex justify-center sm:justify-end"
-          >
-            <BookingHelpHint
-              :hint="bookingHelp.hint.value"
-              :touch="bookingHelp.touch.value"
-              @tour="bookingHelp.showMe"
-              @list="pickFromList"
-              @close="bookingHelp.dismiss"
-            />
-          </div>
-        </Transition>
-      </div>
-
-      <section
-        v-if="basket.slots.value.length"
-        aria-label="Your list"
-        class="rounded-lg border border-default bg-elevated/30"
-      >
-        <div class="flex items-center justify-between gap-2 border-b border-default px-3 py-2">
-          <h2 class="text-sm font-semibold text-highlighted">
-            Your list
-            <UBadge
-              :label="basket.slots.value.length"
-              variant="subtle"
-              size="sm"
-              class="ms-1"
-            />
-          </h2>
-          <div class="flex items-center gap-1">
-            <UButton
-              v-if="basketClashCount"
-              :label="`Remove ${basketClashCount} unavailable`"
-              color="error"
-              variant="ghost"
-              size="xs"
-              @click="removeClashing"
-            />
-            <UButton
-              label="Clear"
-              color="neutral"
-              variant="ghost"
-              size="xs"
-              @click="basket.clear()"
-            />
-          </div>
-        </div>
-        <BookingSlotList
-          :slots="basket.slots.value"
-          :clashes="basketClashes"
-          removable
-          class="max-h-32 overflow-y-auto px-2"
-          @remove="removeFromList"
-        />
-      </section>
-
-      <div
-        id="booking-summary"
-        class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div class="min-w-0 text-sm">
-          <template v-if="selectionSummary">
-            <p class="font-medium text-highlighted truncate">
-              {{ selectionSummary.facilityName }}
-            </p>
-            <p class="text-muted">
-              {{ selectionSummary.date }} · {{ selectionSummary.time }}
-            </p>
-            <p
-              v-if="selectionSummary.clash"
-              class="text-xs text-error"
-            >
-              {{ selectionSummary.clash }}
-            </p>
-          </template>
+          <p class="flex flex-wrap gap-x-3 tabular-nums">
+            <span>{{ selectionSummary.date }}</span>
+            <span class="font-bold">{{ selectionSummary.time }}</span>
+          </p>
           <p
-            v-else
-            class="text-muted"
+            v-if="selectionSummary.clash"
+            class="flex items-center gap-1.5 font-semibold text-destructive"
           >
-            {{ basket.slots.value.length ? 'Select another slot, or continue with your list.' : 'No time slot selected yet.' }}
+            <Icon
+              name="lucide:circle-alert"
+              class="size-4 shrink-0"
+            />
+            {{ selectionSummary.clash }}
           </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:justify-end">
-          <template v-if="selection">
-            <UButton
-              label="All day"
-              icon="i-lucide-unfold-vertical"
-              color="neutral"
-              variant="outline"
-              :disabled="selectionIsWholeDay"
-              @click="selectWholeDay"
-            />
-            <UButton
-              label="Add to list"
-              icon="i-lucide-list-plus"
-              color="neutral"
-              variant="outline"
-              @click="addSelectionToList"
-            />
-          </template>
-          <UButton
-            id="confirm-selection"
-            :label="continueLabel"
-            trailing-icon="i-lucide-arrow-right"
-            size="lg"
-            class="w-full justify-center sm:w-auto sm:min-w-56"
-            :disabled="!slotCount"
-            @click="confirmSelection()"
-          />
-        </div>
+        </template>
+        <!-- How, until it has been done -->
+        <template v-else>
+          <p class="font-semibold">
+            {{ basket.slots.value.length ? 'Pick another time, or continue with your list.' : 'Drag down a facility\'s column to pick a time.' }}
+          </p>
+          <p
+            id="calendar-help"
+            class="text-muted-foreground max-sm:hidden"
+          >
+            To choose times from a list instead, use Book multiple. Double-click a booking to open it.
+          </p>
+        </template>
       </div>
-    </template>
-  </UDashboardPanel>
+
+      <div class="flex shrink-0 flex-wrap items-center gap-3 pe-1.5 sm:flex-nowrap sm:justify-end">
+        <template v-if="selection">
+          <Button
+            variant="outline"
+            class="max-sm:flex-1"
+            :disabled="selectionIsWholeDay"
+            @click="selectWholeDay"
+          >
+            <Icon name="lucide:unfold-vertical" />
+            All day
+          </Button>
+          <Button
+            variant="outline"
+            class="max-sm:flex-1"
+            @click="addSelectionToList"
+          >
+            <Icon name="lucide:list-plus" />
+            Add to list
+          </Button>
+        </template>
+        <Button
+          id="confirm-selection"
+          size="lg"
+          class="max-sm:w-full sm:min-w-56"
+          :disabled="!slotCount"
+          @click="confirmSelection()"
+        >
+          {{ continueLabel }}
+        </Button>
+      </div>
+    </div>
+  </AppPage>
 </template>
-
-<style scoped>
-.vuecal {
-  --vuecal-primary-color: var(--ui-primary);
-  --vuecal-secondary-color: var(--ui-bg);
-  --vuecal-base-color: var(--ui-text);
-  --vuecal-contrast-color: var(--ui-bg);
-  --vuecal-border-color: var(--ui-border);
-  --vuecal-header-color: var(--ui-text-highlighted);
-  --vuecal-event-color: var(--ui-text-highlighted);
-  --vuecal-event-border-color: transparent;
-  --vuecal-border-radius: calc(var(--ui-radius) * 2);
-  --vuecal-height: 100%;
-}
-
-/* Header: neutral bars with Nuxt UI style controls instead of the solid primary default */
-:deep(.vuecal__header) {
-  background-color: var(--ui-bg-elevated);
-  color: var(--ui-text-highlighted);
-  border: 1px solid var(--ui-border);
-  border-bottom: none;
-}
-
-:deep(.vuecal__views-bar) {
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--ui-border);
-}
-
-:deep(.vuecal__view-button) {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.025em;
-  color: var(--ui-text-muted);
-  padding: 0.25rem 0.875rem;
-  border-radius: calc(var(--ui-radius) * 1.5);
-}
-
-:deep(.vuecal__view-button:hover),
-:deep(.vuecal__nav:hover),
-:deep(button.vuecal__title:hover) {
-  background-color: var(--ui-bg-accented);
-}
-
-:deep(.vuecal__view-button--active),
-:deep(.vuecal__view-button--active:hover) {
-  background-color: var(--ui-bg);
-  color: var(--ui-text-highlighted);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px var(--ui-border);
-}
-
-:deep(.vuecal__title-bar) {
-  background-color: transparent;
-  padding: 0.375rem 0.5rem;
-}
-
-:deep(.vuecal__title) {
-  font-weight: 600;
-  font-size: clamp(0.75rem, 2.8vw, 0.9375rem);
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-:deep(.vuecal__schedule--heading) {
-  min-width: 0;
-}
-
-:deep(.vuecal__nav) {
-  color: var(--ui-text-muted);
-}
-
-:deep(.vuecal__nav--today) {
-  font-size: 0.75rem;
-  font-weight: 600;
-  border: 1px solid var(--ui-border-accented) !important;
-  border-radius: calc(var(--ui-radius) * 1.5);
-  background-color: var(--ui-bg);
-}
-
-:deep(.vuecal__scrollable-wrap) {
-  background-color: var(--ui-bg);
-}
-
-:deep(.vuecal__time-column),
-:deep(.vuecal__headings) {
-  color: var(--ui-text-muted);
-}
-
-/* Existing bookings: tinted with a primary accent. The user's own selection: solid primary. */
-:deep(.vuecal__event) {
-  background-color: color-mix(in oklab, var(--ui-primary) 16%, var(--ui-bg));
-  border-inline-start: 3px solid var(--ui-primary);
-  border-radius: calc(var(--ui-radius) * 1.25);
-  padding: 0.125rem 0.25rem;
-  font-size: 0.75rem;
-  line-height: 1.25;
-  touch-action: none;
-}
-
-:deep(.vuecal__event.new-booking) {
-  background-color: var(--ui-primary);
-  color: var(--ui-text-inverted);
-  border-inline-start-color: color-mix(in oklab, var(--ui-primary) 70%, black);
-  box-shadow: 0 4px 12px -4px color-mix(in oklab, var(--ui-primary) 60%, transparent);
-  z-index: 2;
-}
-
-/* Slots already added to the list */
-:deep(.vuecal__event.queued-booking) {
-  background: repeating-linear-gradient(
-    -45deg,
-    color-mix(in oklab, var(--ui-primary) 22%, var(--ui-bg)),
-    color-mix(in oklab, var(--ui-primary) 22%, var(--ui-bg)) 6px,
-    color-mix(in oklab, var(--ui-primary) 10%, var(--ui-bg)) 6px,
-    color-mix(in oklab, var(--ui-primary) 10%, var(--ui-bg)) 12px
-  );
-  border: 1px dashed var(--ui-primary);
-  border-inline-start-width: 3px;
-  border-inline-start-style: solid;
-}
-
-:deep(.vuecal__event-placeholder) {
-  background-color: var(--ui-primary);
-  color: var(--ui-text-inverted);
-}
-
-:deep(.vuecal__event-resizer) {
-  height: 12px;
-  background-color: rgba(255, 255, 255, 0.45);
-  opacity: 0.85 !important;
-  border-top: 1px solid rgba(0, 0, 0, 0.15);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.2s, opacity 0.2s;
-  z-index: 10;
-}
-
-:deep(.vuecal__event-resizer:hover) {
-  background-color: rgba(255, 255, 255, 0.6);
-  opacity: 1 !important;
-}
-
-/* Grab handle lines */
-:deep(.vuecal__event-resizer::before) {
-  content: "";
-  width: 16px;
-  height: 2px;
-  background-color: rgba(0, 0, 0, 0.35);
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
-}
-
-/* Expanded touch target for mobile/touch screens */
-:deep(.vuecal__event-resizer::after) {
-  content: "";
-  position: absolute;
-  top: -16px;
-  bottom: -16px;
-  left: 0;
-  right: 0;
-}
-</style>

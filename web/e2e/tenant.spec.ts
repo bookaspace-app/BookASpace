@@ -88,8 +88,8 @@ test.describe('the list', () => {
 
     await goto('/t/acme', { waitUntil: 'hydration' })
 
-    await expect(page.getByText('You can\'t book anything yet')).toBeVisible()
-    await expect(page.getByText('Nothing is booked')).toBeVisible()
+    await expect(page.getByText('No facilities to book')).toBeVisible()
+    await expect(page.getByText('No upcoming bookings')).toBeVisible()
   })
 })
 
@@ -108,7 +108,7 @@ test.describe('a booking', () => {
 
     await goto('/t/acme/bookings/b2', { waitUntil: 'hydration' })
 
-    await expect(page.getByText('Only Robin Park, their team and admins can change this.')).toBeVisible()
+    await expect(page.getByText('Only Robin Park, their team and admins can edit this booking.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0)
   })
 
@@ -167,7 +167,7 @@ test.describe('somebody who can\'t see the organization', () => {
 
     await goto('/t/acme', { waitUntil: 'hydration' })
 
-    await expect(page.getByText('There is no such organization')).toBeVisible()
+    await expect(page.getByText('Organization not found')).toBeVisible()
   })
 
   test('one they are waiting to be let in to says so, and doesn\'t send them to sign in', async ({ page, goto, api }) => {
@@ -178,7 +178,7 @@ test.describe('somebody who can\'t see the organization', () => {
 
     await goto('/t/acme', { waitUntil: 'hydration' })
 
-    await expect(page.getByText('Waiting for an admin')).toBeVisible()
+    await expect(page.getByText('Waiting for approval')).toBeVisible()
     await expect(page).toHaveURL(/\/t\/acme$/)
   })
 })

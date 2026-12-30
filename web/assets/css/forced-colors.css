@@ -1,0 +1,42 @@
+/*
+ * Where somebody has the system choose the colours (high contrast on Windows). Backgrounds are taken away there, and icons and states that
+ * are only a background go with them, so those are given the system's own colours.
+ */
+@media (forced-colors: active) {
+  .iconify {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+
+  button .iconify {
+    background-color: ButtonText;
+  }
+
+  a .iconify {
+    background-color: LinkText;
+  }
+
+  :disabled .iconify,
+  [aria-disabled="true"] .iconify {
+    background-color: GrayText;
+  }
+
+  [data-slot="switch-thumb"] {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+
+  [data-slot="switch"][data-state="checked"],
+  [data-slot="calendar-cell-trigger"][data-selected],
+  [aria-pressed="true"],
+  .vuecal__view-button--active,
+  [data-testid="now-marker"] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  [aria-pressed="true"] .iconify {
+    background-color: HighlightText;
+  }
+}

@@ -114,24 +114,24 @@ test.describe('teams', () => {
     const calls = await api(someTeams().routes)
     await goto('/t/acme/admin/teams', { waitUntil: 'hydration' })
 
-    await page.getByLabel('Name of the new team').fill('Ops team')
+    await page.getByLabel('New team').fill('Ops team')
     await page.getByRole('button', { name: 'Add', exact: true }).click()
 
     await expect(names(page)).toContainText(['Ops team'])
     expect(sent(calls, 'POST /t/acme/teams')).toEqual([{ name: 'Ops team' }])
-    await expect(page.getByLabel('Name of the new team')).toHaveValue('')
+    await expect(page.getByLabel('New team')).toHaveValue('')
   })
 
   test('a name that is blank is said, and not sent, and one that is taken is said', async ({ page, goto, api }) => {
     const calls = await api(someTeams().routes)
     await goto('/t/acme/admin/teams', { waitUntil: 'hydration' })
 
-    await page.getByLabel('Name of the new team').fill('  ')
+    await page.getByLabel('New team').fill('  ')
     await page.getByRole('button', { name: 'Add', exact: true }).click()
-    await expect(page.getByText('The name has to be between 1 and 100 characters.')).toBeVisible()
+    await expect(page.getByText('Enter a name of 1 to 100 characters.')).toBeVisible()
     expect(sent(calls, 'POST /t/acme/teams')).toHaveLength(0)
 
-    await page.getByLabel('Name of the new team').fill('Design team')
+    await page.getByLabel('New team').fill('Design team')
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     await expect(page.getByText('There is a team with that name already.')).toBeVisible()
   })
@@ -162,7 +162,7 @@ test.describe('teams', () => {
     await page.getByRole('button', { name: 'Delete Warehouse team' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(page.getByText('Move the people in it to another team first')).toBeVisible()
-    await page.getByRole('dialog').getByRole('button', { name: 'Keep it' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Keep team' }).click()
     await expect(names(page)).toContainText(['Warehouse team'])
 
     await page.getByRole('button', { name: 'Delete Design team' }).click()
@@ -223,7 +223,7 @@ test.describe('facilities', () => {
     const calls = await api(someFacilities().routes)
     await goto('/t/acme/admin/facilities', { waitUntil: 'hydration' })
 
-    await page.getByRole('button', { name: 'Change Gym' }).click()
+    await page.getByRole('button', { name: 'Edit Gym' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue('Gym')
     await expect(dialog.getByLabel('Category')).toHaveValue('Indoor')
@@ -238,7 +238,7 @@ test.describe('facilities', () => {
     const calls = await api(someFacilities().routes)
     await goto('/t/acme/admin/facilities', { waitUntil: 'hydration' })
 
-    await page.getByRole('button', { name: 'Change Hall' }).click()
+    await page.getByRole('button', { name: 'Edit Hall' }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Category').fill('')
     await dialog.getByLabel('Name', { exact: true }).fill('Gym')
@@ -258,11 +258,11 @@ test.describe('facilities', () => {
     const calls = await api(someFacilities().routes)
     await goto('/t/acme/admin/facilities', { waitUntil: 'hydration' })
 
-    await page.getByRole('button', { name: 'Change Hall' }).click()
+    await page.getByRole('button', { name: 'Edit Hall' }).click()
     await page.getByRole('dialog').getByLabel('Name', { exact: true }).fill('')
     await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
 
-    await expect(page.getByText('The name has to be between 1 and 100 characters.')).toBeVisible()
+    await expect(page.getByText('Enter a name of 1 to 100 characters.')).toBeVisible()
     expect(sent(calls, 'PUT /t/acme/facilities/f-hall')).toHaveLength(0)
   })
 
@@ -274,7 +274,7 @@ test.describe('facilities', () => {
     await page.getByRole('button', { name: 'Delete Range' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(page.getByText('Something has been booked on it, so it can\'t be deleted.')).toBeVisible()
-    await page.getByRole('dialog').getByRole('button', { name: 'Keep it' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Keep facility' }).click()
     await expect(row(page, 'Range')).toHaveCount(1)
 
     await page.getByRole('button', { name: 'Delete Gym' }).click()
@@ -286,9 +286,9 @@ test.describe('facilities', () => {
   test('with none, and no teams to give one to, says so', async ({ page, goto, api }) => {
     await api(organization().routes)
     await goto('/t/acme/admin/facilities', { waitUntil: 'hydration' })
-    await expect(page.getByText('Add a facility before anyone can book.')).toBeVisible()
+    await expect(page.getByText('Members can book once you add a facility.')).toBeVisible()
 
-    await page.getByRole('button', { name: 'Add the first' }).click()
+    await page.getByRole('button', { name: 'Add a facility' }).click()
     await page.getByRole('dialog').getByRole('switch', { name: 'Everyone can book it' }).click()
 
     await expect(page.getByText('There are no teams yet, so only admins can book it.')).toBeVisible()
@@ -326,7 +326,7 @@ test.describe('as many as there can be', () => {
     await api(full().routes)
     await goto('/t/acme/admin/teams', { waitUntil: 'hydration' })
 
-    await page.getByLabel('Name of the new team').fill('Support team')
+    await page.getByLabel('New team').fill('Support team')
     await page.getByRole('button', { name: 'Add', exact: true }).click()
 
     await expect(page.getByText('An organisation can have 1 teams.')).toBeVisible()

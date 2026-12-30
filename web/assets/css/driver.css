@@ -1,0 +1,120 @@
+/* driver.js onboarding popovers, themed with the tokens in main.css */
+.driver-popover {
+  background-color: var(--popover);
+  color: var(--foreground);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 1px 1px 0 var(--under), 2px 2px 0 var(--under), 3px 3px 0 var(--under), 4px 4px 0 var(--under), 5px 5px 0 var(--ink);
+  font-family: var(--font-sans);
+}
+
+.driver-popover .driver-popover-title {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-stretch: 110%;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.driver-popover .driver-popover-description {
+  font-family: var(--font-sans);
+  color: var(--muted-foreground);
+}
+
+/* Why a press on the calendar picked nothing, said under how to pick a time (composables/booking-help.ts) */
+.driver-popover .booking-tour-tip {
+  display: block;
+  margin-top: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  background-color: color-mix(in oklab, var(--warning) 14%, var(--popover));
+  color: var(--foreground);
+}
+
+/* While the walkthrough has the calendar used, a press that ends on the overlay is let through to end the drag (composables/booking-help.ts) */
+.booking-tour-hands-on .driver-overlay path {
+  pointer-events: none !important;
+}
+
+/* And the time picked can be moved and stretched again: vue-cal draws it afresh as it changes, which takes off what driver.js marks it with */
+.booking-tour-hands-on .vuecal__event.new-booking,
+.booking-tour-hands-on .vuecal__event.new-booking * {
+  pointer-events: auto;
+}
+
+/* Picking a time: there is no room around the calendar, so it would sit over the middle of it. It goes in a corner, away from the first facility. */
+@media (min-width: 640px) {
+  .driver-popover.booking-tour-aside {
+    top: auto !important;
+    left: auto !important;
+    right: 1.5rem !important;
+    bottom: 1.5rem !important;
+  }
+
+  .driver-popover.booking-tour-aside .driver-popover-arrow {
+    display: none;
+  }
+}
+
+.driver-popover .driver-popover-description strong {
+  color: var(--foreground);
+}
+
+.driver-popover .driver-popover-progress-text {
+  color: var(--muted-foreground);
+}
+
+.driver-popover .driver-popover-close-btn {
+  color: var(--foreground);
+}
+
+.driver-popover .driver-popover-footer button:focus-visible,
+.driver-popover .driver-popover-close-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.driver-popover .driver-popover-close-btn:hover {
+  background-color: var(--accent);
+}
+
+.driver-popover .driver-popover-footer button {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-shadow: none;
+  padding: 0.375rem 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background-color: var(--popover);
+  color: var(--foreground);
+}
+
+.driver-popover .driver-popover-footer button:hover {
+  background-color: var(--muted);
+}
+
+.driver-popover .driver-popover-footer .driver-popover-next-btn {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.driver-popover .driver-popover-footer .driver-popover-next-btn:hover {
+  background-color: color-mix(in oklab, var(--primary) 85%, var(--primary-foreground));
+}
+
+/* The arrow is drawn in ink, as the outline it stands on is */
+.driver-popover-arrow-side-left.driver-popover-arrow {
+  border-left-color: var(--ink);
+}
+
+.driver-popover-arrow-side-right.driver-popover-arrow {
+  border-right-color: var(--ink);
+}
+
+.driver-popover-arrow-side-top.driver-popover-arrow {
+  border-top-color: var(--ink);
+}
+
+.driver-popover-arrow-side-bottom.driver-popover-arrow {
+  border-bottom-color: var(--ink);
+}

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { getMeQueryKey, getOrgQueryKey, useDeleteTenantsDeletion, useGetMe } from '~/api'
 
 const props = defineProps<{
@@ -7,7 +8,6 @@ const props = defineProps<{
 }>()
 
 const queryClient = useQueryClient()
-const toast = useToast()
 // From the address, not from useTenant(): that asks for the organization again each time it is mounted, and this is shown because it can't be had
 const slug = computed(() => String(useRoute().params.slug))
 
@@ -27,57 +27,50 @@ async function restoreIt() {
     await restore({ path: { slug: slug.value }, body: undefined })
     await queryClient.invalidateQueries({ queryKey: getMeQueryKey() })
     await queryClient.invalidateQueries({ queryKey: getOrgQueryKey({ path: { slug: slug.value } }) })
-    toast.add({ title: 'Organization restored', color: 'success' })
+    toast.success('Organization restored')
   }
   catch (e) {
-    toast.add({ title: 'Couldn\'t restore organization', description: getErrorReasons(e)[0] ?? 'Try again in a moment.', color: 'error' })
+    toast.error('Couldn\'t restore the organization', { description: getErrorReasons(e)[0] ?? 'Try again in a moment.' })
   }
 }
 
 const shown = computed(() => {
   switch (code.value) {
     case 'pending':
-      return { icon: 'i-lucide-hourglass', title: 'Waiting for an admin', description: 'An admin needs to approve your access before you can view this organization.' }
+      return { icon: 'lucide:hourglass', title: 'Waiting for approval', description: 'You can open this organization once an admin approves you.' }
     case 'pending-deletion':
       return {
-        icon: 'i-lucide-trash-2',
-        title: 'This organization is to be deleted',
-        description: `An admin scheduled this organization for deletion${deletedOn.value ? `, on ${deletedOn.value} at the earliest` : ''}. Access is suspended${canRestore.value ? ', but you can restore it' : ', and any admin can restore it'}.`,
+        icon: 'lucide:trash-2',
+        title: 'This organization is scheduled for deletion',
+        description: `It will be deleted${deletedOn.value ? ` on or after ${deletedOn.value}` : ' soon'}, and nobody can use it until then. ${canRestore.value ? 'You can still restore it.' : 'An admin can still restore it.'}`,
       }
     case 'unavailable':
-      return { icon: 'i-lucide-circle-slash', title: 'This organization isn\'t available', description: 'It has been temporarily suspended. Check with an administrator.' }
+      return { icon: 'lucide:circle-slash', title: 'This organization isn\'t available', description: 'It has been suspended. Ask an admin for details.' }
     default:
       return status.value === 404
-        ? { icon: 'i-lucide-circle-slash', title: 'There is no such organization', description: 'This organization doesn\'t exist, or you might not be a member.' }
-        : { icon: 'i-lucide-circle-slash', title: 'Something went wrong', description: 'Please try again in a moment.' }
+        ? { icon: 'lucide:circle-slash', title: 'Organization not found', description: 'It doesn\'t exist, or you are not a member.' }
+        : { icon: 'lucide:circle-slash', title: 'Something went wrong', description: 'Try again in a moment.' }
   }
 })
 </script>
 
 <template>
-  <div class="flex flex-1 items-center justify-center p-6">
-    <UPageCard
-      class="max-w-md"
-      variant="subtle"
-      :icon="shown.icon"
-      :title="shown.title"
-      :description="shown.description"
-    >
-      <div class="flex flex-wrap gap-2">
-        <UButton
-          v-if="canRestore"
-          label="Restore it"
-          icon="i-lucide-undo-2"
-          :loading="restoring"
-          @click="restoreIt"
-        />
-        <UButton
-          to="/orgs"
-          label="Your organizations"
-          color="neutral"
-          variant="subtle"
-        />
-      </div>
-    </UPageCard>
+  <div class="flex flex-1 items-center justify-center p-4 sm:p-6">
+    <AppNotice v-bind="shown">
+      <Button
+        v-if="canRestore"
+        :loading="restoring"
+        @click="restoreIt"
+      >
+        <Icon name="lucide:undo-2" />
+        Restore organization
+      </Button>
+      <Button
+        as-child
+        variant="outline"
+      >
+        <NuxtLink to="/orgs">Your organizations</NuxtLink>
+      </Button>
+    </AppNotice>
   </div>
 </template>

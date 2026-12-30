@@ -58,7 +58,7 @@ test('a slot dragged on the calendar is described, and sent, in the organization
   await page.locator('.vuecal__nav--next').first().click()
   await page.waitForTimeout(500)
   // The calendar is taller than the window, so the time is scrolled to before it is dragged over
-  const tenOClock = page.locator('.vuecal__time-cell', { hasText: '10:00' }).first()
+  const tenOClock = page.locator('.vuecal__time-cell', { hasText: '10am' }).first()
   await tenOClock.scrollIntoViewIfNeeded()
   await page.waitForTimeout(300)
   const cell = (await page.locator('.vuecal__schedule--cell').first().boundingBox())!
@@ -76,7 +76,7 @@ test('a slot dragged on the calendar is described, and sent, in the organization
 
   await page.getByRole('button', { name: 'Confirm selection' }).click()
   await expect(page).toHaveURL(/\/t\/acme\/book\/confirm$/)
-  await page.getByPlaceholder('Title').fill('Circuit training')
+  await page.getByPlaceholder('Team meeting').fill('Circuit training')
   // The point of contact starts as who they are
   await expect(page.getByLabel('Point of contact')).toHaveValue('Sam Lee')
   await page.getByRole('button', { name: 'Confirm', exact: true }).click()
@@ -124,7 +124,7 @@ test('two facilities on two days with the builder are four bookings, all day fro
   await expect(page.getByRole('heading', { name: 'Your list' })).toBeVisible()
   await page.getByRole('button', { name: 'Continue with 4 slots' }).click()
   await expect(page).toHaveURL(/\/t\/acme\/book\/confirm$/)
-  await page.getByPlaceholder('Title').fill('Exercise')
+  await page.getByPlaceholder('Team meeting').fill('Exercise')
   await page.getByRole('button', { name: 'Confirm 4 bookings' }).click()
 
   await expect(page.getByText('4 bookings created').first()).toBeVisible()
@@ -150,7 +150,7 @@ test('a slot the API says can\'t be booked is shown as such, and nothing is conf
   })
   await goto('/t/acme/book/confirm', { waitUntil: 'hydration' })
 
-  await page.getByPlaceholder('Title').fill('Clash')
+  await page.getByPlaceholder('Team meeting').fill('Clash')
   await page.getByRole('button', { name: 'Confirm', exact: true }).click()
 
   await expect(page.getByText('Overlaps with booking abc.').first()).toBeVisible()

@@ -19,15 +19,15 @@ const steps = computed(() => [
   {
     id: 'facilities',
     title: 'Add facilities',
-    description: 'Add rooms, courts, halls, or fields. Each facility can be made public or restricted to specific teams.',
+    description: 'Add the rooms, courts and halls people can book. Open each one to everyone or to selected teams.',
     done: (facilities.value?.length ?? 0) > 0,
     to: path('admin', 'facilities'),
     action: 'Add facilities',
   },
   {
     id: 'teams',
-    title: 'Add your teams',
-    description: 'Optional. Group members into teams or departments so you can limit facility access by team.',
+    title: 'Add teams',
+    description: 'Optional. Use teams to limit who can book a facility.',
     done: (teams.value?.length ?? 0) > 0,
     to: path('admin', 'teams'),
     action: 'Add teams',
@@ -36,10 +36,10 @@ const steps = computed(() => [
   {
     id: 'people',
     title: 'Invite people',
-    description: 'Share an invite link with your members or add them by phone number.',
+    description: 'Share an invite link, or add members by phone number.',
     done: (invites.value?.length ?? 0) > 0 || (members.value?.length ?? 0) > 1,
     to: path('admin', 'invites'),
-    action: 'Make a link',
+    action: 'Create a link',
   },
 ])
 
@@ -57,56 +57,64 @@ function hide() {
     v-if="shown"
     aria-label="Set up your organization"
     data-testid="setup-checklist"
+    class="bleed -mb-4 border-b-2 border-ink"
   >
-    <UPageCard
-      title="Set up your organization"
-      description="Things to finish before members can start booking."
-      variant="subtle"
-    >
-      <ol class="space-y-3">
-        <li
-          v-for="step in steps"
-          :key="step.id"
-          class="flex items-start gap-3"
-          :data-step="step.id"
-          :data-done="step.done"
-        >
-          <UIcon
-            :name="step.done ? 'i-lucide-circle-check' : 'i-lucide-circle'"
-            class="mt-0.5 size-5 shrink-0"
-            :class="step.done ? 'text-success' : 'text-dimmed'"
-          />
-          <div class="min-w-0 flex-1">
-            <p
-              class="font-medium"
-              :class="step.done ? 'text-muted line-through' : 'text-highlighted'"
-            >
-              {{ step.title }}
-            </p>
-            <p class="text-sm text-muted">
-              {{ step.description }}
-            </p>
-          </div>
-          <UButton
-            v-if="!step.done"
-            :to="step.to"
-            :label="step.action"
-            size="sm"
-            color="neutral"
-            variant="subtle"
-          />
-        </li>
-      </ol>
+    <div class="flex items-start justify-between gap-3 bg-muted px-(--gutter) py-3">
+      <div>
+        <h2 class="type-title text-lg">
+          Set up your organization
+        </h2>
+        <p class="mt-1 text-sm text-muted-foreground">
+          Finish these steps so that members can start booking.
+        </p>
+      </div>
+      <Button
+        variant="ghost"
+        size="sm"
+        class="-me-2 -mt-1"
+        @click="hide"
+      >
+        Dismiss
+      </Button>
+    </div>
 
-      <template #footer>
-        <UButton
-          label="Hide this"
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          @click="hide"
+    <ol class="divide-y divide-border">
+      <li
+        v-for="step in steps"
+        :key="step.id"
+        class="flex flex-wrap items-center gap-x-4 gap-y-3 px-(--gutter) py-3 sm:flex-nowrap"
+        :data-step="step.id"
+        :data-done="step.done"
+      >
+        <Icon
+          :name="step.done ? 'lucide:check' : 'lucide:square'"
+          class="size-5 shrink-0 self-start"
+          :class="step.done ? 'text-success' : 'text-muted-foreground'"
         />
-      </template>
-    </UPageCard>
+        <div class="min-w-0 flex-1 max-sm:basis-[calc(100%-2.5rem)]">
+          <p
+            class="font-semibold"
+            :class="step.done && 'text-muted-foreground line-through'"
+          >
+            {{ step.title }}<span
+              v-if="step.done"
+              class="sr-only"
+            > (done)</span>
+          </p>
+          <p class="mt-0.5 text-sm text-muted-foreground">
+            {{ step.description }}
+          </p>
+        </div>
+        <Button
+          v-if="!step.done"
+          variant="secondary"
+          size="sm"
+          class="max-sm:ms-10"
+          as-child
+        >
+          <NuxtLink :to="step.to">{{ step.action }}</NuxtLink>
+        </Button>
+      </li>
+    </ol>
   </section>
 </template>

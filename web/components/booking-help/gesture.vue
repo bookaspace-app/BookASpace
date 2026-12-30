@@ -6,13 +6,15 @@ defineProps<{
   touch?: boolean
   /** Shown in the time once it has been dragged out, such as `10:00 – 11:30` */
   label?: string
+  /** Only the one time, and what it ends with stays */
+  once?: boolean
 }>()
 </script>
 
 <template>
   <div
     class="gesture"
-    :class="touch ? 'gesture--touch' : 'gesture--mouse'"
+    :class="[touch ? 'gesture--touch' : 'gesture--mouse', once && 'gesture--once']"
     aria-hidden="true"
   >
     <div class="gesture__block">
@@ -26,8 +28,8 @@ defineProps<{
         v-if="touch"
         class="gesture__hold"
       />
-      <UIcon
-        :name="touch ? 'i-lucide-pointer' : 'i-lucide-mouse-pointer-2'"
+      <Icon
+        :name="touch ? 'lucide:pointer' : 'lucide:mouse-pointer-2'"
         class="gesture__icon"
       />
     </div>
@@ -42,27 +44,27 @@ defineProps<{
   pointer-events: none;
 }
 
+/* The time, as it is drawn on the calendar */
 .gesture__block {
   position: absolute;
   inset-inline: 0;
   top: 0;
   height: 100%;
-  overflow: hidden;
-  border-radius: calc(var(--ui-radius) * 1.25);
-  border-bottom: 4px solid color-mix(in oklab, var(--ui-primary) 70%, black);
-  background-color: var(--ui-primary);
-  box-shadow: 0 4px 12px -4px color-mix(in oklab, var(--ui-primary) 60%, transparent);
+  border: 2px solid var(--ink);
+  background-color: var(--primary);
   animation: var(--gesture-duration) ease-in-out infinite;
 }
 
 .gesture__label {
   display: block;
-  padding: 0.125rem 0.25rem;
-  font-size: 0.625rem;
-  font-weight: 600;
+  overflow: hidden;
+  padding: 0.125rem 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
-  color: var(--ui-text-inverted);
+  color: var(--primary-foreground);
+  font-variant-numeric: tabular-nums;
   animation: gesture-label var(--gesture-duration) ease-in-out infinite;
 }
 
@@ -76,12 +78,17 @@ defineProps<{
   animation: var(--gesture-duration) ease-in-out infinite;
 }
 
+/* Ink, cut out of the paper it is over */
 .gesture__icon {
   position: absolute;
-  width: 1.375rem;
-  height: 1.375rem;
-  color: var(--ui-text-highlighted);
-  filter: drop-shadow(0 0 1.5px var(--ui-bg)) drop-shadow(0 0 1.5px var(--ui-bg));
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--foreground);
+  filter:
+    drop-shadow(1.5px 0 0 var(--card))
+    drop-shadow(-1.5px 0 0 var(--card))
+    drop-shadow(0 1.5px 0 var(--card))
+    drop-shadow(0 -1.5px 0 var(--card));
 }
 
 .gesture--mouse .gesture__icon {
@@ -91,7 +98,7 @@ defineProps<{
 
 /* The finger of the hand points up, a little left of its middle */
 .gesture--touch .gesture__icon {
-  left: -0.55rem;
+  left: -0.6rem;
   top: -0.1rem;
 }
 
@@ -101,9 +108,8 @@ defineProps<{
   top: -0.875rem;
   width: 1.75rem;
   height: 1.75rem;
-  border-radius: 9999px;
-  border: 2px solid var(--ui-primary);
-  background-color: color-mix(in oklab, var(--ui-primary) 25%, transparent);
+  border: 2px solid var(--ink);
+  background-color: color-mix(in oklab, var(--primary) 40%, transparent);
   animation: gesture-hold var(--gesture-duration) ease-out infinite;
 }
 
@@ -131,7 +137,7 @@ defineProps<{
   100% { height: 100%; opacity: 0; }
 }
 
-/* A finger holds for a while first, shown by the ring filling, and only then drags */
+/* A finger holds for a while first, shown by the square around it filling, and only then drags */
 @keyframes gesture-touch-pointer {
   0% { top: 0; opacity: 0; transform: translate(12px, 10px); }
   10% { top: 0; opacity: 1; transform: none; }
@@ -162,6 +168,18 @@ defineProps<{
   0%, 62% { opacity: 0; }
   72%, 90% { opacity: 1; }
   100% { opacity: 0; }
+}
+
+/* What it ends with is what is drawn without an animation, so it stops there before it fades */
+.gesture--once .gesture__block,
+.gesture--once .gesture__pointer,
+.gesture--once .gesture__label,
+.gesture--once .gesture__hold {
+  animation-iteration-count: 0.9;
+}
+
+.gesture--once .gesture__hold {
+  opacity: 0;
 }
 
 /* Without motion, what it ends with: the time dragged out, and the pointer where it was let go */

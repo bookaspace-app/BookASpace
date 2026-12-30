@@ -12,22 +12,26 @@ watch(org, (value) => {
 </script>
 
 <template>
-  <UDashboardGroup unit="rem">
+  <SidebarProvider>
+    <AppSkipLink />
     <TenantSidebar v-if="org" />
 
-    <div
-      v-if="isPending"
-      class="flex flex-1 items-center justify-center text-muted"
+    <SidebarInset
+      id="main"
+      tabindex="-1"
+      class="h-svh min-w-0 overflow-hidden"
     >
-      <UIcon
-        name="i-lucide-loader-circle"
-        class="size-6 animate-spin"
+      <div
+        v-if="isPending"
+        class="flex flex-1 items-center justify-center"
+      >
+        <Spinner class="size-6" />
+      </div>
+      <TenantUnavailable
+        v-else-if="error"
+        :error="error"
       />
-    </div>
-    <TenantUnavailable
-      v-else-if="error"
-      :error="error"
-    />
-    <slot v-else />
-  </UDashboardGroup>
+      <slot v-else />
+    </SidebarInset>
+  </SidebarProvider>
 </template>

@@ -1,15 +1,15 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import { useGetClaimsBySlug, useGetMe, usePostClaimsBySlugStart } from '~/api'
 
 definePageMeta({
   layout: 'account',
 })
 
-useHead({ title: 'Take over your place' })
+useHead({ title: 'Claim your place' })
 
 const route = useRoute()
 const router = useRouter()
-const toast = useToast()
 const lastOrganization = useLocalStorage<string | null>('bookaspace:last-organization', null)
 
 const slug = computed(() => String(route.params.slug))
@@ -24,7 +24,7 @@ async function makeLink() {
     link.value = { url: started.url, expiresAt: started.expiresAt }
   }
   catch {
-    toast.add({ title: 'Unable to generate link', description: 'Please try again in a moment.', color: 'error' })
+    toast.error('Couldn\'t create the link', { description: 'Try again in a moment.' })
   }
 }
 
@@ -40,61 +40,73 @@ watch(me, async (value) => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div
-      v-if="isPending"
-      class="space-y-3"
+  <Skeleton
+    v-if="isPending"
+    class="h-24 w-full"
+  />
+
+  <AppNotice
+    v-else-if="error || !claim"
+    icon="lucide:circle-slash"
+    title="There is no place to claim here"
+    description="This organization has stopped accepting claims, or you are already a member."
+  >
+    <Button
+      as-child
+      variant="outline"
     >
-      <USkeleton class="h-24 w-full" />
+      <NuxtLink to="/">Back to organizations</NuxtLink>
+    </Button>
+  </AppNotice>
+
+  <div
+    v-else
+    class="space-y-6"
+  >
+    <div>
+      <h1 class="type-display text-3xl wrap-break-word">
+        Claim your place in {{ claim.organizationName }}
+      </h1>
+      <p class="mt-2 text-muted-foreground">
+        Your previous account was linked to your phone number through Telegram. To claim it, open a link in that same Telegram account.
+      </p>
     </div>
 
-    <UPageCard
-      v-else-if="error || !claim"
-      title="There is nothing to take over here"
-      description="This organization is no longer accepting claims, or you are already an active member."
-      variant="subtle"
-      icon="i-lucide-circle-slash"
+    <Button
+      v-if="!link"
+      size="lg"
+      :loading="starting"
+      @click="makeLink"
     >
-      <UButton
-        to="/"
-        label="Back to organizations"
-        color="neutral"
-        variant="subtle"
-      />
-    </UPageCard>
+      <Icon name="lucide:link" />
+      Get my link
+    </Button>
 
-    <UPageCard
+    <div
       v-else
-      :title="`Take over your place in ${claim.organizationName}`"
-      description="Your previous account was linked to your phone number. Open the link from the same Telegram account you used previously."
-      variant="subtle"
-      icon="i-lucide-user-check"
+      class="space-y-5 border-2 border-ink bg-card p-4 sm:p-6"
     >
-      <template v-if="!link">
-        <UButton
-          label="Get my link"
-          icon="i-lucide-link"
-          :loading="starting"
-          @click="makeLink"
-        />
-      </template>
-
-      <template v-else>
-        <div class="space-y-3">
-          <UButton
-            :to="link.url"
-            target="_blank"
-            label="Open in Telegram"
-            icon="i-simple-icons-telegram"
-          />
-          <p class="text-sm text-muted">
-            The link is valid for 10 minutes and can only be used once. Once verified in Telegram, you will be redirected automatically.
-          </p>
-          <p class="text-sm text-muted">
-            If Telegram reports that your chat is not linked to any account, ensure you are signed in with the same Telegram account as before.
-          </p>
-        </div>
-      </template>
-    </UPageCard>
+      <Button
+        as-child
+        size="lg"
+      >
+        <NuxtLink
+          :to="link.url"
+          target="_blank"
+        >
+          <Icon name="simple-icons:telegram" />
+          Open in Telegram
+        </NuxtLink>
+      </Button>
+      <div class="space-y-3 text-sm">
+        <p class="flex items-start gap-2 font-semibold">
+          <Spinner class="mt-0.5 shrink-0" />
+          The link works once and expires in 10 minutes. This page moves on after you confirm in Telegram.
+        </p>
+        <p class="text-muted-foreground">
+          If Telegram says your chat is not linked to an account, switch to the Telegram account you used before.
+        </p>
+      </div>
+    </div>
   </div>
 </template>

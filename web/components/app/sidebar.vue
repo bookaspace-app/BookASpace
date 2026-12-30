@@ -1,153 +1,78 @@
 <script setup lang="ts">
-import type { NavigationMenuItem } from '@nuxt/ui'
 import { useGetAuthMe } from '~/api'
+import { useSidebar } from '~/components/ui/sidebar'
 
 const route = useRoute()
-const { visible } = useSidebar()
+const { setOpenMobile } = useSidebar()
 const { data: me } = useGetAuthMe()
 
-function close() {
-  visible.value = false
-}
-
-const links = computed<NavigationMenuItem[][]>(() => [
-  [
-    {
-      label: 'Bookings',
-      icon: 'i-lucide-calendar-days',
-      to: '/booking',
-      active: route.path === '/booking' || (route.path.startsWith('/booking/') && !route.path.startsWith('/booking/new') && !route.path.startsWith('/booking/timeline')),
-      onSelect: close,
-    },
-    {
-      label: 'Timeline',
-      icon: 'i-lucide-chart-gantt',
-      to: '/booking/timeline',
-      onSelect: close,
-    },
-    {
-      label: 'New booking',
-      icon: 'i-lucide-calendar-plus',
-      to: '/booking/new',
-      active: route.path.startsWith('/booking/new'),
-      onSelect: close,
-    },
-    {
-      label: 'My profile',
-      icon: 'i-lucide-circle-user-round',
-      to: '/profile',
-      onSelect: close,
-    },
-    {
-      label: `What's new`,
-      icon: 'i-lucide-sparkles',
-      to: '/changelog',
-      onSelect: close,
-    },
-  ],
-  [
-    {
-      label: 'Help',
-      type: 'label',
-    },
-    {
-      label: 'FAQs',
-      icon: 'i-lucide-circle-help',
-      to: '/faqs',
-      onSelect: close,
-    },
-    {
-      label: 'Contact us',
-      icon: 'i-lucide-send',
-      to: 'https://t.me/shadypastures',
-      target: '_blank',
-      onSelect: close,
-    },
-  ],
+const links = computed(() => [
+  {
+    label: 'Bookings',
+    icon: 'lucide:calendar-days',
+    to: '/booking',
+    active: route.path === '/booking' || (route.path.startsWith('/booking/') && !route.path.startsWith('/booking/new')),
+  },
+  { label: 'My profile', icon: 'lucide:circle-user-round', to: '/profile' },
+  { label: `What's new`, icon: 'lucide:sparkles', to: '/changelog' },
 ])
+
+const help = [
+  { label: 'FAQs', icon: 'lucide:circle-help', to: '/faqs' },
+  { label: 'Contact us', icon: 'lucide:send', to: 'https://t.me/shadypastures', external: true },
+]
 </script>
 
 <template>
-  <UDashboardSidebar
-    v-model:open="visible"
-    collapsible
-    class="bg-elevated/25"
-    :ui="{ footer: 'lg:border-t lg:border-default' }"
-  >
-    <template #header="{ collapsed }">
+  <Sidebar collapsible="icon">
+    <SidebarHeader class="h-(--header-height) justify-center border-b-2 border-ink px-3 max-md:pe-12">
       <NuxtLink
         to="/booking"
-        class="flex items-center gap-2.5 min-w-0"
-        :class="{ 'mx-auto': collapsed }"
+        class="flex min-w-0 items-center gap-2.5"
       >
-        <img
-          src="/icon-192.png"
-          alt=""
-          width="28"
-          height="28"
-          class="h-7 w-auto shrink-0"
+        <AppMark class="size-8 shrink-0" />
+        <span class="type-title truncate group-data-[collapsible=icon]:hidden">Book A Space</span>
+        <Badge
+          variant="outline"
+          class="group-data-[collapsible=icon]:hidden"
         >
-        <template v-if="!collapsed">
-          <span class="truncate text-sm font-semibold text-highlighted">
-            Book A Space
-          </span>
-          <UBadge
-            label="Beta"
-            size="sm"
-            variant="subtle"
-          />
-        </template>
+          Beta
+        </Badge>
       </NuxtLink>
-    </template>
+    </SidebarHeader>
 
-    <template #default="{ collapsed }">
-      <UNavigationMenu
-        :collapsed="collapsed"
-        :items="links[0]"
-        orientation="vertical"
-        tooltip
+    <SidebarContent
+      as="nav"
+      aria-label="Main"
+    >
+      <AppSidebarBook
+        to="/booking/new"
+        :active="route.path.startsWith('/booking/new')"
       />
-
-      <UNavigationMenu
-        :collapsed="collapsed"
-        :items="collapsed ? links[1]!.filter(link => link.type !== 'label') : links[1]"
-        orientation="vertical"
-        tooltip
+      <AppSidebarNav :links="links" />
+      <AppSidebarNav
+        label="Help"
+        :links="help"
         class="mt-auto"
       />
-    </template>
+    </SidebarContent>
 
-    <template #footer="{ collapsed }">
-      <div
-        class="flex w-full items-center gap-1"
-        :class="collapsed ? 'flex-col' : ''"
+    <SidebarFooter class="flex-row items-center border-t-2 border-ink p-3 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-1">
+      <NuxtLink
+        to="/profile"
+        aria-label="My profile"
+        class="flex min-w-0 flex-1 items-center gap-2.5 p-1 hover:bg-sidebar-accent"
+        @click="setOpenMobile(false)"
       >
-        <UButton
-          to="/profile"
-          color="neutral"
-          variant="ghost"
-          class="min-w-0 flex-1"
-          :class="{ 'justify-center': collapsed }"
-          :square="collapsed"
-          :aria-label="collapsed ? 'My profile' : undefined"
-          @click="close"
-        >
-          <UAvatar
-            :alt="me?.name ?? undefined"
-            icon="i-lucide-user-round"
-            size="xs"
-          />
-          <span
-            v-if="!collapsed"
-            class="min-w-0 text-left"
-          >
-            <span class="block truncate text-sm font-medium text-highlighted">{{ me?.name ?? 'Loading...' }}</span>
-            <span class="block truncate text-xs text-muted">{{ me?.phone }}</span>
-          </span>
-        </UButton>
-
-        <UColorModeButton />
-      </div>
-    </template>
-  </UDashboardSidebar>
+        <Avatar>
+          <AvatarFallback><Icon name="lucide:user-round" /></AvatarFallback>
+        </Avatar>
+        <span class="min-w-0 group-data-[collapsible=icon]:hidden">
+          <span class="block truncate text-sm font-semibold">{{ me?.name ?? 'Loading...' }}</span>
+          <span class="block truncate text-xs text-muted-foreground">{{ me?.phone }}</span>
+        </span>
+      </NuxtLink>
+      <AppColorMode />
+    </SidebarFooter>
+  </Sidebar>
 </template>

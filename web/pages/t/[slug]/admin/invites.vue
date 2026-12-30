@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { FormError } from '@nuxt/ui'
+import type { FormError } from '~/lib/form'
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { useDeleteOrgInvitesById, useGetOrgInvites, useGetOrgSettings, useGetOrgTeams, usePostOrgInvites, type OrgInvitesInviteResponse } from '~/api'
 
 definePageMeta({
@@ -13,9 +14,9 @@ type Invite = OrgInvitesInviteResponse
 type Role = Invite['role']
 
 const queryClient = useQueryClient()
-const toast = useToast()
 const origin = useRequestURL().origin
 const { slug, isAdmin } = useTenant()
+const pages = useTenantPages()
 const { df } = useTenantFormatter()
 const path = computed(() => ({ slug: slug.value }))
 
@@ -30,13 +31,16 @@ const roleItems: Array<{ label: string, value: Role }> = [{ label: 'Member', val
 
 const refresh = () => invalidateUnder(queryClient, slug.value, 'invites')
 
-const statusLabel = { Active: 'Works', Expired: 'Ran out of time', Revoked: 'Stopped', UsedUp: 'Used up' } as const
-const statusColor = { Active: 'success', Expired: 'neutral', Revoked: 'neutral', UsedUp: 'neutral' } as const
+const statusLabel = { Active: 'Active', Expired: 'Expired', Revoked: 'Revoked', UsedUp: 'Used up' } as const
+const statusVariant = { Active: 'success', Expired: 'outline', Revoked: 'outline', UsedUp: 'outline' } as const
 
 // Making one
 const form = useTemplateRef('form')
 const state = reactive({ role: 'Member' as Role, team: NO_TEAM, expiresInDays: 7, maxUses: 10 })
 const problem = ref<string>()
+// It is only ever shown here, so all of it is brought into view, with the link picked out to be copied
+const madeAlert = useTemplateRef('madeAlert')
+const madeLink = useTemplateRef('madeLink')
 const made = ref<{ link: string, role: Role, team?: string, expiresAt: Date, maxUses: number }>()
 const { mutateAsync: create, isPending: creating } = usePostOrgInvites()
 const { copy, copied, isSupported } = useClipboard({ copiedDuring: 2000 })
@@ -44,11 +48,11 @@ const { copy, copied, isSupported } = useClipboard({ copiedDuring: 2000 })
 function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
   if (!Number.isInteger(values.expiresInDays) || values.expiresInDays < 1 || values.expiresInDays > 30) {
-    errors.push({ name: 'expiresInDays', message: 'It can work for 1 to 30 days.' })
+    errors.push({ name: 'expiresInDays', message: 'Enter 1 to 30 days.' })
   }
 
   if (!Number.isInteger(values.maxUses) || values.maxUses < 1 || values.maxUses > 100) {
-    errors.push({ name: 'maxUses', message: 'Between 1 and 100 people can join with it.' })
+    errors.push({ name: 'maxUses', message: 'Enter 1 to 100 people.' })
   }
 
   return errors
@@ -63,6 +67,8 @@ async function submit() {
     })
     made.value = { link: `${origin}/join/${invite.token}`, role: invite.role, team: teamName(invite.teamId), expiresAt: invite.expiresAt, maxUses: invite.maxUses }
     await refresh()
+    madeLink.value?.$el.focus({ preventScroll: true })
+    madeAlert.value?.$el.scrollIntoView({ block: 'nearest' })
   }
   catch (e) {
     const fields = getFieldErrors(e).filter(f => ['role', 'teamId', 'expiresInDays', 'maxUses'].includes(String(f.name)))
@@ -71,7 +77,7 @@ async function submit() {
     }
     else {
       // Such as there being as many links as there can be
-      problem.value = getErrorReasons(e)[0] ?? 'Couldn\'t make the link. Try again.'
+      problem.value = getErrorReasons(e)[0] ?? 'Couldn\'t create the link. Try again.'
     }
   }
 }
@@ -104,244 +110,266 @@ async function confirmStop() {
 
   try {
     await revoke({ path: { ...path.value, id: stopping.value.id }, body: undefined })
-    toast.add({ title: 'The link no longer works', color: 'success' })
+    toast.success('Link revoked')
     stopping.value = undefined
     await refresh()
   }
   catch (e) {
-    toast.add({ title: 'Couldn\'t stop it', description: getErrorReasons(e)[0] ?? 'Try again.', color: 'error' })
+    toast.error('Couldn\'t revoke the link', { description: getErrorReasons(e)[0] ?? 'Try again.' })
   }
 }
 </script>
 
 <template>
   <TenantAdminGate>
-    <UDashboardPanel id="invites">
-      <template #header>
-        <AppNavbar title="Invite links" />
-      </template>
-
-      <template #body>
-        <div class="max-w-2xl space-y-6">
-          <p class="text-sm text-muted">
-            <template v-if="settings?.requireApproval">
-              Send the link to whoever should join. Making an account when they open it is fine, and with approval on they wait until you let them in.
-            </template>
-            <template v-else>
-              Send the link to whoever should join. They can make an account when they arrive, and opening the link adds them.
-            </template>
-          </p>
-
-          <UPageCard
-            title="Make a link"
-            variant="subtle"
-          >
-            <UForm
-              ref="form"
-              :state="state"
-              :validate="validate"
-              class="space-y-4"
-              @submit="submit"
-            >
-              <UAlert
-                v-if="problem"
-                :description="problem"
-                color="error"
-                variant="subtle"
-                icon="i-lucide-circle-alert"
-              />
-
-              <div class="grid gap-4 sm:grid-cols-2">
-                <UFormField
-                  label="They join as"
-                  name="role"
-                >
-                  <USelect
-                    v-model="state.role"
-                    :items="roleItems"
-                    class="w-full"
-                    aria-label="They join as"
-                  />
-                </UFormField>
-
-                <UFormField
-                  label="In the team"
-                  name="teamId"
-                >
-                  <USelect
-                    v-model="state.team"
-                    :items="teamItems"
-                    class="w-full"
-                    aria-label="In the team"
-                  />
-                </UFormField>
-
-                <UFormField
-                  label="Works for (days)"
-                  name="expiresInDays"
-                >
-                  <UInput
-                    v-model.number="state.expiresInDays"
-                    type="number"
-                    min="1"
-                    max="30"
-                    class="w-full"
-                  />
-                </UFormField>
-
-                <UFormField
-                  label="People who can join"
-                  name="maxUses"
-                >
-                  <UInput
-                    v-model.number="state.maxUses"
-                    type="number"
-                    min="1"
-                    max="100"
-                    class="w-full"
-                  />
-                </UFormField>
-              </div>
-
-              <UButton
-                type="submit"
-                label="Make link"
-                icon="i-lucide-link"
-                :loading="creating"
-              />
-            </UForm>
-          </UPageCard>
-
-          <UAlert
-            v-if="made"
-            title="Copy this link"
-            color="success"
-            variant="subtle"
-            icon="i-lucide-check"
-            data-testid="new-link"
-          >
-            <template #description>
-              <div class="space-y-3">
-                <p>
-                  Copy this link now. It won't be shown again, so if you lose it, you'll need to create a new one.
-                </p>
-                <div class="flex gap-2">
-                  <UInput
-                    :model-value="made.link"
-                    class="flex-1"
-                    readonly
-                    aria-label="The link"
-                    @focus="($event.target as HTMLInputElement).select()"
-                  />
-                  <UButton
-                    v-if="isSupported"
-                    :label="copied ? 'Copied' : 'Copy'"
-                    :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
-                    color="neutral"
-                    variant="subtle"
-                    @click="copyLink"
-                  />
-                </div>
-                <p class="text-xs">
-                  Joins as {{ made.role.toLowerCase() }}{{ made.team ? `, in ${made.team}` : '' }}. Works until {{ df.format(made.expiresAt) }}, for up to {{ made.maxUses }} {{ made.maxUses === 1 ? 'person' : 'people' }}.
-                </p>
-              </div>
-            </template>
-          </UAlert>
-
-          <UAlert
-            v-if="error"
-            title="Couldn't load invite links"
-            :description="getErrorReasons(error)[0] ?? 'Please try again in a moment.'"
-            color="error"
-            variant="subtle"
-            icon="i-lucide-circle-alert"
-          />
-
-          <section class="space-y-2">
-            <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
-              Links you've made
-            </h2>
-
-            <div
-              v-if="isPending"
-              class="flex justify-center py-6 text-muted"
-            >
-              <UIcon
-                name="i-lucide-loader-circle"
-                class="size-6 animate-spin"
-              />
-            </div>
-
-            <p
-              v-else-if="!invites?.length && !error"
-              class="py-4 text-center text-muted"
-            >
-              No links yet.
-            </p>
-
-            <ul
-              v-else
-              class="divide-y divide-default rounded-lg border border-default"
-            >
-              <li
-                v-for="invite in invites"
-                :key="invite.id"
-                class="flex flex-wrap items-center gap-3 p-3"
-                :data-status="invite.status"
-              >
-                <div class="min-w-0 flex-1">
-                  <p class="flex flex-wrap items-center gap-2 font-medium text-highlighted">
-                    <span>{{ invite.role === 'Admin' ? 'Admin' : 'Member' }}{{ teamName(invite.teamId) ? `, ${teamName(invite.teamId)}` : '' }}</span>
-                    <UBadge
-                      :label="statusLabel[invite.status]"
-                      :color="statusColor[invite.status]"
-                      variant="subtle"
-                      size="sm"
-                    />
-                  </p>
-                  <p class="text-sm text-muted">
-                    {{ invite.uses }} of {{ invite.maxUses }} joined · until {{ df.format(invite.expiresAt) }} · made {{ df.format(invite.createdAt) }}
-                  </p>
-                </div>
-
-                <UButton
-                  v-if="invite.status === 'Active'"
-                  label="Stop"
-                  color="error"
-                  variant="ghost"
-                  size="sm"
-                  :aria-label="`Stop the link made ${df.format(invite.createdAt)}`"
-                  @click="askStop(invite)"
-                />
-              </li>
-            </ul>
-          </section>
-        </div>
-
-        <UModal
-          v-model:open="stoppingOpen"
-          title="Stop this link?"
-          description="Nobody else will be able to join using this link. Anyone who already joined will stay in the organization."
-        >
-          <template #footer>
-            <div class="flex gap-2">
-              <UButton
-                label="Stop the link"
-                color="error"
-                :loading="revoking"
-                @click="confirmStop"
-              />
-              <UButton
-                label="Keep it"
-                color="neutral"
-                variant="ghost"
-                @click="stopping = undefined"
-              />
-            </div>
+    <AppPage :tabs="pages.people.value">
+      <div class="grid max-w-3xl items-start gap-x-8 gap-y-6 xl:max-w-none xl:grid-cols-[26rem_minmax(0,1fr)]">
+        <p class="text-sm text-muted-foreground xl:col-span-2">
+          <template v-if="settings?.requireApproval">
+            Send an invite link to anyone who should join. They can create an account when they open it, and they can book once an admin approves them.
           </template>
-        </UModal>
-      </template>
-    </UDashboardPanel>
+          <template v-else>
+            Send an invite link to anyone who should join. They can create an account when they open it, and they can book as soon as they join.
+          </template>
+        </p>
+
+        <section class="space-y-4 xl:row-span-2">
+          <h2 class="type-title text-lg">
+            Create a link
+          </h2>
+          <AppForm
+            ref="form"
+            :state="state"
+            :validate="validate"
+            class="space-y-5"
+            @submit="submit"
+          >
+            <Alert
+              v-if="problem"
+              variant="destructive"
+            >
+              <Icon name="lucide:circle-alert" />
+              <AlertDescription>{{ problem }}</AlertDescription>
+            </Alert>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+              <AppField
+                v-slot="{ control }"
+                label="Role"
+                name="role"
+              >
+                <Select v-model="state.role">
+                  <SelectTrigger v-bind="control">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      v-for="item in roleItems"
+                      :key="item.value"
+                      :value="item.value"
+                    >
+                      {{ item.label }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </AppField>
+
+              <AppField
+                v-slot="{ control }"
+                label="Team"
+                name="teamId"
+              >
+                <Select v-model="state.team">
+                  <SelectTrigger v-bind="control">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      v-for="item in teamItems"
+                      :key="item.value"
+                      :value="item.value"
+                    >
+                      {{ item.label }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </AppField>
+
+              <AppField
+                v-slot="{ control }"
+                label="Valid for (days)"
+                name="expiresInDays"
+              >
+                <Input
+                  v-bind="control"
+                  v-model.number="state.expiresInDays"
+                  type="number"
+                  min="1"
+                  max="30"
+                  class="tabular-nums"
+                />
+              </AppField>
+
+              <AppField
+                v-slot="{ control }"
+                label="People who can join"
+                name="maxUses"
+              >
+                <Input
+                  v-bind="control"
+                  v-model.number="state.maxUses"
+                  type="number"
+                  min="1"
+                  max="100"
+                  class="tabular-nums"
+                />
+              </AppField>
+            </div>
+
+            <!-- The orange goes to copying the link once there is one -->
+            <Button
+              type="submit"
+              :variant="made ? 'outline' : 'default'"
+              :loading="creating"
+            >
+              <Icon name="lucide:link" />
+              Create link
+            </Button>
+          </AppForm>
+        </section>
+
+        <Alert
+          v-if="made"
+          ref="madeAlert"
+          variant="success"
+          class="scroll-my-6 gap-3 pe-5 pb-5"
+          data-testid="new-link"
+        >
+          <Icon name="lucide:check" />
+          <AlertTitle class="type-title text-xl">
+            Copy this link
+          </AlertTitle>
+          <AlertDescription class="w-full space-y-4">
+            <p>
+              Copy it now, because it is shown only once. If you lose it, create a new one.
+            </p>
+            <div class="flex flex-wrap gap-3">
+              <Input
+                ref="madeLink"
+                :model-value="made.link"
+                class="min-w-48 flex-1 font-semibold"
+                readonly
+                aria-label="Invite link"
+                @focus="($event.target as HTMLInputElement).select()"
+              />
+              <Button
+                v-if="isSupported"
+                class="min-w-28"
+                @click="copyLink"
+              >
+                <Icon :name="copied ? 'lucide:check' : 'lucide:copy'" />
+                {{ copied ? 'Copied' : 'Copy' }}
+              </Button>
+            </div>
+            <p>
+              For {{ made.role === 'Admin' ? 'admins' : 'members' }}{{ made.team ? ` in ${made.team}` : '' }}. Valid until {{ df.format(made.expiresAt) }} for up to {{ made.maxUses }} {{ made.maxUses === 1 ? 'person' : 'people' }}.
+            </p>
+          </AlertDescription>
+        </Alert>
+
+        <section class="space-y-2">
+          <h2 class="type-title text-lg">
+            Your links
+          </h2>
+
+          <Alert
+            v-if="error"
+            variant="destructive"
+          >
+            <Icon name="lucide:circle-alert" />
+            <AlertTitle>Couldn't load invite links</AlertTitle>
+            <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again in a moment.' }}</AlertDescription>
+          </Alert>
+
+          <div
+            v-if="isPending"
+            class="flex justify-center py-6"
+          >
+            <Spinner class="size-6" />
+          </div>
+
+          <Empty v-else-if="!invites?.length && !error">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Icon name="lucide:link" />
+              </EmptyMedia>
+              <EmptyTitle>No links yet</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+
+          <ul
+            v-else-if="invites?.length"
+            class="divide-y divide-border border-y border-border"
+          >
+            <li
+              v-for="invite in invites"
+              :key="invite.id"
+              class="flex min-h-14 items-center gap-3 py-2"
+              :data-status="invite.status"
+            >
+              <div class="min-w-0 flex-1">
+                <p
+                  class="flex flex-wrap items-center gap-2 font-semibold"
+                  :class="invite.status !== 'Active' && 'text-muted-foreground'"
+                >
+                  <span>{{ invite.role === 'Admin' ? 'Admin' : 'Member' }}{{ teamName(invite.teamId) ? `, ${teamName(invite.teamId)}` : '' }}</span>
+                  <Badge :variant="statusVariant[invite.status]">
+                    {{ statusLabel[invite.status] }}
+                  </Badge>
+                </p>
+                <p class="text-sm text-muted-foreground tabular-nums">
+                  {{ invite.uses }} of {{ invite.maxUses }} joined. Created {{ df.format(invite.createdAt) }}, valid until {{ df.format(invite.expiresAt) }}.
+                </p>
+              </div>
+
+              <Button
+                v-if="invite.status === 'Active'"
+                variant="ghost"
+                size="sm"
+                class="text-destructive"
+                :aria-label="`Revoke the link created ${df.format(invite.createdAt)}`"
+                @click="askStop(invite)"
+              >
+                Revoke
+              </Button>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </AppPage>
+
+    <Dialog v-model:open="stoppingOpen">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Revoke this link?</DialogTitle>
+          <DialogDescription>Nobody else can join with it. People who have already joined stay in the organization.</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button
+            variant="destructive"
+            :loading="revoking"
+            @click="confirmStop"
+          >
+            Revoke link
+          </Button>
+          <Button
+            variant="ghost"
+            @click="stopping = undefined"
+          >
+            Keep link
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </TenantAdminGate>
 </template>

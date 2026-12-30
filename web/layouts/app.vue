@@ -11,9 +11,16 @@ whenever(error, async () => {
 </script>
 
 <template>
-  <UDashboardGroup unit="rem">
+  <SidebarProvider>
+    <AppSkipLink />
     <AppSidebar />
 
-    <slot />
-  </UDashboardGroup>
+    <SidebarInset
+      id="main"
+      tabindex="-1"
+      class="h-svh min-w-0 overflow-hidden"
+    >
+      <slot />
+    </SidebarInset>
+  </SidebarProvider>
 </template>

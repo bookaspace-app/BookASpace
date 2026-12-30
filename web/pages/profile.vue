@@ -5,53 +5,42 @@ definePageMeta({
   layout: 'app',
 })
 
-const { data: me } = useGetAuthMe()
+const { data: me, isPending } = useGetAuthMe()
 
 const fields = computed(() => [
-  { label: 'Name', description: 'Your display name in the system', value: me.value?.name },
-  { label: 'Phone', description: 'Phone number including country code', value: me.value?.phone },
-  { label: 'Telegram ID', description: 'Your unique Telegram user or chat ID', value: me.value?.telegramChatId },
-  { label: 'Notification group', description: 'Channel or group where booking notifications are sent', value: me.value?.notificationGroup },
+  { label: 'Name', description: 'The name shown on your bookings', value: me.value?.name },
+  { label: 'Phone', description: 'Your number, with its country code', value: me.value?.phone },
+  { label: 'Telegram ID', description: 'The Telegram chat linked to your account', value: me.value?.telegramChatId },
+  { label: 'Notification group', description: 'The Telegram group that receives your booking notifications', value: me.value?.notificationGroup },
 ])
 </script>
 
 <template>
-  <UDashboardPanel id="profile">
-    <template #header>
-      <AppNavbar title="Your profile" />
-    </template>
-
-    <template #body>
-      <div class="w-full lg:max-w-2xl mx-auto">
-        <UPageCard
-          title="Profile"
-          description="Your profile information and linked notification settings."
-          variant="naked"
-          class="mb-4"
-        />
-
-        <UPageCard variant="subtle">
-          <template
-            v-for="(field, index) in fields"
-            :key="field.label"
-          >
-            <USeparator v-if="index > 0" />
-
-            <UFormField
-              :label="field.label"
-              :description="field.description"
-              class="flex max-sm:flex-col justify-between sm:items-center gap-4"
-            >
-              <UInput
-                :model-value="field.value ?? ''"
-                :aria-label="field.label"
-                class="w-full sm:w-64"
-                disabled
-              />
-            </UFormField>
+  <AppPage title="Your profile">
+    <dl class="bleed divide-y divide-border border-b border-border">
+      <div
+        v-for="field in fields"
+        :key="field.label"
+        class="grid gap-x-6 gap-y-2 px-(--gutter) py-3 sm:grid-cols-[20rem_minmax(0,1fr)] sm:items-center"
+      >
+        <dt>
+          <span class="block font-semibold">{{ field.label }}</span>
+          <span class="block text-sm text-muted-foreground">{{ field.description }}</span>
+        </dt>
+        <dd class="min-w-0 break-words tabular-nums">
+          <Skeleton
+            v-if="isPending"
+            class="h-5 w-40"
+          />
+          <template v-else-if="field.value">
+            {{ field.value }}
           </template>
-        </UPageCard>
+          <span
+            v-else
+            class="text-muted-foreground"
+          >Not set</span>
+        </dd>
       </div>
-    </template>
-  </UDashboardPanel>
+    </dl>
+  </AppPage>
 </template>

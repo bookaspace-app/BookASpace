@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { SignUp } from '@clerk/vue'
+import { clerkAppearance } from '~/lib/clerk-appearance'
 
 definePageMeta({
   layout: 'landing',
@@ -14,17 +15,19 @@ const mode = useAuthMode()
   <div class="flex flex-1 items-center justify-center p-4">
     <SignUp
       v-if="mode === 'clerk'"
+      :appearance="clerkAppearance"
       routing="path"
       path="/sign-up"
       sign-in-url="/sign-in"
       fallback-redirect-url="/"
     />
-    <UAlert
+    <Alert
       v-else
-      title="Sign up isn't set up for this build"
-      description="This is a test build, where nobody needs to sign in."
-      color="neutral"
-      variant="subtle"
-    />
+      class="max-w-md"
+    >
+      <Icon name="lucide:info" />
+      <AlertTitle>Sign-up is off in this build</AlertTitle>
+      <AlertDescription>This is a test build that does not need an account.</AlertDescription>
+    </Alert>
   </div>
 </template>

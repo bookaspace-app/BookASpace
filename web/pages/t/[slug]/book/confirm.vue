@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { FormError, FormErrorEvent } from '@nuxt/ui'
+import type { FormError } from '~/lib/form'
+import { toast } from 'vue-sonner'
 import { usePostOrgBookings, useGetOrgBookings, useGetOrgFacilitiesBookable, type OrgBookingsBookingResponse } from '~/api'
 import { describeSlot, findClashes, type KnownBooking } from '~/lib/slots'
 
@@ -10,7 +11,6 @@ definePageMeta({
 useHead({ title: 'Confirm booking' })
 
 const router = useRouter()
-const toast = useToast()
 const invalidateBookings = useInvalidateBookings()
 const { slug, org, timeZone, path } = useTenant()
 const { df, tf } = useTenantFormatter()
@@ -75,29 +75,21 @@ function removeProblemSlots() {
 function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
   if (!values.title.trim()) {
-    errors.push({ name: 'title', message: 'Title is required.' })
+    errors.push({ name: 'title', message: 'Enter a title.' })
   }
   else if (values.title.length > 100) {
-    errors.push({ name: 'title', message: 'Title must be 100 characters or fewer.' })
+    errors.push({ name: 'title', message: 'Enter a title of up to 100 characters.' })
   }
 
   if (!values.contactName.trim()) {
-    errors.push({ name: 'contactName', message: 'Point of contact is required.' })
+    errors.push({ name: 'contactName', message: 'Enter a point of contact.' })
   }
 
   if (!values.contactPhone.trim()) {
-    errors.push({ name: 'contactPhone', message: 'Phone number is required.' })
+    errors.push({ name: 'contactPhone', message: 'Enter a phone number.' })
   }
 
   return errors
-}
-
-function onFormError(event: FormErrorEvent) {
-  const id = event.errors[0]?.id
-  if (id) {
-    // Inputs are disabled while the form submits; focus once they are re-enabled
-    setTimeout(() => document.getElementById(id)?.focus())
-  }
 }
 
 const { mutate: create, isPending: creating } = usePostOrgBookings()
@@ -107,7 +99,7 @@ function onSubmit() {
   if (!submitted.length || problemCount.value) return
 
   if (errorToastId !== undefined) {
-    toast.remove(errorToastId)
+    toast.dismiss(errorToastId)
     errorToastId = undefined
   }
 
@@ -140,14 +132,11 @@ function onSubmit() {
 
       // The batch is all or nothing, so nothing was booked
       const count = Object.keys(slotErrors).length
-      errorToastId = toast.add({
-        title: submitted.length > 1 && count ? 'Bookings could not be completed' : 'Unable to create booking',
+      errorToastId = toast.error(submitted.length > 1 && count ? 'Couldn\'t create the bookings' : 'Couldn\'t create the booking', {
         description: submitted.length > 1 && count
           ? `${count} ${count === 1 ? 'slot is' : 'slots are'} unavailable. Remove ${count === 1 ? 'it' : 'them'} and try again.`
-          : Object.values(slotErrors)[0] ?? otherErrors[0] ?? (getErrorStatus(error) === 429 ? 'Please wait a moment and try again.' : undefined),
-        color: 'error',
-        icon: 'i-lucide-circle-x',
-      }).id
+          : Object.values(slotErrors)[0] ?? otherErrors[0] ?? (getErrorStatus(error) === 429 ? 'Wait a moment, then try again.' : undefined),
+      })
     },
     async onSuccess(result) {
       basket.remove(submitted.map(s => s.id))
@@ -155,218 +144,238 @@ function onSubmit() {
 
       const first = result[0]
       if (result.length === 1 && first) {
-        toast.add({ title: 'Booking created', description: `${first.facilityName} is booked.`, color: 'success', icon: 'i-lucide-circle-check' })
+        toast.success('Booking created', { description: `${first.facilityName} is booked.` })
         await router.push(path('bookings', first.id))
         return
       }
 
       created.value = result
-      toast.add({ title: `${result.length} bookings created`, color: 'success', icon: 'i-lucide-circle-check' })
+      toast.success(`${result.length} bookings created`)
     },
   })
 }
+
+// Straight to what there is to say about it, without scrolling what is being booked out of view on a small screen
+const titleInput = useTemplateRef<{ $el: HTMLInputElement }>('titleInput')
+onMounted(() => titleInput.value?.$el.focus({ preventScroll: true }))
 
 const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.value, tf.value, timeZone.value)
 </script>
 
 <template>
-  <UDashboardPanel id="booking-confirm">
-    <template #header>
-      <AppNavbar>
-        <template #title>
-          <UBreadcrumb
-            :items="[
-              { label: 'Bookings', to: path() },
-              { label: 'New', to: path('book') },
-              { label: created.length ? 'Done' : `${slots.length} ${slots.length === 1 ? 'slot' : 'slots'}` },
-            ]"
-          />
-        </template>
-      </AppNavbar>
+  <AppPage>
+    <template #title>
+      <AppBreadcrumb
+        :items="[
+          { label: 'Book a space', to: path('book') },
+          { label: created.length ? 'Done' : 'Confirm' },
+        ]"
+      />
     </template>
 
-    <template #body>
-      <div class="w-full lg:max-w-3xl mx-auto">
-        <UPageCard
-          v-if="created.length"
-          :title="`${created.length} bookings created`"
-          description="Subscribed members receive a single summary notification for this batch."
-          icon="i-lucide-circle-check"
-          variant="subtle"
-          :ui="{ leadingIcon: 'text-success' }"
-        >
-          <ul class="divide-y divide-default">
-            <li
-              v-for="booking in created"
-              :key="booking.id"
-            >
-              <ULink
-                :to="path('bookings', booking.id)"
-                class="flex items-center justify-between gap-3 py-2 hover:text-highlighted"
-              >
-                <span class="min-w-0">
-                  <span class="block truncate text-sm font-medium text-highlighted">{{ booking.facilityName }}</span>
-                  <span class="block truncate text-xs text-muted">
-                    {{ describe({ start: booking.startDateTime, end: booking.endDateTime }).date }}
-                    · {{ describe({ start: booking.startDateTime, end: booking.endDateTime }).time }}
-                  </span>
-                </span>
-                <UIcon
-                  name="i-lucide-chevron-right"
-                  class="size-4 shrink-0 text-dimmed"
-                />
-              </ULink>
-            </li>
-          </ul>
+    <Empty v-if="!created.length && !slots.length">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon name="lucide:calendar-x" />
+        </EmptyMedia>
+        <EmptyTitle>No time selected</EmptyTitle>
+        <EmptyDescription>Pick a facility and a time on the calendar.</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button as-child>
+          <NuxtLink :to="path('book')">Pick a time</NuxtLink>
+        </Button>
+      </EmptyContent>
+    </Empty>
 
-          <div class="flex flex-col gap-2 sm:flex-row">
-            <UButton
-              :to="path()"
-              label="View all bookings"
-              color="neutral"
-              variant="outline"
-              class="justify-center"
-            />
-            <UButton
-              :to="path('book')"
-              label="Make another booking"
-              icon="i-lucide-calendar-plus"
-              class="justify-center"
-            />
-          </div>
-        </UPageCard>
+    <div
+      v-else
+      :class="created.length ? 'max-w-3xl' : 'max-w-6xl'"
+      class="w-full"
+    >
+      <template v-if="created.length">
+        <h2 class="type-display text-3xl sm:text-4xl">
+          {{ created.length }} bookings created
+        </h2>
+        <p class="mt-2 text-muted-foreground">
+          Members who receive notifications get one message for all of them.
+        </p>
 
-        <UAlert
-          v-else-if="!slots.length"
-          color="error"
-          variant="subtle"
-          icon="i-lucide-circle-alert"
-          title="No time slot selected"
-          description="No time slot selected. Please select a facility and time from the timeline."
-          :actions="[{ label: 'Back to new booking', to: path('book'), color: 'error', variant: 'outline' }]"
-        />
-
-        <UForm
-          v-else
-          :state="state"
-          :validate="validate"
-          :validate-on="['input']"
-          class="flex flex-col gap-6"
-          @submit="onSubmit"
-          @error="onFormError"
-        >
-          <h2 class="text-lg font-semibold text-highlighted">
-            {{ slots.length === 1 ? 'Confirm your booking' : `Confirm ${slots.length} bookings` }}
-          </h2>
-
-          <UPageCard
-            variant="subtle"
-            :ui="{ container: 'gap-y-3' }"
+        <ul class="mt-6 -mx-(--gutter) divide-y divide-border border-y border-border">
+          <li
+            v-for="booking in created"
+            :key="booking.id"
           >
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-sm font-semibold text-highlighted">
-                {{ slots.length === 1 ? 'Slot' : `${slots.length} slots` }}
-              </h3>
-              <UButton
-                :to="path('book')"
-                label="Add more"
-                icon="i-lucide-plus"
-                color="neutral"
-                variant="ghost"
-                size="xs"
+            <NuxtLink
+              :to="path('bookings', booking.id)"
+              class="flex items-center gap-3 px-(--gutter) py-3 -outline-offset-2 hover:bg-accent"
+            >
+              <span class="flex min-w-0 flex-1 flex-wrap gap-x-4 text-sm">
+                <span class="w-full truncate font-semibold sm:w-52">{{ booking.facilityName }}</span>
+                <span class="flex flex-wrap gap-x-3 text-muted-foreground tabular-nums">
+                  <span>{{ describe({ start: booking.startDateTime, end: booking.endDateTime }).date }}</span>
+                  <span>{{ describe({ start: booking.startDateTime, end: booking.endDateTime }).time }}</span>
+                </span>
+              </span>
+              <Icon
+                name="lucide:chevron-right"
+                class="size-4 shrink-0"
               />
-            </div>
+            </NuxtLink>
+          </li>
+        </ul>
 
+        <div class="mt-6 flex flex-wrap gap-4">
+          <Button as-child>
+            <NuxtLink :to="path('book')">
+              <Icon name="lucide:calendar-plus" />
+              Make another booking
+            </NuxtLink>
+          </Button>
+          <Button
+            variant="outline"
+            as-child
+          >
+            <NuxtLink :to="path()">View all bookings</NuxtLink>
+          </Button>
+        </div>
+      </template>
+
+      <AppForm
+        v-else
+        :state="state"
+        :validate="validate"
+        class="grid items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:gap-8"
+        @submit="onSubmit"
+      >
+        <section class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="type-title text-xl">
+              {{ slots.length === 1 ? 'Confirm your booking' : `Confirm ${slots.length} bookings` }}
+            </h2>
+            <Button
+              variant="secondary"
+              size="sm"
+              as-child
+            >
+              <NuxtLink :to="path('book')">
+                <Icon name="lucide:plus" />
+                Add more
+              </NuxtLink>
+            </Button>
+          </div>
+
+          <!-- Marked out but not booked yet, with a side in the colour of what is being picked -->
+          <div class="flex">
+            <div
+              class="w-1.5 shrink-0 bg-primary"
+              aria-hidden="true"
+            />
             <TenantSlotList
               :slots="slots"
               :facilities="facilityNames"
               :clashes="clashes"
               :errors="serverErrors"
+              :headline="slots.length === 1"
               removable
-              class="max-h-80 overflow-y-auto"
+              class="max-h-80 min-w-0 flex-1 overflow-y-auto"
               @remove="removeSlot"
             />
+          </div>
 
-            <UAlert
-              v-if="problemCount"
-              color="error"
-              variant="subtle"
-              icon="i-lucide-circle-alert"
-              :title="slots.length === 1
-                ? 'This slot cannot be booked.'
-                : `${problemCount} ${problemCount === 1 ? 'slot is' : 'slots are'} unavailable.`"
-              :description="slots.length === 1
-                ? 'Remove it and choose another time.'
-                : 'Bookings are confirmed as a single batch. Please remove conflicting slots and try again.'"
-              :actions="[{ label: problemCount === 1 ? 'Remove slot' : 'Remove conflicting slots', color: 'error', variant: 'outline', onClick: removeProblemSlots }]"
+          <Alert
+            v-if="problemCount"
+            variant="destructive"
+          >
+            <Icon name="lucide:circle-alert" />
+            <AlertTitle>
+              {{ slots.length === 1 ? 'This slot is unavailable' : `${problemCount} ${problemCount === 1 ? 'slot is' : 'slots are'} unavailable` }}
+            </AlertTitle>
+            <AlertDescription>
+              <p>
+                {{ slots.length === 1 ? 'Remove it, then pick another time.' : 'The slots are booked together. Remove the unavailable ones to continue.' }}
+              </p>
+              <Button
+                variant="secondary"
+                size="sm"
+                class="mt-2"
+                @click="removeProblemSlots"
+              >
+                {{ problemCount === 1 ? 'Remove slot' : 'Remove unavailable slots' }}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        </section>
+
+        <div class="grid gap-5 sm:grid-cols-2 xl:border-s xl:border-border xl:ps-8">
+          <AppField
+            v-slot="{ control }"
+            label="Title"
+            name="title"
+            required
+            class="sm:col-span-2"
+          >
+            <Input
+              v-bind="control"
+              ref="titleInput"
+              v-model="state.title"
+              placeholder="Team meeting"
+              class="h-12 text-lg font-semibold md:text-lg"
             />
-          </UPageCard>
+          </AppField>
 
-          <UPageCard variant="subtle">
-            <div class="grid gap-5 sm:grid-cols-2">
-              <UFormField
-                label="Title"
-                name="title"
-                class="sm:col-span-2"
-              >
-                <UInput
-                  v-model="state.title"
-                  placeholder="Title"
-                  size="xl"
-                  autofocus
-                  class="w-full"
-                />
-              </UFormField>
+          <AppField
+            v-slot="{ control }"
+            label="Point of contact"
+            name="contactName"
+            required
+          >
+            <Input
+              v-bind="control"
+              v-model="state.contactName"
+              placeholder="Name or role"
+            />
+          </AppField>
 
-              <UFormField
-                label="Point of contact"
-                name="contactName"
-              >
-                <UInput
-                  v-model="state.contactName"
-                  placeholder="Name or appointment"
-                  class="w-full"
-                />
-              </UFormField>
+          <AppField
+            v-slot="{ control }"
+            label="Phone number"
+            name="contactPhone"
+            required
+          >
+            <Input
+              v-bind="control"
+              v-model="state.contactPhone"
+              type="tel"
+              inputmode="tel"
+              placeholder="8888 9999"
+            />
+          </AppField>
 
-              <UFormField
-                label="Phone number"
-                name="contactPhone"
-              >
-                <UInput
-                  v-model="state.contactPhone"
-                  type="tel"
-                  inputmode="tel"
-                  placeholder="8888 9999"
-                  class="w-full"
-                />
-              </UFormField>
+          <AppField
+            v-slot="{ control }"
+            label="Description"
+            name="description"
+            class="sm:col-span-2"
+          >
+            <Textarea
+              v-bind="control"
+              v-model="state.description"
+              class="min-h-24"
+            />
+          </AppField>
 
-              <UFormField
-                label="Description"
-                name="description"
-                class="sm:col-span-2"
-              >
-                <UTextarea
-                  v-model="state.description"
-                  :rows="3"
-                  autoresize
-                  class="w-full"
-                />
-              </UFormField>
-            </div>
-          </UPageCard>
-
-          <UButton
-            :loading="creating"
-            :label="slots.length === 1 ? 'Confirm' : `Confirm ${slots.length} bookings`"
-            :disabled="!!problemCount"
+          <Button
             type="submit"
             size="lg"
-            block
-          />
-        </UForm>
-      </div>
-    </template>
-  </UDashboardPanel>
+            class="me-1.5 sm:col-span-2 sm:justify-self-start sm:px-10"
+            :loading="creating"
+            :disabled="!!problemCount"
+          >
+            {{ slots.length === 1 ? 'Confirm' : `Confirm ${slots.length} bookings` }}
+          </Button>
+        </div>
+      </AppForm>
+    </div>
+  </AppPage>
 </template>

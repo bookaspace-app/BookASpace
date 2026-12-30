@@ -1,51 +1,51 @@
-## How can I view more information about an event?
+## How do I make a booking?
 
-Double-click any event on the calendar to see its full details, notes, and who booked it.
-
----
-
-## How can I make a new booking?
-
-Click or tap where you want your booking to start, then drag down to where it ends. On a phone, press and hold for half a second before dragging so the page doesn't scroll instead. Want a guided tour? Click **Show me around** at the top of the New booking page.
+Press **Book a space** and choose a facility type. In a facility's column, press on the start time and drag down to the end time. On a phone, hold for half a second before you drag, because a quick swipe scrolls the calendar. For a guided tour, press **Take the tour** at the top of the page.
 
 ---
 
-## How can I adjust the timeline view on mobile?
+## How do I change the time before I confirm?
 
-Drag the bottom-left corner of the timeline view to pan or zoom across dates.
-
----
-
-## How can I adjust the start and end time of a booking?
-
-Drag the bottom edge of your selected time block up or down before confirming.
+Drag the bar at the bottom of your pick to change the end time. Drag the pick itself to move it.
 
 ---
 
-## How can I book a facility for the whole day?
+## How do I book a whole day?
 
-Select any slot on the facility, then choose **All day**. The booking runs from midnight to midnight.
-
----
-
-## How can I book several facilities or days at once?
-
-Click **Book multiple**, choose your facilities and dates, and set the hours. You can also pick slots one by one on the timeline and click **Add to list**.
+Pick any time in the facility's column, then press **All day**. The booking runs from midnight to midnight.
 
 ---
 
-## How do multi-day bookings work?
+## How do I book several facilities or days at once?
 
-By default, BookASpace creates a separate booking for each day. Turn off **Split multi-day bookings** to book consecutive days as one continuous reservation instead.
-
----
-
-## What happens if one of my slots clashes?
-
-None of the slots go through. Selected slots are booked together as a single batch, so remove any overlapping slot and try again.
+Press **Book multiple**, then choose the facilities, days and times. You can also pick times one by one on the calendar and press **Add to list** after each.
 
 ---
 
-## How can I see all upcoming bookings?
+## How do bookings over several days work?
 
-Open **Timeline** from the sidebar. Each facility has its own row, with a red line marking the current time. Filter by facility or click a facility name to focus on what you need.
+By default, **Book multiple** makes one booking for each day. To make one continuous booking from consecutive days, turn off **Book each day separately**.
+
+---
+
+## What happens if one of my slots conflicts with another booking?
+
+None of the slots are booked. Remove the unavailable slot, then confirm again.
+
+---
+
+## How do I see the details of a booking?
+
+Double-click the booking on the calendar, or press it in **Bookings** or **Timeline**. You see its time, its point of contact and who booked it.
+
+---
+
+## How do I see what is booked?
+
+Open **Bookings** for a list by day, or its **Timeline** tab for every facility on one page. A line on the timeline marks the current time. You can filter by facility, or press a facility's name to see only that one.
+
+---
+
+## How do I use the timeline on a phone?
+
+Swipe sideways to see earlier and later times. Use the arrows at the top to change the day.

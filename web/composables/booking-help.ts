@@ -18,8 +18,8 @@ export function useBookingHelpMemory() {
 export type BookingHint = Exclude<PressKind, 'scroll'> | 'idle'
 
 const howToPick = {
-  mouse: 'Press where it starts, in the facility\'s column, and <strong>drag down</strong> to where it ends. Try it now.',
-  touch: 'Touch where it starts, in the facility\'s column, and <strong>hold for half a second</strong>. Then drag down to where it ends. Try it now. A quick swipe scrolls the calendar instead.',
+  mouse: 'In a facility\'s column, press on the start time and <strong>drag down</strong> to the end time. Try it now.',
+  touch: 'In a facility\'s column, touch the start time and <strong>hold for half a second</strong>. Then drag down to the end time. Try it now. A quick swipe only scrolls the calendar.',
 }
 
 /** What to tell somebody who is offered help, by why. */
@@ -27,16 +27,16 @@ export function bookingHintText(hint: BookingHint, touch: boolean) {
   switch (hint) {
     case 'tap':
       return touch
-        ? 'A tap doesn\'t pick a time. Keep your finger down for half a second, then drag down to where it ends.'
-        : 'A click doesn\'t pick a time. Keep the button down and drag down to where it ends.'
+        ? 'A tap doesn\'t pick a time. Hold the start time for half a second, then drag down to the end time.'
+        : 'A click doesn\'t pick a time. Hold the mouse button on the start time, then drag down to the end time.'
     case 'hold':
-      return 'Almost. After holding, drag down to where it ends before you let go.'
+      return 'Keep holding, and drag down to the end time before you let go.'
     case 'drag':
-      return 'Nothing was picked. Start on an empty part of a facility\'s column, and drag down to where it ends.'
+      return 'Start on a free time in a facility\'s column, then drag down to the end time.'
     case 'idle':
       return touch
-        ? 'Touch where it starts in the facility\'s column and hold for half a second. Then drag down to where it ends.'
-        : 'Press where it starts in the facility\'s column, and drag down to where it ends.'
+        ? 'In a facility\'s column, touch the start time and hold for half a second. Then drag down to the end time.'
+        : 'In a facility\'s column, press on the start time and drag down to the end time.'
   }
 }
 
@@ -44,7 +44,7 @@ export type BookingTourStep = 'facility' | 'day' | 'pick' | 'adjust' | 'summary'
 
 /**
  * The steps where the calendar is used, not only looked at. driver.js swallows a press that ends on its overlay, which a drag can easily do,
- * and vue-cal would never hear that it ended: while these are on, presses go through the overlay (see main.css).
+ * and vue-cal would never hear that it ended: while these are on, presses go through the overlay (see driver.css).
  */
 const handsOn = new Set<BookingTourStep>(['pick', 'adjust'])
 
@@ -78,22 +78,22 @@ export function useBookingTour(options: {
         element: '#facility-type',
         // Its menu opens in a layer the overlay would cover, so it is only pointed at
         disableActiveInteraction: true,
-        popover: { title: 'Facility types', description: 'Facilities are grouped by type. Pick one here, and each facility of that type gets a column on the calendar.' },
+        popover: { title: 'Facility types', description: 'Facilities are grouped by type. Choose a type here to see its facilities side by side on the calendar.' },
       }],
       ['day', {
         element: '.vuecal__header',
-        popover: { title: 'Pick a day', description: 'Go to another day with the arrows, or press <strong>Week</strong> to see seven at once.' },
+        popover: { title: 'Pick a day', description: 'Use the arrows to change the day, or press <strong>Week</strong> to see seven days.' },
       }],
       ['pick', {
         element: calendar,
         popover: {
           // Off to the side of the calendar, rather than over the middle of it where the time is to be picked
           popoverClass: 'booking-tour-aside',
-          title: 'Now pick a time',
+          title: 'Pick a time',
           description: touch ? howToPick.touch : howToPick.mouse,
           // It goes on by itself when a time is picked. Until then the button skips what is about the time picked.
           onPopoverRender: (popover) => {
-            popover.nextButton.innerHTML = selected.value ? 'Next &rarr;' : 'Skip'
+            popover.nextButton.textContent = selected.value ? 'Next' : 'Skip'
           },
           onNextClick: () => selected.value ? tour?.moveNext() : tour?.moveTo(indexOf('multiple')),
         },
@@ -101,31 +101,31 @@ export function useBookingTour(options: {
       ['adjust', {
         element: () => picked() ?? calendar(),
         popover: {
-          title: 'Change it if you need to',
+          title: 'Adjust the time',
           description: touch
-            ? 'Hold it for a moment, then drag to move it. Drag the bar along its bottom to change when it ends.'
-            : 'Drag it to move it. Drag the bar along its bottom to change when it ends.',
+            ? 'Hold your pick for a moment, then drag to move it. Drag the bar at the bottom to change the end time.'
+            : 'Drag your pick to move it. Drag the bar at the bottom to change the end time.',
         },
       }],
       ['summary', {
         element: '#booking-summary',
         popover: {
-          title: 'Check what you picked',
-          description: 'The facility, day and time show here. <strong>All day</strong> stretches it to the whole day. <strong>Add to list</strong> keeps it, so you can pick another and book them together.',
+          title: 'Check your pick',
+          description: 'The facility, day and time appear here. <strong>All day</strong> extends your pick to the whole day. <strong>Add to list</strong> saves it, so you can pick another and book them together.',
         },
       }],
       ['multiple', {
         element: '#book-multiple',
         popover: {
-          title: 'Several at once',
-          description: 'For more than one facility or day, or to choose the times from a list instead of dragging, use <strong>Book multiple</strong>.',
+          title: 'Book multiple at once',
+          description: 'Use <strong>Book multiple</strong> to book several facilities or days, or to choose times from a list.',
           // Back past what is about the time picked, if none was
           onPrevClick: () => selected.value ? tour?.movePrevious() : tour?.moveTo(indexOf('pick')),
         },
       }],
       ['confirm', {
         element: '#confirm-selection',
-        popover: { title: 'Then carry on', description: 'Next you say what it\'s for and who to contact. Nothing is booked until you confirm there.' },
+        popover: { title: 'Continue', description: 'On the next page, add a title and a point of contact. Nothing is booked until you confirm there.' },
       }],
     ]
   }
@@ -138,6 +138,12 @@ export function useBookingTour(options: {
     tour = driver({
       showProgress: true,
       stagePadding: 6,
+      stageRadius: 0,
+      overlayColor: '#0a1530',
+      overlayOpacity: 0.65,
+      nextBtnText: 'Next',
+      prevBtnText: 'Previous',
+      doneBtnText: 'Done',
       steps: list.map(([, s]) => s),
       onHighlightStarted: () => {
         step.value = ids[tour?.getActiveIndex() ?? -1]
@@ -173,7 +179,7 @@ export function useBookingTour(options: {
       }
       else if (step.value === 'adjust') {
         // vue-cal may draw it as another element, which is then pointed at instead. (It also takes off what driver.js marks it with, so what
-        // lets it still be pressed is in main.css.)
+        // lets it still be pressed is in driver.css.)
         if (picked() === tour?.getActiveElement()) {
           tour?.refresh()
         }

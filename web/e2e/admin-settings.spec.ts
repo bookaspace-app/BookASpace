@@ -61,7 +61,7 @@ test('what was changed is sent, and claiming is left out when it is not turned o
   await page.getByLabel('Name', { exact: true }).fill('Design team Coy')
   await page.getByRole('combobox', { name: 'Shortest booking' }).click()
   await page.getByRole('option', { name: '15 minutes' }).click()
-  await page.getByRole('switch', { name: 'An admin lets people in' }).click()
+  await page.getByRole('switch', { name: 'Approve new members' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
 
   await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
@@ -77,7 +77,7 @@ test.describe('claiming a place from the previous version', () => {
     const calls = await api(table('Admin', saving))
     await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
 
-    await page.getByRole('switch', { name: 'Stop claims from the previous version' }).click()
+    await page.getByRole('switch', { name: 'End claims from the previous version' }).click()
     await page.getByRole('button', { name: 'Save' }).click()
 
     await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
@@ -89,8 +89,8 @@ test.describe('claiming a place from the previous version', () => {
 
     await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
 
-    await expect(page.getByText('People can no longer claim a place from the previous version.')).toBeVisible()
-    await expect(page.getByRole('switch', { name: 'Stop claims from the previous version' })).toHaveCount(0)
+    await expect(page.getByText('Claims from the previous version have ended.')).toBeVisible()
+    await expect(page.getByRole('switch', { name: 'End claims from the previous version' })).toHaveCount(0)
   })
 })
 
@@ -102,12 +102,12 @@ test('what is wrong is said before anything is sent, and what the API says after
 
   await page.getByLabel('Name', { exact: true }).fill('A')
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByText('The name has to be between 2 and 100 characters.')).toBeVisible()
+  await expect(page.getByText('Enter a name of 2 to 100 characters.')).toBeVisible()
   expect(puts(calls)).toHaveLength(0)
 
   await page.getByLabel('Name', { exact: true }).fill('Design team Coy')
   // The form looks at what was typed as it is typed, and is not pressed on until it has
-  await expect(page.getByText('The name has to be between 2 and 100 characters.')).toHaveCount(0)
+  await expect(page.getByText('Enter a name of 2 to 100 characters.')).toHaveCount(0)
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('That is not a time zone this server knows.')).toBeVisible()
 })
@@ -120,23 +120,23 @@ test('a calendar is asked for with its id, and the code is then what is sent', a
   await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
 
   await expect(page.getByText('sync@example.iam.gserviceaccount.com')).toBeVisible()
-  await page.getByRole('button', { name: 'Connect the calendar' }).click()
-  await expect(page.getByText('The calendar id is the address of the calendar')).toBeVisible()
+  await page.getByRole('button', { name: 'Connect calendar' }).click()
+  await expect(page.getByText('Enter the calendar\'s full ID')).toBeVisible()
   expect(calls.filter(c => c.key === 'POST /t/acme/calendar')).toHaveLength(0)
 
-  await page.getByLabel('Calendar id').fill('team@group.calendar.google.com')
+  await page.getByLabel('Calendar ID').fill('team@group.calendar.google.com')
   // The form looks at the field again once it is left, and is not pressed on until it has
-  await page.getByLabel('Calendar id').blur()
-  await expect(page.getByText('The calendar id is the address of the calendar')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Connect the calendar' }).click()
-  await expect(page.getByText('Look on the calendar for the code', { exact: true }).first()).toBeVisible()
+  await page.getByLabel('Calendar ID').blur()
+  await expect(page.getByText('Enter the calendar\'s full ID')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Connect calendar' }).click()
+  await expect(page.getByText('We added an event with a code to your calendar', { exact: true }).first()).toBeVisible()
   expect(calls.filter(c => c.key === 'POST /t/acme/calendar').at(-1)!.body).toEqual({ calendarId: 'team@group.calendar.google.com' })
 
   await page.getByLabel('Code', { exact: true }).fill('ab23cdef')
-  await page.getByRole('button', { name: 'Confirm the code' }).click()
-  await expect(page.getByText('The calendar is connected', { exact: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Confirm code' }).click()
+  await expect(page.getByText('Google Calendar connected', { exact: true }).first()).toBeVisible()
   expect(calls.filter(c => c.key === 'POST /t/acme/calendar/confirm').at(-1)!.body).toEqual({ code: 'ab23cdef' })
-  await expect(page.getByRole('button', { name: 'Stop copying' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Disconnect' })).toBeVisible()
 })
 
 test('copying to a calendar can be stopped', async ({ page, goto, api }) => {
@@ -147,11 +147,11 @@ test('copying to a calendar can be stopped', async ({ page, goto, api }) => {
   await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
 
   await expect(page.getByText('team@group.calendar.google.com')).toBeVisible()
-  await page.getByRole('button', { name: 'Stop copying' }).click()
+  await page.getByRole('button', { name: 'Disconnect' }).click()
 
-  await expect(page.getByText('Stopped copying to the calendar', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('Google Calendar disconnected', { exact: true }).first()).toBeVisible()
   expect(calls.map(c => c.key)).toContain('DELETE /t/acme/calendar')
-  await expect(page.getByRole('button', { name: 'Connect the calendar' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Connect calendar' })).toBeVisible()
 })
 
 test('a member is told it is for admins, and nothing of the settings is asked for', async ({ page, goto, api }) => {
@@ -159,7 +159,7 @@ test('a member is told it is for admins, and nothing of the settings is asked fo
 
   await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
 
-  await expect(page.getByText('Only admins can do this')).toBeVisible()
+  await expect(page.getByText('Admins only')).toBeVisible()
   expect(calls.map(c => c.key)).not.toContain('GET /t/acme/settings')
   // No admin links in the sidebar
   await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0)

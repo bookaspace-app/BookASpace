@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { FormError } from '@nuxt/ui'
+import type { FormError } from '~/lib/form'
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { useDeleteOrgFacilitiesById, useGetOrgFacilities, useGetOrgTeams, usePostOrgFacilities, usePutOrgFacilitiesById, type OrgFacilitiesFacilityResponse } from '~/api'
 
 definePageMeta({
@@ -12,7 +13,6 @@ useHead({ title: 'Facilities' })
 type Facility = OrgFacilitiesFacilityResponse
 
 const queryClient = useQueryClient()
-const toast = useToast()
 const { slug, isAdmin } = useTenant()
 const path = computed(() => ({ slug: slug.value }))
 
@@ -78,11 +78,11 @@ function closeForm() {
 function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
   if (values.name.trim().length < 1 || values.name.trim().length > 100) {
-    errors.push({ name: 'name', message: 'The name has to be between 1 and 100 characters.' })
+    errors.push({ name: 'name', message: 'Enter a name of 1 to 100 characters.' })
   }
 
   if (values.category.trim().length > 100) {
-    errors.push({ name: 'category', message: 'The category can be up to 100 characters.' })
+    errors.push({ name: 'category', message: 'Enter a category of up to 100 characters.' })
   }
 
   return errors
@@ -145,253 +145,250 @@ async function confirmDelete() {
 
   try {
     await remove({ path: { ...path.value, id: deleting.value.id }, body: undefined })
-    toast.add({ title: `${deleting.value.name} deleted`, color: 'success' })
+    toast.success(`${deleting.value.name} deleted`)
     deleting.value = undefined
     await refresh()
   }
   catch (e) {
-    deleteProblem.value = getErrorReasons(e)[0] ?? 'Couldn\'t delete it. Try again.'
+    deleteProblem.value = getErrorReasons(e)[0] ?? 'Couldn\'t delete the facility. Try again.'
   }
 }
 </script>
 
 <template>
   <TenantAdminGate>
-    <UDashboardPanel id="facilities">
-      <template #header>
-        <AppNavbar title="Facilities">
-          <template #trailing>
-            <UBadge
-              v-if="facilities"
-              :label="facilities.length"
-              variant="subtle"
-            />
-          </template>
-
-          <template #right>
-            <UButton
-              icon="i-lucide-plus"
-              label="Add"
-              @click="startAdd"
-            />
-          </template>
-        </AppNavbar>
+    <AppPage
+      title="Facilities"
+      :count="facilities?.length"
+    >
+      <template #actions>
+        <Button @click="startAdd">
+          <Icon name="lucide:plus" />
+          Add
+        </Button>
       </template>
 
-      <template #body>
-        <div class="max-w-3xl space-y-6">
-          <p class="text-sm text-muted">
-            Make facilities available to everyone or limit them to specific teams. Admins can always book any facility.
-          </p>
+      <div class="space-y-4">
+        <p class="text-sm text-muted-foreground">
+          Each facility is open to everyone or limited to the teams you choose. Admins can book any facility.
+        </p>
 
-          <UAlert
-            v-if="error"
-            title="Couldn't load facilities"
-            :description="getErrorReasons(error)[0] ?? 'Please try again in a moment.'"
-            color="error"
-            variant="subtle"
-            icon="i-lucide-circle-alert"
-          />
+        <Alert
+          v-if="error"
+          variant="destructive"
+        >
+          <Icon name="lucide:circle-alert" />
+          <AlertTitle>Couldn't load facilities</AlertTitle>
+          <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again in a moment.' }}</AlertDescription>
+        </Alert>
 
-          <div
-            v-if="isPending"
-            class="flex justify-center py-6 text-muted"
-          >
-            <UIcon
-              name="i-lucide-loader-circle"
-              class="size-6 animate-spin"
-            />
-          </div>
+        <div
+          v-if="isPending"
+          class="flex justify-center py-6"
+        >
+          <Spinner class="size-6" />
+        </div>
 
-          <div
-            v-else-if="!sections.length && !error"
-            class="flex flex-col items-center gap-3 py-6 text-center text-muted"
-          >
-            <UIcon
-              name="i-lucide-building-2"
-              class="size-8"
-            />
-            <p>Add a facility before anyone can book.</p>
-            <UButton
-              label="Add the first"
-              icon="i-lucide-plus"
+        <Empty v-else-if="!sections.length && !error">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon
+                name="lucide:building-2"
+                class="size-6"
+              />
+            </EmptyMedia>
+            <EmptyTitle>No facilities yet</EmptyTitle>
+            <EmptyDescription>Members can book once you add a facility.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button
+              variant="outline"
               @click="startAdd"
-            />
-          </div>
+            >
+              <Icon name="lucide:plus" />
+              Add a facility
+            </Button>
+          </EmptyContent>
+        </Empty>
 
+        <div
+          v-if="sections.length"
+          class="bleed border-y border-border"
+        >
           <section
             v-for="section in sections"
             :key="section.group"
-            class="space-y-2"
           >
-            <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
+            <h2 class="bg-muted px-(--gutter) py-1 text-sm font-bold">
               {{ section.group }}
             </h2>
-            <ul class="divide-y divide-default rounded-lg border border-default">
+            <ul class="divide-y divide-border">
               <li
                 v-for="facility in section.rows"
                 :key="facility.id"
-                class="flex items-center gap-2 p-3"
+                class="flex items-center gap-2 px-(--gutter) py-1"
               >
-                <div class="min-w-0 flex-1">
-                  <p class="truncate font-medium text-highlighted">
+                <div class="min-w-0 flex-1 lg:flex lg:items-center lg:gap-6">
+                  <p class="truncate font-semibold lg:w-80 lg:shrink-0">
                     {{ facility.name }}
                   </p>
-                  <p class="truncate text-sm text-muted">
-                    Bookable by: {{ whoCanBook(facility) }}
+                  <p class="text-sm text-muted-foreground">
+                    Who can book: {{ whoCanBook(facility) }}
                   </p>
                 </div>
-                <UButton
-                  type="button"
-                  icon="i-lucide-pencil"
-                  color="neutral"
+                <Button
+                  size="icon"
                   variant="ghost"
-                  :aria-label="`Change ${facility.name}`"
+                  :aria-label="`Edit ${facility.name}`"
                   @click="startEdit(facility)"
-                />
-                <UButton
-                  type="button"
-                  icon="i-lucide-trash-2"
-                  color="error"
+                >
+                  <Icon name="lucide:pencil" />
+                </Button>
+                <Button
+                  size="icon"
                   variant="ghost"
+                  class="text-destructive"
                   :aria-label="`Delete ${facility.name}`"
                   @click="askDelete(facility)"
-                />
+                >
+                  <Icon name="lucide:trash-2" />
+                </Button>
               </li>
             </ul>
           </section>
         </div>
+      </div>
+    </AppPage>
 
-        <UModal
-          v-model:open="editing"
-          :title="editingId ? 'Edit facility' : 'Add facility'"
+    <Dialog v-model:open="editing">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{{ editingId ? 'Edit facility' : 'Add facility' }}</DialogTitle>
+          <DialogDescription class="sr-only">
+            Set its name, its category and who can book it.
+          </DialogDescription>
+        </DialogHeader>
+
+        <AppForm
+          ref="form"
+          :state="state"
+          :validate="validate"
+          class="space-y-5"
+          @submit="submit"
         >
-          <template #body>
-            <UForm
-              ref="form"
-              :state="state"
-              :validate="validate"
-              class="space-y-4"
-              @submit="submit"
-            >
-              <UAlert
-                v-if="formProblem"
-                :description="formProblem"
-                color="error"
-                variant="subtle"
-                icon="i-lucide-circle-alert"
-              />
+          <Alert
+            v-if="formProblem"
+            variant="destructive"
+          >
+            <Icon name="lucide:circle-alert" />
+            <AlertDescription>{{ formProblem }}</AlertDescription>
+          </Alert>
 
-              <UFormField
-                label="Name"
-                name="name"
-                required
-              >
-                <UInput
-                  v-model="state.name"
-                  class="w-full"
-                  placeholder="Multi-purpose hall"
-                />
-              </UFormField>
-
-              <UFormField
-                label="Category"
-                name="category"
-                description="Heading or section, like 'Indoor' or 'Outdoor'. Defaults to 'Other' if left blank."
-              >
-                <UInput
-                  v-model="state.category"
-                  class="w-full"
-                  list="facility-groups"
-                  placeholder="Indoor"
-                />
-                <datalist id="facility-groups">
-                  <option
-                    v-for="group in groupNames"
-                    :key="group"
-                    :value="group"
-                  />
-                </datalist>
-              </UFormField>
-
-              <UFormField
-                name="availableToAll"
-                label="Everyone can book it"
-                description="When turned off, only selected teams can book. Admins can always book."
-              >
-                <USwitch
-                  v-model="state.availableToAll"
-                  aria-label="Everyone can book it"
-                />
-              </UFormField>
-
-              <UFormField
-                v-if="!state.availableToAll"
-                label="Teams that can book it"
-                name="teamIds"
-                :description="teamItems.length ? undefined : 'There are no teams yet, so only admins can book it. Add teams first if you want other members to book.'"
-              >
-                <USelectMenu
-                  v-model="state.teamIds"
-                  :items="teamItems"
-                  value-key="value"
-                  multiple
-                  class="w-full"
-                  placeholder="No team"
-                  aria-label="Teams that can book it"
-                />
-              </UFormField>
-
-              <div class="flex gap-2">
-                <UButton
-                  type="submit"
-                  :label="editingId ? 'Save' : 'Add'"
-                  :loading="saving"
-                />
-                <UButton
-                  type="button"
-                  label="Cancel"
-                  color="neutral"
-                  variant="ghost"
-                  @click="closeForm"
-                />
-              </div>
-            </UForm>
-          </template>
-        </UModal>
-
-        <UModal
-          v-model:open="deletingOpen"
-          :title="`Delete ${deleting?.name ?? 'facility'}?`"
-          description="Facilities with bookings cannot be deleted. Cancel any bookings first."
-        >
-          <template #body>
-            <UAlert
-              v-if="deleteProblem"
-              :description="deleteProblem"
-              color="error"
-              variant="subtle"
-              icon="i-lucide-circle-alert"
+          <AppField
+            v-slot="{ control }"
+            label="Name"
+            name="name"
+            required
+          >
+            <Input
+              v-bind="control"
+              v-model="state.name"
+              placeholder="Multi-purpose hall"
             />
-          </template>
-          <template #footer>
-            <div class="flex gap-2">
-              <UButton
-                label="Delete"
-                color="error"
-                :loading="removing"
-                @click="confirmDelete"
+          </AppField>
+
+          <AppField
+            v-slot="{ control }"
+            label="Category"
+            name="category"
+            description="Facilities are grouped by category. Those without one are listed under 'Other'."
+          >
+            <Input
+              v-bind="control"
+              v-model="state.category"
+              list="facility-groups"
+              placeholder="Indoor"
+            />
+            <datalist id="facility-groups">
+              <option
+                v-for="group in groupNames"
+                :key="group"
+                :value="group"
               />
-              <UButton
-                label="Keep it"
-                color="neutral"
-                variant="ghost"
-                @click="deleting = undefined"
-              />
-            </div>
-          </template>
-        </UModal>
-      </template>
-    </UDashboardPanel>
+            </datalist>
+          </AppField>
+
+          <AppSwitchField
+            v-model="state.availableToAll"
+            label="Everyone can book it"
+            description="Turn this off to limit it to selected teams. Admins can always book."
+          />
+
+          <AppField
+            v-if="!state.availableToAll"
+            v-slot="{ control }"
+            label="Teams that can book it"
+            name="teamIds"
+            :description="teamItems.length ? undefined : 'There are no teams yet, so only admins can book it. Add a team to let its members book.'"
+          >
+            <AppPicker
+              v-bind="control"
+              v-model="state.teamIds"
+              :items="teamItems"
+              multiple
+              placeholder="No team"
+            />
+          </AppField>
+
+          <DialogFooter>
+            <Button
+              type="submit"
+              :loading="saving"
+            >
+              {{ editingId ? 'Save' : 'Add' }}
+            </Button>
+            <Button
+              variant="ghost"
+              @click="closeForm"
+            >
+              Cancel
+            </Button>
+          </DialogFooter>
+        </AppForm>
+      </DialogContent>
+    </Dialog>
+
+    <Dialog v-model:open="deletingOpen">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Delete {{ deleting?.name ?? 'facility' }}?</DialogTitle>
+          <DialogDescription>This cannot be undone. A facility with bookings cannot be deleted until you cancel them.</DialogDescription>
+        </DialogHeader>
+
+        <Alert
+          v-if="deleteProblem"
+          variant="destructive"
+        >
+          <Icon name="lucide:circle-alert" />
+          <AlertDescription>{{ deleteProblem }}</AlertDescription>
+        </Alert>
+
+        <DialogFooter>
+          <Button
+            variant="destructive"
+            :loading="removing"
+            @click="confirmDelete"
+          >
+            Delete
+          </Button>
+          <Button
+            variant="ghost"
+            @click="deleting = undefined"
+          >
+            Keep facility
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </TenantAdminGate>
 </template>

@@ -1,0 +1,154 @@
+/*
+ * A solid: a box drawn in oblique projection, with a face down its right side and one along its bottom, each with its own outline, rather
+ * than a shadow. It is how a drawing says "press this", and nothing else has it but what lies on top of the page (menus and dialogs). What is
+ * booked is flat: a side would run on past the time it ends.
+ *
+ *   <button class="solid solid-primary">       5px deep, in orange: what to press next
+ *   <button class="solid solid-lift">          flat until it is pointed at, for what else can be pressed
+ *   <div class="solid [--rest:12px]">          deeper
+ *
+ * The faces are ::before and ::after, outside the box, so the box can't have `overflow: hidden` on it (put that on something inside), and
+ * whatever it is in needs room for them on the right and below.
+ */
+@property --depth {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@layer components {
+  .solid {
+    --rest: 5px;
+    --depth: var(--rest);
+    --line: 2px;
+    --face-side: var(--side);
+    --face-under: var(--under);
+
+    position: relative;
+    border: var(--line) solid var(--ink);
+    transition: --depth 90ms ease-out, translate 90ms ease-out, background-color 120ms;
+  }
+
+  .solid::before,
+  .solid::after {
+    content: "";
+    position: absolute;
+    box-sizing: border-box;
+    border: var(--line) solid var(--ink);
+    pointer-events: none;
+  }
+
+  /* Underneath */
+  .solid::before {
+    top: 100%;
+    left: calc(var(--line) * -1);
+    width: calc(100% + var(--line));
+    height: calc(var(--depth) + var(--line));
+    background-color: var(--face-under);
+    transform: skewX(45deg);
+    transform-origin: top left;
+  }
+
+  /* Down the side */
+  .solid::after {
+    top: calc(var(--line) * -1);
+    left: 100%;
+    width: calc(var(--depth) + var(--line));
+    height: calc(100% + var(--line));
+    background-color: var(--face-side);
+    transform: skewY(45deg);
+    transform-origin: top left;
+  }
+
+  .solid-primary {
+    --face-side: var(--primary-side);
+    --face-under: var(--primary-under);
+  }
+
+  .solid-destructive {
+    --face-side: color-mix(in oklab, var(--destructive) 72%, black);
+    --face-under: color-mix(in oklab, var(--destructive) 48%, black);
+  }
+
+  /* Pressed into the page */
+  :is(a, button, [role="button"]).solid:active:not(:disabled) {
+    --depth: 1px;
+    translate: calc(var(--rest) - 1px) calc(var(--rest) - 1px);
+  }
+
+  /* Comes off the page to be pressed */
+  .solid-lift {
+    --depth: 0px;
+  }
+
+  .solid-lift:is(:hover, [data-state="open"]):not(:disabled, [aria-disabled="true"]) {
+    --depth: 3px;
+    translate: -2px -2px;
+  }
+
+  /* The outline of a face is 4px across at the least, so at no depth it has to go */
+  .solid-lift:not(:hover, [data-state="open"])::before,
+  .solid-lift:not(:hover, [data-state="open"])::after,
+  .solid-lift:active::before,
+  .solid-lift:active::after {
+    visibility: hidden;
+  }
+
+  :is(a, button, [role="button"]).solid-lift.solid:active:not(:disabled) {
+    --depth: 0px;
+    translate: 0 0;
+  }
+
+  /* Not there yet: only its outline is pencilled in */
+  .solid:disabled,
+  .solid[aria-disabled="true"] {
+    border-style: dashed;
+    border-color: var(--muted-foreground);
+  }
+
+  .solid:disabled::before,
+  .solid:disabled::after,
+  .solid[aria-disabled="true"]::before,
+  .solid[aria-disabled="true"]::after {
+    display: none;
+  }
+}
+
+/* The same depth for what has to clip or scroll what is in it, and so can't have faces: menus, popovers, toasts */
+@utility stacked {
+  border: 2px solid var(--ink);
+  box-shadow:
+    1px 1px 0 var(--under),
+    2px 2px 0 var(--under),
+    3px 3px 0 var(--under),
+    4px 4px 0 var(--under),
+    5px 5px 0 var(--ink),
+    6px 6px 0 var(--ink);
+}
+
+/* Pencil shading, for what is taken up but not booked: past hours, slots waiting in a list, empty states */
+@utility hatched {
+  background-image: repeating-linear-gradient(-45deg, var(--border) 0 1px, transparent 1px 6px);
+}
+
+/* Toasts (vue-sonner), which bring a style sheet of their own */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  border: 2px solid var(--ink);
+  box-shadow:
+    1px 1px 0 var(--under),
+    2px 2px 0 var(--under),
+    3px 3px 0 var(--under),
+    4px 4px 0 var(--under),
+    5px 5px 0 var(--ink),
+    6px 6px 0 var(--ink);
+  font-family: var(--font-sans);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title] {
+  font-weight: 700;
+}
+
+/* Its own colours for this are for its own backgrounds, not ours */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-description] {
+  color: var(--muted-foreground);
+}

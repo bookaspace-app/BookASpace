@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import { h } from 'vue'
-import type { TableColumn } from '@nuxt/ui'
-import type { Column, HeaderContext } from '@tanstack/vue-table'
-import { useGetOrgBookings, useGetOrgFacilitiesBookable, type OrgBookingsBookingResponse } from '~/api'
-import TableHeader from '~/components/table-header.vue'
+import { useGetOrgBookings, useGetOrgFacilitiesBookable } from '~/api'
 
 definePageMeta({
   layout: 'tenant',
@@ -11,11 +7,8 @@ definePageMeta({
 
 useHead({ title: 'Bookings' })
 
-type Booking = OrgBookingsBookingResponse
-
-const router = useRouter()
-const { slug, org, isAdmin, path } = useTenant()
-const { df, tf } = useTenantFormatter()
+const { slug, org, isAdmin, timeZone, path } = useTenant()
+const pages = useTenantPages()
 
 // Every booking of the organization, as the old list did. A window of days is what the timeline asks for.
 const mine = useRouteQuery<string, boolean>('mine', '', { transform: { get: v => v === '1', set: v => v ? '1' : '' } })
@@ -31,165 +24,124 @@ const globalFilter = ref('')
 const facilityFilter = ref<string[]>([])
 const facilityOptions = computed(() => bookable.value?.map(f => f.name) ?? [])
 
+// What is to come, from now on, or what has been, back from now
+const when = useRouteQuery<'upcoming' | 'past'>('when', 'upcoming')
+const whenOptions = [
+  { label: 'Upcoming', value: 'upcoming' as const },
+  { label: 'Past', value: 'past' as const },
+]
+
 const rows = computed(() => {
   const words = globalFilter.value.trim().toLowerCase()
+  const past = when.value === 'past'
   return (bookings.value ?? []).filter((b) => {
+    if ((b.endDateTime <= now.value) !== past) {
+      return false
+    }
+
     if (facilityFilter.value.length && !facilityFilter.value.includes(b.facilityName ?? '')) {
       return false
     }
 
     return !words || [b.title, b.facilityName, b.description, b.contactName, b.contactPhone, b.bookedBy.displayName].some(v => (v ?? '').toLowerCase().includes(words))
-  }).sort((a, b) => b.startDateTime.getTime() - a.startDateTime.getTime())
+  }).sort((a, b) => (a.startDateTime.getTime() - b.startDateTime.getTime()) * (past ? -1 : 1))
 })
 
-function sized(column: TableColumn<Booking>, label: string): TableColumn<Booking> {
-  return Object.assign(column, {
-    header: ({ header }: HeaderContext<Booking, unknown>) => h(TableHeader, { header: header as never, label }),
-    meta: {
-      style: {
-        th: ({ column }: { column: Column<Booking> }) => ({ width: `${column.getSize()}px` }),
-      },
-    },
-  })
-}
+const entries = useTenantEntries(rows)
 
-const columns: TableColumn<Booking>[] = [
-  sized({ accessorKey: 'startDateTime', sortingFn: 'datetime', enableResizing: false }, 'When'),
-  sized({ accessorKey: 'facilityName', enableResizing: false }, 'Facility'),
-  sized({ accessorKey: 'title', enableResizing: false }, 'Title'),
-  sized({ id: 'bookedBy', accessorFn: b => b.bookedBy.displayName, enableResizing: false }, 'Booked by'),
-]
-
-function status(booking: Booking) {
-  if (booking.endDateTime <= now.value) {
-    return 'Over'
+const filtered = computed(() => !!globalFilter.value.trim() || facilityFilter.value.length > 0)
+const nothing = computed(() => {
+  if (filtered.value) {
+    return 'No bookings match your filters'
   }
 
-  return booking.startDateTime <= now.value ? 'Underway' : undefined
-}
+  if (when.value === 'past') {
+    return mine.value ? 'You have no past bookings' : 'No past bookings'
+  }
 
-function onSelect(_: Event, row: { original: Booking }) {
-  router.push(path('bookings', row.original.id))
-}
-
-const empty = computed(() => !isPending.value && !error.value && (bookings.value?.length ?? 0) === 0)
+  return mine.value ? 'You have no upcoming bookings' : `No upcoming bookings${org.value ? ` at ${org.value.name}` : ''}`
+})
 const noFacilities = computed(() => bookable.value !== undefined && bookable.value.length === 0)
 </script>
 
 <template>
-  <UDashboardPanel id="bookings">
-    <template #header>
-      <AppNavbar title="Bookings">
-        <template #trailing>
-          <UBadge
-            v-if="bookings"
-            :label="rows.length"
-            variant="subtle"
-          />
-        </template>
-
-        <template #right>
-          <UButton
-            :to="path('book')"
-            icon="i-lucide-plus"
-            label="New"
-          />
-        </template>
-      </AppNavbar>
+  <AppPage
+    :tabs="pages.bookings.value"
+    :count="bookings && rows.length"
+  >
+    <!-- The menu has it too, but that is put away on a phone -->
+    <template #actions>
+      <Button
+        as-child
+        class="md:hidden"
+      >
+        <NuxtLink :to="path('book')">Book</NuxtLink>
+      </Button>
     </template>
 
-    <template #body>
-      <TenantSetupChecklist v-if="isAdmin" />
-      <TenantWelcome v-else-if="bookable?.length" />
-
-      <UAlert
-        v-if="noFacilities && !isAdmin"
-        title="You can't book anything yet"
-        description="An admin has to add facilities, or open some up for your team."
-        color="warning"
-        variant="subtle"
-        icon="i-lucide-info"
+    <template #tools>
+      <AppSegments
+        v-model="when"
+        :options="whenOptions"
+        label="When"
       />
 
-      <div class="flex flex-wrap items-center gap-2">
-        <UInput
+      <div class="relative min-w-40 flex-1 @5xl:max-w-64">
+        <Icon
+          name="lucide:search"
+          class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+        />
+        <Input
           v-model="globalFilter"
-          icon="i-lucide-search"
           placeholder="Keyword search"
           aria-label="Keyword search"
-          class="w-full sm:w-64"
-        />
-
-        <USelectMenu
-          v-model="facilityFilter"
-          :items="facilityOptions"
-          multiple
-          icon="i-lucide-building-2"
-          placeholder="Any facility"
-          aria-label="Filter by facility"
-          class="min-w-0 flex-1 sm:w-52 sm:flex-none"
-        />
-
-        <USwitch
-          v-model="mine"
-          label="Only mine"
+          class="pl-9"
         />
       </div>
 
-      <UAlert
-        v-if="error"
-        title="Couldn't load the bookings"
-        :description="getErrorReasons(error)[0] ?? 'Try again.'"
-        color="error"
-        variant="subtle"
-        icon="i-lucide-circle-alert"
+      <AppPicker
+        v-model="facilityFilter"
+        :items="facilityOptions"
+        multiple
+        icon="lucide:building-2"
+        placeholder="Any facility"
+        aria-label="Filter by facility"
+        class="min-w-36 flex-1 @5xl:max-w-56"
       />
 
-      <UTable
-        :data="rows"
-        :columns="columns"
-        :loading="isPending"
-        :get-row-id="(row: Booking) => row.id"
-        :empty="empty ? (mine ? 'You have no bookings.' : `Nothing is booked${org ? ` at ${org.name}` : ''}.`) : 'No bookings match.'"
-        :virtualize="{ estimateSize: 68 }"
-        class="flex-1 min-h-0 rounded-lg border border-default"
-        :ui="{
-          base: 'border-separate border-spacing-0',
-          thead: 'sticky top-0 z-[1] bg-default/90 backdrop-blur',
-          th: 'relative border-b border-default',
-          td: 'border-b border-default',
-          separator: 'hidden',
-        }"
-        @select="onSelect"
-      >
-        <template #startDateTime-cell="{ row }">
-          <div class="flex flex-col">
-            <span class="font-medium text-highlighted">{{ df.format(row.original.startDateTime) }}</span>
-            <span class="text-sm text-muted">{{ tf.format(row.original.startDateTime) }} – {{ tf.format(row.original.endDateTime) }}</span>
-          </div>
-        </template>
-
-        <template #facilityName-cell="{ row }">
-          <span class="font-medium text-highlighted">{{ row.original.facilityName }}</span>
-        </template>
-
-        <template #title-cell="{ row }">
-          <div class="flex items-center gap-2">
-            <span>{{ row.original.title }}</span>
-            <UBadge
-              v-if="status(row.original)"
-              :label="status(row.original)"
-              :color="status(row.original) === 'Underway' ? 'success' : 'neutral'"
-              variant="subtle"
-              size="sm"
-            />
-          </div>
-        </template>
-
-        <template #bookedBy-cell="{ row }">
-          <span>{{ row.original.bookedBy.displayName }}</span>
-        </template>
-      </UTable>
+      <AppSwitchField
+        v-model="mine"
+        label="Only mine"
+      />
     </template>
-  </UDashboardPanel>
+
+    <TenantSetupChecklist v-if="isAdmin" />
+    <TenantWelcome v-else-if="bookable?.length" />
+
+    <Alert
+      v-if="noFacilities && !isAdmin"
+      variant="warning"
+    >
+      <Icon name="lucide:info" />
+      <AlertTitle>No facilities to book</AlertTitle>
+      <AlertDescription>An admin needs to add a facility or open one to your team.</AlertDescription>
+    </Alert>
+
+    <Alert
+      v-if="error"
+      variant="destructive"
+    >
+      <Icon name="lucide:circle-alert" />
+      <AlertTitle>Couldn't load bookings</AlertTitle>
+      <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again in a moment.' }}</AlertDescription>
+    </Alert>
+
+    <ScheduleAgenda
+      :bookings="entries"
+      :time-zone="timeZone"
+      :now="now"
+      :loading="isPending"
+      :empty="nothing"
+    />
+  </AppPage>
 </template>

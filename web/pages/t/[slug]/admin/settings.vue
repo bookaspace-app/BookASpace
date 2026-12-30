@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { FormError } from '@nuxt/ui'
+import type { FormError } from '~/lib/form'
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { getMeQueryKey, getOrgExport, getOrgQueryKey, getOrgSettingsQueryKey, useGetOrgSettings, usePostTenantsDeletion, usePutOrgSettings } from '~/api'
 
 definePageMeta({
@@ -10,9 +11,9 @@ definePageMeta({
 useHead({ title: 'Settings' })
 
 const queryClient = useQueryClient()
-const toast = useToast()
 const router = useRouter()
 const { slug, path, isAdmin } = useTenant()
+const pages = useTenantPages()
 const { df } = useTenantFormatter()
 
 const { data: settings, isPending, error } = useGetOrgSettings({ path: computed(() => ({ slug: slug.value })) }, { query: { enabled: isAdmin } })
@@ -23,6 +24,7 @@ const slotOptions = [
   { label: '1 hour', value: 60 },
 ]
 
+const form = useTemplateRef('form')
 const state = reactive({
   name: '',
   timeZone: 'UTC',
@@ -40,6 +42,11 @@ function reset() {
 }
 watch(settings, reset, { immediate: true })
 
+function undo() {
+  reset()
+  form.value?.reset()
+}
+
 const dirty = computed(() => !!settings.value && (
   state.name !== settings.value.name
   || state.timeZone !== settings.value.timeZone
@@ -49,15 +56,14 @@ const dirty = computed(() => !!settings.value && (
   || state.stopClaims
 ))
 
-const form = useTemplateRef('form')
 function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
   if (values.name.trim().length < 2 || values.name.trim().length > 100) {
-    errors.push({ name: 'name', message: 'The name has to be between 2 and 100 characters.' })
+    errors.push({ name: 'name', message: 'Enter a name of 2 to 100 characters.' })
   }
 
   if (!/^[0-9]{1,4}$/.test(values.defaultCountryCode)) {
-    errors.push({ name: 'defaultCountryCode', message: 'The calling code is 1 to 4 digits, without a plus.' })
+    errors.push({ name: 'defaultCountryCode', message: 'Enter 1 to 4 digits, without the plus sign.' })
   }
 
   return errors
@@ -73,11 +79,8 @@ async function downloadCopy() {
     downloadJson(`${slug.value}-data.json`, await getOrgExport({ path: { slug: slug.value } }).unwrap())
   }
   catch (e) {
-    toast.add({
-      title: getErrorStatus(e) === 429 ? 'Too many tries' : 'Couldn\'t get the copy',
-      description: getErrorStatus(e) === 429 ? 'Wait a little, then try again.' : 'Try again in a moment.',
-      color: 'error',
-    })
+    const tooMany = getErrorStatus(e) === 429
+    toast.error(tooMany ? 'Too many attempts' : 'Couldn\'t export the data', { description: tooMany ? 'Wait a few minutes, then try again.' : 'Try again in a moment.' })
   }
   finally {
     downloading.value = false
@@ -106,15 +109,13 @@ async function confirmDeletion() {
     await queryClient.invalidateQueries({ queryKey: getMeQueryKey() })
     await queryClient.invalidateQueries({ queryKey: getOrgQueryKey({ path: { slug: slug.value } }) })
     deleting.value = false
-    toast.add({
-      title: 'The organization is to be deleted',
-      description: deleteAfter ? `On ${df.value.format(deleteAfter)} at the earliest. Until then any admin can restore it.` : 'Until then any admin can restore it.',
-      color: 'success',
+    toast.success('Organization scheduled for deletion', {
+      description: deleteAfter ? `It will be deleted on or after ${df.value.format(deleteAfter)}. Until then, any admin can restore it.` : 'Any admin can restore it until it is deleted.',
     })
     await router.push('/orgs')
   }
   catch (e) {
-    deleteProblem.value = getFieldErrors(e)[0]?.message ?? getErrorReasons(e)[0] ?? 'Couldn\'t do that. Try again.'
+    deleteProblem.value = getFieldErrors(e)[0]?.message ?? getErrorReasons(e)[0] ?? 'Couldn\'t delete the organization. Try again.'
   }
 }
 
@@ -134,8 +135,8 @@ async function submit() {
     })
     queryClient.setQueryData(getOrgSettingsQueryKey({ path: { slug: slug.value } }), saved)
     await queryClient.invalidateQueries({ queryKey: getOrgQueryKey({ path: { slug: slug.value } }) })
-    reset()
-    toast.add({ title: 'Saved', color: 'success' })
+    undo()
+    toast.success('Saved')
   }
   catch (e) {
     const fields = getFieldErrors(e)
@@ -143,7 +144,7 @@ async function submit() {
       form.value?.setErrors(fields)
     }
     else {
-      toast.add({ title: 'Couldn\'t save', description: getErrorReasons(e)[0] ?? 'Something went wrong. Try again.', color: 'error' })
+      toast.error('Couldn\'t save the settings', { description: getErrorReasons(e)[0] ?? 'Something went wrong. Try again.' })
     }
   }
 }
@@ -151,250 +152,330 @@ async function submit() {
 
 <template>
   <TenantAdminGate>
-    <UDashboardPanel id="settings">
-      <template #header>
-        <AppNavbar title="Settings" />
+    <AppPage :tabs="pages.settings.value">
+      <!-- Beside the title, as they are for the whole form, which is longer than a phone -->
+      <template
+        v-if="settings"
+        #actions
+      >
+        <Button
+          variant="ghost"
+          :disabled="!dirty || saving"
+          @click="undo"
+        >
+          Undo
+        </Button>
+        <Button
+          type="submit"
+          form="settings"
+          :loading="saving"
+          :disabled="!dirty"
+        >
+          <Icon name="lucide:save" />
+          Save
+        </Button>
       </template>
 
-      <template #body>
-        <UAlert
+      <div class="max-w-3xl space-y-8 2xl:max-w-none">
+        <Alert
           v-if="error"
-          title="Couldn't load settings"
-          :description="getErrorReasons(error)[0] ?? 'Please try again in a moment.'"
-          color="error"
-          variant="subtle"
-          icon="i-lucide-circle-alert"
-        />
+          variant="destructive"
+        >
+          <Icon name="lucide:circle-alert" />
+          <AlertTitle>Couldn't load settings</AlertTitle>
+          <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again in a moment.' }}</AlertDescription>
+        </Alert>
 
         <div
           v-else-if="isPending"
-          class="flex flex-1 items-center justify-center text-muted"
+          class="flex justify-center py-6"
         >
-          <UIcon
-            name="i-lucide-loader-circle"
-            class="size-6 animate-spin"
-          />
+          <Spinner class="size-6" />
         </div>
 
-        <UForm
+        <AppForm
           v-else
+          id="settings"
           ref="form"
           :state="state"
           :validate="validate"
-          class="max-w-2xl space-y-6"
+          class="grid items-start gap-8 2xl:grid-cols-2"
           @submit="submit"
         >
-          <UPageCard
-            title="The organization"
-            variant="subtle"
-          >
-            <UFormField
-              label="Name"
-              name="name"
-              required
-            >
-              <UInput
-                v-model="state.name"
-                class="w-full"
-                autocomplete="organization"
-              />
-            </UFormField>
+          <section class="space-y-2">
+            <h2 class="type-title text-lg">
+              Organization
+            </h2>
+            <div class="divide-y divide-border border-y border-border">
+              <AppField
+                v-slot="{ control }"
+                label="Name"
+                name="name"
+                required
+                class="setting"
+              >
+                <Input
+                  v-bind="control"
+                  v-model="state.name"
+                  autocomplete="organization"
+                />
+              </AppField>
 
-            <UFormField
-              label="Address"
-              description="This address cannot be changed once created. Links and integrations use this path."
-            >
-              <UInput
-                :model-value="path()"
-                class="w-full"
-                readonly
-                disabled
-              />
-            </UFormField>
+              <AppField
+                v-slot="{ control }"
+                label="Address"
+                description="Links use this address, so it cannot be changed."
+                class="setting"
+              >
+                <Input
+                  v-bind="control"
+                  :model-value="path()"
+                  readonly
+                  disabled
+                />
+              </AppField>
 
-            <div class="grid gap-4 sm:grid-cols-2">
-              <UFormField
+              <AppField
+                v-slot="{ control }"
                 label="Time zone"
                 name="timeZone"
                 description="New bookings use this time zone. Existing bookings keep their original times."
+                class="setting"
               >
-                <USelectMenu
+                <AppPicker
+                  v-bind="control"
                   v-model="state.timeZone"
                   :items="timeZones"
-                  class="w-full"
                 />
-              </UFormField>
+              </AppField>
 
-              <UFormField
+              <AppField
+                v-slot="{ control }"
                 label="Calling code"
                 name="defaultCountryCode"
-                description="Used for phone numbers entered without a country code."
+                description="Added to phone numbers entered without a country code."
+                class="setting"
               >
-                <UInput
-                  v-model="state.defaultCountryCode"
-                  class="w-full"
-                  inputmode="numeric"
-                >
-                  <template #leading>
-                    <span class="text-muted">+</span>
-                  </template>
-                </UInput>
-              </UFormField>
+                <div class="relative">
+                  <span
+                    class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground"
+                    aria-hidden="true"
+                  >+</span>
+                  <Input
+                    v-bind="control"
+                    v-model="state.defaultCountryCode"
+                    class="pl-7 tabular-nums"
+                    inputmode="numeric"
+                  />
+                </div>
+              </AppField>
             </div>
-          </UPageCard>
+          </section>
 
-          <UPageCard
-            title="Bookings and people"
-            variant="subtle"
-          >
-            <UFormField
-              label="Shortest booking"
-              name="slotMinutes"
-              description="Bookings will start and end on this interval."
-            >
-              <USelect
-                v-model="state.slotMinutes"
-                :items="slotOptions"
-                class="w-full sm:w-56"
-                aria-label="Shortest booking"
-              />
-            </UFormField>
+          <section class="space-y-2">
+            <h2 class="type-title text-lg">
+              Bookings and people
+            </h2>
+            <div class="divide-y divide-border border-y border-border">
+              <AppField
+                v-slot="{ control }"
+                label="Shortest booking"
+                name="slotMinutes"
+                description="Bookings start and end on this interval."
+                class="setting"
+              >
+                <Select v-model="state.slotMinutes">
+                  <SelectTrigger v-bind="control">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      v-for="option in slotOptions"
+                      :key="option.value"
+                      :value="option.value"
+                    >
+                      {{ option.label }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </AppField>
 
-            <UFormField
-              name="requireApproval"
-              label="An admin lets people in"
-              description="Members who join using an invite link must be approved by an admin before they can book."
-            >
-              <USwitch
-                v-model="state.requireApproval"
-                aria-label="An admin lets people in"
-              />
-            </UFormField>
+              <AppField
+                v-slot="{ control }"
+                label="Approve new members"
+                name="requireApproval"
+                description="People who join with an invite link cannot book until an admin approves them."
+                class="setting"
+              >
+                <div>
+                  <Switch
+                    v-bind="control"
+                    v-model="state.requireApproval"
+                  />
+                </div>
+              </AppField>
 
-            <UFormField
-              v-if="settings?.claimingEnabled"
-              name="stopClaims"
-              label="Stop claims from the previous version"
-              description="Turn this on to stop claims from the previous version once existing members have claimed their accounts. You cannot turn it back off."
-            >
-              <USwitch
-                v-model="state.stopClaims"
-                aria-label="Stop claims from the previous version"
-              />
-            </UFormField>
-            <p
-              v-else
-              class="text-sm text-muted"
-            >
-              People can no longer claim a place from the previous version.
-            </p>
-          </UPageCard>
+              <AppField
+                v-if="settings?.claimingEnabled"
+                v-slot="{ control }"
+                label="End claims from the previous version"
+                name="stopClaims"
+                description="Members of the previous version can claim their place here. Turn this on once they all have. You cannot turn it off again."
+                class="setting"
+              >
+                <div>
+                  <Switch
+                    v-bind="control"
+                    v-model="state.stopClaims"
+                  />
+                </div>
+              </AppField>
+              <p
+                v-else
+                class="py-3.5 text-sm text-muted-foreground"
+              >
+                Claims from the previous version have ended.
+              </p>
+            </div>
+          </section>
+        </AppForm>
 
-          <div class="flex items-center gap-2">
-            <UButton
-              type="submit"
-              label="Save"
-              icon="i-lucide-save"
-              :loading="saving"
-              :disabled="!dirty"
-            />
-            <UButton
-              type="button"
-              label="Undo"
-              color="neutral"
-              variant="ghost"
-              :disabled="!dirty || saving"
-              @click="reset(); form?.clear()"
-            />
-          </div>
-        </UForm>
-
-        <div
-          v-if="settings"
-          class="max-w-2xl space-y-6"
-        >
+        <template v-if="settings">
           <TenantCalendarConnection />
 
-          <UPageCard
-            title="Export data"
-            description="Download all members, bookings, and audit records as a JSON file."
-            variant="subtle"
-            icon="i-lucide-download"
-          >
-            <UButton
-              label="Download a copy"
-              icon="i-lucide-download"
-              color="neutral"
-              variant="subtle"
-              :loading="downloading"
-              @click="downloadCopy"
-            />
-          </UPageCard>
-
-          <UPageCard
-            title="Delete this organization"
-            description="Suspends access and disables invite links immediately. The organization will be permanently removed after a grace period, during which any admin can restore it."
-            variant="subtle"
-            icon="i-lucide-trash-2"
-          >
-            <UButton
-              label="Delete this organization"
-              icon="i-lucide-trash-2"
-              color="error"
-              variant="subtle"
-              @click="askToDelete"
-            />
-          </UPageCard>
-        </div>
-
-        <UModal
-          v-model:open="deleting"
-          title="Delete this organization?"
-          description="Nobody will be able to access the organization. Any admin can restore it before the grace period ends."
-        >
-          <template #body>
-            <form
-              class="space-y-4"
-              @submit.prevent="confirmDeletion"
-            >
-              <UAlert
-                v-if="deleteProblem"
-                :description="deleteProblem"
-                color="error"
-                variant="subtle"
-                icon="i-lucide-circle-alert"
-              />
-              <UFormField
-                :label="`Type ${slug} to confirm`"
-                name="confirm"
+          <section class="space-y-2">
+            <h2 class="type-title text-lg">
+              Export data
+            </h2>
+            <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 pe-1">
+              <p class="max-w-sm text-sm text-muted-foreground">
+                Download members, bookings and history as a JSON file.
+              </p>
+              <Button
+                variant="outline"
+                :loading="downloading"
+                @click="downloadCopy"
               >
-                <UInput
-                  v-model="confirmation"
-                  class="w-full"
-                  autocomplete="off"
-                  aria-label="The address of the organization"
-                />
-              </UFormField>
-              <div class="flex gap-2">
-                <UButton
-                  type="submit"
-                  label="Delete the organization"
-                  color="error"
-                  :disabled="confirmation !== slug"
-                  :loading="requestingDeletion"
-                />
-                <UButton
-                  type="button"
-                  label="Keep it"
-                  color="neutral"
-                  variant="ghost"
-                  @click="keepIt"
-                />
-              </div>
-            </form>
-          </template>
-        </UModal>
-      </template>
-    </UDashboardPanel>
+                <Icon name="lucide:download" />
+                Download data
+              </Button>
+            </div>
+          </section>
+
+          <!-- Set apart from the rest, as it is the one thing here that puts everybody out -->
+          <section class="mt-16 space-y-2">
+            <h2 class="type-title text-lg">
+              Delete organization
+            </h2>
+            <div class="max-w-prose space-y-4">
+              <p class="text-sm">
+                Members lose access and invite links stop working immediately. The organization is deleted permanently after a grace period. Any admin can restore it before then.
+              </p>
+              <Button
+                variant="destructive"
+                @click="askToDelete"
+              >
+                <Icon name="lucide:trash-2" />
+                Delete organization
+              </Button>
+            </div>
+          </section>
+        </template>
+      </div>
+    </AppPage>
+
+    <Dialog v-model:open="deleting">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Delete this organization?</DialogTitle>
+          <DialogDescription>Everyone loses access immediately. Any admin can restore it until the grace period ends.</DialogDescription>
+        </DialogHeader>
+
+        <form
+          class="space-y-5"
+          @submit.prevent="confirmDeletion"
+        >
+          <Alert
+            v-if="deleteProblem"
+            variant="destructive"
+          >
+            <Icon name="lucide:circle-alert" />
+            <AlertDescription>{{ deleteProblem }}</AlertDescription>
+          </Alert>
+
+          <AppField
+            v-slot="{ control }"
+            :label="`Type ${slug} to confirm`"
+          >
+            <Input
+              v-bind="control"
+              v-model="confirmation"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              :aria-label="`Organization address: type ${slug} to confirm`"
+            />
+          </AppField>
+
+          <DialogFooter>
+            <Button
+              type="submit"
+              variant="destructive"
+              :disabled="confirmation !== slug"
+              :loading="requestingDeletion"
+            >
+              Delete organization
+            </Button>
+            <Button
+              variant="ghost"
+              @click="keepIt"
+            >
+              Keep organization
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   </TenantAdminGate>
 </template>
+
+<style scoped>
+/* A setting: what it is and what it does on the left, and what it is set to on the right, under each other on a phone */
+.setting {
+  padding-block: 0.875rem;
+}
+
+@media (width >= 40rem) {
+  .setting {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    gap: 0.25rem 2rem;
+    align-items: center;
+  }
+
+  .setting :deep(> *) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .setting:has(> [data-slot="field-description"]) :deep(> *) {
+    grid-row: 1 / span 2;
+  }
+
+  .setting :deep(> [data-slot="field-label"]) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .setting :deep(> [data-slot="field-description"]) {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0;
+  }
+
+  .setting :deep(> [data-slot="field-error"]) {
+    grid-column: 2;
+    grid-row: 3;
+  }
+}
+</style>

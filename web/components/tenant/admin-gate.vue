@@ -8,21 +8,19 @@ const { isAdmin, path } = useTenant()
   <slot v-if="isAdmin" />
   <div
     v-else
-    class="flex flex-1 items-center justify-center p-6"
+    class="flex flex-1 items-center justify-center p-4 sm:p-6"
   >
-    <UPageCard
-      class="max-w-md"
-      variant="subtle"
-      icon="i-lucide-shield-alert"
-      title="Only admins can do this"
-      description="You need administrator privileges to view or make changes to this page."
+    <AppNotice
+      icon="lucide:shield-alert"
+      title="Admins only"
+      description="Ask an admin to make the change, or to give you the admin role."
     >
-      <UButton
-        :to="path()"
-        label="Back to bookings"
-        color="neutral"
-        variant="subtle"
-      />
-    </UPageCard>
+      <Button
+        as-child
+        variant="outline"
+      >
+        <NuxtLink :to="path()">Back to bookings</NuxtLink>
+      </Button>
+    </AppNotice>
   </div>
 </template>

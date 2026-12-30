@@ -1,120 +1,264 @@
+/* The icons' own layer (nuxt.config.ts) goes first: their styles can be added to the page before these are, and the first to name a layer places it */
+@layer icons, theme, base, components, utilities;
 @import "tailwindcss";
-@import "@nuxt/ui";
+@import "tw-animate-css";
+@import "./solid.css";
+@import "./forced-colors.css";
+@import "./prose.css";
+@import "./driver.css";
+@import "./vuecal.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * The look is an architect's drawing of a building: ink on drafting paper, and a blueprint in the dark. Two rules hold it together:
+ *
+ * - Nothing is rounded.
+ * - Depth means one thing: press this (see solid.css). Everything else is flat linework, what is booked included.
+ */
+:root {
+  --background: #f1f4f7;
+  --foreground: #15203d;
+  --card: #ffffff;
+  --card-foreground: #15203d;
+  --popover: #ffffff;
+  --popover-foreground: #15203d;
+
+  /* The pen: outlines of controls, cards and solids. `border` is the pencil: what divides things inside them. */
+  --ink: #15203d;
+  --border: #c3ccda;
+  --input: #15203d;
+  --ring: #2b59d9;
+
+  /* Orange is a fill with ink on it. It is too light to be read as text: use foreground for words. */
+  --primary: #ff6a13;
+  --primary-foreground: #15203d;
+  --primary-side: #d64f00;
+  --primary-under: #a33c00;
+
+  --secondary: #dde4ed;
+  --secondary-foreground: #15203d;
+  --muted: #e4e9f0;
+  --muted-foreground: #525d77;
+  --accent: #ffe0cb;
+  --accent-foreground: #15203d;
+
+  --destructive: #c2261c;
+  --destructive-foreground: #ffffff;
+  --success: #17744a;
+  --success-foreground: #ffffff;
+  --warning: #f2b705;
+  --warning-foreground: #15203d;
+  --info: #2b59d9;
+  --info-foreground: #ffffff;
+
+  /* The two faces of a solid that are away from the light, when it isn't given a colour */
+  --side: #cbd4e1;
+  --under: #a5b1c5;
+
+  --sidebar: #e6ebf1;
+  --sidebar-foreground: #15203d;
+  --sidebar-primary: #15203d;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #d5dde8;
+  --sidebar-accent-foreground: #15203d;
+  --sidebar-border: #15203d;
+  --sidebar-ring: #2b59d9;
+
+  --header-height: 3.5rem;
+}
+
+.dark {
+  /* Scrollbars, and the browser's own pickers */
+  color-scheme: dark;
+
+  --background: #0d1a3a;
+  --foreground: #eaf0ff;
+  --card: #12234b;
+  --card-foreground: #eaf0ff;
+  --popover: #12234b;
+  --popover-foreground: #eaf0ff;
+
+  --ink: #9fb5ee;
+  --border: #35497d;
+  --input: #9fb5ee;
+  --ring: #8fb0ff;
+
+  --primary: #ff7a2b;
+  --primary-foreground: #0d1a3a;
+  --primary-side: #c9540f;
+  --primary-under: #8f3a08;
+
+  --secondary: #223768;
+  --secondary-foreground: #eaf0ff;
+  --muted: #1a2d5a;
+  --muted-foreground: #a9b9de;
+  --accent: #2c4585;
+  --accent-foreground: #eaf0ff;
+
+  --destructive: #ff7468;
+  --destructive-foreground: #0d1a3a;
+  --success: #55cf94;
+  --success-foreground: #0d1a3a;
+  --warning: #f8cb45;
+  --warning-foreground: #0d1a3a;
+  --info: #8fb0ff;
+  --info-foreground: #0d1a3a;
+
+  --side: #2a3f73;
+  --under: #1c2e5a;
+
+  --sidebar: #0a1530;
+  --sidebar-foreground: #eaf0ff;
+  --sidebar-primary: #9fb5ee;
+  --sidebar-primary-foreground: #0d1a3a;
+  --sidebar-accent: #1a2d5a;
+  --sidebar-accent-foreground: #eaf0ff;
+  --sidebar-border: #9fb5ee;
+  --sidebar-ring: #8fb0ff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-ink: var(--ink);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Nothing is rounded, a component added from shadcn-vue later included */
+  --radius-*: initial;
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
 }
 
-/* driver.js onboarding popovers, themed with Nuxt UI tokens */
-.driver-popover {
-  background-color: var(--ui-bg);
-  color: var(--ui-text);
-  border: 1px solid var(--ui-border);
-  border-radius: calc(var(--ui-radius) * 2);
-  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.35);
-  font-family: var(--font-sans);
-}
-
-.driver-popover .driver-popover-title {
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--ui-text-highlighted);
-}
-
-.driver-popover .driver-popover-description {
-  font-family: var(--font-sans);
-  color: var(--ui-text-muted);
-}
-
-/* Why a press on the calendar picked nothing, said under how to pick a time (composables/booking-help.ts) */
-.driver-popover .booking-tour-tip {
-  display: block;
-  margin-top: 0.5rem;
-  padding: 0.375rem 0.5rem;
-  border-radius: calc(var(--ui-radius) * 1.5);
-  background-color: color-mix(in oklab, var(--ui-warning) 14%, var(--ui-bg));
-  color: var(--ui-text-highlighted);
-}
-
-/* While the walkthrough has the calendar used, a press that ends on the overlay is let through to end the drag (composables/booking-help.ts) */
-.booking-tour-hands-on .driver-overlay path {
-  pointer-events: none !important;
-}
-
-/* And the time picked can be moved and stretched again: vue-cal draws it afresh as it changes, which takes off what driver.js marks it with */
-.booking-tour-hands-on .vuecal__event.new-booking,
-.booking-tour-hands-on .vuecal__event.new-booking * {
-  pointer-events: auto;
-}
-
-/* Picking a time: there is no room around the calendar, so it would sit over the middle of it. It goes in a corner, away from the first facility. */
-@media (min-width: 640px) {
-  .driver-popover.booking-tour-aside {
-    top: auto !important;
-    left: auto !important;
-    right: 1.5rem !important;
-    bottom: 1.5rem !important;
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
   }
 
-  .driver-popover.booking-tour-aside .driver-popover-arrow {
-    display: none;
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  /* One ring for everything that can be focused, drawn off the edge so it shows on a solid too */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Given the focus by the app, to go on from (plugins/focus.client.ts): there is nothing to press */
+  [tabindex="-1"]:is(h1, section, main):focus {
+    outline: none;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
   }
 }
 
-.driver-popover .driver-popover-description strong {
-  color: var(--ui-text-highlighted);
+/* Headings and the few big numbers: the same typeface as the rest, drawn wide and heavy */
+@utility type-display {
+  font-stretch: 120%;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+  text-wrap: balance;
 }
 
-.driver-popover .driver-popover-progress-text {
-  color: var(--ui-text-dimmed);
+/* Titles inside the app: cards, dialogs, sections */
+@utility type-title {
+  font-stretch: 110%;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
 }
 
-.driver-popover .driver-popover-close-btn {
-  color: var(--ui-text-dimmed);
+/*
+ * Out to the edges of a page in the app's shell (components/app/page.vue), over its padding, and up to the bar if it is first or down to
+ * the end if it is last. A page there is a sheet with a frame already, so nothing on it has a frame of its own: a list goes from edge to
+ * edge with lines between its rows.
+ */
+@utility bleed {
+  margin-inline: calc(var(--gutter, 0px) * -1);
+
+  &:first-child {
+    margin-block-start: calc(var(--gutter, 0px) * -1);
+  }
+
+  &:last-child {
+    margin-block-end: calc(var(--gutter, 0px) * -1);
+  }
 }
 
-.driver-popover .driver-popover-close-btn:hover {
-  color: var(--ui-text-highlighted);
+/* The width of a page that isn't in the app's shell */
+@utility page-width {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 80rem;
+  padding-inline: --spacing(4);
+
+  @variant sm {
+    padding-inline: --spacing(6);
+  }
+
+  @variant lg {
+    padding-inline: --spacing(8);
+  }
 }
 
-.driver-popover .driver-popover-footer button {
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  text-shadow: none;
-  padding: 0.25rem 0.625rem;
-  border-radius: calc(var(--ui-radius) * 1.5);
-  border: 1px solid var(--ui-border-accented);
-  background-color: var(--ui-bg);
-  color: var(--ui-text);
-}
-
-.driver-popover .driver-popover-footer button:hover {
-  background-color: var(--ui-bg-elevated);
-}
-
-.driver-popover .driver-popover-footer .driver-popover-next-btn {
-  border-color: var(--ui-primary);
-  background-color: var(--ui-primary);
-  color: var(--ui-text-inverted);
-}
-
-.driver-popover .driver-popover-footer .driver-popover-next-btn:hover {
-  background-color: color-mix(in oklab, var(--ui-primary) 85%, var(--ui-text-inverted));
-}
-
-.driver-popover-arrow-side-left.driver-popover-arrow {
-  border-left-color: var(--ui-bg);
-}
-
-.driver-popover-arrow-side-right.driver-popover-arrow {
-  border-right-color: var(--ui-bg);
-}
-
-.driver-popover-arrow-side-top.driver-popover-arrow {
-  border-top-color: var(--ui-bg);
-}
-
-.driver-popover-arrow-side-bottom.driver-popover-arrow {
-  border-bottom-color: var(--ui-bg);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

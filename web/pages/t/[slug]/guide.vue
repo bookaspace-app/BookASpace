@@ -18,250 +18,281 @@ const walkthrough = computed(() => ({ path: path('book'), state: { tour: true } 
 const afterwards = computed(() => [
   {
     title: 'Bookings',
-    description: 'View all organization bookings, newest first. Filter by "Only mine" to see your own bookings.',
-    icon: 'i-lucide-calendar-days',
+    description: 'Upcoming bookings, day by day. Use "Only mine" to see yours, and "Past" to see earlier ones.',
+    icon: 'lucide:calendar-days',
     to: path(),
   },
   {
     title: 'Timeline',
-    description: 'See what is booked across every facility over the coming days.',
-    icon: 'i-lucide-chart-gantt',
+    description: 'Every facility on one page. Press a free time to book it.',
+    icon: 'lucide:chart-gantt',
     to: path('timeline'),
   },
   {
-    title: 'Changing or cancelling',
-    description: 'Open any booking from the list or calendar to view, update, or cancel it.',
-    icon: 'i-lucide-pencil',
+    title: 'Edit or cancel',
+    description: 'Open a booking from the list or the calendar. You can edit or cancel your own and your team\'s.',
+    icon: 'lucide:pencil',
     to: path(),
   },
   {
     title: 'Telegram',
-    description: 'Get booking alerts on Telegram by connecting your account.',
-    icon: 'i-simple-icons-telegram',
+    description: 'Connect Telegram on your account page to receive booking notifications.',
+    icon: 'simple-icons:telegram',
     to: '/account',
   },
 ])
+
+// How many times the drawing of a drag has been asked for again
+const plays = ref(0)
 </script>
 
 <template>
-  <UDashboardPanel id="guide">
-    <template #header>
-      <AppNavbar title="How to book" />
-    </template>
-
-    <template #body>
-      <div class="mx-auto w-full max-w-3xl space-y-8">
-        <UPageCard
-          :title="`Booking at ${org?.name ?? 'your organization'}`"
-          description="Reserve a facility in a couple of clicks. Nothing is confirmed until you submit, so feel free to test it out."
-          variant="subtle"
-        >
-          <div class="flex flex-wrap gap-2">
-            <UButton
-              :to="walkthrough"
-              label="Walk me through it"
-              icon="i-lucide-route"
-            />
-            <UButton
-              :to="path('book')"
-              label="Make a booking"
-              color="neutral"
-              variant="outline"
-            />
-          </div>
-        </UPageCard>
-
-        <ol
-          class="space-y-6"
-          aria-label="How to book"
-        >
-          <li class="step">
-            <span class="step__number">1</span>
-            <div class="min-w-0 flex-1">
-              <h2 class="step__title">
-                Pick a facility type
-              </h2>
-              <p class="step__text">
-                Open <strong>New booking</strong> and choose a type at the top. Each facility of that type gets a column on the calendar.
-              </p>
-            </div>
-          </li>
-
-          <li class="step">
-            <span class="step__number">2</span>
-            <div class="min-w-0 flex-1">
-              <h2 class="step__title">
-                Go to the day
-              </h2>
-              <p class="step__text">
-                Use the arrows above the calendar, or <strong>Week</strong> to see seven days at once. Times are in {{ timeZone }}, where
-                {{ org?.name ?? 'the organization' }} is.
-              </p>
-            </div>
-          </li>
-
-          <li class="step">
-            <span class="step__number">3</span>
-            <div class="min-w-0 flex-1 space-y-3">
-              <div>
-                <h2 class="step__title">
-                  Drag out the time
-                </h2>
-                <p
-                  v-if="touch"
-                  class="step__text"
-                >
-                  Touch where it starts, in the facility's column, and <strong>hold for half a second</strong>. Then drag down to where it ends,
-                  and let go. A quick swipe scrolls the calendar instead, and a tap on its own doesn't pick anything.
-                </p>
-                <p
-                  v-else
-                  class="step__text"
-                >
-                  Press where it starts, in the facility's column, <strong>keep the button down</strong>, and drag down to where it ends. A click
-                  on its own doesn't pick anything.
-                </p>
-              </div>
-
-              <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
-                <BookingHelpDemo
-                  :touch="touch"
-                  class="w-full max-w-64"
-                />
-                <div class="space-y-2">
-                  <UFieldGroup size="xs">
-                    <UButton
-                      label="Mouse"
-                      icon="i-lucide-mouse"
-                      color="neutral"
-                      :variant="touch ? 'outline' : 'solid'"
-                      :aria-pressed="!touch"
-                      @click="showFor(false)"
-                    />
-                    <UButton
-                      label="Touch screen"
-                      icon="i-lucide-smartphone"
-                      color="neutral"
-                      :variant="touch ? 'solid' : 'outline'"
-                      :aria-pressed="touch"
-                      @click="showFor(true)"
-                    />
-                  </UFieldGroup>
-                  <p class="text-sm text-muted">
-                    Can't drag? <strong>Book multiple</strong> lets you choose the times from a list instead.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </li>
-
-          <li class="step">
-            <span class="step__number">4</span>
-            <div class="min-w-0 flex-1">
-              <h2 class="step__title">
-                Adjust it
-              </h2>
-              <p class="step__text">
-                Drag the time to move it{{ touch ? ', after holding it for a moment' : '' }}. Drag the bar along its bottom to change when it ends.
-                <strong>All day</strong> stretches it from midnight to midnight.
-              </p>
-            </div>
-          </li>
-
-          <li class="step">
-            <span class="step__number">5</span>
-            <div class="min-w-0 flex-1">
-              <h2 class="step__title">
-                Booking multiple slots? Add to list
-              </h2>
-              <p class="step__text">
-                Click <strong>Add to list</strong> to save the time slot you picked and choose another. You can also use <strong>Book multiple</strong> to pick several facilities or dates at once. All slots are submitted together under the same event name and point of contact.
-              </p>
-            </div>
-          </li>
-
-          <li class="step">
-            <span class="step__number">6</span>
-            <div class="min-w-0 flex-1">
-              <h2 class="step__title">
-                Confirm
-              </h2>
-              <p class="step__text">
-                Fill in the event name and point of contact, then click <strong>Confirm</strong>. If any slot clashes with an existing booking, remove it before confirming.
-              </p>
-            </div>
-          </li>
-        </ol>
-
-        <section
-          aria-labelledby="guide-afterwards"
-          class="space-y-3"
-        >
-          <h2
-            id="guide-afterwards"
-            class="text-base font-semibold text-highlighted"
+  <AppPage title="How to book">
+    <div class="w-full max-w-3xl space-y-10 pb-2">
+      <section>
+        <p class="max-w-prose text-lg text-pretty">
+          To book a facility{{ org ? ` at ${org.name}` : '' }}, pick a time on the calendar, add the details and confirm. Nothing is booked until you confirm, so you can try it out first.
+        </p>
+        <div class="mt-5 flex flex-wrap gap-4">
+          <Button as-child>
+            <NuxtLink :to="walkthrough">
+              <Icon name="lucide:route" />
+              Take the tour
+            </NuxtLink>
+          </Button>
+          <Button
+            variant="outline"
+            as-child
           >
-            Once you've booked
-          </h2>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <UPageCard
-              v-for="item in afterwards"
-              :key="item.title"
-              :title="item.title"
-              :description="item.description"
-              :icon="item.icon"
-              :to="item.to"
-              variant="outline"
-            />
-          </div>
-        </section>
-
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-default p-4">
-          <p class="text-sm text-muted">
-            Ready to start? Take a guided walkthrough on the calendar.
-          </p>
-          <UButton
-            :to="walkthrough"
-            label="Walk me through it"
-            icon="i-lucide-route"
-          />
+            <NuxtLink :to="path('book')">Make a booking</NuxtLink>
+          </Button>
         </div>
+      </section>
+
+      <ol
+        class="divide-y divide-border border-y border-border"
+        aria-label="How to book"
+      >
+        <li class="step">
+          <span class="step__number">1</span>
+          <div class="step__body">
+            <h3 class="type-title text-lg">
+              Choose a facility type
+            </h3>
+            <p class="step__text">
+              Press <strong>Book a space</strong>, then choose a type at the top. Each facility of that type has its own column on the calendar.
+            </p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="step__number">2</span>
+          <div class="step__body">
+            <h3 class="type-title text-lg">
+              Choose a day
+            </h3>
+            <p class="step__text">
+              Use the arrows above the calendar to change the day, or press <strong>Week</strong> to see seven days. All times are in
+              {{ timeZone }}, the time zone of {{ org?.name ?? 'your organization' }}.
+            </p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="step__number">3</span>
+          <div class="step__body flex flex-col gap-x-8 gap-y-5 sm:flex-row">
+            <div class="min-w-0 flex-1">
+              <h3 class="type-title text-lg">
+                Drag to pick a time
+              </h3>
+              <p
+                v-if="touch"
+                class="step__text"
+              >
+                In a facility's column, touch the start time and <strong>hold for half a second</strong>. Then drag down to the end time and let
+                go. A quick swipe scrolls the calendar, and a tap doesn't pick a time.
+              </p>
+              <p
+                v-else
+                class="step__text"
+              >
+                In a facility's column, press on the start time, <strong>keep the button down</strong>, and drag down to the end time. A click
+                doesn't pick a time.
+              </p>
+              <p class="step__text">
+                To choose times from a list instead, use <strong>Book multiple</strong>.
+              </p>
+            </div>
+
+            <div class="w-full max-w-64 shrink-0">
+              <div class="flex">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  class="flex-1 aria-pressed:bg-ink aria-pressed:text-background"
+                  :aria-pressed="!touch"
+                  @click="showFor(false)"
+                >
+                  <Icon name="lucide:mouse" />
+                  Mouse
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  class="flex-1 border-s-0 aria-pressed:bg-ink aria-pressed:text-background"
+                  :aria-pressed="touch"
+                  @click="showFor(true)"
+                >
+                  <Icon name="lucide:smartphone" />
+                  Touch screen
+                </Button>
+              </div>
+              <BookingHelpDemo
+                :key="`${touch}-${plays}`"
+                :touch="touch"
+                class="border-t-0"
+              />
+              <Button
+                variant="link"
+                size="sm"
+                class="mt-2 motion-reduce:hidden"
+                @click="plays++"
+              >
+                <Icon name="lucide:rotate-ccw" />
+                Play again
+              </Button>
+            </div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="step__number">4</span>
+          <div class="step__body">
+            <h3 class="type-title text-lg">
+              Adjust the time
+            </h3>
+            <p class="step__text">
+              {{ touch ? 'Hold your pick for a moment, then drag to move it.' : 'Drag your pick to move it.' }} Drag the bar at the bottom to change the end time.
+              <strong>All day</strong> extends it from midnight to midnight.
+            </p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="step__number">5</span>
+          <div class="step__body">
+            <h3 class="type-title text-lg">
+              Add more slots if you need them
+            </h3>
+            <p class="step__text">
+              Press <strong>Add to list</strong> to save your pick and choose another. To pick several facilities or days at once, use <strong>Book multiple</strong>. All the slots are booked together with one title and one point of contact.
+            </p>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="step__number">6</span>
+          <div class="step__body">
+            <h3 class="type-title text-lg">
+              Confirm
+            </h3>
+            <p class="step__text">
+              Enter a title and a point of contact, then press <strong>Confirm</strong>. If a slot conflicts with an existing booking, remove it first.
+            </p>
+          </div>
+        </li>
+      </ol>
+
+      <section aria-labelledby="guide-afterwards">
+        <h2
+          id="guide-afterwards"
+          class="type-title text-xl"
+        >
+          After you book
+        </h2>
+        <ul class="mt-3 -mx-(--gutter) divide-y divide-border border-y border-border">
+          <li
+            v-for="item in afterwards"
+            :key="item.title"
+          >
+            <NuxtLink
+              :to="item.to"
+              class="flex items-center gap-4 px-(--gutter) py-3 -outline-offset-2 hover:bg-accent"
+            >
+              <Icon
+                :name="item.icon"
+                class="size-5 shrink-0"
+              />
+              <span class="min-w-0 flex-1">
+                <span class="block font-semibold">{{ item.title }}</span>
+                <span class="mt-0.5 block text-sm text-muted-foreground">{{ item.description }}</span>
+              </span>
+              <Icon
+                name="lucide:chevron-right"
+                class="size-4 shrink-0"
+              />
+            </NuxtLink>
+          </li>
+        </ul>
+      </section>
+
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <p class="text-sm text-muted-foreground">
+          The tour shows you each step on the calendar.
+        </p>
+        <Button
+          variant="outline"
+          class="me-1"
+          as-child
+        >
+          <NuxtLink :to="walkthrough">
+            <Icon name="lucide:route" />
+            Take the tour
+          </NuxtLink>
+        </Button>
       </div>
-    </template>
-  </UDashboardPanel>
+    </div>
+  </AppPage>
 </template>
 
 <style scoped>
 .step {
-  display: flex;
-  gap: 0.875rem;
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
 }
 
+/* Steps are done in this order, so each has its number in a column of its own */
 .step__number {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 9999px;
-  background-color: color-mix(in oklab, var(--ui-primary) 14%, transparent);
-  color: var(--ui-primary);
-  font-size: 0.875rem;
-  font-weight: 600;
+  padding-block: 1rem;
+  font-size: 1.75rem;
+  font-stretch: 120%;
+  font-weight: 800;
+  line-height: 1.5rem;
 }
 
-.step__title {
-  font-weight: 600;
-  color: var(--ui-text-highlighted);
+.step__body {
+  padding-block: 1rem 1.25rem;
 }
 
 .step__text {
+  margin-top: 0.375rem;
+  max-width: 65ch;
+  color: var(--muted-foreground);
   font-size: 0.875rem;
-  color: var(--ui-text-muted);
+  line-height: 1.6;
 }
 
 .step__text strong {
-  color: var(--ui-text-highlighted);
+  color: var(--foreground);
+}
+
+@media (max-width: 639px) {
+  .step {
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+  }
+
+  .step__number {
+    font-size: 1.375rem;
+  }
 }
 </style>

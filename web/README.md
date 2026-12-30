@@ -83,7 +83,39 @@ Where the code is:
   `composables/` is auto-imported, and these names (`planSlots`, `findClashes`, `wholeDay` ...) are those of the pages of the old build, which would be handed the
   wrong ones. Import them by name.
 - `composables/tenant.ts` has what every page of an organization asks of it (`useTenant`, the formatters for its zone, `invalidateUnder`).
-- `composables/api.ts` reads what the API says when it refuses: `getErrorReasons`, `getErrorCodes`, and `getFieldErrors` for forms (put in with `UForm`'s `setErrors`).
+- `composables/api.ts` reads what the API says when it refuses: `getErrorReasons`, `getErrorCodes`, and `getFieldErrors` for forms (put in with `setErrors` of `<AppForm>`).
+
+## How it looks
+
+An architect's drawing: ink on drafting paper, or a blueprint in dark mode. The components are [shadcn-vue](https://www.shadcn-vue.com)'s, in `components/ui/`, and
+are ours to change; `pnpm dlx shadcn-vue@latest add <name>` adds one, which then needs its corners and shadows taken off. What is made of them for this app is in
+`components/app/`: `<AppPage>`, `<AppForm>` and `<AppField>`, `<AppPicker>` (a list that can be searched), and the sidebar. The list and the
+timeline of bookings are in `components/schedule/`, for both ways of signing in.
+
+- **Depth means one thing: press this.** The main action of a page is a solid (`.solid` in `assets/css/solid.css`, which the `default` `<Button>` has on it), and
+  menus, dialogs and toasts lie on top. Other buttons are flat, and `outline` ones lift when they are pointed at. All else is flat, with
+  lines in ink between the parts of the window and in pencil (`border-border`) between rows. `hatched` is for what is past, or cannot be had.
+- **A booking is flat, and as long as it is.** Ink is the caller's own, grey is somebody else's and orange is what is being picked, on the timeline, the calendar
+  and the list alike.
+- **No boxes in boxes.** A page in the app's shell is a sheet with a frame already, so nothing on it has one: lists go from edge to edge (`bleed`) with lines between
+  their rows, sections have a title and a line, and avatars, badges and alerts are a colour with no outline. Only a page with no shell, such as `/orgs`, has cards.
+- **A page is one bar and its contents.** What narrows the page down goes in the bar (`#tools` of `<AppPage>`), and pages that belong together are tabs in it
+  (`tabs`, from `composables/tenant-pages.ts`) with one link in the menu.
+- **Nothing is rounded**, and there are no gradients and no blurred shadows.
+- **Orange is a fill**, for the main action and what is picked, with ink on it. It is too light to read as text on paper.
+- Headings are `type-display` (the name of a page) and `type-title`. Colours are the tokens at the top of `assets/css/main.css`, for both modes: use those names, not
+  colours of Tailwind's.
+- Icons are `<Icon name="lucide:...">`, and what has been done is said with `toast` from `vue-sonner`.
+
+### How it reads
+
+Plain words, short sentences and one name for each thing:
+
+- **Approve, decline, restore** for people. **Create, revoke** for invite links. **Sync, connect, disconnect** for Google Calendar and Telegram.
+- A **slot** is a time in the list, and slots **conflict**. A booking has a **title** and a **point of contact**.
+- The guided help is **the tour**. Somebody who manages an organization is an **admin**. The product is **Book A Space**.
+- A button says what it does (`Delete team`, `Keep team`), and a message says what went wrong and what to do next, without "please".
+- Titles, labels and toasts have no full stop. Sentences do.
 
 ## Checks
 
@@ -118,12 +150,10 @@ admin, names that are taken, and so on), and answer the paths with an id in them
 Some of them put the browser in a time zone that is not the organization's (`test.use({ timezoneId: 'America/Los_Angeles' })`, when it is in Singapore), and that
 is the point: check what is drawn, and what is sent to the API, is by the organization's clock. When you write one, know that:
 
-- `UForm` looks at a field again 300 ms after it is typed in, once the field has been left. A person cannot press a button that soon after typing, but a test can,
-  and the form is then a step behind: an error from before is still there, or what the API said of the field is put away when the form catches up, as the API
-  answered by the test is quicker than that. Wait for the earlier error to go before pressing the button. To see what the API says of a field, type in it and
-  press `Enter` there, without leaving it first.
+- `<AppForm>` puts what the API said of a field away as soon as the field is changed, and says what is wrong with a field once it has been changed and left. After a
+  refusal, the first field it is about has the focus.
 - While a modal closes, the page behind it is hidden from queries by role: wait for it to be gone (`await expect(dialog).toHaveCount(0)`) first.
-- `USelectMenu` does not put its `aria-label` on anything a test can find: click its placeholder. `USelect` does.
+- `<Select>` and `<AppPicker>` are both a `combobox` by role, with the options in a `listbox`. The picker's list has a search field in it.
 
 ## Run it
 
