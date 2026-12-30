@@ -45,9 +45,18 @@ const scheduleOf = (facilityId: string) => inGroup.value.findIndex(f => f.id ===
 const startDate = useRouteQuery('start-date')
 const view = useRouteQuery<string>('view', 'day')
 // Where it opens. From then on it goes from day to day by itself, and says where it is in `onViewChange`.
-const openOn = startDate.value ? new Date(String(startDate.value)) : toWall(now.value, timeZone.value)
+const asked = new Date(String(startDate.value ?? ''))
+const openOn = Number.isNaN(asked.getTime()) ? toWall(now.value, timeZone.value) : asked
 const viewWindow = ref<{ from: Date, to: Date }>()
-const window = computed(() => viewWindow.value ?? { from: startOfDayIn(now.value, timeZone.value), to: addDaysIn(startOfDayIn(now.value, timeZone.value), 7, timeZone.value) })
+// It doesn't say where it opens, so until it has moved this is the week either side of there: a week on show can begin up to six days before
+const window = computed(() => {
+  if (viewWindow.value) {
+    return viewWindow.value
+  }
+
+  const day = startOfDayIn(fromWall(openOn, timeZone.value), timeZone.value)
+  return { from: addDaysIn(day, -6, timeZone.value), to: addDaysIn(day, 7, timeZone.value) }
+})
 
 const { data: bookings } = useGetOrgBookings({
   path: computed(() => ({ slug: slug.value })),
