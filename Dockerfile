@@ -44,5 +44,5 @@ ENV COOKIE_KEYS_PATH=/app/keys
 # hook that runs in the container uses to apply the schema:
 #   java -jar /app/migrator.jar apply [--create-database]
 #   java -jar /app/migrator.jar diff | list-tenants | suspend --tenant <slug> | purge-tenants ...
-# with DATABASE_URL, DATABASE_USER and DATABASE_PASSWORD in the environment, as for the API.
+# with DATABASE_URL in the environment, as for the API.
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/api.jar"]

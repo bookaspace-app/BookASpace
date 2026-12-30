@@ -60,8 +60,6 @@ class Database(
         val config = HikariConfig()
         config.poolName = "$poolName-${poolNumber.incrementAndGet()}"
         config.jdbcUrl = settings.url
-        settings.user?.let { config.username = it }
-        settings.password?.let { config.password = it }
         config.maximumPoolSize = settings.maxPoolSize
         config.minimumIdle = minOf(2, settings.maxPoolSize)
         config.connectionTimeout = settings.connectionTimeout.toMillis()

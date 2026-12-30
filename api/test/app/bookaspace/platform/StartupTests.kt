@@ -20,8 +20,6 @@ class StartupTests {
         override fun configure() {
             super.configure()
             useSetting("bookaspace.database.url", database.url)
-            database.user?.let { useSetting("bookaspace.database.user", it) }
-            database.password?.let { useSetting("bookaspace.database.password", it) }
             if (validate != null) useSetting("bookaspace.validateDatabaseSchema", validate.toString())
         }
     }

@@ -18,8 +18,8 @@ import org.testcontainers.utility.DockerImageName
  * A database of its own for a test run, on a TiDB server that is either given or started in a container that is removed
  * when the tests end. Docker is all it needs.
  *
- * - If `BOOKASPACE_TEST_DB_URL` is set it is the server, as a JDBC URL without a database, such as `jdbc:mysql://127.0.0.1:4000`, with
- *   `BOOKASPACE_TEST_DB_USER` (`root` if not set) and `BOOKASPACE_TEST_DB_PASSWORD`. Nothing is started or stopped.
+ * - If `BOOKASPACE_TEST_DB_URL` is set it is the server, as a JDBC URL with a login and without a database, such as
+ *   `jdbc:mysql://127.0.0.1:4000?user=root`. Nothing is started or stopped.
  * - Otherwise `pingcap/tidb:v8.5.8` is started with Testcontainers, once for the JVM, and is ready when `:10080/status` answers.
  *
  * Tests run against TiDB rather than MySQL, as that is what production uses and the two differ in how transactions read
@@ -98,7 +98,7 @@ class TestDatabase private constructor(
 
         private fun start(): DatabaseSettings {
             System.getenv(SERVER_VARIABLE)?.takeIf { it.isNotBlank() }?.let { url ->
-                return DatabaseSettings(url, System.getenv("BOOKASPACE_TEST_DB_USER") ?: "root", System.getenv("BOOKASPACE_TEST_DB_PASSWORD")).inDatabase(null)
+                return DatabaseSettings(url).inDatabase(null)
             }
 
             var failure: Throwable? = null
@@ -110,7 +110,7 @@ class TestDatabase private constructor(
                             .waitingFor(Wait.forHttp("/status").forPort(10080).forStatusCode(200))
                     tidb.start()
                     container = tidb
-                    return DatabaseSettings("jdbc:mysql://${tidb.host}:${tidb.getMappedPort(4000)}", "root")
+                    return DatabaseSettings("jdbc:mysql://${tidb.host}:${tidb.getMappedPort(4000)}?user=root")
                 } catch (e: Throwable) {
                     failure = e
                     Thread.sleep(2000)
@@ -159,7 +159,7 @@ class TestDatabase private constructor(
         }
 
         private fun executeOnServer(server: DatabaseSettings, sql: String) {
-            DriverManager.getConnection(server.url, server.user, server.password).use { connection ->
+            DriverManager.getConnection(server.url).use { connection ->
                 connection.createStatement().use { it.execute(sql) }
             }
         }

@@ -130,11 +130,9 @@ class MigratorTests {
             val java = File(System.getProperty("java.home"), "bin/java").path
             val builder =
                 ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), "app.bookaspace.migrator.MainKt", *arguments).redirectErrorStream(true)
-            for (variable in listOf("DATABASE_URL", "DATABASE_USER", "DATABASE_PASSWORD")) builder.environment().remove(variable)
+            builder.environment().remove("DATABASE_URL")
             if (database != null) {
                 builder.environment()["DATABASE_URL"] = database.url
-                database.user?.let { builder.environment()["DATABASE_USER"] = it }
-                database.password?.let { builder.environment()["DATABASE_PASSWORD"] = it }
             }
 
             val process = builder.start()

@@ -51,11 +51,9 @@ class ImportTests {
 
     private fun environment(old: TestDatabase, new: TestDatabase): Map<String, String> = source(old) + target(new)
 
-    private fun source(old: TestDatabase) =
-        listOfNotNull("IMPORT_SOURCE_URL" to old.settings.url, old.settings.user?.let { "IMPORT_SOURCE_USER" to it }, old.settings.password?.let { "IMPORT_SOURCE_PASSWORD" to it }).toMap()
+    private fun source(old: TestDatabase) = mapOf("IMPORT_SOURCE_URL" to old.settings.url)
 
-    private fun target(new: TestDatabase) =
-        listOfNotNull("DATABASE_URL" to new.settings.url, new.settings.user?.let { "DATABASE_USER" to it }, new.settings.password?.let { "DATABASE_PASSWORD" to it }).toMap()
+    private fun target(new: TestDatabase) = mapOf("DATABASE_URL" to new.settings.url)
 
     private fun run(old: TestDatabase, new: TestDatabase, vararg arguments: String): Result {
         val out = mutableListOf<String>()
@@ -318,7 +316,7 @@ class ImportTests {
             )
 
         fun fingerprint(): List<String> =
-            DriverManager.getConnection(old.settings.url, old.settings.user, old.settings.password).use { connection ->
+            DriverManager.getConnection(old.settings.url).use { connection ->
                 tables.map { (table, columns) ->
                     connection.createStatement().use { s ->
                         s.executeQuery("SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('|', $columns))), 0) FROM `$table`").use { r ->
@@ -494,7 +492,7 @@ class ImportTests {
             val same = ImportCommand.run(emptyList(), target + sourceOnly, {}, { sameDatabase += it })
             val noTarget = ImportCommand.run(emptyList(), sourceOnly, {}, {})
             val broken = mutableListOf<String>()
-            val unreadable = ImportCommand.run(emptyList(), target + mapOf("IMPORT_SOURCE_URL" to "mysql://hunter2", "IMPORT_SOURCE_PASSWORD" to "hunter2"), {}, { broken += it })
+            val unreadable = ImportCommand.run(emptyList(), target + mapOf("IMPORT_SOURCE_URL" to "mysql://db/old?password=hunter2"), {}, { broken += it })
             val unknown = ImportCommand.run(listOf("--nonsense"), target + sourceOnly, {}, {})
 
             assertEquals(listOf(64, 64, 64, 64, 64), listOf(noSource, same, noTarget, unreadable, unknown))
@@ -508,7 +506,7 @@ class ImportTests {
         OldDatabaseFixture.create().use { old ->
             TestDatabase.create(withSchema = true).use { new ->
                 val out = mutableListOf<String>()
-                val env = target(new) + mapOf("IMPORT_SOURCE_URL" to old.settings.url, "IMPORT_SOURCE_USER" to "nobody", "IMPORT_SOURCE_PASSWORD" to "hunter2-secret")
+                val env = target(new) + mapOf("IMPORT_SOURCE_URL" to old.settings.url.substringBefore('?') + "?user=nobody&password=hunter2-secret")
 
                 val exit = ImportCommand.run(emptyList(), env, { out += it }, { out += it })
 
@@ -522,7 +520,7 @@ class ImportTests {
     fun `The source can be given as arguments instead of variables`() = runBlocking {
         OldDatabaseFixture.create().use { old ->
             TestDatabase.create(withSchema = true).use { new ->
-                val exit = ImportCommand.run(listOf("--source-url", old.settings.url, "--dry-run") + listOfNotNull(old.settings.user?.let { "--source-user=$it" }), target(new), {}, {})
+                val exit = ImportCommand.run(listOf("--source-url", old.settings.url, "--dry-run"), target(new), {}, {})
 
                 assertEquals(0, exit)
             }

@@ -363,7 +363,7 @@ class MetricsTests {
         gauges.refresh(factory.repos)
         val before = metrics.observe("bookaspace.tenants", "status")
 
-        Database(DatabaseSettings("jdbc:mysql://127.0.0.1:1/none", "none", "none", connectionTimeout = java.time.Duration.ofSeconds(1)), BookASpaceMetrics.noop()).use { unreachable ->
+        Database(DatabaseSettings("jdbc:mysql://127.0.0.1:1/none?user=none&password=none", connectionTimeout = java.time.Duration.ofSeconds(1)), BookASpaceMetrics.noop()).use { unreachable ->
             assertFails { gauges.refresh(Repositories(unreachable)) }
         }
 

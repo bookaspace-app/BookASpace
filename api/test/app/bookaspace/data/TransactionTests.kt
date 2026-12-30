@@ -37,7 +37,7 @@ class TransactionTests {
 
     private suspend fun withDatabase(maxPool: Int? = null, block: suspend (Database, TestDatabase) -> Unit) {
         TestDatabase.create(withSchema = true).use { database ->
-            val db = Database(database.settings.let { DatabaseSettings(it.url, it.user, it.password, maxPool ?: 20, java.time.Duration.ofSeconds(5)) }, BookASpaceMetrics.noop())
+            val db = Database(database.settings.let { DatabaseSettings(it.url, maxPool ?: 20, java.time.Duration.ofSeconds(5)) }, BookASpaceMetrics.noop())
             db.use { block(it, database) }
         }
     }

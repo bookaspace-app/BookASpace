@@ -59,8 +59,6 @@ class OldDatabase(source: DatabaseSettings) : AutoCloseable {
         DriverManager.getConnection(
             source.url,
             Properties().apply {
-                source.user?.let { setProperty("user", it) }
-                source.password?.let { setProperty("password", it) }
                 setProperty("connectionTimeZone", "UTC")
                 setProperty("forceConnectionTimeZoneToSession", "true")
             },

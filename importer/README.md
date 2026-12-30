@@ -27,12 +27,8 @@ Run the importer while the old system is still in use only for steps 2 to 5. Bet
 The old system also sends Telegram messages and writes to Google Calendar from the outbox. Stop it before the last run. If both systems run, a message may go out twice.
 
 ```sh
-export IMPORT_SOURCE_URL='jdbc:mysql://old-db:4000/<old database>'
-export IMPORT_SOURCE_USER=reader
-export IMPORT_SOURCE_PASSWORD=...
-export DATABASE_URL='jdbc:mysql://new-db:4000/bookaspace'
-export DATABASE_USER=app
-export DATABASE_PASSWORD=...
+export IMPORT_SOURCE_URL='jdbc:mysql://old-db:4000/<old database>?user=reader&password=...'
+export DATABASE_URL='jdbc:mysql://new-db:4000/bookaspace?user=app&password=...'
 
 bookaspace-import --dry-run
 bookaspace-import
@@ -45,8 +41,8 @@ The README of the repository has the same steps for an operator, with the settin
 
 | Option | Meaning |
 | --- | --- |
-| `--source-url <JDBC URL>`, `--source-user`, `--source-password` | The old database, which the URL names. They can also be the variables `IMPORT_SOURCE_URL`, `IMPORT_SOURCE_USER` and `IMPORT_SOURCE_PASSWORD`. Prefer the variables: other users of the machine can see arguments. |
-| `--database-url <JDBC URL>`, `--database-user`, `--database-password` | The new database, which the URL names. They can also be the variables `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD`, the ones the API reads. |
+| `--source-url <JDBC URL>` | The old database, with its name and login. It can also be the variable `IMPORT_SOURCE_URL`. Prefer the variable: other users of the machine can see arguments. |
+| `--database-url <JDBC URL>` | The new database, with its name and login. It can also be the variable `DATABASE_URL`, the one the API reads. |
 | `--dry-run` | Read, map and compare. Write nothing. Print the same report. |
 
 The importer refuses to run when the old and the new database are the same one.
@@ -157,5 +153,5 @@ The outbox holds work that the system has not done yet: Telegram messages and ca
 The tests make a database from `testResources/reference-schema.sql` (the old schema) on a test TiDB, fill it with every kind of row, including rows that point at nothing, and run the importer on a freshly migrated database.
 
 ```sh
-BOOKASPACE_TEST_DB_URL=jdbc:mysql://127.0.0.1:4000 ./kotlin test -m importer
+BOOKASPACE_TEST_DB_URL='jdbc:mysql://127.0.0.1:4000?user=root' ./kotlin test -m importer
 ```
