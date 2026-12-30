@@ -1,8 +1,8 @@
 /*
- * The calendars that bookings are dragged out on (vue-cal). It brings its own style sheet with the page it is on, so what is here is one
- * class more exact than that, whichever of them is loaded first.
+ * The calendars that bookings are dragged out on (vue-cal). It brings its own style sheet with the page it is on, which can be loaded
+ * before this or after it and names its theme in every rule, so `.vuecal` is said three times here to be more exact than any of them.
  */
-.vuecal.vuecal {
+.vuecal.vuecal.vuecal {
   --vuecal-primary-color: var(--primary);
   --vuecal-secondary-color: var(--card);
   --vuecal-base-color: var(--foreground);
@@ -10,163 +10,392 @@
   --vuecal-border-color: var(--border);
   --vuecal-header-color: var(--foreground);
   --vuecal-event-color: var(--foreground);
-  --vuecal-event-border-color: transparent;
+  --vuecal-event-border-color: var(--ink);
   --vuecal-border-radius: 0;
   --vuecal-height: 100%;
+  --vuecal-weekday-bar-size: 2rem;
+  --vuecal-schedules-bar-size: 2.5rem;
+
+  /* A facility's column is never narrower than what can be read and dragged on: with many of them, the calendar scrolls sideways */
+  --vuecal-min-schedule-size: 6.25rem;
 
   border: 2px solid var(--ink);
+
+  /* What to look at, and when: one row of controls, or two where there isn't the room */
+  .vuecal__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.5rem;
+    background-color: var(--muted);
+    color: var(--foreground);
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .vuecal__views-bar {
+    gap: 0;
+    padding: 0;
+  }
+
+  .vuecal__title-bar {
+    flex: 1 1 18rem;
+    align-items: center;
+    min-width: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .vuecal__view-button,
+  .vuecal__nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.25rem;
+    margin: 0;
+    border: 2px solid var(--ink);
+    border-radius: 0;
+    background-color: var(--card);
+    color: var(--foreground);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: none;
+    transition: background-color 120ms;
+  }
+
+  .vuecal__view-button {
+    padding: 0 0.875rem;
+  }
+
+  .vuecal__view-button + .vuecal__view-button {
+    border-inline-start-width: 0;
+  }
+
+  .vuecal__view-button:hover,
+  .vuecal__nav:hover:not(:disabled) {
+    background-color: var(--accent);
+  }
+
+  .vuecal__view-button--active,
+  .vuecal__view-button--active:hover {
+    background-color: var(--ink);
+    color: var(--background);
+  }
+
+  /* Back, today and on, as one group with the day beside it, in the order they are in the page */
+  .vuecal__nav--prev,
+  .vuecal__nav--next {
+    width: 2.25rem;
+    padding: 0;
+  }
+
+  .vuecal__nav--today {
+    padding: 0 0.75rem;
+    border-inline-width: 0;
+  }
+
+  .vuecal__nav--today:disabled {
+    background-color: transparent;
+    color: var(--muted-foreground);
+  }
+
+  .vuecal__transition-wrap {
+    order: 1;
+    align-self: stretch;
+    margin-inline-start: 0.75rem;
+  }
+
+  .vuecal__transition-wrap > div {
+    justify-content: flex-start;
+  }
+
+  .vuecal__title {
+    display: block;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-size: 1rem;
+    font-stretch: 110%;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The sheet the bookings are on */
+  .vuecal__scrollable-wrap {
+    border: 0;
+    background-color: var(--card);
+  }
+
+  .vuecal__time-column {
+    border-inline-end: 2px solid var(--ink);
+    background-color: var(--card);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vuecal__time-cell::before {
+    display: none;
+  }
+
+  /* The corner over it, which the hours go under with the names of the facilities */
+  .vuecal__time-column::before {
+    content: "";
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    flex-shrink: 0;
+    height: calc(var(--vuecal-weekday-bar-size) + var(--vuecal-schedules-bar-size) + var(--vuecal-all-day-bar-size));
+    margin-top: calc((var(--vuecal-weekday-bar-size) + var(--vuecal-schedules-bar-size) + var(--vuecal-all-day-bar-size)) * -1);
+    border-bottom: 2px solid var(--ink);
+    background-color: var(--card);
+  }
+
+  /* It counts seven days for how wide this is, in the view of one too */
+  .vuecal__scrollable--day-view .vuecal__body-wrap {
+    --vuecal-grid-columns: 1;
+  }
+
+  .vuecal__time-cell label,
+  .vuecal__time-cell-label {
+    padding-inline: 0.375rem;
+    background: none;
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    letter-spacing: 0;
+    opacity: 1;
+  }
+
+  .vuecal__headings {
+    border-bottom: 2px solid var(--ink);
+    background-color: var(--card);
+    color: var(--foreground);
+  }
+
+  .vuecal__weekday {
+    border-inline-end: 1px solid var(--ink);
+    font-size: 0.8125rem;
+    letter-spacing: 0;
+  }
+
+  .vuecal__weekday-day {
+    opacity: 1;
+  }
+
+  .vuecal__title small {
+    margin-inline-start: 0.25rem;
+    padding: 0;
+    background: none;
+    color: var(--muted-foreground);
+    font-stretch: 100%;
+  }
+
+  .vuecal__weekdays-headings .vuecal__weekday .vuecal__weekday-date {
+    width: auto;
+    aspect-ratio: auto;
+    padding: 0.125rem 0.3125rem;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-indent: 0;
+  }
+
+  .vuecal__weekdays-headings .vuecal__weekday--today .vuecal__weekday-date {
+    background-color: var(--ink);
+    color: var(--background);
+  }
+
+  .vuecal__schedule--heading {
+    min-width: var(--vuecal-min-schedule-size);
+    border-inline-end: 1px solid var(--border);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  /* A day ends in ink, and a facility's column in pencil */
+  .vuecal__cell {
+    border-inline-end: 1px solid var(--ink);
+    box-shadow: none;
+  }
+
+  .vuecal__scrollable--day-view .vuecal__cell,
+  .vuecal__cell:last-child,
+  .vuecal__weekday:last-child,
+  .vuecal__schedule--heading:last-child,
+  .vuecal__schedule--cell:last-child {
+    border-inline-end: 0;
+  }
+
+  /* The ruling, which it puts behind the sheet */
+  .vuecal__cell::before {
+    z-index: 0;
+    background-color: transparent;
+    filter: none;
+    pointer-events: none;
+  }
+
+  .vuecal__schedule--cell {
+    border-inline-end: 1px solid var(--border);
+  }
+
+  /* Now, behind what is booked, and pencil shading over what has gone. Its cell clips the shading. */
+  .vuecal__now-line {
+    z-index: 0;
+    border-top: 2px solid var(--destructive);
+    pointer-events: none;
+  }
+
+  .vuecal__now-line::before {
+    display: none;
+  }
+
+  .vuecal__now-line::after,
+  .vuecal__cell--before-min::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 200rem;
+    background-image: repeating-linear-gradient(-45deg, var(--border) 0 1px, transparent 1px 6px);
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  .vuecal__now-line span {
+    z-index: 1;
+    right: 0;
+    padding: 0.0625rem 0.25rem;
+    background-color: var(--destructive);
+    color: var(--destructive-foreground);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    opacity: 1;
+  }
+
+  .vuecal__time-at-cursor {
+    border-top: 1px solid var(--ink);
+  }
+
+  .vuecal__time-at-cursor label {
+    border-radius: 0;
+    background-color: var(--ink);
+    color: var(--background);
+    backdrop-filter: none;
+  }
+
+  /* Room beside what is booked for the side of a solid, and to start a drag from */
+  .vuecal__schedule--cell .vuecal__cell-events {
+    position: absolute;
+    inset: 0 0.625rem 0 0.125rem;
+  }
+
+  /* What is on it. A booking is a solid, by the class the page gives it (see solid.css). */
+  .vuecal__event {
+    border: 2px solid var(--ink);
+    border-radius: 0;
+    background-color: var(--secondary);
+    font-size: 0.75rem;
+    line-height: 1.25;
+    touch-action: none;
+  }
+
+  .vuecal__event-details {
+    padding: 0.125rem 0.375rem;
+    font-size: inherit;
+  }
+
+  .vuecal__event-title {
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .vuecal__event-time {
+    font-size: inherit;
+    line-height: inherit;
+    white-space: normal;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The one being picked */
+  .vuecal__event.new-booking {
+    z-index: 2;
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+    cursor: grab;
+  }
+
+  /* Already in the list: marked out, but not booked yet, so it has no depth */
+  .vuecal__event.queued-booking {
+    border-style: dashed;
+    background:
+      repeating-linear-gradient(-45deg, var(--primary) 0 1.5px, transparent 1.5px 7px),
+      var(--card);
+  }
+
+  .vuecal__event.queued-booking .vuecal__event-details {
+    flex-grow: 0;
+    align-self: flex-start;
+    background-color: var(--card);
+  }
+
+  .vuecal__event-placeholder {
+    inset-inline: 0.125rem 0.625rem;
+    z-index: 2;
+    padding: 0.125rem 0.375rem;
+    border: 2px dashed var(--ink);
+    border-radius: 0;
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The bar along the bottom that the end is dragged by, with the lines of a grip */
+  .vuecal__event-resizer {
+    inset: auto 0 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 14px;
+    border-top: 2px solid var(--ink);
+    background-color: var(--card);
+    opacity: 1;
+    transition: background-color 120ms;
+  }
+
+  .vuecal__event-resizer:hover {
+    background-color: var(--accent);
+  }
+
+  .vuecal__event-resizer::before {
+    content: "";
+    width: 20px;
+    height: 6px;
+    border-block: 2px solid var(--foreground);
+  }
+
+  /* Room for a finger */
+  .vuecal__event-resizer::after {
+    content: "";
+    position: absolute;
+    inset: -16px 0;
+  }
 }
 
 /* What it draws of now, and where its Today button goes, are the browser's */
-.zone-differs .vuecal .vuecal__now-line,
-.zone-differs .vuecal .vuecal__nav--today {
+.zone-differs .vuecal.vuecal.vuecal .vuecal__now-line,
+.zone-differs .vuecal.vuecal.vuecal .vuecal__nav--today {
   display: none;
 }
 
-.vuecal .vuecal__header {
-  background-color: var(--muted);
-  color: var(--foreground);
-  border-bottom: 2px solid var(--ink);
-}
-
-.vuecal .vuecal__views-bar {
-  gap: 0;
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.vuecal .vuecal__view-button {
-  margin: 0;
-  border: 2px solid var(--ink);
-  padding: 0.25rem 1rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  background-color: var(--card);
-  color: var(--foreground);
-}
-
-.vuecal .vuecal__view-button + .vuecal__view-button {
+.zone-differs .vuecal.vuecal.vuecal .vuecal__nav--next {
   border-inline-start-width: 0;
-}
-
-.vuecal .vuecal__view-button:hover,
-.vuecal .vuecal__nav:hover,
-.vuecal button.vuecal__title:hover {
-  background-color: var(--accent);
-}
-
-.vuecal .vuecal__view-button--active,
-.vuecal .vuecal__view-button--active:hover {
-  background-color: var(--ink);
-  color: var(--background);
-}
-
-.vuecal .vuecal__title-bar {
-  background-color: transparent;
-  padding: 0.375rem 0.5rem;
-}
-
-.vuecal .vuecal__title {
-  min-width: 0;
-  overflow: hidden;
-  font-size: clamp(0.8125rem, 2.8vw, 1.0625rem);
-  font-stretch: 110%;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.vuecal .vuecal__schedule--heading {
-  min-width: 0;
-}
-
-.vuecal .vuecal__nav {
-  color: var(--foreground);
-}
-
-.vuecal .vuecal__nav--today {
-  border: 2px solid var(--ink) !important;
-  background-color: var(--card);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.vuecal .vuecal__scrollable-wrap {
-  background-color: var(--card);
-}
-
-.vuecal .vuecal__time-column,
-.vuecal .vuecal__headings {
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
-}
-
-.vuecal .vuecal__headings {
-  color: var(--foreground);
-}
-
-/* Taken by somebody. It clips what is in it, so its depth is a stack rather than faces (see solid.css). */
-.vuecal .vuecal__event {
-  border: 1.5px solid var(--ink);
-  background-color: var(--secondary);
-  padding: 0.125rem 0.3125rem;
-  box-shadow: 1px 1px 0 var(--under), 2px 2px 0 var(--under), 3px 3px 0 var(--ink);
-  font-size: 0.75rem;
-  line-height: 1.25;
-  touch-action: none;
-}
-
-/* The one being picked */
-.vuecal .vuecal__event.new-booking {
-  z-index: 2;
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-  box-shadow: 1px 1px 0 var(--primary-under), 2px 2px 0 var(--primary-under), 3px 3px 0 var(--primary-under), 4px 4px 0 var(--ink);
-  font-weight: 600;
-}
-
-/* Already in the list: marked out, but not booked yet, so it has no depth */
-.vuecal .vuecal__event.queued-booking {
-  border: 2px dashed var(--ink);
-  background: repeating-linear-gradient(
-    -45deg,
-    color-mix(in oklab, var(--primary) 45%, var(--card)) 0 2px,
-    color-mix(in oklab, var(--primary) 16%, var(--card)) 2px 9px
-  );
-  box-shadow: none;
-}
-
-.vuecal .vuecal__event-placeholder {
-  border: 2px dashed var(--ink);
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-}
-
-.vuecal .vuecal__event-resizer {
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 12px;
-  border-top: 1.5px solid var(--ink);
-  background-color: var(--primary-side);
-  opacity: 1 !important;
-}
-
-/* The lines of its grip */
-.vuecal .vuecal__event-resizer::before {
-  content: "";
-  width: 18px;
-  height: 1.5px;
-  background-color: var(--primary-foreground);
-  box-shadow: 0 3px 0 var(--primary-foreground);
-}
-
-/* Room for a finger */
-.vuecal .vuecal__event-resizer::after {
-  content: "";
-  position: absolute;
-  top: -16px;
-  bottom: -16px;
-  left: 0;
-  right: 0;
 }

@@ -9,43 +9,41 @@ const signedIn = computed(() => accounts ? isLoaded.value && isSignedIn.value ==
 </script>
 
 <template>
-  <div class="min-h-svh flex flex-col bg-card">
-    <header class="sticky top-0 z-10 border-b border-border bg-card/75 backdrop-blur">
-      <UContainer class="h-(--header-height) flex items-center justify-between gap-3">
+  <div class="flex min-h-svh flex-col">
+    <header class="sticky top-0 z-40 border-b-2 border-ink bg-card">
+      <div class="page-width flex h-(--header-height) items-center justify-between gap-1">
         <AppLogo />
 
-        <div class="flex items-center gap-1.5">
-          <UColorModeButton />
+        <div class="flex items-center gap-1 pe-1 sm:gap-2">
+          <AppColorMode />
 
-          <UButton
-            v-if="signedIn"
-            :to="accounts ? '/' : '/booking'"
-            label="Dashboard"
-            trailing-icon="lucide:arrow-right"
-          />
-          <UButton
-            v-else
-            :to="accounts ? '/sign-in' : '/auth/login'"
-            :label="accounts ? 'Sign in' : 'Login'"
-            color="neutral"
+          <Button
             variant="outline"
-          />
+            as-child
+          >
+            <NuxtLink
+              v-if="signedIn"
+              :to="accounts ? '/' : '/booking'"
+            >Dashboard</NuxtLink>
+            <NuxtLink
+              v-else
+              :to="accounts ? '/sign-in' : '/auth/login'"
+            >{{ accounts ? 'Sign in' : 'Login' }}</NuxtLink>
+          </Button>
         </div>
-      </UContainer>
+      </div>
     </header>
 
-    <main class="flex flex-col flex-1">
-      <UContainer
+    <main class="flex flex-1 flex-col">
+      <div
         v-if="$growthbook.isOn('banner')"
-        class="pt-4"
+        class="page-width pt-4"
       >
-        <UAlert
-          color="warning"
-          variant="subtle"
-          icon="lucide:triangle-alert"
-          :title="$growthbook.getFeatureValue('banner', 'This should not be here!')"
-        />
-      </UContainer>
+        <Alert variant="warning">
+          <Icon name="lucide:triangle-alert" />
+          <AlertTitle>{{ $growthbook.getFeatureValue('banner', 'This should not be here!') }}</AlertTitle>
+        </Alert>
+      </div>
 
       <div class="flex flex-1">
         <slot />

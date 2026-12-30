@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { FormError } from '~/lib/form'
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { getMeQueryKey, usePostTenants } from '~/api'
 
 definePageMeta({
@@ -11,7 +12,6 @@ useHead({ title: 'Get started' })
 
 const queryClient = useQueryClient()
 const router = useRouter()
-const toast = useToast()
 const lastOrganization = useLocalStorage<string | null>('bookaspace:last-organization', null)
 
 const timeZones = knownTimeZones()
@@ -31,7 +31,7 @@ watch(() => state.name, (name) => {
   }
 })
 
-const serverErrors = ref<FormError[]>([])
+const form = useTemplateRef('form')
 const limitReached = ref(false)
 
 function validate(values: typeof state): FormError[] {
@@ -48,13 +48,12 @@ function validate(values: typeof state): FormError[] {
     errors.push({ name: 'defaultCountryCode', message: 'The calling code is 1 to 4 digits, without a plus.' })
   }
 
-  return [...errors, ...serverErrors.value]
+  return errors
 }
 
 const { mutateAsync: create, isPending: creating } = usePostTenants()
 
 async function submit() {
-  serverErrors.value = []
   limitReached.value = false
   try {
     const made = await create({ body: { name: state.name.trim(), slug: state.slug, timeZone: state.timeZone, defaultCountryCode: state.defaultCountryCode } })
@@ -66,19 +65,19 @@ async function submit() {
     const status = getErrorStatus(error)
     const codes = getErrorCodes(error)
     if (status === 409) {
-      serverErrors.value = [{ name: 'slug', message: 'That address is taken. Try another.' }]
+      form.value?.setErrors([{ name: 'slug', message: 'That address is taken. Try another.' }])
     }
     else if (codes.includes('slug-reserved')) {
-      serverErrors.value = [{ name: 'slug', message: 'That address is reserved. Pick another.' }]
+      form.value?.setErrors([{ name: 'slug', message: 'That address is reserved. Pick another.' }])
     }
     else if (codes.includes('tenant-limit')) {
       limitReached.value = true
     }
     else if (status === 429) {
-      toast.add({ title: 'Too many requests', description: 'Wait a moment before trying again.', color: 'warning' })
+      toast.warning('Too many requests', { description: 'Wait a moment before trying again.' })
     }
     else {
-      toast.add({ title: 'Couldn\'t create organization', description: getErrorReasons(error)[0] ?? 'Try again in a moment.', color: 'error' })
+      toast.error('Couldn\'t create organization', { description: getErrorReasons(error)[0] ?? 'Try again in a moment.' })
     }
   }
 }
@@ -93,117 +92,140 @@ async function join() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <UPageCard
-      title="Create an organization"
-      description="Set up a workspace for your team. You'll start as an admin, and others can join with an invite link."
-      variant="subtle"
-    >
-      <UAlert
-        v-if="limitReached"
-        title="Organization limit reached"
-        description="You've created the maximum number of organizations allowed. You can still join others with an invite link."
-        color="warning"
-        variant="subtle"
-        icon="lucide:triangle-alert"
-      />
+  <div class="space-y-12">
+    <section class="space-y-6">
+      <div>
+        <h1 class="type-display text-3xl">
+          Create an organization
+        </h1>
+        <p class="mt-2 text-muted-foreground">
+          Set up a workspace for your team. You'll start as an admin, and others can join with an invite link.
+        </p>
+      </div>
 
-      <UForm
+      <Alert
+        v-if="limitReached"
+        variant="warning"
+      >
+        <Icon name="lucide:triangle-alert" />
+        <AlertTitle>Organization limit reached</AlertTitle>
+        <AlertDescription>You've created the maximum number of organizations allowed. You can still join others with an invite link.</AlertDescription>
+      </Alert>
+
+      <AppForm
+        ref="form"
         :state="state"
         :validate="validate"
-        class="space-y-4"
+        class="space-y-5 border-2 border-ink bg-card p-4 pb-6 sm:p-6 sm:pb-7"
         @submit="submit"
       >
-        <UFormField
+        <AppField
+          v-slot="{ control }"
           label="Name"
           name="name"
           required
         >
-          <UInput
+          <Input
+            v-bind="control"
             v-model="state.name"
-            class="w-full"
             placeholder="Acme Studio"
             autocomplete="organization"
-            @update:model-value="serverErrors = []"
           />
-        </UFormField>
+        </AppField>
 
-        <UFormField
+        <AppField
+          v-slot="{ control }"
           label="Address"
           name="slug"
           :description="`Your address will be /t/${state.slug || 'acme-studio'}`"
           required
         >
-          <UInput
+          <Input
+            v-bind="control"
             v-model="state.slug"
-            class="w-full"
             placeholder="acme-studio"
-            @update:model-value="slugEdited = true; serverErrors = []"
+            autocapitalize="none"
+            spellcheck="false"
+            @update:model-value="slugEdited = true"
           />
-        </UFormField>
+        </AppField>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-          <UFormField
+        <!-- The descriptions can take a different number of lines, and the controls line up under them all the same -->
+        <div class="grid gap-5 sm:grid-cols-2 sm:*:justify-between">
+          <AppField
+            v-slot="{ control }"
             label="Time zone"
             name="timeZone"
             description="Bookings and schedules will use this time zone."
           >
-            <USelectMenu
+            <AppPicker
+              v-bind="control"
               v-model="state.timeZone"
               :items="timeZones"
-              class="w-full"
             />
-          </UFormField>
+          </AppField>
 
-          <UFormField
+          <AppField
+            v-slot="{ control }"
             label="Calling code"
             name="defaultCountryCode"
             description="Added to phone numbers entered without a country code."
           >
-            <UInput
-              v-model="state.defaultCountryCode"
-              class="w-full"
-              inputmode="numeric"
-              placeholder="65"
-            >
-              <template #leading>
-                <span class="text-muted-foreground">+</span>
-              </template>
-            </UInput>
-          </UFormField>
+            <div class="relative">
+              <span
+                class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground"
+                aria-hidden="true"
+              >+</span>
+              <Input
+                v-bind="control"
+                v-model="state.defaultCountryCode"
+                class="pl-7 tabular-nums"
+                inputmode="numeric"
+                placeholder="65"
+              />
+            </div>
+          </AppField>
         </div>
 
-        <UButton
+        <Button
           type="submit"
-          label="Make organization"
-          icon="lucide:plus"
+          size="lg"
           :loading="creating"
-        />
-      </UForm>
-    </UPageCard>
+        >
+          <Icon name="lucide:plus" />
+          Make organization
+        </Button>
+      </AppForm>
+    </section>
 
-    <UPageCard
-      title="Join with an invite link"
-      description="Paste an invite link you received. An admin might need to approve you before you can start booking."
-      variant="subtle"
-    >
+    <section class="space-y-4">
+      <div>
+        <h2 class="type-title text-xl">
+          Join with an invite link
+        </h2>
+        <p class="mt-1 text-sm text-muted-foreground">
+          Paste an invite link you received. An admin might need to approve you before you can start booking.
+        </p>
+      </div>
+
       <form
-        class="flex gap-2"
+        class="flex gap-3 pe-1"
         @submit.prevent="join"
       >
-        <UInput
+        <Input
           v-model="pasted"
           class="flex-1"
           placeholder="https://.../join/..."
           aria-label="Link to join with"
         />
-        <UButton
+        <Button
           type="submit"
-          label="Join"
-          color="neutral"
+          variant="outline"
           :disabled="!pastedToken"
-        />
+        >
+          Join
+        </Button>
       </form>
-    </UPageCard>
+    </section>
   </div>
 </template>

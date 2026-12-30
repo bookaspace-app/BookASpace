@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { useDeleteOrgTeamsById, useGetOrgTeams, usePostOrgTeams, usePutOrgTeamsById, type OrgTeamsTeamResponse } from '~/api'
 
 definePageMeta({
@@ -11,7 +12,6 @@ useHead({ title: 'Teams' })
 type Team = OrgTeamsTeamResponse
 
 const queryClient = useQueryClient()
-const toast = useToast()
 const { slug, isAdmin } = useTenant()
 const path = computed(() => ({ slug: slug.value }))
 
@@ -46,6 +46,7 @@ const { mutateAsync: update, isPending: renaming } = usePutOrgTeamsById()
 const renamingId = ref<string>()
 const renameTo = ref('')
 const renameProblem = ref<string>()
+const vFocus = { mounted: (el: HTMLElement) => el.focus() }
 function startRename(team: Team) {
   renamingId.value = team.id
   renameTo.value = team.name
@@ -94,7 +95,7 @@ async function confirmDelete() {
 
   try {
     await remove({ path: { ...path.value, id: deleting.value.id }, body: undefined })
-    toast.add({ title: `${deleting.value.name} deleted`, color: 'success' })
+    toast.success(`${deleting.value.name} deleted`)
     deleting.value = undefined
     await refresh()
   }
@@ -106,83 +107,73 @@ async function confirmDelete() {
 
 <template>
   <TenantAdminGate>
-    <UDashboardPanel id="teams">
-      <template #header>
-        <AppNavbar title="Teams">
-          <template #trailing>
-            <UBadge
-              v-if="teams"
-              :label="teams.length"
-              variant="subtle"
-            />
-          </template>
-        </AppNavbar>
-      </template>
+    <AppPage
+      title="Teams"
+      :count="teams?.length"
+    >
+      <div class="max-w-3xl space-y-6">
+        <p class="text-sm text-muted-foreground">
+          Group members into teams or departments. Teams let you restrict facility access, and members in the same team can cancel each other's bookings.
+        </p>
 
-      <template #body>
-        <div class="max-w-2xl space-y-6">
-          <p class="text-sm text-muted-foreground">
-            Group members into teams or departments. Teams let you restrict facility access, and members in the same team can cancel each other's bookings.
-          </p>
+        <Alert
+          v-if="error"
+          variant="destructive"
+        >
+          <Icon name="lucide:circle-alert" />
+          <AlertTitle>Couldn't load teams</AlertTitle>
+          <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Please try again in a moment.' }}</AlertDescription>
+        </Alert>
 
-          <UAlert
-            v-if="error"
-            title="Couldn't load teams"
-            :description="getErrorReasons(error)[0] ?? 'Please try again in a moment.'"
-            color="error"
-            variant="subtle"
-            icon="lucide:circle-alert"
-          />
-
-          <UPageCard
-            title="Add a team"
-            variant="subtle"
+        <!-- The list, with the next one written in at the top of it -->
+        <div class="border-2 border-ink bg-card">
+          <form
+            class="flex items-start gap-3 border-b-2 border-ink bg-muted p-3 pe-4 pb-4"
+            @submit.prevent="add"
           >
-            <form
-              class="flex items-start gap-2"
-              @submit.prevent="add"
+            <AppField
+              v-slot="{ control }"
+              label="Name of the new team"
+              :error="newProblem"
+              class="flex-1"
             >
-              <UFormField
-                :error="newProblem"
-                class="flex-1"
-              >
-                <UInput
-                  v-model="newName"
-                  class="w-full"
-                  placeholder="Design team"
-                  aria-label="Name of the new team"
-                  @update:model-value="newProblem = undefined"
-                />
-              </UFormField>
-              <UButton
-                type="submit"
-                label="Add"
-                icon="lucide:plus"
-                :loading="creating"
+              <Input
+                v-bind="control"
+                v-model="newName"
+                placeholder="Design team"
+                @update:model-value="newProblem = undefined"
               />
-            </form>
-          </UPageCard>
+            </AppField>
+            <!-- Down by the label, to be level with the input whether or not there is something wrong under it -->
+            <Button
+              type="submit"
+              class="mt-7"
+              :loading="creating"
+            >
+              <Icon name="lucide:plus" />
+              Add
+            </Button>
+          </form>
 
           <div
             v-if="isPending"
-            class="flex justify-center py-6 text-muted-foreground"
+            class="flex justify-center py-6"
           >
-            <Icon
-              name="lucide:loader-circle"
-              class="size-6 animate-spin"
-            />
+            <Spinner class="size-6" />
           </div>
 
           <p
-            v-else-if="!sorted.length && !error"
-            class="text-center text-muted-foreground"
+            v-else-if="!sorted.length"
+            class="hatched p-8 text-center"
           >
-            No teams yet. You don't need them unless you want to restrict facilities to specific groups.
+            <span class="inline-block max-w-md border-2 border-ink bg-card px-3 py-2 text-sm text-balance">
+              {{ error ? 'They can\'t be shown now.' : 'No teams yet. You don\'t need them unless you want to restrict facilities to specific groups.' }}
+            </span>
           </p>
 
           <ul
             v-else
-            class="divide-y divide-border border border-border"
+            class="divide-y divide-border"
           >
             <li
               v-for="team in sorted"
@@ -191,90 +182,97 @@ async function confirmDelete() {
             >
               <form
                 v-if="renamingId === team.id"
-                class="flex flex-1 items-start gap-2"
+                class="flex min-w-0 flex-1 flex-wrap items-start gap-3 pe-1 pb-1"
                 @submit.prevent="rename"
+                @keydown.esc="renamingId = undefined"
               >
-                <UFormField
+                <AppField
+                  v-slot="{ control }"
                   :error="renameProblem"
-                  class="flex-1"
+                  class="min-w-48 flex-1"
                 >
-                  <UInput
+                  <Input
+                    v-bind="control"
                     v-model="renameTo"
-                    class="w-full"
+                    v-focus
                     aria-label="New name"
-                    autofocus
                     @update:model-value="renameProblem = undefined"
                   />
-                </UFormField>
-                <UButton
-                  type="submit"
-                  label="Save"
-                  :loading="renaming"
-                />
-                <UButton
-                  type="button"
-                  label="Cancel"
-                  color="neutral"
-                  variant="ghost"
-                  @click="renamingId = undefined"
-                />
+                </AppField>
+                <div class="flex gap-2">
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    :loading="renaming"
+                  >
+                    Save
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    @click="renamingId = undefined"
+                  >
+                    Cancel
+                  </Button>
+                </div>
               </form>
 
               <template v-else>
-                <span class="flex-1 self-center font-medium text-foreground">{{ team.name }}</span>
-                <UButton
-                  type="button"
-                  icon="lucide:pencil"
-                  color="neutral"
+                <span class="min-w-0 flex-1 self-center font-medium wrap-break-word">{{ team.name }}</span>
+                <Button
+                  size="icon"
                   variant="ghost"
                   :aria-label="`Rename ${team.name}`"
                   @click="startRename(team)"
-                />
-                <UButton
-                  type="button"
-                  icon="lucide:trash-2"
-                  color="error"
+                >
+                  <Icon name="lucide:pencil" />
+                </Button>
+                <Button
+                  size="icon"
                   variant="ghost"
+                  class="text-destructive"
                   :aria-label="`Delete ${team.name}`"
                   @click="askDelete(team)"
-                />
+                >
+                  <Icon name="lucide:trash-2" />
+                </Button>
               </template>
             </li>
           </ul>
         </div>
+      </div>
+    </AppPage>
 
-        <UModal
-          v-model:open="deletingOpen"
-          :title="`Delete ${deleting?.name ?? 'team'}?`"
-          description="You can only delete an empty team. Move its members and bookings elsewhere first."
+    <Dialog v-model:open="deletingOpen">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Delete {{ deleting?.name ?? 'team' }}?</DialogTitle>
+          <DialogDescription>You can only delete an empty team. Move its members and bookings elsewhere first.</DialogDescription>
+        </DialogHeader>
+
+        <Alert
+          v-if="deleteProblem"
+          variant="destructive"
         >
-          <template #body>
-            <UAlert
-              v-if="deleteProblem"
-              :description="deleteProblem"
-              color="error"
-              variant="subtle"
-              icon="lucide:circle-alert"
-            />
-          </template>
-          <template #footer>
-            <div class="flex gap-2">
-              <UButton
-                label="Delete"
-                color="error"
-                :loading="removing"
-                @click="confirmDelete"
-              />
-              <UButton
-                label="Keep it"
-                color="neutral"
-                variant="ghost"
-                @click="deleting = undefined"
-              />
-            </div>
-          </template>
-        </UModal>
-      </template>
-    </UDashboardPanel>
+          <Icon name="lucide:circle-alert" />
+          <AlertDescription>{{ deleteProblem }}</AlertDescription>
+        </Alert>
+
+        <DialogFooter>
+          <Button
+            variant="destructive"
+            :loading="removing"
+            @click="confirmDelete"
+          >
+            Delete
+          </Button>
+          <Button
+            variant="ghost"
+            @click="deleting = undefined"
+          >
+            Keep it
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </TenantAdminGate>
 </template>

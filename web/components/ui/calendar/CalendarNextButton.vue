@@ -17,9 +17,10 @@ const forwardedProps = useForwardProps(delegatedProps)
 <template>
   <CalendarNext
     data-slot="calendar-next-button"
+    aria-label="Next month"
     :class="cn(
-      buttonVariants({ variant: 'outline' }),
-      'pointer-events-auto size-7 bg-transparent p-0 opacity-50 hover:opacity-100',
+      buttonVariants({ variant: 'secondary' }),
+      'pointer-events-auto size-8 p-0',
       props.class,
     )"
     v-bind="forwardedProps"

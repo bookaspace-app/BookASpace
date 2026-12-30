@@ -11,7 +11,7 @@ type Entry = OrgAuditGetResponse
 
 const PAGE = 50
 const { slug, isAdmin } = useTenant()
-const { dtf } = useTenantFormatter()
+const { df, tf } = useTenantFormatter()
 
 // A page at a time, the latest first, and each older one is asked for from the time of the last one seen. The pages are kept by
 // where they start, so that reading the first again for what is new does not put those after the older ones.
@@ -38,8 +38,19 @@ const entries = computed(() => {
   return [...seen.values()].sort((a, b) => b.at!.getTime() - a.at!.getTime())
 })
 
-// If the last page asked for was full, there may be older ones
-const hasOlder = computed(() => (data.value?.length ?? 0) === PAGE)
+// By the day they were done on, in the organization's time, so that a row need only have the time
+const days = computed(() => {
+  const byDay = new Map<string, Entry[]>()
+  for (const entry of entries.value) {
+    const day = df.value.format(entry.at!)
+    byDay.set(day, [...(byDay.get(day) ?? []), entry])
+  }
+
+  return [...byDay].map(([day, rows]) => ({ day, rows }))
+})
+
+// If the last page asked for was full, there may be older ones, and there were while those are on their way
+const hasOlder = computed(() => (data.value ? data.value.length === PAGE : isFetching.value && entries.value.length > 0))
 function showOlder() {
   cursor.value = entries.value.at(-1)?.at
 }
@@ -57,86 +68,84 @@ const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'luc
 
 <template>
   <TenantAdminGate>
-    <UDashboardPanel id="audit">
-      <template #header>
-        <AppNavbar title="History" />
-      </template>
+    <AppPage title="History">
+      <div class="max-w-3xl space-y-5">
+        <p class="text-sm text-muted-foreground">
+          Audit trail for settings, teams, facilities, invite links, and members, ordered newest first. Booking activity can be viewed on the bookings page.
+        </p>
 
-      <template #body>
-        <div class="max-w-3xl space-y-4">
-          <p class="text-sm text-muted-foreground">
-            Audit trail for settings, teams, facilities, invite links, and members, ordered newest first. Booking activity can be viewed on the bookings page.
-          </p>
+        <Alert
+          v-if="error"
+          variant="destructive"
+        >
+          <Icon name="lucide:circle-alert" />
+          <AlertTitle>Couldn't load the history</AlertTitle>
+          <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Please try again in a moment.' }}</AlertDescription>
+        </Alert>
 
-          <UAlert
-            v-if="error"
-            title="Couldn't load the history"
-            :description="getErrorReasons(error)[0] ?? 'Please try again in a moment.'"
-            color="error"
-            variant="subtle"
-            icon="lucide:circle-alert"
-          />
+        <div
+          v-if="isPending && !entries.length"
+          class="flex justify-center py-6"
+        >
+          <Spinner class="size-6" />
+        </div>
 
-          <div
-            v-if="isPending"
-            class="flex justify-center py-6 text-muted-foreground"
+        <Empty v-else-if="!entries.length && !error">
+          <EmptyHeader>
+            <EmptyTitle>Nothing has been done yet.</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
+
+        <div
+          v-if="entries.length"
+          class="divide-y-2 divide-ink border-2 border-ink bg-card text-sm"
+        >
+          <section
+            v-for="{ day, rows } in days"
+            :key="day"
           >
-            <Icon
-              name="lucide:loader-circle"
-              class="size-6 animate-spin"
-            />
-          </div>
-
-          <p
-            v-else-if="!entries.length && !error"
-            class="py-6 text-center text-muted-foreground"
-          >
-            Nothing has been done yet.
-          </p>
-
-          <ol
-            v-if="entries.length"
-            class="divide-y divide-border border border-border"
-          >
-            <li
-              v-for="entry in entries"
-              :key="entry.id"
-              class="flex items-start gap-3 p-3"
-              :data-action="entry.action"
-            >
-              <Icon
-                :name="iconOf(entry)"
-                class="mt-0.5 size-5 shrink-0 text-muted-foreground"
-              />
-              <div class="min-w-0 flex-1">
-                <p class="font-medium text-foreground">
+            <!-- Stays at the top, over the padding of the page, while the day it is of goes by -->
+            <h2 class="sticky -top-4 z-1 border-b border-ink bg-muted px-3 py-1.5 font-semibold tabular-nums sm:-top-6">
+              {{ day }}
+            </h2>
+            <ol class="divide-y divide-border">
+              <li
+                v-for="entry in rows"
+                :key="entry.id"
+                class="grid grid-cols-[4.25rem_1rem_minmax(0,1fr)] items-start gap-x-3 px-3 py-2 sm:grid-cols-[4.25rem_1rem_minmax(0,1fr)_14rem]"
+                :data-action="entry.action"
+              >
+                <time
+                  :datetime="entry.at!.toISOString()"
+                  class="text-end whitespace-nowrap text-muted-foreground tabular-nums"
+                >{{ tf.format(entry.at!) }}</time>
+                <Icon
+                  :name="iconOf(entry)"
+                  class="mt-0.5 size-4"
+                />
+                <p class="font-medium wrap-break-word">
                   {{ entry.summary }}
                 </p>
-                <p class="text-sm text-muted-foreground">
+                <p class="wrap-break-word text-muted-foreground max-sm:col-start-3">
                   <span data-testid="actor">{{ entry.actor?.displayName ?? 'Whoever runs the system' }}</span>
                   <template v-if="entry.target && entry.target.memberId !== entry.actor?.memberId">
-                    · to <span data-testid="target">{{ entry.target.displayName }}</span>
+                    to <span data-testid="target">{{ entry.target.displayName }}</span>
                   </template>
-                  · {{ dtf.format(entry.at!) }}
                 </p>
-              </div>
-            </li>
-          </ol>
-
-          <div
-            v-if="hasOlder"
-            class="flex justify-center"
-          >
-            <UButton
-              label="Show older"
-              color="neutral"
-              variant="subtle"
-              :loading="isFetching"
-              @click="showOlder"
-            />
-          </div>
+              </li>
+            </ol>
+          </section>
         </div>
-      </template>
-    </UDashboardPanel>
+
+        <Button
+          v-if="hasOlder"
+          variant="outline"
+          :loading="isFetching"
+          @click="showOlder"
+        >
+          Show older
+        </Button>
+      </div>
+    </AppPage>
   </TenantAdminGate>
 </template>

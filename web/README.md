@@ -83,7 +83,22 @@ Where the code is:
   `composables/` is auto-imported, and these names (`planSlots`, `findClashes`, `wholeDay` ...) are those of the pages of the old build, which would be handed the
   wrong ones. Import them by name.
 - `composables/tenant.ts` has what every page of an organization asks of it (`useTenant`, the formatters for its zone, `invalidateUnder`).
-- `composables/api.ts` reads what the API says when it refuses: `getErrorReasons`, `getErrorCodes`, and `getFieldErrors` for forms (put in with `UForm`'s `setErrors`).
+- `composables/api.ts` reads what the API says when it refuses: `getErrorReasons`, `getErrorCodes`, and `getFieldErrors` for forms (put in with `setErrors` of `<AppForm>`).
+
+## How it looks
+
+An architect's drawing: ink on drafting paper, or a blueprint in dark mode. The components are [shadcn-vue](https://www.shadcn-vue.com)'s, in `components/ui/`, and
+are ours to change; `pnpm dlx shadcn-vue@latest add <name>` adds one, which then needs its corners and shadows taken off. What is made of them for this app is in
+`components/app/`: `<AppPage>`, `<AppForm>` and `<AppField>`, `<AppPicker>` (a list that can be searched), and the sidebar.
+
+- **Depth means something can be pressed, or is booked.** Those are solids (`.solid` in `assets/css/solid.css`, which `<Button>` has on it), and menus, dialogs and toasts,
+  which lie on top. All else is flat: a line in ink (`border-2 border-ink`) round what belongs together, and in pencil (`border-border`) between its parts.
+  `hatched` is for what is empty, or cannot be had.
+- **Nothing is rounded**, and there are no gradients and no blurred shadows.
+- **Orange is a fill**, for the main action and what is picked, with ink on it. It is too light to read as text on paper.
+- Headings are `type-display` (the name of a page) and `type-title`. Colours are the tokens at the top of `assets/css/main.css`, for both modes: use those names, not
+  colours of Tailwind's.
+- Icons are `<Icon name="lucide:...">`, and what has been done is said with `toast` from `vue-sonner`.
 
 ## Checks
 
@@ -118,12 +133,10 @@ admin, names that are taken, and so on), and answer the paths with an id in them
 Some of them put the browser in a time zone that is not the organization's (`test.use({ timezoneId: 'America/Los_Angeles' })`, when it is in Singapore), and that
 is the point: check what is drawn, and what is sent to the API, is by the organization's clock. When you write one, know that:
 
-- `UForm` looks at a field again 300 ms after it is typed in, once the field has been left. A person cannot press a button that soon after typing, but a test can,
-  and the form is then a step behind: an error from before is still there, or what the API said of the field is put away when the form catches up, as the API
-  answered by the test is quicker than that. Wait for the earlier error to go before pressing the button. To see what the API says of a field, type in it and
-  press `Enter` there, without leaving it first.
+- `<AppForm>` puts what the API said of a field away as soon as the field is changed, and says what is wrong with a field once it has been changed and left. After a
+  refusal, the first field it is about has the focus.
 - While a modal closes, the page behind it is hidden from queries by role: wait for it to be gone (`await expect(dialog).toHaveCount(0)`) first.
-- `USelectMenu` does not put its `aria-label` on anything a test can find: click its placeholder. `USelect` does.
+- `<Select>` and `<AppPicker>` are both a `combobox` by role, with the options in a `listbox`. The picker's list has a search field in it.
 
 ## Run it
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { getMeQueryKey, useGetInvitesByToken, useGetMe, usePostInvitesByTokenAccept } from '~/api'
 
 definePageMeta({
@@ -11,7 +12,6 @@ useHead({ title: 'Join' })
 const route = useRoute()
 const router = useRouter()
 const queryClient = useQueryClient()
-const toast = useToast()
 const lastOrganization = useLocalStorage<string | null>('bookaspace:last-organization', null)
 
 const token = computed(() => String(route.params.token))
@@ -53,7 +53,7 @@ async function join() {
       await queryClient.invalidateQueries({ queryKey: [{ url: '/invites/:token' }] })
     }
     else {
-      toast.add({ title: 'Couldn\'t join', description: 'Something went wrong. Try again.', color: 'error' })
+      toast.error('Couldn\'t join', { description: 'Something went wrong. Try again.' })
     }
   }
 }
@@ -61,90 +61,90 @@ async function join() {
 
 <template>
   <div class="space-y-6">
-    <UAlert
+    <Alert
       v-if="full"
-      title="This organization is full"
-      description="The organization has reached its member limit. An admin needs to remove someone before new members can join."
-      color="warning"
-      variant="subtle"
-      icon="lucide:users-round"
-    />
+      variant="warning"
+    >
+      <Icon name="lucide:users-round" />
+      <AlertTitle>This organization is full</AlertTitle>
+      <AlertDescription>The organization has reached its member limit. An admin needs to remove someone before new members can join.</AlertDescription>
+    </Alert>
 
-    <UPageCard
+    <AppNotice
       v-if="outcome"
+      icon="lucide:hourglass"
       :title="`You asked to join ${outcome.name}`"
       description="An admin needs to approve your request before you can start booking. You can safely leave this page while waiting."
-      variant="subtle"
-      icon="lucide:hourglass"
     >
-      <UButton
-        to="/orgs"
-        label="Back to organizations"
-        color="neutral"
-        variant="subtle"
-      />
-    </UPageCard>
+      <Button
+        as-child
+        variant="outline"
+      >
+        <NuxtLink to="/orgs">Back to organizations</NuxtLink>
+      </Button>
+    </AppNotice>
 
-    <UAlert
+    <AppNotice
       v-else-if="removed"
+      icon="lucide:triangle-alert"
       title="You've been removed from this organization"
       description="Ask an admin if you need access restored."
-      color="warning"
-      variant="subtle"
-      icon="lucide:triangle-alert"
     />
 
-    <div
+    <Skeleton
       v-else-if="isPending"
-      class="space-y-3"
-    >
-      <USkeleton class="h-24 w-full" />
-    </div>
+      class="h-24 w-full"
+    />
 
-    <UPageCard
+    <AppNotice
       v-else-if="error || !invite"
+      icon="lucide:link-2-off"
       title="This link doesn't work"
       description="This invite link has expired, was used up, or was stopped. Ask an admin for a new link."
-      variant="subtle"
-      icon="lucide:link-2-off"
     >
-      <UButton
-        to="/onboarding"
-        label="Create an organization instead"
-        color="neutral"
-        variant="subtle"
-      />
-    </UPageCard>
+      <Button
+        as-child
+        variant="outline"
+      >
+        <NuxtLink to="/onboarding">Create an organization instead</NuxtLink>
+      </Button>
+    </AppNotice>
 
-    <UPageCard
-      v-else
-      :title="`Join ${invite.organizationName}`"
-      :description="invite.requiresApproval ? 'An admin will need to approve you before you can start booking.' : 'You will be added to the organization right away.'"
-      variant="subtle"
-      icon="lucide:user-plus"
-    >
+    <template v-else>
+      <div>
+        <h1 class="type-display text-3xl wrap-break-word">
+          Join {{ invite.organizationName }}
+        </h1>
+        <p class="mt-2 text-muted-foreground">
+          {{ invite.requiresApproval ? 'An admin will need to approve you before you can start booking.' : 'You will be added to the organization right away.' }}
+        </p>
+      </div>
+
       <form
-        class="space-y-4"
+        class="space-y-5 border-2 border-ink bg-card p-4 pb-6 sm:p-6 sm:pb-7"
         @submit.prevent="join"
       >
-        <UFormField
+        <AppField
+          v-slot="{ control }"
           label="Your name"
           description="How your name will appear to other members. Defaults to your account name."
         >
-          <UInput
+          <Input
+            v-bind="control"
             v-model="displayName"
-            class="w-full"
             autocomplete="name"
           />
-        </UFormField>
+        </AppField>
 
-        <UButton
+        <Button
           type="submit"
-          :label="invite.requiresApproval ? 'Ask to join' : 'Join'"
-          icon="lucide:user-plus"
+          size="lg"
           :loading="joining"
-        />
+        >
+          <Icon name="lucide:user-plus" />
+          {{ invite.requiresApproval ? 'Ask to join' : 'Join' }}
+        </Button>
       </form>
-    </UPageCard>
+    </template>
   </div>
 </template>

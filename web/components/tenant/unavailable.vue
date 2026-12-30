@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { getMeQueryKey, getOrgQueryKey, useDeleteTenantsDeletion, useGetMe } from '~/api'
 
 const props = defineProps<{
@@ -7,7 +8,6 @@ const props = defineProps<{
 }>()
 
 const queryClient = useQueryClient()
-const toast = useToast()
 // From the address, not from useTenant(): that asks for the organization again each time it is mounted, and this is shown because it can't be had
 const slug = computed(() => String(useRoute().params.slug))
 
@@ -27,10 +27,10 @@ async function restoreIt() {
     await restore({ path: { slug: slug.value }, body: undefined })
     await queryClient.invalidateQueries({ queryKey: getMeQueryKey() })
     await queryClient.invalidateQueries({ queryKey: getOrgQueryKey({ path: { slug: slug.value } }) })
-    toast.add({ title: 'Organization restored', color: 'success' })
+    toast.success('Organization restored')
   }
   catch (e) {
-    toast.add({ title: 'Couldn\'t restore organization', description: getErrorReasons(e)[0] ?? 'Try again in a moment.', color: 'error' })
+    toast.error('Couldn\'t restore organization', { description: getErrorReasons(e)[0] ?? 'Try again in a moment.' })
   }
 }
 
@@ -55,29 +55,22 @@ const shown = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-1 items-center justify-center p-6">
-    <UPageCard
-      class="max-w-md"
-      variant="subtle"
-      :icon="shown.icon"
-      :title="shown.title"
-      :description="shown.description"
-    >
-      <div class="flex flex-wrap gap-2">
-        <UButton
-          v-if="canRestore"
-          label="Restore it"
-          icon="lucide:undo-2"
-          :loading="restoring"
-          @click="restoreIt"
-        />
-        <UButton
-          to="/orgs"
-          label="Your organizations"
-          color="neutral"
-          variant="subtle"
-        />
-      </div>
-    </UPageCard>
+  <div class="flex flex-1 items-center justify-center p-4 sm:p-6">
+    <AppNotice v-bind="shown">
+      <Button
+        v-if="canRestore"
+        :loading="restoring"
+        @click="restoreIt"
+      >
+        <Icon name="lucide:undo-2" />
+        Restore it
+      </Button>
+      <Button
+        as-child
+        variant="outline"
+      >
+        <NuxtLink to="/orgs">Your organizations</NuxtLink>
+      </Button>
+    </AppNotice>
   </div>
 </template>
