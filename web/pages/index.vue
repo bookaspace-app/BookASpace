@@ -20,18 +20,6 @@ const github: HomeLink = {
   external: true,
 }
 
-const spaces = [
-  { label: 'Meeting rooms', icon: 'lucide:presentation' },
-  { label: 'Classrooms', icon: 'lucide:school' },
-  { label: 'Sports courts', icon: 'lucide:volleyball' },
-  { label: 'Halls', icon: 'lucide:landmark' },
-  { label: 'Labs', icon: 'lucide:flask-conical' },
-  { label: 'Gyms', icon: 'lucide:dumbbell' },
-  { label: 'Studios', icon: 'lucide:music' },
-  { label: 'Workshops', icon: 'lucide:wrench' },
-  { label: 'Function rooms', icon: 'lucide:party-popper' },
-]
-
 const features = [
   {
     title: 'See what\'s available at a glance',
@@ -129,26 +117,32 @@ const adminTools = [
 const useCases = [
   {
     title: 'Schools and universities',
-    description: 'Classrooms, labs, lecture theatres and halls, shared fairly between departments, clubs and student groups.',
+    icon: 'lucide:school',
+    description: 'Classrooms, labs, lecture theatres, studios and halls, shared fairly between departments, clubs and student groups.',
   },
   {
     title: 'Sports clubs and leisure',
+    icon: 'lucide:volleyball',
     description: 'Courts, pitches, pools and gyms, booked by teams and members without the clashes.',
   },
   {
     title: 'Offices and coworking',
+    icon: 'lucide:presentation',
     description: 'Meeting rooms, focus booths and event spaces for teams that share a floor or a building.',
   },
   {
     title: 'Teams and associations',
+    icon: 'lucide:wrench',
     description: 'Workshops, training rooms and meeting spaces shared between teams, with every booking planned and on the record.',
   },
   {
     title: 'Communities and residences',
+    icon: 'lucide:party-popper',
     description: 'Function rooms, multipurpose halls and barbecue pits for residents and community groups.',
   },
   {
     title: 'Churches and non-profits',
+    icon: 'lucide:church',
     description: 'Halls, rooms and studios shared between ministries, volunteers and programmes.',
   },
 ]
@@ -295,113 +289,197 @@ useHead({
     <HomeHero />
 
     <section
-      aria-labelledby="spaces-title"
-      class="border-b-2 border-ink bg-card"
+      id="features"
+      aria-labelledby="features-title"
+      class="scroll-mt-(--header-height)"
     >
-      <div class="page-width py-6">
-        <h2
-          id="spaces-title"
-          class="type-title text-lg"
-        >
-          One place to book every kind of shared space
-        </h2>
-        <ul class="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm font-medium sm:grid-cols-3 lg:grid-cols-5 xl:flex xl:justify-between">
-          <li
-            v-for="space in spaces"
-            :key="space.label"
-            class="flex items-center gap-2.5"
+      <div class="page-width py-12 lg:py-16">
+        <div class="grid gap-x-12 gap-y-3 lg:grid-cols-[7fr_5fr] lg:items-end">
+          <h2
+            id="features-title"
+            class="type-display text-3xl lg:text-[2.375rem]"
           >
-            <Icon
-              :name="space.icon"
-              class="size-5 shrink-0"
-            />
-            {{ space.label }}
+            A room booking system everybody can use
+          </h2>
+          <p class="text-pretty text-muted-foreground lg:text-lg">
+            Move bookings out of spreadsheets, group chats and paper sign-up sheets, and onto one calendar that everybody can check.
+          </p>
+        </div>
+
+        <ul class="mt-8 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:mt-9 lg:grid-cols-3">
+          <li
+            v-for="feature in features"
+            :key="feature.title"
+          >
+            <h3 class="type-title flex items-center gap-2.5 text-lg">
+              <Icon
+                :name="feature.icon"
+                class="size-5 shrink-0"
+              />
+              {{ feature.title }}
+            </h3>
+            <p class="mt-1.5 text-pretty text-muted-foreground">
+              {{ feature.description }}
+            </p>
           </li>
         </ul>
       </div>
     </section>
 
     <section
-      id="features"
-      aria-labelledby="features-title"
-      class="page-width scroll-mt-(--header-height) py-20 lg:py-28"
+      id="how-it-works"
+      aria-labelledby="how-it-works-title"
+      class="scroll-mt-(--header-height) border-y-2 border-ink bg-card"
     >
-      <div class="grid gap-x-12 gap-y-4 lg:grid-cols-[3fr_2fr] lg:items-end">
-        <h2
-          id="features-title"
-          class="type-display text-3xl sm:text-5xl"
-        >
-          A room booking system everybody can use
-        </h2>
-        <p class="max-w-xl text-lg text-pretty text-muted-foreground">
-          Move bookings out of spreadsheets, group chats and paper sign-up sheets, and onto one calendar that everybody can check.
-        </p>
-      </div>
-
-      <HomePreview class="mt-10 lg:mt-12" />
-
-      <ul class="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-        <li
-          v-for="feature in features"
-          :key="feature.title"
-        >
-          <h3 class="type-title flex items-center gap-2.5 text-lg">
-            <Icon
-              :name="feature.icon"
-              class="size-5 shrink-0"
-            />
-            {{ feature.title }}
-          </h3>
-          <p class="mt-2 text-pretty text-muted-foreground">
-            {{ feature.description }}
+      <div class="page-width py-12 lg:py-16">
+        <div class="grid gap-x-12 gap-y-3 lg:grid-cols-[7fr_5fr] lg:items-end">
+          <h2
+            id="how-it-works-title"
+            class="type-display text-3xl lg:text-[2.375rem]"
+          >
+            Set up in three steps
+          </h2>
+          <p class="text-pretty text-muted-foreground lg:text-lg">
+            Bring your facilities and your people into one place, and let everybody book what they need.
           </p>
-        </li>
-      </ul>
+        </div>
+
+        <ol class="mt-8 grid gap-x-10 gap-y-7 lg:mt-9 lg:grid-cols-3">
+          <li
+            v-for="(step, index) in steps"
+            :key="step.title"
+            class="flex gap-4 border-t-2 border-ink pt-4"
+          >
+            <span
+              class="type-display w-8 shrink-0 text-4xl"
+              aria-hidden="true"
+            >{{ index + 1 }}</span>
+            <div>
+              <h3 class="type-title text-lg">
+                {{ step.title }}
+              </h3>
+              <p class="mt-1.5 text-pretty text-muted-foreground">
+                {{ step.description }}
+              </p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section aria-labelledby="admins-title">
+      <div class="page-width py-12 lg:py-16">
+        <div class="grid gap-x-12 gap-y-3 lg:grid-cols-[7fr_5fr] lg:items-end">
+          <h2
+            id="admins-title"
+            class="type-display text-3xl lg:text-[2.375rem]"
+          >
+            Decide who can book what
+          </h2>
+          <p class="text-pretty text-muted-foreground lg:text-lg">
+            Set up teams and facilities, choose who can book each one, and let Book A Space keep the record.
+          </p>
+        </div>
+
+        <div class="mt-8 grid gap-x-12 gap-y-8 lg:mt-9 lg:grid-cols-[5fr_7fr]">
+          <HomePeople class="self-start" />
+
+          <ul class="grid content-between gap-y-5">
+            <li
+              v-for="tool in adminTools"
+              :key="tool.title"
+              class="grid gap-x-6 gap-y-0.5 sm:grid-cols-[13rem_1fr] sm:items-baseline"
+            >
+              <h3 class="type-title">
+                {{ tool.title }}
+              </h3>
+              <p class="text-pretty text-muted-foreground">
+                {{ tool.description }}
+              </p>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="use-cases"
+      aria-labelledby="use-cases-title"
+      class="scroll-mt-(--header-height) border-y-2 border-ink bg-card"
+    >
+      <div class="page-width py-12 lg:py-16">
+        <div class="grid gap-x-12 gap-y-3 lg:grid-cols-[7fr_5fr] lg:items-end">
+          <h2
+            id="use-cases-title"
+            class="type-display text-3xl lg:text-[2.375rem]"
+          >
+            Facility booking for any organization that shares space
+          </h2>
+          <p class="text-pretty text-muted-foreground lg:text-lg">
+            If people in your organization take turns with the same spaces, Book A Space can manage the bookings.
+          </p>
+        </div>
+
+        <ul class="mt-8 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:mt-9 lg:grid-cols-3">
+          <li
+            v-for="useCase in useCases"
+            :key="useCase.title"
+          >
+            <h3 class="type-title flex items-center gap-2.5 text-lg">
+              <Icon
+                :name="useCase.icon"
+                class="size-5 shrink-0"
+              />
+              {{ useCase.title }}
+            </h3>
+            <p class="mt-1.5 text-pretty text-muted-foreground">
+              {{ useCase.description }}
+            </p>
+          </li>
+        </ul>
+      </div>
     </section>
 
     <section
       id="open-source"
       aria-labelledby="open-source-title"
-      class="scroll-mt-(--header-height) border-y-2 border-ink bg-card"
+      class="scroll-mt-(--header-height)"
     >
-      <div class="page-width">
-        <div class="py-14 lg:py-20">
+      <div class="page-width py-12 lg:py-16">
+        <div class="grid gap-x-12 gap-y-3 lg:grid-cols-[7fr_5fr] lg:items-end">
           <h2
             id="open-source-title"
-            class="type-display max-w-4xl text-3xl sm:text-5xl"
+            class="type-display text-3xl lg:text-[2.375rem]"
           >
             Host it yourself, or let us host it for free
           </h2>
-          <p class="mt-4 text-lg text-pretty text-muted-foreground">
+          <p class="text-pretty text-muted-foreground lg:text-lg">
             Book A Space is open source, and the hosted version runs the same code.
           </p>
         </div>
 
         <!-- One sheet with both on it, as they are the same thing -->
-        <ul class="grid border-t-2 border-ink lg:grid-cols-2">
+        <ul class="mt-8 grid border-2 border-ink bg-card lg:mt-9 lg:grid-cols-2">
           <li
             v-for="(option, index) in hosting"
             :key="option.title"
-            class="flex flex-col items-start py-10 lg:py-14"
-            :class="index === 0 ? 'max-lg:border-b-2 border-ink lg:border-r-2 lg:pe-14' : 'lg:ps-14'"
+            class="flex flex-col items-start p-5 sm:p-7"
+            :class="index === 0 && 'border-ink max-lg:border-b-2 lg:border-r-2'"
           >
-            <h3 class="type-title text-2xl">
+            <h3 class="type-title flex flex-wrap items-center gap-x-3 gap-y-1 text-xl">
               {{ option.title }}
+              <Badge :variant="index === 0 ? 'secondary' : 'outline'">
+                {{ option.badge }}
+              </Badge>
             </h3>
-            <Badge
-              :variant="index === 0 ? 'secondary' : 'outline'"
-              class="mt-3 px-2 py-1 text-sm"
-            >
-              {{ option.badge }}
-            </Badge>
-            <p class="mt-5 max-w-lg text-pretty">
+            <p class="mt-3 max-w-lg text-pretty">
               {{ option.description }}
             </p>
-            <ul class="mt-5 mb-8 w-full max-w-lg divide-y divide-border border-y border-border">
+            <ul class="mt-4 mb-6 space-y-2">
               <li
                 v-for="point in option.points"
                 :key="point"
-                class="flex gap-3 py-2.5"
+                class="flex gap-3"
               >
                 <Icon
                   name="lucide:check"
@@ -412,7 +490,6 @@ useHead({
             </ul>
             <HomeLinkButton
               :link="index === 0 ? primary[0]! : github"
-              size="lg"
               class="mt-auto"
             />
           </li>
@@ -421,153 +498,48 @@ useHead({
     </section>
 
     <section
-      id="how-it-works"
-      aria-labelledby="how-it-works-title"
-      class="page-width scroll-mt-(--header-height) pt-20 lg:pt-28"
-    >
-      <div class="max-w-2xl">
-        <h2
-          id="how-it-works-title"
-          class="type-display text-3xl sm:text-5xl"
-        >
-          Set up in three steps
-        </h2>
-        <p class="mt-4 max-w-xl text-lg text-pretty text-muted-foreground">
-          Bring your facilities and your people into one place, and let everybody book what they need.
-        </p>
-      </div>
-
-      <!-- The steps are steps: a stair seen from the side, where there is room for one -->
-      <ol class="mt-10 grid gap-y-8 pb-20 lg:-mt-14 lg:grid-cols-3 lg:items-end lg:pb-0">
-        <li
-          v-for="(step, index) in steps"
-          :key="step.title"
-          class="flex gap-5 lg:flex-col lg:gap-0"
-        >
-          <div class="lg:order-1 lg:pe-10 lg:pb-6">
-            <h3 class="type-title text-xl">
-              {{ step.title }}
-            </h3>
-            <p class="mt-2 max-w-md text-pretty text-muted-foreground">
-              {{ step.description }}
-            </p>
-          </div>
-          <div
-            class="hatched order-first flex size-14 shrink-0 items-center justify-center border-2 border-ink bg-card lg:order-2 lg:h-(--rise) lg:w-full lg:items-start lg:justify-start lg:border-r-0 lg:border-b-0"
-            :class="index === steps.length - 1 && 'lg:border-r-2'"
-            :style="{ '--rise': `${(index + 1) * 5.5}rem` }"
-          >
-            <span class="type-display bg-card px-2 py-0.5 text-3xl lg:px-3 lg:py-1.5 lg:text-6xl">{{ index + 1 }}</span>
-          </div>
-        </li>
-      </ol>
-    </section>
-
-    <section
-      aria-labelledby="admins-title"
-      class="border-y-2 border-ink bg-card"
-    >
-      <div class="page-width grid gap-x-16 gap-y-10 py-20 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:py-28">
-        <div>
-          <h2
-            id="admins-title"
-            class="type-display text-3xl sm:text-5xl"
-          >
-            Decide who can book what
-          </h2>
-          <p class="mt-4 max-w-xl text-lg text-pretty text-muted-foreground">
-            Set up teams and facilities, choose who can book each one, and let Book A Space keep the record.
-          </p>
-        </div>
-
-        <HomePeople class="self-start lg:row-start-2" />
-
-        <ul class="divide-y divide-border border-y-2 border-ink lg:row-span-2 lg:self-end">
-          <li
-            v-for="tool in adminTools"
-            :key="tool.title"
-            class="py-5"
-          >
-            <h3 class="type-title text-lg">
-              {{ tool.title }}
-            </h3>
-            <p class="mt-1 text-pretty text-muted-foreground">
-              {{ tool.description }}
-            </p>
-          </li>
-        </ul>
-      </div>
-    </section>
-
-    <section
-      id="use-cases"
-      aria-labelledby="use-cases-title"
-      class="page-width scroll-mt-(--header-height) py-20 lg:py-28"
-    >
-      <h2
-        id="use-cases-title"
-        class="type-display max-w-4xl text-3xl sm:text-5xl"
-      >
-        Facility booking for any organization that shares space
-      </h2>
-      <p class="mt-4 max-w-2xl text-lg text-pretty text-muted-foreground">
-        If people in your organization take turns with the same spaces, Book A Space can manage the bookings.
-      </p>
-
-      <!-- Set like the directory in a lobby -->
-      <ul class="mt-10 divide-y divide-border border-y-2 border-ink">
-        <li
-          v-for="useCase in useCases"
-          :key="useCase.title"
-          class="grid gap-x-12 gap-y-1 py-4 md:grid-cols-[2fr_3fr] md:items-baseline"
-        >
-          <h3 class="type-title text-xl">
-            {{ useCase.title }}
-          </h3>
-          <p class="text-pretty text-muted-foreground">
-            {{ useCase.description }}
-          </p>
-        </li>
-      </ul>
-    </section>
-
-    <section
       id="faq"
       aria-labelledby="faq-title"
       class="scroll-mt-(--header-height) border-t-2 border-ink bg-card"
     >
-      <div class="page-width grid gap-x-16 gap-y-8 py-20 lg:grid-cols-[2fr_3fr] lg:py-28">
-        <div>
+      <div class="page-width py-12 lg:py-16">
+        <div class="grid gap-x-12 gap-y-3 lg:grid-cols-[7fr_5fr] lg:items-end">
           <h2
             id="faq-title"
-            class="type-display text-3xl sm:text-4xl"
+            class="type-display text-3xl lg:text-[2.375rem]"
           >
             Frequently asked questions
           </h2>
-          <p class="mt-4 text-lg text-pretty text-muted-foreground">
+          <p class="text-pretty text-muted-foreground lg:text-lg">
             Common questions about setting up and using Book A Space.
           </p>
         </div>
 
-        <!-- Answers that are closed are still in the page, for search engines -->
+        <!-- Answers that are closed are still in the page, for search engines. Side by side, they open without moving the others. -->
         <Accordion
           type="multiple"
           :unmount-on-hide="false"
-          class="border-t-2 border-ink"
+          class="mt-6 grid gap-x-12 lg:mt-8 lg:grid-cols-2"
         >
-          <AccordionItem
-            v-for="faq in faqs"
-            :key="faq.label"
-            :value="faq.label"
-            class="border-b border-border last:border-b-2 last:border-ink"
+          <div
+            v-for="(half, column) in [faqs.slice(0, 6), faqs.slice(6)]"
+            :key="column"
+            :class="column ? 'lg:border-t-2 lg:border-ink' : 'border-t-2 border-ink'"
           >
-            <AccordionTrigger class="py-4 text-base font-semibold hover:underline hover:decoration-primary hover:decoration-2 hover:underline-offset-4">
-              {{ faq.label }}
-            </AccordionTrigger>
-            <AccordionContent class="max-w-prose text-base text-pretty text-muted-foreground">
-              {{ faq.content }}
-            </AccordionContent>
-          </AccordionItem>
+            <AccordionItem
+              v-for="faq in half"
+              :key="faq.label"
+              :value="faq.label"
+              class="border-b border-border"
+            >
+              <AccordionTrigger class="py-3 text-base font-semibold hover:underline hover:decoration-primary hover:decoration-2 hover:underline-offset-4">
+                {{ faq.label }}
+              </AccordionTrigger>
+              <AccordionContent class="max-w-prose text-base text-pretty text-muted-foreground">
+                {{ faq.content }}
+              </AccordionContent>
+            </AccordionItem>
+          </div>
         </Accordion>
       </div>
     </section>
@@ -576,15 +548,15 @@ useHead({
       aria-labelledby="closing-title"
       class="border-t-2 border-ink bg-primary text-primary-foreground [--ring:var(--primary-foreground)]"
     >
-      <div class="page-width flex flex-col gap-8 py-14 lg:flex-row lg:items-end lg:justify-between lg:py-20">
+      <div class="page-width flex flex-col gap-6 py-10 lg:flex-row lg:items-center lg:justify-between lg:py-12">
         <div>
           <h2
             id="closing-title"
-            class="type-display max-w-2xl text-4xl sm:text-6xl"
+            class="type-display text-3xl lg:text-[2.375rem]"
           >
             Ready to stop double booking?
           </h2>
-          <p class="mt-5 max-w-xl text-lg text-pretty">
+          <p class="mt-3 max-w-xl text-pretty lg:text-lg">
             Start on the free hosted plan, or get the code from GitHub and run it yourself.
           </p>
         </div>

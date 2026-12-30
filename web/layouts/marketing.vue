@@ -7,9 +7,9 @@ const { primary, header } = useHomeLinks()
 
 const sections = [
   { label: 'Features', to: '/#features' },
-  { label: 'Open source', to: '/#open-source' },
   { label: 'How it works', to: '/#how-it-works' },
   { label: 'Use cases', to: '/#use-cases' },
+  { label: 'Open source', to: '/#open-source' },
   { label: 'FAQ', to: '/#faq' },
 ]
 
@@ -155,8 +155,8 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
 
     <!-- Laid out like the title block in the corner of a drawing -->
     <footer class="border-t-2 border-ink bg-card">
-      <div class="page-width grid sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
-        <div class="border-border py-10 max-sm:border-b sm:max-lg:col-span-2 sm:max-lg:border-b lg:border-r lg:pe-12">
+      <div class="page-width grid sm:grid-cols-2 lg:grid-cols-[2fr_1.6fr_1fr]">
+        <div class="border-border py-8 max-sm:border-b sm:max-lg:col-span-2 sm:max-lg:border-b lg:border-r lg:pe-12">
           <AppLogo />
           <p class="mt-4 max-w-sm text-sm text-pretty text-muted-foreground">
             Open source facility booking for organizations that share space. Host it yourself, or use the hosted version on its free plan.
@@ -165,7 +165,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
 
         <nav
           aria-labelledby="footer-product"
-          class="border-border py-10 max-sm:border-b sm:border-r lg:ps-10"
+          class="border-border py-8 max-sm:border-b sm:border-r lg:ps-10"
         >
           <h2
             id="footer-product"
@@ -173,7 +173,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
           >
             Product
           </h2>
-          <ul class="mt-3 text-sm">
+          <ul class="mt-3 columns-2 gap-x-8 text-sm">
             <li
               v-for="section in sections"
               :key="section.to"
@@ -198,7 +198,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
 
         <nav
           aria-labelledby="footer-start"
-          class="py-10 sm:ps-10"
+          class="py-8 sm:ps-10"
         >
           <h2
             id="footer-start"
