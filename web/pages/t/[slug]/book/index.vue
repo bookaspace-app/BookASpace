@@ -235,12 +235,6 @@ watch([view, calendarReady, () => !!facilities.value], () => setTimeout(() => {
   scrollable.scrollTo({ left: day.offsetLeft, top: day.offsetHeight * minutes / (24 * 60) })
 }, 350))
 
-// An hour is 80px tall: what is over once its name and time are in it is for the notes, a line each
-function notesThatFit({ start, end, notes }: { start: Date, end: Date, notes: string[] }) {
-  const height = (end.getTime() - start.getTime()) / 3_600_000 * 80
-  return notes.slice(0, Math.max(0, Math.floor((height - 72) / 15)))
-}
-
 // Half an hour has room for one line, above the bar it is resized by
 function isShort({ start, end }: { start: Date, end: Date }) {
   return end.getTime() - start.getTime() <= 30 * 60 * 1000
@@ -525,7 +519,7 @@ function onViewChange({ start, end, id }: { start: Date, end: Date, id: string }
                   {{ wallTimes(event) }}
                 </p>
                 <p
-                  v-for="note in notesThatFit(event)"
+                  v-for="note in event.notes"
                   :key="note"
                 >
                   {{ note }}

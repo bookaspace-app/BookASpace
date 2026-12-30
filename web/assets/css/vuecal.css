@@ -308,6 +308,18 @@
     font-size: inherit;
   }
 
+  /* A line that there isn't all the room for goes into a second column, which is out of sight, rather than being cut through */
+  .vuecal__event:not(.new-booking) .vuecal__event-details {
+    display: flex;
+    flex-flow: column wrap;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .vuecal__event:not(.new-booking) .vuecal__event-details > * {
+    width: 100%;
+  }
+
   .vuecal__event-title {
     font-size: 0.8125rem;
     font-weight: 700;
