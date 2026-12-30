@@ -58,7 +58,7 @@ test.describe('the walkthrough', () => {
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(popover(page)).toContainText('Pick a day')
     await page.getByRole('button', { name: 'Next' }).click()
-    await expect(popover(page)).toContainText('Now pick a time')
+    await expect(popover(page)).toContainText('Pick a time')
     // It can be skipped, but goes on by itself once a time is picked, which it shows how to pick on the calendar
     await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible()
     await expect(page.getByTestId('booking-ghost')).toBeVisible()
@@ -69,7 +69,7 @@ test.describe('the walkthrough', () => {
     await expect(popover(page)).toContainText('A click doesn\'t pick a time')
 
     await drag(page, ten, 80)
-    await expect(popover(page)).toContainText('Change it if you need to')
+    await expect(popover(page)).toContainText('Adjust the time')
     await expect(page.getByTestId('booking-ghost')).toHaveCount(0)
     await expect(page.locator('#booking-summary')).toContainText('10:00 am – 11:00 am')
 
@@ -83,7 +83,7 @@ test.describe('the walkthrough', () => {
     await page.waitForTimeout(300)
     await stretch()
     await expect(page.locator('#booking-summary')).toContainText('10:00 am – 12:00 pm')
-    await expect(popover(page)).toContainText('Change it if you need to')
+    await expect(popover(page)).toContainText('Adjust the time')
 
     await page.getByRole('button', { name: 'Close' }).click()
     await expect(popover(page)).toHaveCount(0)
@@ -103,11 +103,11 @@ test.describe('the walkthrough', () => {
     await expect(popover(page)).toContainText('Facility types')
     await page.getByRole('button', { name: 'Next' }).click()
     await page.getByRole('button', { name: 'Next' }).click()
-    await expect(popover(page)).toContainText('Now pick a time')
+    await expect(popover(page)).toContainText('Pick a time')
     await page.getByRole('button', { name: 'Skip' }).click()
-    await expect(popover(page)).toContainText('Several at once')
+    await expect(popover(page)).toContainText('Book multiple at once')
     await page.getByRole('button', { name: 'Previous' }).click()
-    await expect(popover(page)).toContainText('Now pick a time')
+    await expect(popover(page)).toContainText('Pick a time')
   })
 
   test('can be started again from the help menu', async ({ page, goto, api }) => {
@@ -118,7 +118,7 @@ test.describe('the walkthrough', () => {
     await expect(popover(page)).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Help' }).click()
-    await page.getByRole('menuitem', { name: 'Show me around' }).click()
+    await page.getByRole('menuitem', { name: 'Take the tour' }).click()
 
     await expect(popover(page)).toContainText('Facility types')
   })
@@ -137,12 +137,12 @@ test.describe('help for whoever looks stuck', () => {
     await page.mouse.click(ten.x, ten.y + 40)
 
     const hint = page.getByTestId('booking-hint')
-    await expect(hint).toContainText('Picking a time?')
+    await expect(hint).toContainText('Drag to pick a time')
     await expect(hint).toContainText('A click doesn\'t pick a time')
 
     await hint.getByRole('button', { name: 'Show me' }).click()
     await expect(hint).toHaveCount(0)
-    await expect(popover(page)).toContainText('Now pick a time')
+    await expect(popover(page)).toContainText('Pick a time')
   })
 
   test('somebody who has picked times before is only offered it after a few more misses', async ({ page, goto, api }) => {
@@ -170,7 +170,7 @@ test.describe('help for whoever looks stuck', () => {
     await page.mouse.click(ten.x, ten.y)
     await page.waitForTimeout(450)
     await page.mouse.click(ten.x, ten.y + 40)
-    await page.getByTestId('booking-hint').getByRole('button', { name: 'Pick times from a list' }).click()
+    await page.getByTestId('booking-hint').getByRole('button', { name: 'Choose from a list' }).click()
     await expect(page.getByText('Book multiple facilities or days')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -197,13 +197,13 @@ test.describe('how to book', () => {
     await welcome.getByRole('link', { name: 'How to book' }).click()
 
     await expect(page).toHaveURL(/\/t\/acme\/guide$/)
-    await expect(page.getByRole('heading', { name: 'Drag out the time' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Drag to pick a time' })).toBeVisible()
     // Shown for a mouse, and for a touch screen when asked
     await expect(page.getByText('keep the button down')).toBeVisible()
     await page.getByRole('button', { name: 'Touch screen' }).click()
     await expect(page.getByText('hold for half a second')).toBeVisible()
 
-    await page.getByRole('link', { name: 'Walk me through it' }).first().click()
+    await page.getByRole('link', { name: 'Take the tour' }).first().click()
     await expect(page).toHaveURL(/\/t\/acme\/book(\?|$)/)
     await expect(popover(page)).toContainText('Facility types')
   })
@@ -213,7 +213,7 @@ test.describe('how to book', () => {
     await remember(page, { 'bookaspace:booking-tour-done': 'true' })
     await goto('/t/acme/guide', { waitUntil: 'hydration' })
 
-    await page.getByRole('link', { name: 'Walk me through it' }).first().click()
+    await page.getByRole('link', { name: 'Take the tour' }).first().click()
     await expect(popover(page)).toContainText('Facility types')
     await page.getByRole('button', { name: 'Close' }).click()
     await expect(popover(page)).toHaveCount(0)
@@ -239,7 +239,7 @@ test.describe('how to book', () => {
   test('isn\'t pointed to once hidden', async ({ page, goto, api }) => {
     await api(table())
     await goto('/t/acme', { waitUntil: 'hydration' })
-    await page.getByTestId('welcome').getByRole('button', { name: 'Hide this' }).click()
+    await page.getByTestId('welcome').getByRole('button', { name: 'Dismiss' }).click()
     await expect(page.getByTestId('welcome')).toHaveCount(0)
 
     await page.reload()

@@ -20,7 +20,7 @@ const pointed = ref<string>()
             The open source facility booking system
           </h1>
           <p class="mt-4 max-w-lg text-base text-pretty sm:text-lg lg:text-base xl:text-lg">
-            Book A Space is a facility booking platform for organizations that share rooms, courts, halls and labs. Host it on your own servers, or use the hosted version on a free plan that never expires.
+            Book A Space lets members of your organization see which rooms, courts, halls and labs are free, and book them online. Host it yourself, or use our hosted version on a free plan that never expires.
           </p>
           <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 lg:mt-6">
             <HomeLinkButton
@@ -37,7 +37,7 @@ const pointed = ref<string>()
                 :href="site.repository"
                 target="_blank"
                 rel="noopener"
-              >See the code on GitHub</a>
+              >View the code on GitHub</a>
             </Button>
           </div>
         </div>

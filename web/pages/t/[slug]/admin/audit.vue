@@ -72,7 +72,7 @@ const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'luc
     <AppPage :tabs="tabs">
       <div class="space-y-5">
         <p class="text-sm text-muted-foreground">
-          Audit trail for settings, teams, facilities, invite links, and members, ordered newest first. Booking activity can be viewed on the bookings page.
+          Changes to settings, teams, facilities, invite links and members, newest first. Bookings are not included.
         </p>
 
         <Alert
@@ -80,8 +80,8 @@ const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'luc
           variant="destructive"
         >
           <Icon name="lucide:circle-alert" />
-          <AlertTitle>Couldn't load the history</AlertTitle>
-          <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Please try again in a moment.' }}</AlertDescription>
+          <AlertTitle>Couldn't load history</AlertTitle>
+          <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again in a moment.' }}</AlertDescription>
         </Alert>
 
         <div
@@ -96,7 +96,7 @@ const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'luc
             <EmptyMedia variant="icon">
               <Icon name="lucide:history" />
             </EmptyMedia>
-            <EmptyTitle>Nothing has been done yet.</EmptyTitle>
+            <EmptyTitle>No changes yet</EmptyTitle>
           </EmptyHeader>
         </Empty>
 
@@ -131,7 +131,7 @@ const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'luc
                   {{ entry.summary }}
                 </p>
                 <p class="wrap-break-word text-muted-foreground max-sm:col-start-3">
-                  <span data-testid="actor">{{ entry.actor?.displayName ?? 'Whoever runs the system' }}</span>
+                  <span data-testid="actor">{{ entry.actor?.displayName ?? 'Platform operator' }}</span>
                   <template v-if="entry.target && entry.target.memberId !== entry.actor?.memberId">
                     to <span data-testid="target">{{ entry.target.displayName }}</span>
                   </template>

@@ -7,8 +7,8 @@ const props = defineProps<{
 
 const hours = ['09:00', '10:00', '11:00', '12:00']
 const description = computed(() => props.touch
-  ? 'A finger holds on 10:00 in the Hall column, then drags down to 11:30.'
-  : 'A pointer presses on 10:00 in the Hall column, and drags down to 11:30.')
+  ? 'A finger holds at 10:00 in the Hall column, then drags down to 11:30.'
+  : 'A mouse presses at 10:00 in the Hall column, then drags down to 11:30.')
 </script>
 
 <template>

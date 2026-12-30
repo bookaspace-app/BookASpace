@@ -32,9 +32,9 @@ const NO_TEAM = 'none'
 const teamItems = computed(() => [{ label: 'No team', value: NO_TEAM }, ...[...(teams.value ?? [])].sort((a, b) => a.name.localeCompare(b.name)).map(u => ({ label: u.name, value: u.id }))])
 const roleItems: Array<{ label: string, value: Role }> = [{ label: 'Member', value: 'Member' }, { label: 'Admin', value: 'Admin' }]
 const scopeItems: Array<{ label: string, value: Scope }> = [
-  { label: 'Nothing', value: 'None' },
-  { label: 'Bookings of their team', value: 'Team' },
-  { label: 'Every booking', value: 'All' },
+  { label: 'None', value: 'None' },
+  { label: 'Their team\'s bookings', value: 'Team' },
+  { label: 'All bookings', value: 'All' },
 ]
 
 const matching = computed(() => {
@@ -48,8 +48,8 @@ const waitingCount = computed(() => (members.value ?? []).filter(m => m.status =
 const statusVariant = { Active: 'success', Pending: 'warning', Unclaimed: 'outline', Removed: 'destructive' } as const
 const statusHint: Record<Member['status'], string> = {
   Active: 'Active',
-  Pending: 'Pending approval',
-  Unclaimed: 'Invited by phone. Will join once they sign in',
+  Pending: 'Waiting for an admin to approve them',
+  Unclaimed: 'Added by phone number. They join when they sign in',
   Removed: 'Removed',
 }
 
@@ -85,7 +85,7 @@ async function setMembership(member: Member, membership: 'In' | 'Removed', done:
       removeProblem.value = reason
     }
     else {
-      toast.error('Couldn\'t do that', { description: reason })
+      toast.error('Couldn\'t update this member', { description: reason })
     }
   }
   finally {
@@ -145,11 +145,11 @@ const phoneRequired = computed(() => !editingMember.value || editingMember.value
 function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
   if (values.displayName.trim().length < 1 || values.displayName.trim().length > 200) {
-    errors.push({ name: 'displayName', message: 'The name has to be between 1 and 200 characters.' })
+    errors.push({ name: 'displayName', message: 'Enter a name of 1 to 200 characters.' })
   }
 
   if (phoneRequired.value && !values.phone.trim()) {
-    errors.push({ name: 'phone', message: 'A phone number is needed, since sign-in matches them on it.' })
+    errors.push({ name: 'phone', message: 'Enter a phone number. It identifies them when they sign in.' })
   }
 
   return errors
@@ -233,8 +233,8 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
           class="bleed w-auto"
         >
           <Icon name="lucide:hourglass" />
-          <AlertTitle>{{ waitingCount === 1 ? 'Somebody is waiting to be let in' : `${waitingCount} people are waiting to be let in` }}</AlertTitle>
-          <AlertDescription>They joined using an invite link and need approval before they can view or book facilities.</AlertDescription>
+          <AlertTitle>{{ waitingCount === 1 ? '1 person is waiting for approval' : `${waitingCount} people are waiting for approval` }}</AlertTitle>
+          <AlertDescription>They used an invite link and cannot see or book facilities until you approve them.</AlertDescription>
         </Alert>
 
         <Alert
@@ -243,8 +243,8 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
           class="bleed w-auto"
         >
           <Icon name="lucide:circle-alert" />
-          <AlertTitle>Couldn't load members</AlertTitle>
-          <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Please try again in a moment.' }}</AlertDescription>
+          <AlertTitle>Couldn't load people</AlertTitle>
+          <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again in a moment.' }}</AlertDescription>
         </Alert>
 
         <div
@@ -256,9 +256,9 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 
         <Empty v-else-if="!matching.length && !error">
           <EmptyHeader>
-            <EmptyTitle>{{ search.trim() ? 'Nobody matches.' : 'There is nobody yet.' }}</EmptyTitle>
+            <EmptyTitle>{{ search.trim() ? 'No people match your search' : 'No people yet' }}</EmptyTitle>
             <EmptyDescription v-if="!search.trim()">
-              Share an invite link or add members by their phone number.
+              Share an invite link, or add members by phone number.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -326,18 +326,18 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
                   size="sm"
                   variant="outline"
                   :loading="busy === member.id && updating"
-                  :aria-label="`Let ${member.displayName} in`"
+                  :aria-label="`Approve ${member.displayName}`"
                   @click="setMembership(member, 'In', `${member.displayName} approved`)"
                 >
-                  Let in
+                  Approve
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
-                  :aria-label="`Turn ${member.displayName} away`"
+                  :aria-label="`Decline ${member.displayName}`"
                   @click="askRemove(member)"
                 >
-                  Turn away
+                  Decline
                 </Button>
               </template>
 
@@ -346,17 +346,17 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
                 size="sm"
                 variant="secondary"
                 :loading="busy === member.id && updating"
-                :aria-label="`Let ${member.displayName} back in`"
+                :aria-label="`Restore ${member.displayName}`"
                 @click="setMembership(member, 'In', `${member.displayName} restored`)"
               >
-                Let back in
+                Restore
               </Button>
 
               <template v-else>
                 <Button
                   size="icon"
                   variant="ghost"
-                  :aria-label="`Change ${member.displayName}`"
+                  :aria-label="`Edit ${member.displayName}`"
                   @click="startEdit(member)"
                 >
                   <Icon name="lucide:pencil" />
@@ -382,7 +382,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
         <DialogHeader>
           <DialogTitle>{{ editingMember ? `Edit ${editingMember.displayName}` : 'Add member' }}</DialogTitle>
           <DialogDescription :class="editingMember && 'sr-only'">
-            {{ editingMember ? 'Their name, phone number, team and role in this organization.' : 'People can also join using an invite link without needing their phone number added first.' }}
+            {{ editingMember ? 'Changes apply to this organization only.' : 'You can also share an invite link, which does not need a phone number.' }}
           </DialogDescription>
         </DialogHeader>
 
@@ -419,7 +419,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
             label="Phone number"
             name="phone"
             :required="phoneRequired"
-            description="Include the country code (e.g. +65), or enter a local number for this organization's country."
+            description="Include the country code, such as +65, or enter a local number."
           >
             <Input
               v-bind="control"
@@ -481,9 +481,9 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 
           <AppField
             v-slot="{ control }"
-            label="Tell them about"
+            label="Telegram notifications"
             name="notificationScope"
-            description="Sent via Telegram once they connect their account."
+            description="They receive these after they connect Telegram to their account."
           >
             <Select v-model="state.notificationScope">
               <SelectTrigger
@@ -525,9 +525,9 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
     <Dialog v-model:open="removingOpen">
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{{ removing?.status === 'Pending' ? `Turn ${removing.displayName} away?` : `Remove ${removing?.displayName ?? 'them'}?` }}</DialogTitle>
+          <DialogTitle>{{ removing?.status === 'Pending' ? `Decline ${removing.displayName}?` : `Remove ${removing?.displayName ?? 'them'}?` }}</DialogTitle>
           <DialogDescription>
-            {{ removing?.status === 'Pending' ? 'They won\'t be notified, but can request to join again using an invite link.' : 'They will lose access immediately. Their past bookings stay, and you can let them back in later.' }}
+            {{ removing?.status === 'Pending' ? 'They are not notified. They can ask again with an invite link.' : 'They lose access immediately. Their bookings stay, and you can restore them later.' }}
           </DialogDescription>
         </DialogHeader>
 
@@ -545,7 +545,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
             :loading="updating"
             @click="confirmRemove"
           >
-            {{ removing?.status === 'Pending' ? 'Turn away' : 'Remove' }}
+            {{ removing?.status === 'Pending' ? 'Decline' : 'Remove' }}
           </Button>
           <Button
             variant="ghost"

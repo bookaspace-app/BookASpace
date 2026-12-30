@@ -23,7 +23,7 @@ function hide() {
         New here?
       </h2>
       <p class="mt-1 max-w-prose text-sm text-muted-foreground">
-        Drag out a time slot on the calendar to reserve a facility, or take a quick tour to see how it works.
+        To book a facility, drag across a free time on the calendar. The tour shows you how.
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-3">
@@ -33,7 +33,7 @@ function hide() {
       >
         <NuxtLink :to="{ path: path('book'), state: { tour: true } }">
           <Icon name="lucide:route" />
-          Walk me through it
+          Take the tour
         </NuxtLink>
       </Button>
       <Button
@@ -49,7 +49,7 @@ function hide() {
         variant="ghost"
         @click="hide"
       >
-        Hide this
+        Dismiss
       </Button>
     </div>
   </section>

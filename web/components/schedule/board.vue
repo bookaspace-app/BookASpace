@@ -259,7 +259,7 @@ const times = (slot: Slot) => `${tf.value.format(slot.start)} – ${tf.value.for
                   class="absolute inset-y-1 cursor-pointer overflow-hidden border-2 border-ink text-left text-xs font-semibold"
                   :class="block.booking.mine ? 'bg-ink text-background' : 'bg-secondary hover:bg-accent'"
                   :style="{ left: `${block.left}px`, width: `${Math.max(block.width, 6)}px` }"
-                  :aria-label="`${row.name}: ${block.booking.title}, ${describe(block.booking)}${isUnderway(block.booking) ? ', underway' : ''}${block.booking.mine ? ', yours' : ''}`"
+                  :aria-label="`${row.name}: ${block.booking.title}, ${describe(block.booking)}${isUnderway(block.booking) ? ', in progress' : ''}${block.booking.mine ? ', yours' : ''}`"
                   @click="router.push(block.booking.to)"
                 >
                   <span class="line-clamp-2 px-1.5 leading-[1.15] wrap-break-word">{{ block.booking.title }}</span>

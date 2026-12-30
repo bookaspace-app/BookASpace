@@ -52,14 +52,14 @@ const entries = useTenantEntries(rows)
 const filtered = computed(() => !!globalFilter.value.trim() || facilityFilter.value.length > 0)
 const nothing = computed(() => {
   if (filtered.value) {
-    return 'No bookings match.'
+    return 'No bookings match your filters'
   }
 
   if (when.value === 'past') {
-    return mine.value ? 'You have no past bookings.' : 'There are no past bookings.'
+    return mine.value ? 'You have no past bookings' : 'No past bookings'
   }
 
-  return mine.value ? 'You have no upcoming bookings.' : `Nothing is booked${org.value ? ` at ${org.value.name}` : ''}.`
+  return mine.value ? 'You have no upcoming bookings' : `No upcoming bookings${org.value ? ` at ${org.value.name}` : ''}`
 })
 const noFacilities = computed(() => bookable.value !== undefined && bookable.value.length === 0)
 </script>
@@ -123,8 +123,8 @@ const noFacilities = computed(() => bookable.value !== undefined && bookable.val
       variant="warning"
     >
       <Icon name="lucide:info" />
-      <AlertTitle>You can't book anything yet</AlertTitle>
-      <AlertDescription>An admin has to add facilities, or open some up for your team.</AlertDescription>
+      <AlertTitle>No facilities to book</AlertTitle>
+      <AlertDescription>An admin needs to add a facility or open one to your team.</AlertDescription>
     </Alert>
 
     <Alert
@@ -132,8 +132,8 @@ const noFacilities = computed(() => bookable.value !== undefined && bookable.val
       variant="destructive"
     >
       <Icon name="lucide:circle-alert" />
-      <AlertTitle>Couldn't load the bookings</AlertTitle>
-      <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again.' }}</AlertDescription>
+      <AlertTitle>Couldn't load bookings</AlertTitle>
+      <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again in a moment.' }}</AlertDescription>
     </Alert>
 
     <ScheduleAgenda

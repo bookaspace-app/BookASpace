@@ -26,8 +26,8 @@ const mode = useAuthMode()
       class="max-w-md"
     >
       <Icon name="lucide:info" />
-      <AlertTitle>Sign in isn't set up for this build</AlertTitle>
-      <AlertDescription>This is a test build, where nobody needs to sign in.</AlertDescription>
+      <AlertTitle>Sign-in is off in this build</AlertTitle>
+      <AlertDescription>This is a test build that does not need an account.</AlertDescription>
     </Alert>
   </div>
 </template>

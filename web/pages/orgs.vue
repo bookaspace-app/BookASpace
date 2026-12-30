@@ -22,10 +22,10 @@ const deletedOn = (date?: Date | null) => (date ? new Intl.DateTimeFormat('en-SG
 function describe(place: Place) {
   if (place.status === 'Active' && place.tenantStatus === 'PendingDeletion') {
     const day = deletedOn(place.deleteAfter)
-    return `To be deleted${day ? `, on ${day} at the earliest` : ''}`
+    return `Scheduled for deletion${day ? ` on or after ${day}` : ''}`
   }
 
-  return `${place.role} · ${place.displayName}`
+  return `${place.role}, as ${place.displayName}`
 }
 
 function remember(place: Place) {
@@ -42,7 +42,7 @@ function remember(place: Place) {
         Your organizations
       </h1>
       <p class="mt-2 text-muted-foreground">
-        Choose an organization to open, or create a new one below.
+        Open an organization, or create or join another.
       </p>
     </div>
 
@@ -127,7 +127,7 @@ function remember(place: Place) {
             />
           </EmptyMedia>
           <EmptyTitle>No organizations yet</EmptyTitle>
-          <EmptyDescription>Create one for your team, or join with an invite link.</EmptyDescription>
+          <EmptyDescription>Create an organization, or join one with an invite link.</EmptyDescription>
         </EmptyHeader>
       </Empty>
 

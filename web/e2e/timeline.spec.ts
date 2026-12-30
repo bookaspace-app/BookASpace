@@ -300,7 +300,7 @@ test.describe('no facilities', () => {
 
     await goto('/t/acme/timeline', { waitUntil: 'hydration' })
 
-    await expect(page.getByText('There are no facilities yet.')).toBeVisible()
+    await expect(page.getByText('No facilities yet')).toBeVisible()
     await expect(page.getByRole('link', { name: 'Add facilities' })).toHaveAttribute('href', '/t/acme/admin/facilities')
   })
 
@@ -309,7 +309,7 @@ test.describe('no facilities', () => {
 
     await goto('/t/acme/timeline', { waitUntil: 'hydration' })
 
-    await expect(page.getByText('There are no facilities to book yet.')).toBeVisible()
+    await expect(page.getByText('No facilities to book')).toBeVisible()
     await expect(page.getByRole('link', { name: 'Add facilities' })).toHaveCount(0)
   })
 })
@@ -322,6 +322,6 @@ test('when the API can\'t say what is booked, why is said', async ({ page, goto,
   await goto('/t/acme/timeline', { waitUntil: 'hydration' })
 
   // The app asks three more times before it gives up (plugins/vue-query.ts), which takes about seven seconds
-  await expect(page.getByText('Couldn\'t load the bookings')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Couldn\'t load bookings')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('There are too many bookings in that window')).toHaveCount(1)
 })

@@ -1,60 +1,60 @@
 ### 30/09/2026
 
-#### What's new
+#### New
 
-- Custom points of contact you enter are remembered on this device and suggested next time you book.
+- This device remembers the points of contact you type and suggests them the next time you book.
 
 ### 29/09/2026
 
-#### What's new
+#### New
 
-- The timeline shows every upcoming booking by facility. Filter down to only the facilities you need.
+- The timeline shows upcoming bookings by facility. You can filter it by facility.
 
 ### 28/09/2026
 
-#### What's new
+#### New
 
-- Refreshed look, with dark mode.
+- New design, with a dark mode.
 - Book a facility for the whole day with **All day**.
-- Book several facilities and dates at once with **Book multiple**, or build up a list of slots on the timeline.
-- Change the date and time of an existing booking whenever the new slot is free.
-- Anyone in the same team can cancel each other's bookings.
-- New bookings default to you as the point of contact.
+- Book several facilities and dates at once with **Book multiple**, or add slots to a list one by one.
+- Change the date and time of an existing booking, as long as the new time is free.
+- Members of the same team can cancel each other's bookings.
+- You are the point of contact on new bookings unless you choose somebody else.
 
-#### What's fixed
+#### Fixed
 
-- Dragging the handle at the bottom of a selected time slot resizes it properly again.
+- Dragging the bar at the bottom of a selected time changes its length again.
 
 ### 02/06/2025
 
-#### What's fixed
+#### Fixed
 
-- Fixed an issue where resizing on the timeline did not update the selected hours correctly.
+- Changing the length of a selected time now updates its hours.
 
 ### 28/05/2025
 
-#### What's new
+#### New
 
-- Added an interactive walkthrough for creating bookings.
+- A guided tour shows you how to make a booking.
 
-#### What's fixed
+#### Fixed
 
-- Fixed phone number validation when entering a point of contact.
+- Phone numbers for points of contact are checked correctly.
 
 ### 26/05/2025
 
-#### What's new
+#### New
 
-- Cleaner calendar navigation and layout.
-- Smoother slot selection on touch screens.
+- Simpler calendar layout and navigation.
+- Easier time selection on touch screens.
 
-#### What's fixed
+#### Fixed
 
-- Resolved intermittent login and session refresh issues.
-- Stability improvements across booking updates.
+- Occasional problems with logging in and staying logged in.
+- Changing a booking is more reliable.
 
 ### 22/05/2025
 
-#### What's fixed
+#### Fixed
 
-- General stability and error handling fixes.
+- Improved stability and error handling.

@@ -37,7 +37,7 @@ test.describe('getting started', () => {
 
     await page.getByLabel('Name').first().fill('Taken One')
     await page.getByPlaceholder('acme-studio').fill('taken')
-    await page.getByRole('button', { name: 'Make organization' }).click()
+    await page.getByRole('button', { name: 'Create organization' }).click()
     await expect(page.getByText('That address is taken')).toBeVisible()
 
     await page.getByPlaceholder('acme-studio').fill('harbour-company')
@@ -120,7 +120,7 @@ test.describe('joining with a link', () => {
     await api({ 'GET /me': () => json(me()) })
     await goto('/onboarding', { waitUntil: 'hydration' })
 
-    await page.getByLabel('Link to join with').fill(`https://app.example/join/${token}`)
+    await page.getByLabel('Invite link').fill(`https://app.example/join/${token}`)
     await page.getByRole('button', { name: 'Join', exact: true }).click()
 
     await expect(page).toHaveURL(new RegExp(`/join/${token}$`))
@@ -137,7 +137,7 @@ test.describe('claiming a member imported from the old version', () => {
     })
     await goto('/claim/acme', { waitUntil: 'hydration' })
 
-    await expect(page.getByText('Take over your place in Acme Studio')).toBeVisible()
+    await expect(page.getByText('Claim your place in Acme Studio')).toBeVisible()
     await page.getByRole('button', { name: 'Get my link' }).click()
     await expect(page.getByRole('link', { name: 'Open in Telegram' })).toHaveAttribute('href', 'https://t.me/bookaspace_bot?start=claim_abc')
 
@@ -151,7 +151,7 @@ test.describe('claiming a member imported from the old version', () => {
 
     await goto('/claim/other', { waitUntil: 'hydration' })
 
-    await expect(page.getByText('There is nothing to take over here')).toBeVisible()
+    await expect(page.getByText('There is no place to claim here')).toBeVisible()
   })
 })
 
@@ -196,21 +196,21 @@ test('the account page shows what each organization calls them, and they change 
   })
   await goto('/account', { waitUntil: 'hydration' })
 
-  await expect(page.getByText('Acme Studio · the name on your account')).toBeVisible()
-  await expect(page.getByText('Harbour Club · only in this organization')).toBeVisible()
+  await expect(page.getByText('Acme Studio, using your account name')).toBeVisible()
+  await expect(page.getByText('Harbour Club, using a different name')).toBeVisible()
   // Somebody waiting to be let in can't change anything there yet
   await expect(page.getByRole('button', { name: 'Change your name in Ops Group' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Change your name in Harbour Club' }).click()
   const input = page.getByRole('textbox', { name: 'Your name in Harbour Club' })
   await expect(input).toHaveValue('Samantha Lee')
-  await page.getByRole('button', { name: 'Use the name on your account, Sam Lee' }).click()
+  await page.getByRole('button', { name: 'Use my account name, Sam Lee' }).click()
   await expect(input).toHaveValue('Sam Lee')
-  await expect(page.getByText('It\'s the name on your account, so it changes when that does.')).toBeVisible()
+  await expect(page.getByText('This is your account name.')).toBeVisible()
   await input.fill('Sam L.')
   await page.getByRole('button', { name: 'Save' }).click()
 
-  await expect(page.getByText('Harbour Club · only in this organization')).toBeVisible()
+  await expect(page.getByText('Harbour Club, using a different name')).toBeVisible()
   await expect(page.getByText('Sam L.', { exact: true })).toBeVisible()
   expect(calls).toContainEqual(expect.objectContaining({ key: 'PUT /t/harbour/me', body: { displayName: 'Sam L.' } }))
 })

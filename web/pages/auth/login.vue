@@ -32,10 +32,10 @@ function validate(values: typeof state): FormError[] {
   const digits = values.phone.replace(/\D/g, '')
 
   if (!digits) {
-    errors.push({ name: 'phone', message: 'Please enter your phone number.' })
+    errors.push({ name: 'phone', message: 'Enter your phone number.' })
   }
   else if (digits.length !== 8) {
-    errors.push({ name: 'phone', message: 'Please enter an 8-digit Singapore phone number.' })
+    errors.push({ name: 'phone', message: 'Enter an 8-digit Singapore phone number.' })
   }
 
   return errors
@@ -54,8 +54,8 @@ function submit() {
 
       // The API answers with a bare 401 when an OTP was requested less than a minute ago
       const message = getErrorReasons(error).join(' ') || (error.status === 401
-        ? 'Please wait a minute before requesting another code.'
-        : 'Something went wrong. Please try again.')
+        ? 'Wait a minute before you request another code.'
+        : 'Something went wrong. Try again.')
       form.value?.setErrors([{ name: 'phone', message }])
     },
     async onSuccess() {
@@ -74,9 +74,9 @@ function submit() {
       <Card class="gap-6 py-6 sm:py-8">
         <CardHeader class="gap-2.5 sm:px-8">
           <h1 class="type-display text-4xl">
-            Login
+            Log in
           </h1>
-          <CardDescription>Use your registered phone number to login.</CardDescription>
+          <CardDescription>Enter your registered phone number. We send a code to your Telegram account.</CardDescription>
         </CardHeader>
 
         <CardContent class="sm:px-8">
@@ -107,7 +107,7 @@ function submit() {
               size="lg"
               :loading="isPendingLogin"
             >
-              Login
+              Log in
             </Button>
 
             <Button

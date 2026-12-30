@@ -19,7 +19,7 @@ useHead({ title: () => missing.value ? 'Page not found | Book A Space' : 'Someth
       <AppNotice
         :icon="missing ? 'lucide:map-pin-off' : 'lucide:circle-alert'"
         :title="missing ? 'Page not found' : 'Something went wrong'"
-        :description="missing ? 'Nothing is at this address. Check it for typos, or start from the home page.' : 'The page couldn\'t be shown. Try again from the home page.'"
+        :description="missing ? 'There is no page at this address. Check the address, or go to the home page.' : 'This page couldn\'t load. Try again from the home page.'"
       >
         <Button @click="clearError({ redirect: '/' })">
           Go to the home page

@@ -64,13 +64,13 @@ test('deleting it needs its address typed, says it is to be deleted, and an admi
   const calls = await api(table)
   await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
 
-  await page.getByRole('button', { name: 'Delete this organization' }).click()
+  await page.getByRole('button', { name: 'Delete organization' }).click()
   const dialog = page.getByRole('dialog')
-  const confirm = dialog.getByRole('button', { name: 'Delete the organization' })
+  const confirm = dialog.getByRole('button', { name: 'Delete organization' })
   await expect(confirm).toBeDisabled()
-  await dialog.getByLabel('The address of the organization').fill('alph')
+  await dialog.getByLabel('Organization address').fill('alph')
   await expect(confirm).toBeDisabled()
-  await dialog.getByLabel('The address of the organization').fill('acme')
+  await dialog.getByLabel('Organization address').fill('acme')
   await expect(confirm).toBeEnabled()
   await confirm.click()
 
@@ -78,15 +78,15 @@ test('deleting it needs its address typed, says it is to be deleted, and an admi
   // What is sent is the address that was typed
   expect(state.asked).toEqual([{ confirm: 'acme' }])
   // The list of organizations says it is to be deleted, and until when
-  await expect(page.getByText(/To be deleted, on .* at the earliest/)).toHaveCount(1)
+  await expect(page.getByText(/Scheduled for deletion on or after/)).toHaveCount(1)
 
   // The whole card is the link, to where they are told why it can't be used. What is clicked is the card, not the link in it, so the test goes
   // to where it leads.
   await expect(page.getByRole('link', { name: /Acme Studio/ })).toHaveAttribute('href', '/t/acme')
   await goto('/t/acme', { waitUntil: 'hydration' })
-  await expect(page.getByText('This organization is to be deleted')).toBeVisible()
-  await expect(page.getByText('but you can restore it')).toHaveCount(1)
-  await page.getByRole('button', { name: 'Restore it' }).click()
+  await expect(page.getByText('This organization is scheduled for deletion')).toBeVisible()
+  await expect(page.getByText('You can still restore it.')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Restore organization' }).click()
 
   // Restored, it is used as it was
   await expect(page.getByPlaceholder('Keyword search')).toBeVisible()
@@ -100,9 +100,9 @@ test('a refusal of the API is said in the modal, which stays', async ({ page, go
   await api(table)
   await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
 
-  await page.getByRole('button', { name: 'Delete this organization' }).click()
-  await page.getByRole('dialog').getByLabel('The address of the organization').fill('acme')
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete the organization' }).click()
+  await page.getByRole('button', { name: 'Delete organization' }).click()
+  await page.getByRole('dialog').getByLabel('Organization address').fill('acme')
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete organization' }).click()
 
   await expect(page.getByRole('dialog').getByText('It can\'t be deleted now')).toBeVisible()
   await expect(page).toHaveURL(/\/admin\/settings$/)
@@ -113,8 +113,8 @@ test('a member can\'t restore it, and the organization is not asked for over and
 
   await goto('/t/acme', { waitUntil: 'hydration' })
 
-  await expect(page.getByText('This organization is to be deleted')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Restore it' })).toHaveCount(0)
+  await expect(page.getByText('This organization is scheduled for deletion')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Restore organization' })).toHaveCount(0)
   // It once asked for the organization again each time it was shown, and it is shown because it can't be had: so it never stopped
   await page.waitForTimeout(1500)
   expect(calls.filter(c => c.key === 'GET /t/acme').length).toBeLessThanOrEqual(2)
@@ -135,7 +135,7 @@ test.describe('downloading copies', () => {
     await api(organization().table)
     await goto('/t/acme/admin/settings', { waitUntil: 'hydration' })
 
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download a copy' }).click()])
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download data' }).click()])
 
     expect(download.suggestedFilename()).toBe('acme-data.json')
     expect(JSON.parse(await readFile(await download.path(), 'utf8')).members[0].phone).toBe('+6591234567')

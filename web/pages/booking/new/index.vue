@@ -217,7 +217,7 @@ function selectWholeDay() {
 
   const { start, end } = wholeDay(selection.value.start)
   if (end <= start) {
-    toast.warning('Cannot select full day', { description: 'This day has already ended. Please select a future date to book the entire day.', ...notice })
+    toast.warning('This day has ended', { description: 'Go to a later date to book a whole day.', ...notice })
     return
   }
 
@@ -227,7 +227,7 @@ function selectWholeDay() {
 function hasRoomFor(count: number) {
   if (basket.slots.value.length + count <= MAX_BATCH_SLOTS) return true
 
-  toast.warning(`You can book up to ${MAX_BATCH_SLOTS} slots at a time.`, notice)
+  toast.warning(`You can book up to ${MAX_BATCH_SLOTS} slots at a time`, notice)
   return false
 }
 
@@ -363,7 +363,7 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
           id="facility-type"
           class="min-w-0 flex-1 font-semibold sm:max-w-60"
         >
-          <SelectValue placeholder="Select a facility type" />
+          <SelectValue placeholder="Choose a facility type" />
           <Spinner v-if="facilitiesIsPending" />
         </SelectTrigger>
         <SelectContent>
@@ -395,13 +395,13 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Show me around"
+              aria-label="Take the tour"
               @click="bookingHelp.startTour()"
             >
               <Icon name="lucide:route" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Show me around</TooltipContent>
+          <TooltipContent>Take the tour</TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger as-child>
@@ -433,7 +433,7 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
         <Button
           variant="ghost"
           size="icon-sm"
-          :aria-label="helpMaximized ? 'Restore' : 'Maximise'"
+          :aria-label="helpMaximized ? 'Restore' : 'Maximize'"
           class="absolute top-2.5 right-11 max-sm:hidden"
           @click="helpMaximized = !helpMaximized"
         >
@@ -626,7 +626,7 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
             id="calendar-help"
             class="text-muted-foreground max-sm:hidden"
           >
-            Can't drag? Choose times from a list with Book multiple. Double-click a booking to view it.
+            To choose times from a list instead, use Book multiple. Double-click a booking to open it.
           </p>
         </template>
       </div>

@@ -73,8 +73,8 @@ const rows = computed(() => {
 })
 
 const empty = computed(() => {
-  if (hasFilters.value) return 'No bookings match.'
-  return when.value === 'past' ? 'There are no past bookings.' : 'Nothing is booked.'
+  if (hasFilters.value) return 'No bookings match your filters'
+  return when.value === 'past' ? 'No past bookings' : 'No upcoming bookings'
 })
 </script>
 
@@ -184,8 +184,8 @@ const empty = computed(() => {
       variant="destructive"
     >
       <Icon name="lucide:circle-alert" />
-      <AlertTitle>Couldn't load the bookings</AlertTitle>
-      <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again.' }}</AlertDescription>
+      <AlertTitle>Couldn't load bookings</AlertTitle>
+      <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again in a moment.' }}</AlertDescription>
     </Alert>
 
     <ScheduleAgenda

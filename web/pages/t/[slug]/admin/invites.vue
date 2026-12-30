@@ -31,7 +31,7 @@ const roleItems: Array<{ label: string, value: Role }> = [{ label: 'Member', val
 
 const refresh = () => invalidateUnder(queryClient, slug.value, 'invites')
 
-const statusLabel = { Active: 'Works', Expired: 'Ran out of time', Revoked: 'Stopped', UsedUp: 'Used up' } as const
+const statusLabel = { Active: 'Active', Expired: 'Expired', Revoked: 'Revoked', UsedUp: 'Used up' } as const
 const statusVariant = { Active: 'success', Expired: 'outline', Revoked: 'outline', UsedUp: 'outline' } as const
 
 // Making one
@@ -48,11 +48,11 @@ const { copy, copied, isSupported } = useClipboard({ copiedDuring: 2000 })
 function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
   if (!Number.isInteger(values.expiresInDays) || values.expiresInDays < 1 || values.expiresInDays > 30) {
-    errors.push({ name: 'expiresInDays', message: 'It can work for 1 to 30 days.' })
+    errors.push({ name: 'expiresInDays', message: 'Enter 1 to 30 days.' })
   }
 
   if (!Number.isInteger(values.maxUses) || values.maxUses < 1 || values.maxUses > 100) {
-    errors.push({ name: 'maxUses', message: 'Between 1 and 100 people can join with it.' })
+    errors.push({ name: 'maxUses', message: 'Enter 1 to 100 people.' })
   }
 
   return errors
@@ -77,7 +77,7 @@ async function submit() {
     }
     else {
       // Such as there being as many links as there can be
-      problem.value = getErrorReasons(e)[0] ?? 'Couldn\'t make the link. Try again.'
+      problem.value = getErrorReasons(e)[0] ?? 'Couldn\'t create the link. Try again.'
     }
   }
 }
@@ -110,12 +110,12 @@ async function confirmStop() {
 
   try {
     await revoke({ path: { ...path.value, id: stopping.value.id }, body: undefined })
-    toast.success('The link no longer works')
+    toast.success('Link revoked')
     stopping.value = undefined
     await refresh()
   }
   catch (e) {
-    toast.error('Couldn\'t stop it', { description: getErrorReasons(e)[0] ?? 'Try again.' })
+    toast.error('Couldn\'t revoke the link', { description: getErrorReasons(e)[0] ?? 'Try again.' })
   }
 }
 </script>
@@ -126,16 +126,16 @@ async function confirmStop() {
       <div class="grid max-w-3xl items-start gap-x-8 gap-y-6 xl:max-w-none xl:grid-cols-[26rem_minmax(0,1fr)]">
         <p class="text-sm text-muted-foreground xl:col-span-2">
           <template v-if="settings?.requireApproval">
-            Send the link to whoever should join. Making an account when they open it is fine, and with approval on they wait until you let them in.
+            Send an invite link to anyone who should join. They can create an account when they open it, and they can book once an admin approves them.
           </template>
           <template v-else>
-            Send the link to whoever should join. They can make an account when they arrive, and opening the link adds them.
+            Send an invite link to anyone who should join. They can create an account when they open it, and they can book as soon as they join.
           </template>
         </p>
 
         <section class="space-y-4 xl:row-span-2">
           <h2 class="type-title text-lg">
-            Make a link
+            Create a link
           </h2>
           <AppForm
             ref="form"
@@ -155,7 +155,7 @@ async function confirmStop() {
             <div class="grid gap-5 sm:grid-cols-2">
               <AppField
                 v-slot="{ control }"
-                label="They join as"
+                label="Role"
                 name="role"
               >
                 <Select v-model="state.role">
@@ -176,7 +176,7 @@ async function confirmStop() {
 
               <AppField
                 v-slot="{ control }"
-                label="In the team"
+                label="Team"
                 name="teamId"
               >
                 <Select v-model="state.team">
@@ -197,7 +197,7 @@ async function confirmStop() {
 
               <AppField
                 v-slot="{ control }"
-                label="Works for (days)"
+                label="Valid for (days)"
                 name="expiresInDays"
               >
                 <Input
@@ -233,7 +233,7 @@ async function confirmStop() {
               :loading="creating"
             >
               <Icon name="lucide:link" />
-              Make link
+              Create link
             </Button>
           </AppForm>
         </section>
@@ -251,7 +251,7 @@ async function confirmStop() {
           </AlertTitle>
           <AlertDescription class="w-full space-y-4">
             <p>
-              Copy this link now. It won't be shown again, so if you lose it, you'll need to create a new one.
+              Copy it now, because it is shown only once. If you lose it, create a new one.
             </p>
             <div class="flex flex-wrap gap-3">
               <Input
@@ -259,7 +259,7 @@ async function confirmStop() {
                 :model-value="made.link"
                 class="min-w-48 flex-1 font-semibold"
                 readonly
-                aria-label="The link"
+                aria-label="Invite link"
                 @focus="($event.target as HTMLInputElement).select()"
               />
               <Button
@@ -272,14 +272,14 @@ async function confirmStop() {
               </Button>
             </div>
             <p>
-              Joins as {{ made.role.toLowerCase() }}{{ made.team ? `, in ${made.team}` : '' }}. Works until {{ df.format(made.expiresAt) }}, for up to {{ made.maxUses }} {{ made.maxUses === 1 ? 'person' : 'people' }}.
+              For {{ made.role === 'Admin' ? 'admins' : 'members' }}{{ made.team ? ` in ${made.team}` : '' }}. Valid until {{ df.format(made.expiresAt) }} for up to {{ made.maxUses }} {{ made.maxUses === 1 ? 'person' : 'people' }}.
             </p>
           </AlertDescription>
         </Alert>
 
         <section class="space-y-2">
           <h2 class="type-title text-lg">
-            Links you've made
+            Your links
           </h2>
 
           <Alert
@@ -288,7 +288,7 @@ async function confirmStop() {
           >
             <Icon name="lucide:circle-alert" />
             <AlertTitle>Couldn't load invite links</AlertTitle>
-            <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Please try again in a moment.' }}</AlertDescription>
+            <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again in a moment.' }}</AlertDescription>
           </Alert>
 
           <div
@@ -303,7 +303,7 @@ async function confirmStop() {
               <EmptyMedia variant="icon">
                 <Icon name="lucide:link" />
               </EmptyMedia>
-              <EmptyTitle>No links yet.</EmptyTitle>
+              <EmptyTitle>No links yet</EmptyTitle>
             </EmptyHeader>
           </Empty>
 
@@ -328,7 +328,7 @@ async function confirmStop() {
                   </Badge>
                 </p>
                 <p class="text-sm text-muted-foreground tabular-nums">
-                  {{ invite.uses }} of {{ invite.maxUses }} joined · until {{ df.format(invite.expiresAt) }} · made {{ df.format(invite.createdAt) }}
+                  {{ invite.uses }} of {{ invite.maxUses }} joined. Created {{ df.format(invite.createdAt) }}, valid until {{ df.format(invite.expiresAt) }}.
                 </p>
               </div>
 
@@ -337,10 +337,10 @@ async function confirmStop() {
                 variant="ghost"
                 size="sm"
                 class="text-destructive"
-                :aria-label="`Stop the link made ${df.format(invite.createdAt)}`"
+                :aria-label="`Revoke the link created ${df.format(invite.createdAt)}`"
                 @click="askStop(invite)"
               >
-                Stop
+                Revoke
               </Button>
             </li>
           </ul>
@@ -351,8 +351,8 @@ async function confirmStop() {
     <Dialog v-model:open="stoppingOpen">
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Stop this link?</DialogTitle>
-          <DialogDescription>Nobody else will be able to join using this link. Anyone who already joined will stay in the organization.</DialogDescription>
+          <DialogTitle>Revoke this link?</DialogTitle>
+          <DialogDescription>Nobody else can join with it. People who have already joined stay in the organization.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button
@@ -360,13 +360,13 @@ async function confirmStop() {
             :loading="revoking"
             @click="confirmStop"
           >
-            Stop the link
+            Revoke link
           </Button>
           <Button
             variant="ghost"
             @click="stopping = undefined"
           >
-            Keep it
+            Keep link
           </Button>
         </DialogFooter>
       </DialogContent>

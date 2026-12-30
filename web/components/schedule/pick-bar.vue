@@ -106,7 +106,7 @@ function endAt(value: unknown) {
       v-else
       class="text-sm"
     >
-      <span class="font-semibold">{{ listed }} {{ listed === 1 ? 'slot' : 'slots' }}</span> in your list. Pick another, or continue.
+      <span class="font-semibold">{{ listed }} {{ listed === 1 ? 'slot' : 'slots' }}</span> in your list. Pick another time, or continue.
     </p>
 
     <div class="flex flex-1 items-center justify-end gap-3 pe-1 max-sm:w-full">
@@ -114,7 +114,7 @@ function endAt(value: unknown) {
         v-if="slot"
         variant="ghost"
         size="icon"
-        aria-label="Clear the pick"
+        aria-label="Clear your pick"
         class="max-sm:order-first"
         @click="slot = undefined"
       >

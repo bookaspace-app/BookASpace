@@ -47,7 +47,7 @@ const toTimes = times.slice(1)
 
 const days = computed(() => selectedDays.value.map(d => d.toDate(getLocalTimeZone())))
 const hasConsecutiveDays = computed(() => consecutiveRuns(days.value).some(run => run.length > 1))
-const timeError = computed(() => !allDay.value && to.value <= from.value ? 'End time must be after the start time.' : undefined)
+const timeError = computed(() => !allDay.value && to.value <= from.value ? 'The end time must be after the start time.' : undefined)
 
 const plan = computed(() => planSlots({
   facilities: selectedFacilities.value,
@@ -77,7 +77,7 @@ function add() {
         <SheetTitle class="type-title text-xl">
           Book multiple facilities or days
         </SheetTitle>
-        <SheetDescription>Reserve multiple slots at once with a shared event name and point of contact.</SheetDescription>
+        <SheetDescription>All the bookings share one title and point of contact.</SheetDescription>
       </SheetHeader>
 
       <div class="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
@@ -115,7 +115,7 @@ function add() {
           <AppSwitchField
             v-model="allDay"
             label="All day"
-            description="Midnight to midnight"
+            description="From midnight to midnight"
           />
 
           <div
@@ -173,12 +173,12 @@ function add() {
           <AppSwitchField
             v-if="hasConsecutiveDays"
             v-model="split"
-            label="Split multi-day bookings"
+            label="Book each day separately"
             :description="split
-              ? 'Each day is booked separately.'
+              ? 'Consecutive days become one booking per day.'
               : allDay
-                ? 'Consecutive days are booked as one continuous booking.'
-                : 'Consecutive days are booked as one continuous booking, from the start time on the first day to the end time on the last.'"
+                ? 'Consecutive days become one continuous booking.'
+                : 'Consecutive days become one booking, from the start time on the first day to the end time on the last.'"
           />
         </div>
 
@@ -190,14 +190,14 @@ function add() {
             <span
               v-if="clashCount"
               class="text-sm font-medium text-destructive"
-            >{{ clashCount === 1 ? '1 conflicting slot' : `${clashCount} conflicting slots` }}</span>
+            >{{ clashCount === 1 ? '1 conflict' : `${clashCount} conflicts` }}</span>
           </div>
 
           <p
             v-if="!preview.length"
             class="text-sm text-muted-foreground"
           >
-            Select at least one facility and date to preview slots.
+            Choose at least one facility and one day to see the bookings here.
           </p>
 
           <BookingSlotList
@@ -212,7 +212,7 @@ function add() {
             v-if="plan.skipped"
             class="text-sm text-muted-foreground"
           >
-            {{ plan.skipped }} {{ plan.skipped === 1 ? 'past slot was' : 'past slots were' }} excluded.
+            {{ plan.skipped }} {{ plan.skipped === 1 ? 'time has' : 'times have' }} already passed and will not be booked.
           </p>
         </section>
       </div>
@@ -223,9 +223,9 @@ function add() {
           variant="warning"
         >
           <Icon name="lucide:triangle-alert" />
-          <AlertTitle>You can book up to {{ MAX_BATCH_SLOTS }} slots per booking.</AlertTitle>
+          <AlertTitle>You can book up to {{ MAX_BATCH_SLOTS }} slots at a time</AlertTitle>
           <AlertDescription v-if="basket.slots.value.length">
-            You already have {{ basket.slots.value.length }} selected in your list.
+            Your list already has {{ basket.slots.value.length }}.
           </AlertDescription>
         </Alert>
         <div class="flex gap-3 pb-1">

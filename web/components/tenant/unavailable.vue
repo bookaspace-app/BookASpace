@@ -30,26 +30,26 @@ async function restoreIt() {
     toast.success('Organization restored')
   }
   catch (e) {
-    toast.error('Couldn\'t restore organization', { description: getErrorReasons(e)[0] ?? 'Try again in a moment.' })
+    toast.error('Couldn\'t restore the organization', { description: getErrorReasons(e)[0] ?? 'Try again in a moment.' })
   }
 }
 
 const shown = computed(() => {
   switch (code.value) {
     case 'pending':
-      return { icon: 'lucide:hourglass', title: 'Waiting for an admin', description: 'An admin needs to approve your access before you can view this organization.' }
+      return { icon: 'lucide:hourglass', title: 'Waiting for approval', description: 'You can open this organization once an admin approves you.' }
     case 'pending-deletion':
       return {
         icon: 'lucide:trash-2',
-        title: 'This organization is to be deleted',
-        description: `An admin scheduled this organization for deletion${deletedOn.value ? `, on ${deletedOn.value} at the earliest` : ''}. Access is suspended${canRestore.value ? ', but you can restore it' : ', and any admin can restore it'}.`,
+        title: 'This organization is scheduled for deletion',
+        description: `It will be deleted${deletedOn.value ? ` on or after ${deletedOn.value}` : ' soon'}, and nobody can use it until then. ${canRestore.value ? 'You can still restore it.' : 'An admin can still restore it.'}`,
       }
     case 'unavailable':
-      return { icon: 'lucide:circle-slash', title: 'This organization isn\'t available', description: 'It has been temporarily suspended. Check with an administrator.' }
+      return { icon: 'lucide:circle-slash', title: 'This organization isn\'t available', description: 'It has been suspended. Ask an admin for details.' }
     default:
       return status.value === 404
-        ? { icon: 'lucide:circle-slash', title: 'There is no such organization', description: 'This organization doesn\'t exist, or you might not be a member.' }
-        : { icon: 'lucide:circle-slash', title: 'Something went wrong', description: 'Please try again in a moment.' }
+        ? { icon: 'lucide:circle-slash', title: 'Organization not found', description: 'It doesn\'t exist, or you are not a member.' }
+        : { icon: 'lucide:circle-slash', title: 'Something went wrong', description: 'Try again in a moment.' }
   }
 })
 </script>
@@ -63,7 +63,7 @@ const shown = computed(() => {
         @click="restoreIt"
       >
         <Icon name="lucide:undo-2" />
-        Restore it
+        Restore organization
       </Button>
       <Button
         as-child

@@ -54,7 +54,7 @@ function startEditing() {
 const { mutateAsync: save, isPending: saving } = usePutOrgBookingsById()
 
 function validate(values: typeof state): FormError[] {
-  return values.title.trim() ? [] : [{ name: 'title', message: 'Title is required.' }]
+  return values.title.trim() ? [] : [{ name: 'title', message: 'Enter a title.' }]
 }
 
 const fields = new Set(['title', 'description', 'contactName', 'contactPhone', 'startDateTime', 'endDateTime'])
@@ -93,7 +93,7 @@ async function submit() {
 
     // What isn't about a field is said by itself
     const reasons = getErrorReasons(e).filter(reason => !onFields.some(p => p.message === reason))
-    problems.value = reasons.length || onFields.length ? reasons : [getErrorStatus(e) === 403 ? 'You can only edit bookings made by you or your team.' : 'Couldn\'t save changes. Please try again.']
+    problems.value = reasons.length || onFields.length ? reasons : [getErrorStatus(e) === 403 ? 'You can only edit bookings that you or your team made.' : 'Couldn\'t save the changes. Try again.']
   }
 }
 
@@ -126,7 +126,7 @@ async function cancelBooking() {
     await router.push(path())
   }
   catch {
-    toast.error('Couldn\'t cancel booking', { description: 'This booking may have already been cancelled.' })
+    toast.error('Couldn\'t cancel the booking', { description: 'It may already be cancelled.' })
     cancelling.value = false
     await invalidateBookings(slug.value)
   }
@@ -147,7 +147,7 @@ const details = computed(() => {
     { label: 'Description', value: b.description },
     { label: 'Point of contact', value: [b.contactName, b.contactPhone].filter(Boolean).join(', ') },
     { label: 'Booked by', value: b.bookedBy.displayName },
-    { label: 'Last changed by', value: b.updatedBy?.displayName },
+    { label: 'Last edited by', value: b.updatedBy?.displayName },
   ].filter(d => d.value)
 })
 </script>
@@ -177,7 +177,7 @@ const details = computed(() => {
           <Icon name="lucide:calendar-x" />
         </EmptyMedia>
         <EmptyTitle>Booking not found</EmptyTitle>
-        <EmptyDescription>This booking may have been cancelled or belongs to another organization.</EmptyDescription>
+        <EmptyDescription>It may have been cancelled, or it belongs to another organization.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button
@@ -256,7 +256,7 @@ const details = computed(() => {
           v-else
           class="text-sm text-muted-foreground"
         >
-          Only {{ booking.bookedBy.displayName }}, their team and admins can change this.
+          Only {{ booking.bookedBy.displayName }}, their team and admins can edit this booking.
         </p>
       </template>
 
@@ -330,7 +330,7 @@ const details = computed(() => {
               v-if="hasStarted"
               class="-mb-2 text-sm text-muted-foreground sm:col-span-2"
             >
-              {{ isOver ? 'This booking has ended and its time can no longer be changed.' : 'This booking has started. You can only modify the end time.' }}
+              {{ isOver ? 'This booking has ended, so its time cannot be changed.' : 'This booking has started, so only its end time can be changed.' }}
             </p>
             <AppField
               v-slot="{ control }"
@@ -367,7 +367,7 @@ const details = computed(() => {
               class="sm:col-span-2"
             >
               <Icon name="lucide:circle-alert" />
-              <AlertTitle>Couldn't save changes</AlertTitle>
+              <AlertTitle>Couldn't save the changes</AlertTitle>
               <AlertDescription>
                 <p
                   v-for="problem in problems"
@@ -401,7 +401,7 @@ const details = computed(() => {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Cancel this booking?</DialogTitle>
-          <DialogDescription>The time slot will be released for others to book. Anyone notified of this booking will be told it was cancelled.</DialogDescription>
+          <DialogDescription>Others can then book this time. Anyone who was notified of the booking is told that it was cancelled.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button

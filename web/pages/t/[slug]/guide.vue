@@ -18,25 +18,25 @@ const walkthrough = computed(() => ({ path: path('book'), state: { tour: true } 
 const afterwards = computed(() => [
   {
     title: 'Bookings',
-    description: 'What is booked from now on, day by day. "Only mine" shows just yours, and Past what has been.',
+    description: 'Upcoming bookings, day by day. Use "Only mine" to see yours, and "Past" to see earlier ones.',
     icon: 'lucide:calendar-days',
     to: path(),
   },
   {
     title: 'Timeline',
-    description: 'Every facility on one day, side by side. Press a free time to book it.',
+    description: 'Every facility on one page. Press a free time to book it.',
     icon: 'lucide:chart-gantt',
     to: path('timeline'),
   },
   {
-    title: 'Changing or cancelling',
-    description: 'Open any booking from the list or calendar to view, update, or cancel it.',
+    title: 'Edit or cancel',
+    description: 'Open a booking from the list or the calendar. You can edit or cancel your own and your team\'s.',
     icon: 'lucide:pencil',
     to: path(),
   },
   {
     title: 'Telegram',
-    description: 'Get booking alerts on Telegram by connecting your account.',
+    description: 'Connect Telegram on your account page to receive booking notifications.',
     icon: 'simple-icons:telegram',
     to: '/account',
   },
@@ -51,13 +51,13 @@ const plays = ref(0)
     <div class="w-full max-w-3xl space-y-10 pb-2">
       <section>
         <p class="max-w-prose text-lg text-pretty">
-          Reserve a facility{{ org ? ` at ${org.name}` : '' }} in a couple of clicks. Nothing is confirmed until you submit, so feel free to test it out.
+          To book a facility{{ org ? ` at ${org.name}` : '' }}, pick a time on the calendar, add the details and confirm. Nothing is booked until you confirm, so you can try it out first.
         </p>
         <div class="mt-5 flex flex-wrap gap-4">
           <Button as-child>
             <NuxtLink :to="walkthrough">
               <Icon name="lucide:route" />
-              Walk me through it
+              Take the tour
             </NuxtLink>
           </Button>
           <Button
@@ -77,10 +77,10 @@ const plays = ref(0)
           <span class="step__number">1</span>
           <div class="step__body">
             <h3 class="type-title text-lg">
-              Pick a facility type
+              Choose a facility type
             </h3>
             <p class="step__text">
-              Press <strong>Book a space</strong> and choose a type at the top. Each facility of that type gets a column on the calendar.
+              Press <strong>Book a space</strong>, then choose a type at the top. Each facility of that type has its own column on the calendar.
             </p>
           </div>
         </li>
@@ -89,11 +89,11 @@ const plays = ref(0)
           <span class="step__number">2</span>
           <div class="step__body">
             <h3 class="type-title text-lg">
-              Go to the day
+              Choose a day
             </h3>
             <p class="step__text">
-              Use the arrows above the calendar, or <strong>Week</strong> to see seven days at once. Times are in {{ timeZone }}, where
-              {{ org?.name ?? 'the organization' }} is.
+              Use the arrows above the calendar to change the day, or press <strong>Week</strong> to see seven days. All times are in
+              {{ timeZone }}, the time zone of {{ org?.name ?? 'your organization' }}.
             </p>
           </div>
         </li>
@@ -103,24 +103,24 @@ const plays = ref(0)
           <div class="step__body flex flex-col gap-x-8 gap-y-5 sm:flex-row">
             <div class="min-w-0 flex-1">
               <h3 class="type-title text-lg">
-                Drag out the time
+                Drag to pick a time
               </h3>
               <p
                 v-if="touch"
                 class="step__text"
               >
-                Touch where it starts, in the facility's column, and <strong>hold for half a second</strong>. Then drag down to where it ends,
-                and let go. A quick swipe scrolls the calendar instead, and a tap on its own doesn't pick anything.
+                In a facility's column, touch the start time and <strong>hold for half a second</strong>. Then drag down to the end time and let
+                go. A quick swipe scrolls the calendar, and a tap doesn't pick a time.
               </p>
               <p
                 v-else
                 class="step__text"
               >
-                Press where it starts, in the facility's column, <strong>keep the button down</strong>, and drag down to where it ends. A click
-                on its own doesn't pick anything.
+                In a facility's column, press on the start time, <strong>keep the button down</strong>, and drag down to the end time. A click
+                doesn't pick a time.
               </p>
               <p class="step__text">
-                Can't drag? <strong>Book multiple</strong> lets you choose the times from a list instead.
+                To choose times from a list instead, use <strong>Book multiple</strong>.
               </p>
             </div>
 
@@ -159,7 +159,7 @@ const plays = ref(0)
                 @click="plays++"
               >
                 <Icon name="lucide:rotate-ccw" />
-                Play it again
+                Play again
               </Button>
             </div>
           </div>
@@ -169,11 +169,11 @@ const plays = ref(0)
           <span class="step__number">4</span>
           <div class="step__body">
             <h3 class="type-title text-lg">
-              Adjust it
+              Adjust the time
             </h3>
             <p class="step__text">
-              Drag the time to move it{{ touch ? ', after holding it for a moment' : '' }}. Drag the bar along its bottom to change when it ends.
-              <strong>All day</strong> stretches it from midnight to midnight.
+              {{ touch ? 'Hold your pick for a moment, then drag to move it.' : 'Drag your pick to move it.' }} Drag the bar at the bottom to change the end time.
+              <strong>All day</strong> extends it from midnight to midnight.
             </p>
           </div>
         </li>
@@ -182,10 +182,10 @@ const plays = ref(0)
           <span class="step__number">5</span>
           <div class="step__body">
             <h3 class="type-title text-lg">
-              Booking multiple slots? Add to list
+              Add more slots if you need them
             </h3>
             <p class="step__text">
-              Click <strong>Add to list</strong> to save the time slot you picked and choose another. You can also use <strong>Book multiple</strong> to pick several facilities or dates at once. All slots are submitted together under the same event name and point of contact.
+              Press <strong>Add to list</strong> to save your pick and choose another. To pick several facilities or days at once, use <strong>Book multiple</strong>. All the slots are booked together with one title and one point of contact.
             </p>
           </div>
         </li>
@@ -197,7 +197,7 @@ const plays = ref(0)
               Confirm
             </h3>
             <p class="step__text">
-              Fill in the event name and point of contact, then click <strong>Confirm</strong>. If any slot clashes with an existing booking, remove it before confirming.
+              Enter a title and a point of contact, then press <strong>Confirm</strong>. If a slot conflicts with an existing booking, remove it first.
             </p>
           </div>
         </li>
@@ -208,7 +208,7 @@ const plays = ref(0)
           id="guide-afterwards"
           class="type-title text-xl"
         >
-          Once you've booked
+          After you book
         </h2>
         <ul class="mt-3 -mx-(--gutter) divide-y divide-border border-y border-border">
           <li
@@ -238,7 +238,7 @@ const plays = ref(0)
 
       <div class="flex flex-wrap items-center justify-between gap-4">
         <p class="text-sm text-muted-foreground">
-          Ready to start? Take a guided walkthrough on the calendar.
+          The tour shows you each step on the calendar.
         </p>
         <Button
           variant="outline"
@@ -247,7 +247,7 @@ const plays = ref(0)
         >
           <NuxtLink :to="walkthrough">
             <Icon name="lucide:route" />
-            Walk me through it
+            Take the tour
           </NuxtLink>
         </Button>
       </div>

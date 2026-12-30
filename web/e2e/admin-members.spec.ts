@@ -103,7 +103,7 @@ test.describe('who is there', () => {
     await expect(row(page, 'Sam Lee')).toBeVisible()
     await expect(page.getByTestId('member-name').nth(0)).toHaveText('Alex Chan')
     await expect(page.getByTestId('member-name').nth(1)).toHaveText('Casey Wong')
-    await expect(page.getByText('2 people are waiting to be let in')).toHaveCount(1)
+    await expect(page.getByText('2 people are waiting for approval')).toHaveCount(1)
     await expect(row(page, 'REC Goh')).toHaveCount(0)
   })
 
@@ -126,7 +126,7 @@ test.describe('who is there', () => {
 
     await expect(row(page, 'REC Goh')).toBeVisible()
     expect(calls.filter(c => c.key === 'GET /t/acme/members').at(-1)!.query.includeRemoved).toBe('true')
-    await expect(page.getByRole('button', { name: 'Let REC Goh back in' })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Restore REC Goh' })).toHaveCount(1)
   })
 
   test('who is looked for is found by their team, and nobody found is said', async ({ page, goto, api }) => {
@@ -141,7 +141,7 @@ test.describe('who is there', () => {
     await expect(row(page, 'Alex Chan')).toHaveCount(1)
 
     await page.getByLabel('Search people').fill('zzz')
-    await expect(page.getByText('Nobody matches.')).toBeVisible()
+    await expect(page.getByText('No people match your search')).toBeVisible()
   })
 
   test('nobody is said, with what to do', async ({ page, goto, api }) => {
@@ -149,7 +149,7 @@ test.describe('who is there', () => {
 
     await goto('/t/acme/admin/members', { waitUntil: 'hydration' })
 
-    await expect(page.getByText('There is nobody yet.')).toBeVisible()
+    await expect(page.getByText('No people yet')).toBeVisible()
   })
 })
 
@@ -159,14 +159,14 @@ test.describe('letting in', () => {
     const calls = await api(routes)
     await goto('/t/acme/admin/members', { waitUntil: 'hydration' })
 
-    await page.getByRole('button', { name: 'Let Alex Chan in' }).click()
+    await page.getByRole('button', { name: 'Approve Alex Chan' }).click()
 
     await expect(page.getByText('2 people are waiting')).toHaveCount(0)
     expect(sent(calls, 'PUT', 'm3')).toEqual([expect.objectContaining({ membership: 'In', displayName: 'Alex Chan', role: 'Member', teamId: 'u2', notificationScope: 'Team' })])
     expect(state.members.find(m => m.id === 'm3')!.status).toBe('Active')
     await expect(row(page, 'Alex Chan').getByText('Active')).toHaveCount(1)
     // Who is left waiting is said to be
-    await expect(page.getByText('Somebody is waiting to be let in')).toHaveCount(1)
+    await expect(page.getByText('1 person is waiting for approval')).toHaveCount(1)
   })
 
   test('somebody turned away can be let back in', async ({ page, goto, api }) => {
@@ -174,14 +174,14 @@ test.describe('letting in', () => {
     const calls = await api(routes)
     await goto('/t/acme/admin/members', { waitUntil: 'hydration' })
 
-    await page.getByRole('button', { name: 'Turn Casey Wong away' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Turn away', exact: true }).click()
+    await page.getByRole('button', { name: 'Decline Casey Wong' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click()
     await expect(row(page, 'Casey Wong')).toHaveCount(0)
     expect(sent(calls, 'PUT', 'm4')[0].membership).toBe('Removed')
     expect(state.members.find(m => m.id === 'm4')!.status).toBe('Removed')
 
     await page.getByRole('switch', { name: 'Show removed' }).click()
-    await page.getByRole('button', { name: 'Let Casey Wong back in' }).click()
+    await page.getByRole('button', { name: 'Restore Casey Wong' }).click()
 
     await expect(row(page, 'Casey Wong').getByText('Active')).toBeVisible()
     expect(sent(calls, 'PUT', 'm4')[1].membership).toBe('In')
@@ -193,7 +193,7 @@ test.describe('changing somebody', () => {
     const calls = await api(organization().routes)
     await goto('/t/acme/admin/members', { waitUntil: 'hydration' })
 
-    await page.getByRole('button', { name: 'Change Jordan Kim' }).click()
+    await page.getByRole('button', { name: 'Edit Jordan Kim' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue('Jordan Kim')
     await expect(dialog.getByLabel('Phone number')).toHaveValue('+6598765432')
@@ -202,8 +202,8 @@ test.describe('changing somebody', () => {
     await page.getByRole('option', { name: 'Admin' }).click()
     await dialog.getByRole('combobox', { name: 'Team' }).click()
     await page.getByRole('option', { name: 'Design team' }).click()
-    await dialog.getByRole('combobox', { name: 'Tell them about' }).click()
-    await page.getByRole('option', { name: 'Every booking' }).click()
+    await dialog.getByRole('combobox', { name: 'Telegram notifications' }).click()
+    await page.getByRole('option', { name: 'All bookings' }).click()
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()
 
     await expect(dialog).toHaveCount(0)
@@ -215,7 +215,7 @@ test.describe('changing somebody', () => {
     await api(organization().routes)
     await goto('/t/acme/admin/members', { waitUntil: 'hydration' })
 
-    await page.getByRole('button', { name: 'Change Jordan Kim' }).click()
+    await page.getByRole('button', { name: 'Edit Jordan Kim' }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Phone number').fill('+65 9123 4567')
     // Saved from the field rather than with the button: once a field has been left, the form looks at it again 300 ms after it was typed in,
@@ -229,12 +229,12 @@ test.describe('changing somebody', () => {
     const calls = await api(organization().routes)
     await goto('/t/acme/admin/members', { waitUntil: 'hydration' })
 
-    await page.getByRole('button', { name: 'Change Robin Ong' }).click()
+    await page.getByRole('button', { name: 'Edit Robin Ong' }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Phone number').fill('')
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()
 
-    await expect(dialog.getByText('A phone number is needed')).toBeVisible()
+    await expect(dialog.getByText('Enter a phone number.')).toBeVisible()
     expect(sent(calls, 'PUT', 'm5')).toHaveLength(0)
   })
 
@@ -242,7 +242,7 @@ test.describe('changing somebody', () => {
     await api(organization().routes)
     await goto('/t/acme/admin/members', { waitUntil: 'hydration' })
 
-    await page.getByRole('button', { name: 'Change Sam Lee' }).click()
+    await page.getByRole('button', { name: 'Edit Sam Lee' }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('combobox', { name: 'Role' }).click()
     await page.getByRole('option', { name: 'Member' }).click()
@@ -260,8 +260,8 @@ test('adding somebody needs a name and a number, and they are listed as not yet 
   await page.getByRole('button', { name: 'Add', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Add', exact: true }).click()
-  await expect(dialog.getByText('The name has to be between 1 and 200 characters.')).toBeVisible()
-  await expect(dialog.getByText('A phone number is needed')).toHaveCount(1)
+  await expect(dialog.getByText('Enter a name of 1 to 200 characters.')).toBeVisible()
+  await expect(dialog.getByText('Enter a phone number.')).toHaveCount(1)
   expect(sent(calls, 'POST')).toHaveLength(0)
 
   await dialog.getByLabel('Name', { exact: true }).fill('ME Tan')
@@ -270,8 +270,8 @@ test('adding somebody needs a name and a number, and they are listed as not yet 
   await dialog.getByLabel('Phone number').press('Enter')
   // What is not a phone number is said by the API, and what the form said before is gone
   await expect(dialog.getByText('That is not a phone number.')).toBeVisible()
-  await expect(dialog.getByText('The name has to be between 1 and 200 characters.')).toHaveCount(0)
-  await expect(dialog.getByText('A phone number is needed')).toHaveCount(0)
+  await expect(dialog.getByText('Enter a name of 1 to 200 characters.')).toHaveCount(0)
+  await expect(dialog.getByText('Enter a phone number.')).toHaveCount(0)
 
   await dialog.getByLabel('Phone number').fill('9123 0000')
   await dialog.getByLabel('Phone number').press('Enter')

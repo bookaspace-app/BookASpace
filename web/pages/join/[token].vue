@@ -53,7 +53,7 @@ async function join() {
       await queryClient.invalidateQueries({ queryKey: [{ url: '/invites/:token' }] })
     }
     else {
-      toast.error('Couldn\'t join', { description: 'Something went wrong. Try again.' })
+      toast.error('Couldn\'t join', { description: 'Try again in a moment.' })
     }
   }
 }
@@ -67,14 +67,14 @@ async function join() {
     >
       <Icon name="lucide:users-round" />
       <AlertTitle>This organization is full</AlertTitle>
-      <AlertDescription>The organization has reached its member limit. An admin needs to remove someone before new members can join.</AlertDescription>
+      <AlertDescription>It has reached its member limit. An admin must remove a member before anyone else can join.</AlertDescription>
     </Alert>
 
     <AppNotice
       v-if="outcome"
       icon="lucide:hourglass"
       :title="`You asked to join ${outcome.name}`"
-      description="An admin needs to approve your request before you can start booking. You can safely leave this page while waiting."
+      description="You can book once an admin approves your request. You can leave this page while you wait."
     >
       <Button
         as-child
@@ -87,8 +87,8 @@ async function join() {
     <AppNotice
       v-else-if="removed"
       icon="lucide:triangle-alert"
-      title="You've been removed from this organization"
-      description="Ask an admin if you need access restored."
+      title="You were removed from this organization"
+      description="Ask an admin to restore your access."
     />
 
     <Skeleton
@@ -100,7 +100,7 @@ async function join() {
       v-else-if="error || !invite"
       icon="lucide:link-2-off"
       title="This link doesn't work"
-      description="This invite link has expired, was used up, or was stopped. Ask an admin for a new link."
+      description="It has expired, been revoked or reached its limit. Ask an admin for a new one."
     >
       <Button
         as-child
@@ -116,7 +116,7 @@ async function join() {
           Join {{ invite.organizationName }}
         </h1>
         <p class="mt-2 text-muted-foreground">
-          {{ invite.requiresApproval ? 'An admin will need to approve you before you can start booking.' : 'You will be added to the organization right away.' }}
+          {{ invite.requiresApproval ? 'An admin must approve you before you can book.' : 'You can book as soon as you join.' }}
         </p>
       </div>
 
@@ -127,7 +127,7 @@ async function join() {
         <AppField
           v-slot="{ control }"
           label="Your name"
-          description="How your name will appear to other members. Defaults to your account name."
+          description="Other members see this name."
         >
           <Input
             v-bind="control"

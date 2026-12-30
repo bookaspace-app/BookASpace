@@ -160,7 +160,7 @@ export function layoutTimeline<B extends TimelineBooking>(input: TimelineInput<B
 
     let row = rows.get(booking.facilityId)
     if (!row) {
-      row = { facilityId: booking.facilityId, name: booking.facilityName ?? 'A facility that is gone', group: 'Other', blocks: [] }
+      row = { facilityId: booking.facilityId, name: booking.facilityName ?? 'Deleted facility', group: 'Other', blocks: [] }
       rows.set(booking.facilityId, row)
     }
 

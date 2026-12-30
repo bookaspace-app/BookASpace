@@ -23,32 +23,32 @@ const github: HomeLink = {
 const features = [
   {
     title: 'See what\'s available at a glance',
-    description: 'A timeline of every facility, by the day or the week, grouped by type. Spot an open slot in seconds instead of asking around.',
+    description: 'See every facility on one timeline, grouped by type, for 1 to 30 days at a time. Free times stand out, so nobody has to ask around.',
     icon: 'lucide:calendar-range',
   },
   {
     title: 'Drag to book',
-    description: 'Drag across an open stretch of the calendar, add the details, and it\'s booked. A built-in walkthrough shows new people how.',
+    description: 'Drag across a free time on the calendar, add the details and confirm. A guided tour shows new members how.',
     icon: 'lucide:mouse-pointer-click',
   },
   {
     title: 'No double bookings',
-    description: 'Every booking is checked against the ones already made, so a facility is never booked twice for the same time.',
+    description: 'Every booking is checked against existing ones, so a facility cannot be booked twice for the same time.',
     icon: 'lucide:shield-check',
   },
   {
     title: 'Book several at once',
-    description: 'Pick several facilities and days in one go. They\'re booked together, or not at all if any of them clashes.',
+    description: 'Choose several facilities and days, then book them together. If one conflicts with an existing booking, none are booked until you resolve it.',
     icon: 'lucide:layers',
   },
   {
     title: 'Telegram notifications',
-    description: 'Hear about new, changed and cancelled bookings on Telegram, for your own team or the whole organization.',
+    description: 'Receive a Telegram message when a booking is made, changed or cancelled, for your team or the whole organization.',
     icon: 'simple-icons:telegram',
   },
   {
     title: 'Google Calendar sync',
-    description: 'Copy every booking to your organization\'s Google Calendar, and keep it up to date as bookings change.',
+    description: 'Bookings appear in your organization\'s Google Calendar and update there when they change.',
     icon: 'lucide:calendar-sync',
   },
 ]
@@ -58,20 +58,20 @@ const hosting = [
   {
     title: 'Hosted for you',
     badge: 'Free forever',
-    description: 'Sign up at bookaspace.app and create your organization. We run the servers.',
+    description: 'Create your organization at bookaspace.app. We run the servers.',
     points: [
       'A free plan that never expires',
-      'Nothing to install or update',
+      'No installation or updates',
     ],
   },
   {
     title: 'On your own servers',
     badge: 'Open source',
-    description: 'The code for the API and the web app is on GitHub. Run it on your own infrastructure, so your data stays with you, and change it as you need.',
+    description: 'The code for the API and the web app is on GitHub. Run it on your own infrastructure, keep your data there, and change the code to suit you.',
     points: [
-      'The API comes with a Dockerfile and stores its data in TiDB',
-      'You set the limits on facilities, members and bookings',
-      'The README covers setup and deployment',
+      'A Dockerfile for the API, with data stored in TiDB',
+      'Your own limits on facilities, members and bookings',
+      'Setup and deployment instructions in the README',
     ],
   },
 ]
@@ -79,38 +79,38 @@ const hosting = [
 const steps = [
   {
     title: 'Create your organization',
-    description: 'Give it a name and an address, pick its time zone, and you\'re its first admin.',
+    description: 'Choose a name, a web address and a time zone. You become the first admin.',
   },
   {
     title: 'Add facilities and people',
-    description: 'List what can be booked, group people into teams, and share an invite link to bring them in.',
+    description: 'List the spaces people can book, set up your teams, and share an invite link.',
   },
   {
     title: 'Start booking',
-    description: 'Everyone sees what\'s available and books it from a phone, tablet or computer, with nothing to install.',
+    description: 'Members see what is free and book it from a phone, tablet or computer.',
   },
 ]
 
 const adminTools = [
   {
     title: 'Teams and roles',
-    description: 'Group people into teams, and choose who can manage facilities, people and settings.',
+    description: 'Group members into teams. Admins manage the facilities, members and settings.',
   },
   {
     title: 'Invite links with approval',
-    description: 'People join with a link, instantly or once an admin approves them.',
+    description: 'Anyone with the link can join, either immediately or after an admin approves them.',
   },
   {
-    title: 'A full history',
-    description: 'See who changed what, and when, in the organization\'s audit history.',
+    title: 'Change history',
+    description: 'See who changed a setting, facility, team or member, and when.',
   },
   {
-    title: 'Your data, any time',
-    description: 'Download a copy of everything kept about your organization whenever you need it.',
+    title: 'Data export',
+    description: 'Download your organization\'s members, bookings and history as a JSON file at any time.',
   },
   {
-    title: 'Your time zone',
-    description: 'Bookings follow the organization\'s clock, wherever people book from.',
+    title: 'One time zone',
+    description: 'Every booking uses the organization\'s time zone, even when it is made from another one.',
   },
 ]
 
@@ -118,22 +118,22 @@ const useCases = [
   {
     title: 'Schools and universities',
     icon: 'lucide:school',
-    description: 'Classrooms, labs, lecture theatres, studios and halls, shared fairly between departments, clubs and student groups.',
+    description: 'Classrooms, labs, lecture theatres and halls shared by departments, clubs and student groups.',
   },
   {
     title: 'Sports clubs and leisure',
     icon: 'lucide:volleyball',
-    description: 'Courts, pitches, pools and gyms, booked by teams and members without the clashes.',
+    description: 'Courts, pitches, pools and gyms booked by teams and individual members.',
   },
   {
     title: 'Offices and coworking',
     icon: 'lucide:presentation',
-    description: 'Meeting rooms, focus booths and event spaces for teams that share a floor or a building.',
+    description: 'Meeting rooms, focus booths and event spaces for teams that share a building.',
   },
   {
     title: 'Teams and associations',
     icon: 'lucide:wrench',
-    description: 'Workshops, training rooms and meeting spaces shared between teams, with every booking planned and on the record.',
+    description: 'Workshops, training rooms and meeting spaces shared by several teams.',
   },
   {
     title: 'Communities and residences',
@@ -143,54 +143,54 @@ const useCases = [
   {
     title: 'Churches and non-profits',
     icon: 'lucide:church',
-    description: 'Halls, rooms and studios shared between ministries, volunteers and programmes.',
+    description: 'Halls, rooms and studios shared by ministries, volunteers and community programmes.',
   },
 ]
 
 const faqs = [
   {
     label: 'What is Book A Space?',
-    content: 'Book A Space is an open source facility booking system for organizations that share spaces. Members see what\'s available and book rooms, courts, halls and other facilities in a few taps, and admins decide what can be booked and who can book it. You can host it yourself, or use the hosted version on its free plan.',
+    content: 'Book A Space is an open source facility booking system for organizations that share spaces. Members see which rooms, courts and halls are free and book them online. Admins decide what can be booked and by whom. You can host it yourself or use the hosted version on its free plan.',
   },
   {
     label: 'Is Book A Space free?',
-    content: 'Yes. The hosted version has a free plan that never expires, and the code is free to download and run on your own servers.',
+    content: 'Yes. The hosted version has a free plan that never expires. The code is also free to download and run on your own servers.',
   },
   {
     label: 'Is Book A Space open source?',
-    content: 'Yes. The code for the API and the web app is public on GitHub, at github.com/bookaspace-app/BookASpace. You can run it yourself and change it to fit how your organization books.',
+    content: 'Yes. The code for the API and the web app is public on GitHub, at github.com/bookaspace-app/BookASpace. You can run it yourself and change it to suit your organization.',
   },
   {
     label: 'Can I self-host Book A Space?',
-    content: 'Yes. The API is a Kotlin app with a Dockerfile, the web app is built with Nuxt, and everything is stored in a TiDB database. You will also need a Telegram bot for notifications and a Clerk account for sign-in. The README on GitHub covers setup and deployment, and when you host it yourself you set your own limits on facilities, members and bookings.',
+    content: 'Yes. The API is a Kotlin app with a Dockerfile, the web app is built with Nuxt, and the data is stored in TiDB. You also need a Telegram bot for notifications and a Clerk account for sign-in. The README on GitHub covers setup and deployment. You set your own limits on facilities, members and bookings.',
   },
   {
     label: 'Do I have to host it myself?',
-    content: 'No. Book A Space is also a hosted facility booking platform (SaaS) at bookaspace.app. Sign up, create your organization and start on the free plan. We run the servers, so there is nothing to install.',
+    content: 'No. Book A Space is also a hosted facility booking platform (SaaS) at bookaspace.app. Sign up, create your organization and start on the free plan. We run the servers, so you have nothing to install.',
   },
   {
     label: 'What kinds of facilities can I manage?',
-    content: 'Anything that is booked by the hour: meeting rooms, classrooms, sports courts, halls, labs, studios, workshops and more. Facilities are grouped by type, and you can customize time slot durations and intervals.',
+    content: 'Any space that is booked by time, such as meeting rooms, classrooms, sports courts, halls, labs, studios and workshops. You can group facilities by type and set the shortest booking to 15 minutes, 30 minutes or 1 hour.',
   },
   {
     label: 'How does Book A Space prevent double bookings?',
-    content: 'Every booking is checked against the bookings already made for that facility before it goes through. When several slots are booked together, they are made all at once or not at all, so nobody is left with half a plan.',
+    content: 'Before a booking is made, it is checked against the existing bookings for that facility. When you book several slots together, they are made all at once or not at all.',
   },
   {
     label: 'How do people join my organization?',
-    content: 'Share an invite link. You can allow immediate joins or require administrator approval, and admins can also add members directly by phone number.',
+    content: 'Share an invite link. People can join immediately, or you can require an admin to approve them first. Admins can also add members by phone number.',
   },
   {
     label: 'Does it work on my phone?',
-    content: 'Yes. Book A Space runs in the browser on any phone, tablet or computer, with nothing to install, and it was designed for booking from a phone first.',
+    content: 'Yes. Book A Space runs in the browser on phones, tablets and computers, so you have nothing to install.',
   },
   {
     label: 'Does it handle time zones?',
-    content: 'Yes. Every booking follows your organization\'s time zone, so a 9:00 slot means 9:00 where your facilities are, wherever people book from.',
+    content: 'Yes. Every booking uses your organization\'s time zone, so 9:00 means 9:00 where your facilities are.',
   },
   {
     label: 'Can I get my data out?',
-    content: 'Yes. Admins can export organization data at any time, and members can download their own personal account information.',
+    content: 'Yes. Admins can export the organization\'s data at any time, and members can download their own.',
   },
 ]
 
@@ -302,7 +302,7 @@ useHead({
             A room booking system everybody can use
           </h2>
           <p class="text-pretty text-muted-foreground lg:text-lg">
-            Move bookings out of spreadsheets, group chats and paper sign-up sheets, and onto one calendar that everybody can check.
+            Replace spreadsheets, group chats and paper sign-up sheets with one calendar that everybody can see.
           </p>
         </div>
 
@@ -340,7 +340,7 @@ useHead({
             Set up in three steps
           </h2>
           <p class="text-pretty text-muted-foreground lg:text-lg">
-            Bring your facilities and your people into one place, and let everybody book what they need.
+            Create an organization, add your facilities and members, and start taking bookings.
           </p>
         </div>
 
@@ -377,7 +377,7 @@ useHead({
             Decide who can book what
           </h2>
           <p class="text-pretty text-muted-foreground lg:text-lg">
-            Set up teams and facilities, choose who can book each one, and let Book A Space keep the record.
+            Open a facility to everyone, or limit it to the teams you choose.
           </p>
         </div>
 
@@ -416,7 +416,7 @@ useHead({
             Facility booking for any organization that shares space
           </h2>
           <p class="text-pretty text-muted-foreground lg:text-lg">
-            If people in your organization take turns with the same spaces, Book A Space can manage the bookings.
+            Use it wherever people take turns with the same rooms, courts or labs.
           </p>
         </div>
 
@@ -454,7 +454,7 @@ useHead({
             Host it yourself, or let us host it for free
           </h2>
           <p class="text-pretty text-muted-foreground lg:text-lg">
-            Book A Space is open source, and the hosted version runs the same code.
+            Both options run the same open source code.
           </p>
         </div>
 
@@ -511,7 +511,7 @@ useHead({
             Frequently asked questions
           </h2>
           <p class="text-pretty text-muted-foreground lg:text-lg">
-            Common questions about setting up and using Book A Space.
+            Pricing, hosting, setup and everyday use.
           </p>
         </div>
 
@@ -557,7 +557,7 @@ useHead({
             Ready to stop double booking?
           </h2>
           <p class="mt-3 max-w-xl text-pretty lg:text-lg">
-            Start on the free hosted plan, or get the code from GitHub and run it yourself.
+            Start on the free hosted plan, or run the code on your own servers.
           </p>
         </div>
         <!-- Neither is orange, on orange -->

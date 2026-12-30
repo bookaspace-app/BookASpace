@@ -37,15 +37,15 @@ const limitReached = ref(false)
 function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
   if (values.name.trim().length < 2) {
-    errors.push({ name: 'name', message: 'Give it a name of at least 2 characters.' })
+    errors.push({ name: 'name', message: 'Enter a name of at least 2 characters.' })
   }
 
   if (!isValidSlug(values.slug)) {
-    errors.push({ name: 'slug', message: 'Use 3 to 63 lower case letters, digits and hyphens, starting and ending with a letter or digit.' })
+    errors.push({ name: 'slug', message: 'Use 3 to 63 lowercase letters, numbers and hyphens. Start and end with a letter or number.' })
   }
 
   if (!/^[0-9]{1,4}$/.test(values.defaultCountryCode)) {
-    errors.push({ name: 'defaultCountryCode', message: 'The calling code is 1 to 4 digits, without a plus.' })
+    errors.push({ name: 'defaultCountryCode', message: 'Enter 1 to 4 digits, without the plus sign.' })
   }
 
   return errors
@@ -68,16 +68,16 @@ async function submit() {
       form.value?.setErrors([{ name: 'slug', message: 'That address is taken. Try another.' }])
     }
     else if (codes.includes('slug-reserved')) {
-      form.value?.setErrors([{ name: 'slug', message: 'That address is reserved. Pick another.' }])
+      form.value?.setErrors([{ name: 'slug', message: 'That address is reserved. Try another.' }])
     }
     else if (codes.includes('tenant-limit')) {
       limitReached.value = true
     }
     else if (status === 429) {
-      toast.warning('Too many requests', { description: 'Wait a moment before trying again.' })
+      toast.warning('Too many requests', { description: 'Wait a moment, then try again.' })
     }
     else {
-      toast.error('Couldn\'t create organization', { description: getErrorReasons(error)[0] ?? 'Try again in a moment.' })
+      toast.error('Couldn\'t create the organization', { description: getErrorReasons(error)[0] ?? 'Try again in a moment.' })
     }
   }
 }
@@ -99,7 +99,7 @@ async function join() {
           Create an organization
         </h1>
         <p class="mt-2 text-muted-foreground">
-          Set up a workspace for your team. You'll start as an admin, and others can join with an invite link.
+          You become its first admin and can invite others with a link.
         </p>
       </div>
 
@@ -109,7 +109,7 @@ async function join() {
       >
         <Icon name="lucide:triangle-alert" />
         <AlertTitle>Organization limit reached</AlertTitle>
-        <AlertDescription>You've created the maximum number of organizations allowed. You can still join others with an invite link.</AlertDescription>
+        <AlertDescription>You have created the maximum number of organizations. You can still join others with an invite link.</AlertDescription>
       </Alert>
 
       <AppForm
@@ -156,7 +156,7 @@ async function join() {
             v-slot="{ control }"
             label="Time zone"
             name="timeZone"
-            description="Bookings and schedules will use this time zone."
+            description="All bookings use this time zone."
           >
             <AppPicker
               v-bind="control"
@@ -193,7 +193,7 @@ async function join() {
           :loading="creating"
         >
           <Icon name="lucide:plus" />
-          Make organization
+          Create organization
         </Button>
       </AppForm>
     </section>
@@ -204,7 +204,7 @@ async function join() {
           Join with an invite link
         </h2>
         <p class="mt-1 text-sm text-muted-foreground">
-          Paste an invite link you received. An admin might need to approve you before you can start booking.
+          Paste the link you were sent. An admin may need to approve you before you can book.
         </p>
       </div>
 
@@ -216,7 +216,7 @@ async function join() {
           v-model="pasted"
           class="flex-1"
           placeholder="https://.../join/..."
-          aria-label="Link to join with"
+          aria-label="Invite link"
         />
         <Button
           type="submit"

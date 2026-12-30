@@ -25,7 +25,7 @@ function validate(): FormError[] {
   const errors: FormError[] = []
 
   if (otp.value.length !== 6) {
-    errors.push({ name: 'otp', message: 'Please enter the 6-digit code.' })
+    errors.push({ name: 'otp', message: 'Enter the 6-digit code.' })
   }
 
   return errors
@@ -52,10 +52,10 @@ onMounted(() => slots.value?.[0]?.$el.focus())
     <Card class="h-fit w-full max-w-md gap-6 py-6 sm:py-8">
       <CardHeader class="gap-2.5 sm:px-8">
         <h1 class="type-display text-3xl sm:text-4xl">
-          Enter verification code
+          Enter your code
         </h1>
         <CardDescription>
-          Enter the 6-digit code sent to your Telegram account
+          We sent a 6-digit code to your Telegram account.
         </CardDescription>
         <Badge
           v-if="displayPhone"
@@ -103,7 +103,7 @@ onMounted(() => slots.value?.[0]?.$el.focus())
             size="lg"
             :loading="isPendingVerify"
           >
-            Login
+            Log in
           </Button>
 
           <Button

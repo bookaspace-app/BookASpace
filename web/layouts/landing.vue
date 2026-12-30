@@ -28,7 +28,7 @@ const signedIn = computed(() => accounts ? isLoaded.value && isSignedIn.value ==
             <NuxtLink
               v-else
               :to="accounts ? '/sign-in' : '/auth/login'"
-            >{{ accounts ? 'Sign in' : 'Login' }}</NuxtLink>
+            >{{ accounts ? 'Sign in' : 'Log in' }}</NuxtLink>
           </Button>
         </div>
       </div>

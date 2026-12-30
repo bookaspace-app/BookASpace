@@ -11,7 +11,7 @@ const people = [
   <div
     class="border-2 border-ink bg-card"
     role="img"
-    aria-label="An organization's people in Book A Space: members in their teams with their roles, an invite link, and a request to join waiting for approval"
+    aria-label="An organization's people in Book A Space: members with their teams and roles, an invite link, and a request to join that is waiting for approval"
   >
     <div class="flex items-center gap-2.5 border-b-2 border-ink px-4 py-3">
       <p class="type-title text-lg">
@@ -44,11 +44,11 @@ const people = [
             </Badge>
           </div>
           <p class="truncate text-sm text-muted-foreground">
-            Joined with the link, for Drama
+            Joined by invite link, Drama team
           </p>
         </div>
         <!-- As the buttons are there, but they are only a picture of them -->
-        <span class="text-sm font-semibold">Let in</span>
+        <span class="text-sm font-semibold">Approve</span>
       </li>
       <li
         v-for="person in people"

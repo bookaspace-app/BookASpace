@@ -98,7 +98,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
               <SheetHeader class="h-(--header-height) justify-center border-b-2 border-ink py-0">
                 <SheetTitle>Menu</SheetTitle>
                 <SheetDescription class="sr-only">
-                  The sections of this page, and the way in
+                  Page sections and account links
                 </SheetDescription>
               </SheetHeader>
 
@@ -159,7 +159,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
         <div class="border-border py-8 max-sm:border-b sm:max-lg:col-span-2 sm:max-lg:border-b lg:border-r lg:pe-12">
           <AppLogo />
           <p class="mt-4 max-w-sm text-sm text-pretty text-muted-foreground">
-            Open source facility booking for organizations that share space. Host it yourself, or use the hosted version on its free plan.
+            Open source facility booking for organizations that share space. Host it yourself, or use the hosted version on a free plan.
           </p>
         </div>
 

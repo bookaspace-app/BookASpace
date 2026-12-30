@@ -46,10 +46,10 @@ test('with nothing done, all three are to do, each going to where it is done', a
   await expect(list(page).locator('li[data-done="false"]')).toHaveCount(3)
   await expect(step(page, 'facilities').getByRole('link', { name: 'Add facilities' })).toHaveAttribute('href', '/t/acme/admin/facilities')
   await expect(step(page, 'teams').getByRole('link', { name: 'Add teams' })).toHaveAttribute('href', '/t/acme/admin/teams')
-  await expect(step(page, 'people').getByRole('link', { name: 'Make a link' })).toHaveAttribute('href', '/t/acme/admin/invites')
+  await expect(step(page, 'people').getByRole('link', { name: 'Create a link' })).toHaveAttribute('href', '/t/acme/admin/invites')
   await expect(step(page, 'teams')).toContainText('Optional')
   // It is not said twice that there are no facilities
-  await expect(page.getByText('There are no facilities yet')).toHaveCount(0)
+  await expect(page.getByText('No facilities yet')).toHaveCount(0)
 })
 
 test('what is done is shown to be, and has no button, and what is not is still to do', async ({ page, goto, api }) => {
@@ -85,7 +85,7 @@ test('it can be hidden for the organization, and stays hidden', async ({ page, g
   const calls = await api(table())
   await goto('/t/acme', { waitUntil: 'hydration' })
 
-  await page.getByRole('button', { name: 'Hide this' }).click()
+  await page.getByRole('button', { name: 'Dismiss' }).click()
   await expect(list(page)).toHaveCount(0)
 
   await page.reload()
@@ -101,7 +101,7 @@ test('a member is told to ask an admin, and is not shown the list, or asked for 
 
   await goto('/t/acme', { waitUntil: 'hydration' })
 
-  await expect(page.getByText('You can\'t book anything yet')).toBeVisible()
+  await expect(page.getByText('No facilities to book')).toBeVisible()
   await expect(list(page)).toHaveCount(0)
   expect(calls.map(c => c.key).filter(key => forAdmins.includes(key))).toEqual([])
 })

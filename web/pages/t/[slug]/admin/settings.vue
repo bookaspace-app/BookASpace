@@ -59,11 +59,11 @@ const dirty = computed(() => !!settings.value && (
 function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
   if (values.name.trim().length < 2 || values.name.trim().length > 100) {
-    errors.push({ name: 'name', message: 'The name has to be between 2 and 100 characters.' })
+    errors.push({ name: 'name', message: 'Enter a name of 2 to 100 characters.' })
   }
 
   if (!/^[0-9]{1,4}$/.test(values.defaultCountryCode)) {
-    errors.push({ name: 'defaultCountryCode', message: 'The calling code is 1 to 4 digits, without a plus.' })
+    errors.push({ name: 'defaultCountryCode', message: 'Enter 1 to 4 digits, without the plus sign.' })
   }
 
   return errors
@@ -80,7 +80,7 @@ async function downloadCopy() {
   }
   catch (e) {
     const tooMany = getErrorStatus(e) === 429
-    toast.error(tooMany ? 'Too many tries' : 'Couldn\'t get the copy', { description: tooMany ? 'Wait a little, then try again.' : 'Try again in a moment.' })
+    toast.error(tooMany ? 'Too many attempts' : 'Couldn\'t export the data', { description: tooMany ? 'Wait a few minutes, then try again.' : 'Try again in a moment.' })
   }
   finally {
     downloading.value = false
@@ -109,13 +109,13 @@ async function confirmDeletion() {
     await queryClient.invalidateQueries({ queryKey: getMeQueryKey() })
     await queryClient.invalidateQueries({ queryKey: getOrgQueryKey({ path: { slug: slug.value } }) })
     deleting.value = false
-    toast.success('The organization is to be deleted', {
-      description: deleteAfter ? `On ${df.value.format(deleteAfter)} at the earliest. Until then any admin can restore it.` : 'Until then any admin can restore it.',
+    toast.success('Organization scheduled for deletion', {
+      description: deleteAfter ? `It will be deleted on or after ${df.value.format(deleteAfter)}. Until then, any admin can restore it.` : 'Any admin can restore it until it is deleted.',
     })
     await router.push('/orgs')
   }
   catch (e) {
-    deleteProblem.value = getFieldErrors(e)[0]?.message ?? getErrorReasons(e)[0] ?? 'Couldn\'t do that. Try again.'
+    deleteProblem.value = getFieldErrors(e)[0]?.message ?? getErrorReasons(e)[0] ?? 'Couldn\'t delete the organization. Try again.'
   }
 }
 
@@ -144,7 +144,7 @@ async function submit() {
       form.value?.setErrors(fields)
     }
     else {
-      toast.error('Couldn\'t save', { description: getErrorReasons(e)[0] ?? 'Something went wrong. Try again.' })
+      toast.error('Couldn\'t save the settings', { description: getErrorReasons(e)[0] ?? 'Something went wrong. Try again.' })
     }
   }
 }
@@ -183,7 +183,7 @@ async function submit() {
         >
           <Icon name="lucide:circle-alert" />
           <AlertTitle>Couldn't load settings</AlertTitle>
-          <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Please try again in a moment.' }}</AlertDescription>
+          <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again in a moment.' }}</AlertDescription>
         </Alert>
 
         <div
@@ -204,7 +204,7 @@ async function submit() {
         >
           <section class="space-y-2">
             <h2 class="type-title text-lg">
-              The organization
+              Organization
             </h2>
             <div class="divide-y divide-border border-y border-border">
               <AppField
@@ -224,7 +224,7 @@ async function submit() {
               <AppField
                 v-slot="{ control }"
                 label="Address"
-                description="This address cannot be changed once created. Links and integrations use this path."
+                description="Links use this address, so it cannot be changed."
                 class="setting"
               >
                 <Input
@@ -253,7 +253,7 @@ async function submit() {
                 v-slot="{ control }"
                 label="Calling code"
                 name="defaultCountryCode"
-                description="Used for phone numbers entered without a country code."
+                description="Added to phone numbers entered without a country code."
                 class="setting"
               >
                 <div class="relative">
@@ -281,7 +281,7 @@ async function submit() {
                 v-slot="{ control }"
                 label="Shortest booking"
                 name="slotMinutes"
-                description="Bookings will start and end on this interval."
+                description="Bookings start and end on this interval."
                 class="setting"
               >
                 <Select v-model="state.slotMinutes">
@@ -302,9 +302,9 @@ async function submit() {
 
               <AppField
                 v-slot="{ control }"
-                label="An admin lets people in"
+                label="Approve new members"
                 name="requireApproval"
-                description="Members who join using an invite link must be approved by an admin before they can book."
+                description="People who join with an invite link cannot book until an admin approves them."
                 class="setting"
               >
                 <div>
@@ -318,9 +318,9 @@ async function submit() {
               <AppField
                 v-if="settings?.claimingEnabled"
                 v-slot="{ control }"
-                label="Stop claims from the previous version"
+                label="End claims from the previous version"
                 name="stopClaims"
-                description="Turn this on to stop claims from the previous version once existing members have claimed their accounts. You cannot turn it back off."
+                description="Members of the previous version can claim their place here. Turn this on once they all have. You cannot turn it off again."
                 class="setting"
               >
                 <div>
@@ -334,7 +334,7 @@ async function submit() {
                 v-else
                 class="py-3.5 text-sm text-muted-foreground"
               >
-                People can no longer claim a place from the previous version.
+                Claims from the previous version have ended.
               </p>
             </div>
           </section>
@@ -349,7 +349,7 @@ async function submit() {
             </h2>
             <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 pe-1">
               <p class="max-w-sm text-sm text-muted-foreground">
-                Download all members, bookings, and audit records as a JSON file.
+                Download members, bookings and history as a JSON file.
               </p>
               <Button
                 variant="outline"
@@ -357,7 +357,7 @@ async function submit() {
                 @click="downloadCopy"
               >
                 <Icon name="lucide:download" />
-                Download a copy
+                Download data
               </Button>
             </div>
           </section>
@@ -365,18 +365,18 @@ async function submit() {
           <!-- Set apart from the rest, as it is the one thing here that puts everybody out -->
           <section class="mt-16 space-y-2">
             <h2 class="type-title text-lg">
-              Delete this organization
+              Delete organization
             </h2>
             <div class="max-w-prose space-y-4">
               <p class="text-sm">
-                Suspends access and disables invite links immediately. The organization will be permanently removed after a grace period, during which any admin can restore it.
+                Members lose access and invite links stop working immediately. The organization is deleted permanently after a grace period. Any admin can restore it before then.
               </p>
               <Button
                 variant="destructive"
                 @click="askToDelete"
               >
                 <Icon name="lucide:trash-2" />
-                Delete this organization
+                Delete organization
               </Button>
             </div>
           </section>
@@ -388,7 +388,7 @@ async function submit() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Delete this organization?</DialogTitle>
-          <DialogDescription>Nobody will be able to access the organization. Any admin can restore it before the grace period ends.</DialogDescription>
+          <DialogDescription>Everyone loses access immediately. Any admin can restore it until the grace period ends.</DialogDescription>
         </DialogHeader>
 
         <form
@@ -413,7 +413,7 @@ async function submit() {
               autocomplete="off"
               autocapitalize="none"
               spellcheck="false"
-              :aria-label="`The address of the organization: type ${slug} to confirm`"
+              :aria-label="`Organization address: type ${slug} to confirm`"
             />
           </AppField>
 
@@ -424,13 +424,13 @@ async function submit() {
               :disabled="confirmation !== slug"
               :loading="requestingDeletion"
             >
-              Delete the organization
+              Delete organization
             </Button>
             <Button
               variant="ghost"
               @click="keepIt"
             >
-              Keep it
+              Keep organization
             </Button>
           </DialogFooter>
         </form>

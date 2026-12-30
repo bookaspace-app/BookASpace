@@ -8,10 +8,10 @@ definePageMeta({
 const { data: me, isPending } = useGetAuthMe()
 
 const fields = computed(() => [
-  { label: 'Name', description: 'Your display name in the system', value: me.value?.name },
-  { label: 'Phone', description: 'Phone number including country code', value: me.value?.phone },
-  { label: 'Telegram ID', description: 'Your unique Telegram user or chat ID', value: me.value?.telegramChatId },
-  { label: 'Notification group', description: 'Channel or group where booking notifications are sent', value: me.value?.notificationGroup },
+  { label: 'Name', description: 'The name shown on your bookings', value: me.value?.name },
+  { label: 'Phone', description: 'Your number, with its country code', value: me.value?.phone },
+  { label: 'Telegram ID', description: 'The Telegram chat linked to your account', value: me.value?.telegramChatId },
+  { label: 'Notification group', description: 'The Telegram group that receives your booking notifications', value: me.value?.notificationGroup },
 ])
 </script>
 

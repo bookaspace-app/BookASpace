@@ -47,10 +47,10 @@ async function save(place: Place) {
     stopChange()
     // It is on their bookings, the list of people and the history too
     await queryClient.invalidateQueries()
-    toast.success(`You're ${displayName} in ${place.tenantName}`)
+    toast.success(`Your name in ${place.tenantName} is now ${displayName}`)
   }
   catch (e) {
-    problem.value = getFieldErrors(e)[0]?.message ?? getErrorReasons(e)[0] ?? 'Couldn\'t update name. Try again.'
+    problem.value = getFieldErrors(e)[0]?.message ?? getErrorReasons(e)[0] ?? 'Couldn\'t update your name. Try again.'
   }
 }
 </script>
@@ -61,12 +61,12 @@ async function save(place: Place) {
       Your name in each organization
     </h2>
     <p class="text-sm text-muted-foreground">
-      Set a custom name for each organization, or use the name from your account.
+      Organizations show the name on your account unless you set a different one here.
     </p>
 
     <Empty v-if="!places.length">
       <EmptyHeader>
-        <EmptyTitle>You're not in an organization yet.</EmptyTitle>
+        <EmptyTitle>You haven't joined an organization yet</EmptyTitle>
       </EmptyHeader>
     </Empty>
 
@@ -125,13 +125,13 @@ async function save(place: Place) {
             class="min-h-8 max-w-full text-start whitespace-normal"
             @click="takeAccountName"
           >
-            Use the name on your account, {{ accountName }}
+            Use my account name, {{ accountName }}
           </Button>
           <p
             v-else-if="accountName"
             class="flex min-h-8 items-center text-sm text-muted-foreground"
           >
-            It's the name on your account, so it changes when that does.
+            This is your account name. If you change it on your account, it changes here too.
           </p>
         </form>
 
@@ -144,7 +144,7 @@ async function save(place: Place) {
               {{ place.displayName }}
             </p>
             <p class="text-sm text-muted-foreground">
-              {{ place.tenantName }} · {{ followsAccount(place) ? 'the name on your account' : 'only in this organization' }}
+              {{ place.tenantName }}, {{ followsAccount(place) ? 'using your account name' : 'using a different name' }}
             </p>
           </div>
           <Button

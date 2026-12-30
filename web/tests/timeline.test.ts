@@ -104,7 +104,7 @@ describe('what the timeline draws', () => {
   it('says the facility is gone when the name is not known', () => {
     const sections = layout([booking('a', 'old', '2026-10-05T02:00:00Z', '2026-10-05T03:00:00Z')])
 
-    expect(sections.at(-1)!.rows[0]!.name).toBe('A facility that is gone')
+    expect(sections.at(-1)!.rows[0]!.name).toBe('Deleted facility')
   })
 
   it('is only the facilities that are asked for', () => {

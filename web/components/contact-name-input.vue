@@ -173,7 +173,7 @@ function onInteractOutside(e: Event) {
           v-if="!suggestions.length"
           class="px-2 py-1.5 text-sm text-muted-foreground"
         >
-          No contacts found. You can still enter a name manually.
+          No contacts found. You can still type a name.
         </li>
       </ul>
     </PopoverContent>

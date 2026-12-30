@@ -78,11 +78,11 @@ function closeForm() {
 function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
   if (values.name.trim().length < 1 || values.name.trim().length > 100) {
-    errors.push({ name: 'name', message: 'The name has to be between 1 and 100 characters.' })
+    errors.push({ name: 'name', message: 'Enter a name of 1 to 100 characters.' })
   }
 
   if (values.category.trim().length > 100) {
-    errors.push({ name: 'category', message: 'The category can be up to 100 characters.' })
+    errors.push({ name: 'category', message: 'Enter a category of up to 100 characters.' })
   }
 
   return errors
@@ -150,7 +150,7 @@ async function confirmDelete() {
     await refresh()
   }
   catch (e) {
-    deleteProblem.value = getErrorReasons(e)[0] ?? 'Couldn\'t delete it. Try again.'
+    deleteProblem.value = getErrorReasons(e)[0] ?? 'Couldn\'t delete the facility. Try again.'
   }
 }
 </script>
@@ -170,7 +170,7 @@ async function confirmDelete() {
 
       <div class="space-y-4">
         <p class="text-sm text-muted-foreground">
-          Make facilities available to everyone or limit them to specific teams. Admins can always book any facility.
+          Each facility is open to everyone or limited to the teams you choose. Admins can book any facility.
         </p>
 
         <Alert
@@ -179,7 +179,7 @@ async function confirmDelete() {
         >
           <Icon name="lucide:circle-alert" />
           <AlertTitle>Couldn't load facilities</AlertTitle>
-          <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Please try again in a moment.' }}</AlertDescription>
+          <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again in a moment.' }}</AlertDescription>
         </Alert>
 
         <div
@@ -197,8 +197,8 @@ async function confirmDelete() {
                 class="size-6"
               />
             </EmptyMedia>
-            <EmptyTitle>There are no facilities yet</EmptyTitle>
-            <EmptyDescription>Add a facility before anyone can book.</EmptyDescription>
+            <EmptyTitle>No facilities yet</EmptyTitle>
+            <EmptyDescription>Members can book once you add a facility.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button
@@ -206,7 +206,7 @@ async function confirmDelete() {
               @click="startAdd"
             >
               <Icon name="lucide:plus" />
-              Add the first
+              Add a facility
             </Button>
           </EmptyContent>
         </Empty>
@@ -233,13 +233,13 @@ async function confirmDelete() {
                     {{ facility.name }}
                   </p>
                   <p class="text-sm text-muted-foreground">
-                    Bookable by: {{ whoCanBook(facility) }}
+                    Who can book: {{ whoCanBook(facility) }}
                   </p>
                 </div>
                 <Button
                   size="icon"
                   variant="ghost"
-                  :aria-label="`Change ${facility.name}`"
+                  :aria-label="`Edit ${facility.name}`"
                   @click="startEdit(facility)"
                 >
                   <Icon name="lucide:pencil" />
@@ -265,7 +265,7 @@ async function confirmDelete() {
         <DialogHeader>
           <DialogTitle>{{ editingId ? 'Edit facility' : 'Add facility' }}</DialogTitle>
           <DialogDescription class="sr-only">
-            Its name, the category it is listed under, and who can book it.
+            Set its name, its category and who can book it.
           </DialogDescription>
         </DialogHeader>
 
@@ -301,7 +301,7 @@ async function confirmDelete() {
             v-slot="{ control }"
             label="Category"
             name="category"
-            description="Heading or section, like 'Indoor' or 'Outdoor'. Defaults to 'Other' if left blank."
+            description="Facilities are grouped by category. Those without one are listed under 'Other'."
           >
             <Input
               v-bind="control"
@@ -321,7 +321,7 @@ async function confirmDelete() {
           <AppSwitchField
             v-model="state.availableToAll"
             label="Everyone can book it"
-            description="When turned off, only selected teams can book. Admins can always book."
+            description="Turn this off to limit it to selected teams. Admins can always book."
           />
 
           <AppField
@@ -329,7 +329,7 @@ async function confirmDelete() {
             v-slot="{ control }"
             label="Teams that can book it"
             name="teamIds"
-            :description="teamItems.length ? undefined : 'There are no teams yet, so only admins can book it. Add teams first if you want other members to book.'"
+            :description="teamItems.length ? undefined : 'There are no teams yet, so only admins can book it. Add a team to let its members book.'"
           >
             <AppPicker
               v-bind="control"
@@ -362,7 +362,7 @@ async function confirmDelete() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Delete {{ deleting?.name ?? 'facility' }}?</DialogTitle>
-          <DialogDescription>Facilities with bookings cannot be deleted. Cancel any bookings first.</DialogDescription>
+          <DialogDescription>This cannot be undone. A facility with bookings cannot be deleted until you cancel them.</DialogDescription>
         </DialogHeader>
 
         <Alert
@@ -385,7 +385,7 @@ async function confirmDelete() {
             variant="ghost"
             @click="deleting = undefined"
           >
-            Keep it
+            Keep facility
           </Button>
         </DialogFooter>
       </DialogContent>

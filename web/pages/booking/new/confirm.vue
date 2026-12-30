@@ -32,10 +32,10 @@ onMounted(() => {
       prevBtnText: 'Previous',
       doneBtnText: 'Done',
       steps: [
-        { element: '#contact-name', popover: { title: 'Autocomplete', description: 'Select a contact from the list, or enter one manually.' } },
+        { element: '#contact-name', popover: { title: 'Point of contact', description: 'Choose a contact from the list, or type a name.' } },
         {
           element: '#crumbs', popover: {
-            title: 'Navigation', description: 'Return to the previous page.', onNextClick() {
+            title: 'Go back', description: 'Use these links to return to the calendar.', onNextClick() {
               onboarded.value = true
               $driver.moveNext()
             },
@@ -133,15 +133,15 @@ function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
 
   if (!values.title) {
-    errors.push({ name: 'title', message: 'Title is required.' })
+    errors.push({ name: 'title', message: 'Enter a title.' })
   }
 
   if (!values.contactName) {
-    errors.push({ name: 'contactName', message: 'Point of contact is required.' })
+    errors.push({ name: 'contactName', message: 'Enter a point of contact.' })
   }
 
   if (!values.contactPhone) {
-    errors.push({ name: 'contactPhone', message: 'Phone number is required.' })
+    errors.push({ name: 'contactPhone', message: 'Enter a phone number.' })
   }
   else if (values.contactPhone.length !== 8) {
     errors.push({ name: 'contactPhone', message: 'Enter an 8-digit phone number.' })
@@ -185,7 +185,7 @@ function submit() {
 
       // The batch is all or nothing, so nothing was booked
       const count = Object.keys(slotErrors).length
-      errorToastId = toast.error(submitted.length > 1 && count ? 'Couldn\'t finish bookings' : 'Couldn\'t create booking', {
+      errorToastId = toast.error(submitted.length > 1 && count ? 'Couldn\'t create the bookings' : 'Couldn\'t create the booking', {
         description: submitted.length > 1 && count
           ? `${count} ${count === 1 ? 'slot is' : 'slots are'} unavailable. Remove ${count === 1 ? 'it' : 'them'} and try again.`
           : Object.values(slotErrors)[0] ?? otherErrors[0],
@@ -241,7 +241,7 @@ function submit() {
               {{ created.length }} bookings created
             </h2>
             <p class="mt-2 text-muted-foreground">
-              A Telegram notification has been sent for each booking.
+              We sent a Telegram notification for each booking.
             </p>
           </div>
         </div>
@@ -291,12 +291,12 @@ function submit() {
           <EmptyMedia variant="icon">
             <Icon name="lucide:calendar-x" />
           </EmptyMedia>
-          <EmptyTitle>No time slot selected</EmptyTitle>
-          <EmptyDescription>Please select a facility and time from the timeline.</EmptyDescription>
+          <EmptyTitle>No time selected</EmptyTitle>
+          <EmptyDescription>Pick a facility and a time on the calendar.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button as-child>
-            <NuxtLink :to="`/booking/new${originalQuery}`">Back to new booking</NuxtLink>
+            <NuxtLink :to="`/booking/new${originalQuery}`">Pick a time</NuxtLink>
           </Button>
         </EmptyContent>
       </Empty>
@@ -360,11 +360,11 @@ function submit() {
         >
           <Icon name="lucide:circle-alert" />
           <AlertTitle>
-            {{ slots.length === 1 ? 'This slot is no longer available.' : `${problemCount} ${problemCount === 1 ? 'slot is' : 'slots are'} unavailable.` }}
+            {{ slots.length === 1 ? 'This slot is no longer available' : `${problemCount} ${problemCount === 1 ? 'slot is' : 'slots are'} unavailable` }}
           </AlertTitle>
           <AlertDescription>
             <p>
-              {{ slots.length === 1 ? 'Head back to the timeline and pick another time.' : 'These slots are booked together. Remove the conflicting ones to continue.' }}
+              {{ slots.length === 1 ? 'Go back to the calendar and pick another time.' : 'The slots are booked together. Remove the unavailable ones to continue.' }}
             </p>
             <Button
               v-if="fromList"
@@ -373,7 +373,7 @@ function submit() {
               class="mt-1"
               @click="removeProblemSlots"
             >
-              {{ problemCount === 1 ? 'Remove slot' : 'Remove conflicting slots' }}
+              {{ problemCount === 1 ? 'Remove slot' : 'Remove unavailable slots' }}
             </Button>
             <Button
               v-else
@@ -382,7 +382,7 @@ function submit() {
               size="sm"
               class="mt-1"
             >
-              <NuxtLink :to="`/booking/new${originalQuery}`">Choose another time</NuxtLink>
+              <NuxtLink :to="`/booking/new${originalQuery}`">Pick another time</NuxtLink>
             </Button>
           </AlertDescription>
         </Alert>
@@ -399,7 +399,7 @@ function submit() {
               v-bind="control"
               ref="titleInput"
               v-model="state.title"
-              placeholder="Title"
+              placeholder="Team meeting"
               class="h-12 text-lg md:text-lg"
             />
           </AppField>
@@ -407,7 +407,7 @@ function submit() {
           <AppField
             id="contact-name"
             v-slot="{ control }"
-            label="Contact name"
+            label="Point of contact"
             name="contactName"
             required
           >
@@ -421,7 +421,7 @@ function submit() {
 
           <AppField
             v-slot="{ control }"
-            label="Contact phone"
+            label="Phone number"
             name="contactPhone"
             required
           >
@@ -448,7 +448,7 @@ function submit() {
 
         <Alert>
           <Icon name="lucide:heart-handshake" />
-          <AlertTitle>A quick reminder</AlertTitle>
+          <AlertTitle>Before you confirm</AlertTitle>
           <AlertDescription>Book only the time you need, and leave the space clean for the next group.</AlertDescription>
         </Alert>
 

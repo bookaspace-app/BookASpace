@@ -12,7 +12,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <AppPage title="Changelog">
+  <AppPage title="What's new">
     <article class="prose w-full">
       <ContentRenderer
         v-if="home"

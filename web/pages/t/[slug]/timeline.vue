@@ -32,7 +32,7 @@ const entries = useTenantEntries(bookings)
     :queued="basket.slots.value"
     :loading="bookingsIsPending || facilitiesIsPending"
     :error="error"
-    :empty="isAdmin ? 'There are no facilities yet.' : 'There are no facilities to book yet.'"
+    :empty="isAdmin ? 'No facilities yet' : 'No facilities to book'"
     @add="basket.add([$event])"
     @next="router.push(path('book', 'confirm'))"
   >

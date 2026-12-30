@@ -20,7 +20,7 @@ const { data: teams, isPending, error } = useGetOrgTeams({ path }, { query: { en
 const sorted = computed(() => [...(teams.value ?? [])].sort((a, b) => a.name.localeCompare(b.name)))
 
 const refresh = () => invalidateUnder(queryClient, slug.value, 'teams', 'facilities', 'members')
-const nameProblem = (name: string) => (name.trim().length < 1 || name.trim().length > 100 ? 'The name has to be between 1 and 100 characters.' : undefined)
+const nameProblem = (name: string) => (name.trim().length < 1 || name.trim().length > 100 ? 'Enter a name of 1 to 100 characters.' : undefined)
 
 // Adding
 const { mutateAsync: create, isPending: creating } = usePostOrgTeams()
@@ -38,7 +38,7 @@ async function add() {
     await refresh()
   }
   catch (e) {
-    newProblem.value = getFieldErrors(e)[0]?.message ?? getErrorReasons(e)[0] ?? 'Couldn\'t add it. Try again.'
+    newProblem.value = getFieldErrors(e)[0]?.message ?? getErrorReasons(e)[0] ?? 'Couldn\'t add the team. Try again.'
   }
 }
 
@@ -69,7 +69,7 @@ async function rename() {
     await refresh()
   }
   catch (e) {
-    renameProblem.value = getFieldErrors(e)[0]?.message ?? getErrorReasons(e)[0] ?? 'Couldn\'t rename it. Try again.'
+    renameProblem.value = getFieldErrors(e)[0]?.message ?? getErrorReasons(e)[0] ?? 'Couldn\'t rename the team. Try again.'
   }
 }
 
@@ -106,7 +106,7 @@ async function confirmDelete() {
     await refresh()
   }
   catch (e) {
-    deleteProblem.value = getErrorReasons(e)[0] ?? 'Couldn\'t delete it. Try again.'
+    deleteProblem.value = getErrorReasons(e)[0] ?? 'Couldn\'t delete the team. Try again.'
   }
 }
 </script>
@@ -119,7 +119,7 @@ async function confirmDelete() {
     >
       <div class="space-y-4">
         <p class="max-w-3xl text-sm text-muted-foreground">
-          Group members into teams or departments. Teams let you restrict facility access, and members in the same team can cancel each other's bookings.
+          Use teams to limit who can book a facility. Members of the same team can edit and cancel each other's bookings.
         </p>
 
         <Alert
@@ -128,7 +128,7 @@ async function confirmDelete() {
         >
           <Icon name="lucide:circle-alert" />
           <AlertTitle>Couldn't load teams</AlertTitle>
-          <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Please try again in a moment.' }}</AlertDescription>
+          <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again in a moment.' }}</AlertDescription>
         </Alert>
 
         <!-- The list, with the next one written in at the top of it -->
@@ -139,7 +139,7 @@ async function confirmDelete() {
           >
             <AppField
               v-slot="{ control }"
-              label="Name of the new team"
+              label="New team"
               :error="newProblem"
               class="max-w-md flex-1"
             >
@@ -175,9 +175,9 @@ async function confirmDelete() {
               <EmptyMedia variant="icon">
                 <Icon name="lucide:users" />
               </EmptyMedia>
-              <EmptyTitle>{{ error ? 'They can\'t be shown now' : 'No teams yet' }}</EmptyTitle>
+              <EmptyTitle>{{ error ? 'Teams are unavailable' : 'No teams yet' }}</EmptyTitle>
               <EmptyDescription v-if="!error">
-                You don't need them unless you want to restrict facilities to specific groups.
+                You only need teams to limit who can book a facility.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -258,7 +258,7 @@ async function confirmDelete() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Delete {{ deleting?.name ?? 'team' }}?</DialogTitle>
-          <DialogDescription>You can only delete an empty team. Move its members and bookings elsewhere first.</DialogDescription>
+          <DialogDescription>This cannot be undone. A team can only be deleted when it has no members or bookings.</DialogDescription>
         </DialogHeader>
 
         <Alert
@@ -281,7 +281,7 @@ async function confirmDelete() {
             variant="ghost"
             @click="deleting = undefined"
           >
-            Keep it
+            Keep team
           </Button>
         </DialogFooter>
       </DialogContent>

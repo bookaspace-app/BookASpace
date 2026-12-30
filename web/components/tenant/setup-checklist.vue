@@ -19,15 +19,15 @@ const steps = computed(() => [
   {
     id: 'facilities',
     title: 'Add facilities',
-    description: 'Add rooms, courts, halls, or fields. Each facility can be made public or restricted to specific teams.',
+    description: 'Add the rooms, courts and halls people can book. Open each one to everyone or to selected teams.',
     done: (facilities.value?.length ?? 0) > 0,
     to: path('admin', 'facilities'),
     action: 'Add facilities',
   },
   {
     id: 'teams',
-    title: 'Add your teams',
-    description: 'Optional. Group members into teams or departments so you can limit facility access by team.',
+    title: 'Add teams',
+    description: 'Optional. Use teams to limit who can book a facility.',
     done: (teams.value?.length ?? 0) > 0,
     to: path('admin', 'teams'),
     action: 'Add teams',
@@ -36,10 +36,10 @@ const steps = computed(() => [
   {
     id: 'people',
     title: 'Invite people',
-    description: 'Share an invite link with your members or add them by phone number.',
+    description: 'Share an invite link, or add members by phone number.',
     done: (invites.value?.length ?? 0) > 0 || (members.value?.length ?? 0) > 1,
     to: path('admin', 'invites'),
-    action: 'Make a link',
+    action: 'Create a link',
   },
 ])
 
@@ -65,7 +65,7 @@ function hide() {
           Set up your organization
         </h2>
         <p class="mt-1 text-sm text-muted-foreground">
-          Things to finish before members can start booking.
+          Finish these steps so that members can start booking.
         </p>
       </div>
       <Button
@@ -74,7 +74,7 @@ function hide() {
         class="-me-2 -mt-1"
         @click="hide"
       >
-        Hide this
+        Dismiss
       </Button>
     </div>
 

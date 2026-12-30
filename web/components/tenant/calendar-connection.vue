@@ -54,7 +54,7 @@ function complain(title: string, e: unknown, setErrors?: (errors: FormError[]) =
 function validateCalendar(values: typeof connect): FormError[] {
   const id = values.calendarId.trim()
   if (id.length < 1 || id.length > 256 || /[\s/?#]/.test(id) || id.toLowerCase() === 'primary') {
-    return [{ name: 'calendarId', message: 'The calendar id is the address of the calendar, up to 256 characters, and not primary.' }]
+    return [{ name: 'calendarId', message: 'Enter the calendar\'s full ID, up to 256 characters. "primary" doesn\'t work here.' }]
   }
 
   return []
@@ -62,7 +62,7 @@ function validateCalendar(values: typeof connect): FormError[] {
 
 function validateCode(values: typeof confirm): FormError[] {
   if (values.code.trim().length < 1) {
-    return [{ name: 'code', message: 'Type the code from the calendar.' }]
+    return [{ name: 'code', message: 'Enter the code from the calendar.' }]
   }
 
   return []
@@ -81,7 +81,7 @@ async function start() {
   starting.value = true
   try {
     remember(await startOrgCalendar(slug.value, connect.calendarId.trim()))
-    toast.success('Look on the calendar for the code')
+    toast.success('We added an event with a code to your calendar')
   }
   catch (e) {
     complain('Couldn\'t connect the calendar', e, errors => connectForm.value?.setErrors(errors))
@@ -95,7 +95,7 @@ async function submitCode() {
   confirming.value = true
   try {
     remember(await confirmOrgCalendar(slug.value, confirm.code.trim()))
-    toast.success('The calendar is connected', { description: 'Bookings are copied to it.' })
+    toast.success('Google Calendar connected', { description: 'Bookings now sync to it.' })
   }
   catch (e) {
     complain('That code wasn\'t accepted', e, errors => confirmForm.value?.setErrors(errors))
@@ -116,10 +116,10 @@ async function stop() {
       verificationExpiresAt: null,
       serviceAccountEmail: calendar.value?.serviceAccountEmail ?? null,
     })
-    toast.success('Stopped copying to the calendar')
+    toast.success('Google Calendar disconnected')
   }
   catch (e) {
-    complain('Could not disconnect calendar', e)
+    complain('Couldn\'t disconnect the calendar', e)
   }
   finally {
     stopping.value = false
@@ -135,7 +135,7 @@ async function stop() {
 
     <div class="space-y-4">
       <p class="text-sm text-muted-foreground">
-        Sync bookings to a Google Calendar. Changes you make in Google Calendar won't sync back to BookASpace.
+        Show bookings in a Google Calendar. Changes made in Google Calendar do not come back to Book A Space.
       </p>
 
       <div class="space-y-5">
@@ -144,7 +144,7 @@ async function stop() {
           variant="destructive"
         >
           <Icon name="lucide:circle-alert" />
-          <AlertTitle>Couldn't load calendar settings</AlertTitle>
+          <AlertTitle>Couldn't load the calendar settings</AlertTitle>
           <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again in a moment.' }}</AlertDescription>
         </Alert>
 
@@ -163,7 +163,7 @@ async function stop() {
           >
             <Icon name="lucide:circle-alert" />
             <AlertTitle>Sync paused</AlertTitle>
-            <AlertDescription>{{ calendar.lastError || 'Sync failed. Check that BookASpace has permission to edit the calendar, then reconnect.' }}</AlertDescription>
+            <AlertDescription>{{ calendar.lastError || 'Check that Book A Space has permission to edit the calendar, then connect it again.' }}</AlertDescription>
           </Alert>
 
           <div
@@ -172,10 +172,10 @@ async function stop() {
           >
             <div class="min-w-0 space-y-1 text-sm">
               <p>
-                Bookings are synced to <span class="font-semibold wrap-anywhere">{{ calendar.calendarId }}</span>.
+                Bookings sync to <span class="font-semibold wrap-anywhere">{{ calendar.calendarId }}</span>.
               </p>
               <p class="text-muted-foreground">
-                Events already synced will stay on your Google Calendar.
+                If you disconnect, events already in Google Calendar stay there.
               </p>
             </div>
             <Button
@@ -184,7 +184,7 @@ async function stop() {
               @click="stop"
             >
               <Icon name="lucide:calendar-x" />
-              Stop copying
+              Disconnect
             </Button>
           </div>
 
@@ -197,9 +197,9 @@ async function stop() {
             @submit="submitCode"
           >
             <p class="text-sm">
-              Look for an event starting with "BookASpace" in <span class="font-semibold wrap-anywhere">{{ calendar.calendarId }}</span>, and enter the code from its title here.
+              Find the event whose title starts with "BookASpace" in <span class="font-semibold wrap-anywhere">{{ calendar.calendarId }}</span>, and enter the code from that title.
               <template v-if="until(calendar.verificationExpiresAt)">
-                Code expires {{ until(calendar.verificationExpiresAt) }}.
+                The code expires {{ until(calendar.verificationExpiresAt) }}.
               </template>
             </p>
             <AppField
@@ -224,7 +224,7 @@ async function stop() {
                 :loading="confirming"
               >
                 <Icon name="lucide:check" />
-                Confirm the code
+                Confirm code
               </Button>
               <Button
                 variant="ghost"
@@ -265,9 +265,9 @@ async function stop() {
             </p>
             <AppField
               v-slot="{ control }"
-              label="Calendar id"
+              label="Calendar ID"
               name="calendarId"
-              description="In Google Calendar settings, copy the Calendar ID under 'Integrate calendar'. It usually ends with @group.calendar.google.com."
+              description="In Google Calendar, open the calendar's settings and copy the ID under 'Integrate calendar'. It usually ends with @group.calendar.google.com."
               required
             >
               <Input
@@ -286,7 +286,7 @@ async function stop() {
                 :loading="starting"
               >
                 <Icon name="lucide:calendar-plus" />
-                Connect the calendar
+                Connect calendar
               </Button>
               <Button
                 v-if="calendar.status === 'Pending'"
@@ -294,7 +294,7 @@ async function stop() {
                 :disabled="starting"
                 @click="replacing = false"
               >
-                Back to verification
+                Back to the code
               </Button>
               <Button
                 v-if="calendar.status === 'Failed' || calendar.status === 'Disabled'"
@@ -303,7 +303,7 @@ async function stop() {
                 :disabled="starting"
                 @click="stop"
               >
-                Stop copying
+                Disconnect
               </Button>
             </div>
           </AppForm>

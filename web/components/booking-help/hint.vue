@@ -15,10 +15,10 @@ const emit = defineEmits<{
 }>()
 
 const titles: Record<BookingHint, string> = {
-  tap: 'Picking a time?',
-  hold: 'Almost there',
-  drag: 'Nothing was picked',
-  idle: 'Need a hand?',
+  tap: 'Drag to pick a time',
+  hold: 'Now drag down',
+  drag: 'No time was picked',
+  idle: 'Need help picking a time?',
 }
 </script>
 
@@ -70,7 +70,7 @@ const titles: Record<BookingHint, string> = {
           @click="emit('list')"
         >
           <Icon name="lucide:list" />
-          Pick times from a list
+          Choose from a list
         </Button>
       </div>
     </div>

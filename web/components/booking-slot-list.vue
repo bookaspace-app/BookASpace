@@ -27,14 +27,14 @@ function problem(index: number) {
   const clash = props.clashes[index]
   if (!clash) return props.errors[index]
   if (clash.kind === 'past') {
-    return 'This time slot has already passed'
+    return 'This time has already passed'
   }
   if (clash.kind === 'existing') {
     const who = [clash.booking.user?.teamName, clash.booking.title].filter(Boolean).join(' / ')
     return `Conflicts with ${who || 'an existing booking'}`
   }
   return clash.index < props.offset
-    ? 'Conflicts with a slot already in your list'
+    ? 'Conflicts with a slot in your list'
     : `Conflicts with slot ${clash.index - props.offset + 1}`
 }
 </script>

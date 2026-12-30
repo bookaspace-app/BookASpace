@@ -6,7 +6,7 @@ definePageMeta({
   layout: 'account',
 })
 
-useHead({ title: 'Take over your place' })
+useHead({ title: 'Claim your place' })
 
 const route = useRoute()
 const router = useRouter()
@@ -24,7 +24,7 @@ async function makeLink() {
     link.value = { url: started.url, expiresAt: started.expiresAt }
   }
   catch {
-    toast.error('Unable to generate link', { description: 'Please try again in a moment.' })
+    toast.error('Couldn\'t create the link', { description: 'Try again in a moment.' })
   }
 }
 
@@ -48,8 +48,8 @@ watch(me, async (value) => {
   <AppNotice
     v-else-if="error || !claim"
     icon="lucide:circle-slash"
-    title="There is nothing to take over here"
-    description="This organization is no longer accepting claims, or you are already an active member."
+    title="There is no place to claim here"
+    description="This organization has stopped accepting claims, or you are already a member."
   >
     <Button
       as-child
@@ -65,10 +65,10 @@ watch(me, async (value) => {
   >
     <div>
       <h1 class="type-display text-3xl wrap-break-word">
-        Take over your place in {{ claim.organizationName }}
+        Claim your place in {{ claim.organizationName }}
       </h1>
       <p class="mt-2 text-muted-foreground">
-        Your previous account was linked to your phone number. Open the link from the same Telegram account you used previously.
+        Your previous account was linked to your phone number through Telegram. To claim it, open a link in that same Telegram account.
       </p>
     </div>
 
@@ -101,10 +101,10 @@ watch(me, async (value) => {
       <div class="space-y-3 text-sm">
         <p class="flex items-start gap-2 font-semibold">
           <Spinner class="mt-0.5 shrink-0" />
-          The link is valid for 10 minutes and can only be used once. Once verified in Telegram, you will be redirected automatically.
+          The link works once and expires in 10 minutes. This page moves on after you confirm in Telegram.
         </p>
         <p class="text-muted-foreground">
-          If Telegram reports that your chat is not linked to any account, ensure you are signed in with the same Telegram account as before.
+          If Telegram says your chat is not linked to an account, switch to the Telegram account you used before.
         </p>
       </div>
     </div>

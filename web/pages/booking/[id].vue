@@ -104,11 +104,11 @@ const rescheduleProblem = computed(() => {
 const rescheduleError = computed(() => {
   const problem = rescheduleProblem.value
   switch (problem?.kind) {
-    case 'over': return 'This booking has ended and its time can no longer be changed.'
+    case 'over': return 'This booking has ended, so its time cannot be changed.'
     case 'started': return 'This booking has started, so only its end time can be changed.'
-    case 'past': return 'The new time slot must be in the future.'
-    case 'order': return 'End time must be after the start time.'
-    case 'interval': return 'Times must be on the hour or half hour.'
+    case 'past': return 'The new time must be in the future.'
+    case 'order': return 'The end time must be after the start time.'
+    case 'interval': return 'Choose times on the hour or half hour.'
     case 'existing': {
       const other = problem.booking
       const by = other.user?.teamName ? ` (${other.user.teamName})` : ''
@@ -132,7 +132,7 @@ const when = computed(() => {
 })
 
 const timeSlotHelp = computed(() => {
-  if (isOver.value) return 'This booking has ended and its time can no longer be changed.'
+  if (isOver.value) return 'This booking has ended, so its time cannot be changed.'
   if (hasStarted.value) return 'This booking has started, so only its end time can be changed.'
   return undefined
 })
@@ -141,8 +141,8 @@ const timeSlotHelp = computed(() => {
 const details = computed(() => {
   const { user, contactName, contactPhone, description } = booking.value ?? {}
   return [
-    { label: 'Booked by', value: [user?.name, user?.teamName && `(${user.teamName})`].filter(Boolean).join(' ') || 'Somebody who has left', phone: user?.phone },
-    { label: 'Contact', value: contactName || 'Nobody', phone: contactPhone },
+    { label: 'Booked by', value: [user?.name, user?.teamName && `(${user.teamName})`].filter(Boolean).join(' ') || 'Former member', phone: user?.phone },
+    { label: 'Point of contact', value: contactName || 'None', phone: contactPhone },
     ...(description && !isOwnBooking.value ? [{ label: 'Description', value: description, phone: undefined }] : []),
   ]
 })
@@ -174,7 +174,7 @@ function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
 
   if (!values.title.trim()) {
-    errors.push({ name: 'title', message: 'Title is required.' })
+    errors.push({ name: 'title', message: 'Enter a title.' })
   }
 
   // A number from before there was a check is only looked at once it is changed
@@ -193,11 +193,11 @@ function deleteBooking() {
   deleteMutate({ path: { id } }, {
     async onSuccess() {
       deleteConfirmationDialog.value = false
-      toast.success('Booking cancelled.', { duration: 3000 })
+      toast.success('Booking cancelled', { duration: 3000 })
       await navigateTo('/booking')
     },
     onError(error) {
-      showError('Failed to cancel the booking.', error)
+      showError('Couldn\'t cancel the booking', error)
     },
   })
 }
@@ -218,10 +218,10 @@ function updateBooking() {
   }, {
     async onSuccess() {
       rememberCustomContact({ name: state.contactName, phone: contactPhone })
-      toast.success('Booking updated.', { duration: 3000 })
+      toast.success('Booking updated', { duration: 3000 })
     },
     onError(error) {
-      showError('Failed to update the booking.', error)
+      showError('Couldn\'t save the changes', error)
     },
   })
 }
@@ -256,13 +256,13 @@ function updateBooking() {
     <Dialog v-model:open="deleteConfirmationDialog">
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Cancel booking</DialogTitle>
-          <DialogDescription>Are you sure you want to cancel this booking?</DialogDescription>
+          <DialogTitle>Cancel this booking?</DialogTitle>
+          <DialogDescription>Others can then book this time.</DialogDescription>
         </DialogHeader>
 
         <Alert variant="destructive">
           <Icon name="lucide:triangle-alert" />
-          <AlertDescription>Cancellation is permanent and cannot be undone.</AlertDescription>
+          <AlertDescription>A cancelled booking cannot be restored.</AlertDescription>
         </Alert>
 
         <p
@@ -270,7 +270,7 @@ function updateBooking() {
           class="text-sm"
         >
           This booking was made by <strong>{{ booking.user.name }}</strong>.
-          They will be notified on Telegram that you cancelled it.
+          We will tell them on Telegram that you cancelled it.
         </p>
 
         <DialogFooter>
@@ -307,7 +307,7 @@ function updateBooking() {
             <Icon name="lucide:calendar-x" />
           </EmptyMedia>
           <EmptyTitle>Booking not found</EmptyTitle>
-          <EmptyDescription>This booking may have been cancelled.</EmptyDescription>
+          <EmptyDescription>It may have been cancelled.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button
@@ -340,7 +340,7 @@ function updateBooking() {
                 v-if="hasStarted"
                 :variant="isOver ? 'outline' : 'default'"
               >
-                {{ isOver ? 'Over' : 'Underway' }}
+                {{ isOver ? 'Completed' : 'In progress' }}
               </Badge>
             </p>
           </div>
@@ -375,7 +375,7 @@ function updateBooking() {
           v-if="!isOwnBooking"
           class="text-sm text-muted-foreground"
         >
-          Only the person who made this booking can save changes.
+          Only the person who made this booking can edit it.
         </p>
 
         <AppForm
@@ -386,7 +386,7 @@ function updateBooking() {
         >
           <section class="space-y-5">
             <h2 class="type-title text-lg">
-              Change this booking
+              Edit booking
             </h2>
 
             <div class="grid gap-5 sm:grid-cols-2">
@@ -405,7 +405,7 @@ function updateBooking() {
 
               <AppField
                 v-slot="{ control }"
-                label="Contact name"
+                label="Point of contact"
                 name="contactName"
               >
                 <ContactNameInput
@@ -417,7 +417,7 @@ function updateBooking() {
 
               <AppField
                 v-slot="{ control }"
-                label="Contact phone"
+                label="Phone number"
                 name="contactPhone"
               >
                 <PhoneInput
@@ -441,7 +441,7 @@ function updateBooking() {
 
               <AppField
                 v-slot="{ control }"
-                label="Start"
+                label="Starts"
                 name="start"
               >
                 <div class="flex gap-2">
@@ -455,7 +455,7 @@ function updateBooking() {
                         class="flex-1 justify-start font-normal"
                       >
                         <Icon name="lucide:calendar" />
-                        {{ startDay ? df.format(startDay.toDate(getLocalTimeZone())) : 'Choose date' }}
+                        {{ startDay ? df.format(startDay.toDate(getLocalTimeZone())) : 'Choose a date' }}
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent
@@ -496,7 +496,7 @@ function updateBooking() {
 
               <AppField
                 v-slot="{ control }"
-                label="End"
+                label="Ends"
                 :error="rescheduleError"
               >
                 <div class="flex gap-2">
@@ -509,7 +509,7 @@ function updateBooking() {
                         class="flex-1 justify-start font-normal"
                       >
                         <Icon name="lucide:calendar" />
-                        {{ endDay ? df.format(endDay.toDate(getLocalTimeZone())) : 'Choose date' }}
+                        {{ endDay ? df.format(endDay.toDate(getLocalTimeZone())) : 'Choose a date' }}
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent

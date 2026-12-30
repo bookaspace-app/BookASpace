@@ -249,7 +249,7 @@ function selectWholeDay() {
 
   const { start, end } = wholeDay(selection.value.start, now.value, zone.value)
   if (end <= start) {
-    toast.warning('Cannot select full day', { description: 'This day has already ended. Please select a future date to book the entire day.', ...notice })
+    toast.warning('This day has ended', { description: 'Go to a later date to book a whole day.', ...notice })
     return
   }
 
@@ -259,7 +259,7 @@ function selectWholeDay() {
 function hasRoomFor(count: number) {
   if (basket.slots.value.length + count <= MAX_BATCH_SLOTS) return true
 
-  toast.warning(`You can book up to ${MAX_BATCH_SLOTS} slots at a time.`, notice)
+  toast.warning(`You can book up to ${MAX_BATCH_SLOTS} slots at a time`, notice)
   return false
 }
 
@@ -377,7 +377,7 @@ function onViewChange({ start, end, id }: { start: Date, end: Date, id: string }
           id="facility-type"
           class="min-w-0 flex-1 font-semibold sm:max-w-60"
         >
-          <SelectValue placeholder="Select a facility type" />
+          <SelectValue placeholder="Choose a facility type" />
         </SelectTrigger>
         <SelectContent>
           <SelectItem
@@ -415,7 +415,7 @@ function onViewChange({ start, end, id }: { start: Date, end: Date, id: string }
         <DropdownMenuContent align="end">
           <DropdownMenuItem @select="showAround">
             <Icon name="lucide:route" />
-            Show me around
+            Take the tour
           </DropdownMenuItem>
           <DropdownMenuItem as-child>
             <NuxtLink :to="path('guide')">
@@ -437,8 +437,8 @@ function onViewChange({ start, end, id }: { start: Date, end: Date, id: string }
         <EmptyMedia variant="icon">
           <Icon name="lucide:calendar-x" />
         </EmptyMedia>
-        <EmptyTitle>No bookable facilities available</EmptyTitle>
-        <EmptyDescription>An administrator needs to add facilities or grant booking access to your team.</EmptyDescription>
+        <EmptyTitle>No facilities to book</EmptyTitle>
+        <EmptyDescription>An admin needs to add a facility or open one to your team.</EmptyDescription>
       </EmptyHeader>
     </Empty>
 
@@ -628,7 +628,7 @@ function onViewChange({ start, end, id }: { start: Date, end: Date, id: string }
               id="calendar-help"
               class="text-muted-foreground max-sm:hidden"
             >
-              Can't drag? Choose times from a list with Book multiple. Double-click a booking to view it.
+              To choose times from a list instead, use Book multiple. Double-click a booking to open it.
             </p>
           </template>
         </div>

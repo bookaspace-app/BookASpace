@@ -12,8 +12,8 @@ const { isAdmin, path } = useTenant()
   >
     <AppNotice
       icon="lucide:shield-alert"
-      title="Only admins can do this"
-      description="You need administrator privileges to view or make changes to this page."
+      title="Admins only"
+      description="Ask an admin to make the change, or to give you the admin role."
     >
       <Button
         as-child

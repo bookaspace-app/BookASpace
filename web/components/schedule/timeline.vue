@@ -79,7 +79,7 @@ const pickedName = computed(() => props.facilities.find(f => f.id === picked.val
 function addToList() {
   if (picked.value) {
     if (props.queued.length >= MAX_BATCH_SLOTS) {
-      toast.error(`You can book up to ${MAX_BATCH_SLOTS} slots at once.`)
+      toast.error(`You can book up to ${MAX_BATCH_SLOTS} slots at a time`)
       return false
     }
     emit('add', picked.value)
@@ -208,8 +208,8 @@ function goOn() {
       variant="destructive"
     >
       <Icon name="lucide:circle-alert" />
-      <AlertTitle>Couldn't load the bookings</AlertTitle>
-      <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try fewer days, or try again.' }}</AlertDescription>
+      <AlertTitle>Couldn't load bookings</AlertTitle>
+      <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Show fewer days, or try again in a moment.' }}</AlertDescription>
     </Alert>
 
     <!-- Measured, to fit a day into -->
@@ -230,7 +230,7 @@ function goOn() {
         <EmptyMedia variant="icon">
           <Icon name="lucide:calendar-x" />
         </EmptyMedia>
-        <EmptyTitle>{{ noFacilities ? empty : 'No facilities to show.' }}</EmptyTitle>
+        <EmptyTitle>{{ noFacilities ? empty : 'No facilities match your filters' }}</EmptyTitle>
       </EmptyHeader>
       <EmptyContent v-if="hasFilters || (noFacilities && $slots.empty)">
         <Button
@@ -261,7 +261,7 @@ function goOn() {
       class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm"
     >
       <p class="font-medium">
-        Press a free time to book it<span class="pointer-coarse:hidden">, or drag for longer</span>.
+        Press a free time to pick it<span class="pointer-coarse:hidden">, or drag to pick a longer one</span>.
       </p>
       <ScheduleLegend />
     </div>

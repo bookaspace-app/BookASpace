@@ -34,7 +34,7 @@ async function connect() {
     window.open(link.url, '_blank', 'noopener')
   }
   catch (error) {
-    toast.error(getErrorStatus(error) === 429 ? 'Too many attempts' : 'Couldn\'t create link', { description: 'Try again in a moment.' })
+    toast.error(getErrorStatus(error) === 429 ? 'Too many attempts' : 'Couldn\'t create the link', { description: 'Try again in a moment.' })
   }
 }
 
@@ -54,7 +54,7 @@ async function downloadMyData() {
     downloadJson('my-data.json', await getMeExport().unwrap())
   }
   catch (error) {
-    toast.error(getErrorStatus(error) === 429 ? 'Too many attempts' : 'Couldn\'t export data', { description: 'Try again in a moment.' })
+    toast.error(getErrorStatus(error) === 429 ? 'Too many attempts' : 'Couldn\'t export your data', { description: 'Try again in a moment.' })
   }
   finally {
     downloading.value = false
@@ -62,8 +62,8 @@ async function downloadMyData() {
 }
 
 const fields = computed(() => [
-  { label: 'Name', description: 'Used everywhere unless changed for a specific organization.', value: me.value?.name },
-  { label: 'Email', description: 'The email you sign in with', value: me.value?.email },
+  { label: 'Name', description: 'Shown in every organization unless you set a different name below.', value: me.value?.name },
+  { label: 'Email', description: 'The address you sign in with.', value: me.value?.email },
 ])
 </script>
 
@@ -74,7 +74,7 @@ const fields = computed(() => [
         Your account
       </h1>
       <p class="mt-2 text-muted-foreground">
-        Manage your account details, notifications, and personal data.
+        Your details, notifications and personal data.
       </p>
     </div>
 
@@ -126,7 +126,7 @@ const fields = computed(() => [
 
       <div class="space-y-4 border-2 border-ink bg-card p-4 pb-5">
         <p class="text-sm text-muted-foreground">
-          Receive booking updates across all your organizations on Telegram.
+          Get booking notifications from all your organizations on Telegram.
         </p>
 
         <div class="flex flex-wrap gap-3">
@@ -162,7 +162,7 @@ const fields = computed(() => [
           class="flex items-start gap-2 text-sm"
         >
           <Spinner class="mt-0.5 shrink-0" />
-          Press Start in Telegram to connect your account. This page will update automatically.
+          Press Start in Telegram to connect your account. This page updates by itself.
         </p>
 
         <Button
@@ -173,7 +173,7 @@ const fields = computed(() => [
           <NuxtLink
             :to="linkUrl"
             target="_blank"
-          >Telegram didn't open? Open the bot</NuxtLink>
+          >Open the Telegram bot</NuxtLink>
         </Button>
       </div>
     </section>
@@ -184,7 +184,7 @@ const fields = computed(() => [
       </h2>
       <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-2 border-ink bg-card p-4 pe-5 pb-5">
         <p class="max-w-xs text-sm text-muted-foreground">
-          Download your profile, memberships, and booking history as a JSON file.
+          Download your profile, memberships and bookings as a JSON file.
         </p>
         <Button
           variant="outline"

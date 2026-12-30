@@ -57,7 +57,7 @@ test('each is listed with what was done, who did it and to whom, and when in the
   await expect(rows(page).nth(1).getByTestId('target')).toHaveCount(0)
   await expect(rows(page).nth(1).getByTestId('actor')).toHaveText('Jordan Kim')
   // What was done by nobody in it is by whoever runs the system
-  await expect(rows(page).nth(2).getByTestId('actor')).toHaveText('Whoever runs the system')
+  await expect(rows(page).nth(2).getByTestId('actor')).toHaveText('Platform operator')
   await expect(rows(page).first()).toContainText('10:00')
   // What each is about has an icon of its own
   await expect(rows(page).nth(3).locator('[class*="building-2"]')).toHaveCount(1)
@@ -95,7 +95,7 @@ test('nothing done is said', async ({ page, goto, api }) => {
 
   await goto('/t/acme/admin/audit', { waitUntil: 'hydration' })
 
-  await expect(page.getByText('Nothing has been done yet.')).toBeVisible()
+  await expect(page.getByText('No changes yet')).toBeVisible()
 })
 
 test('when the API refuses, why is said', async ({ page, goto, api }) => {
@@ -104,7 +104,7 @@ test('when the API refuses, why is said', async ({ page, goto, api }) => {
   await goto('/t/acme/admin/audit', { waitUntil: 'hydration' })
 
   // The app asks three more times before it gives up (plugins/vue-query.ts), which takes about seven seconds
-  await expect(page.getByText('Couldn\'t load the history')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Couldn\'t load history')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('Not that.')).toHaveCount(1)
 })
 
@@ -113,7 +113,7 @@ test('a member is told it is for admins, nothing is asked for, and it is not in 
 
   await goto('/t/acme/admin/audit', { waitUntil: 'hydration' })
 
-  await expect(page.getByText('Only admins can do this')).toBeVisible()
+  await expect(page.getByText('Admins only')).toBeVisible()
   expect(asked(calls)).toHaveLength(0)
   await expect(page.getByRole('link', { name: 'History' })).toHaveCount(0)
 })

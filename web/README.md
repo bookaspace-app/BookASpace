@@ -107,6 +107,16 @@ timeline of bookings are in `components/schedule/`, for both ways of signing in.
   colours of Tailwind's.
 - Icons are `<Icon name="lucide:...">`, and what has been done is said with `toast` from `vue-sonner`.
 
+### How it reads
+
+Plain words, short sentences and one name for each thing:
+
+- **Approve, decline, restore** for people. **Create, revoke** for invite links. **Sync, connect, disconnect** for Google Calendar and Telegram.
+- A **slot** is a time in the list, and slots **conflict**. A booking has a **title** and a **point of contact**.
+- The guided help is **the tour**. Somebody who manages an organization is an **admin**. The product is **Book A Space**.
+- A button says what it does (`Delete team`, `Keep team`), and a message says what went wrong and what to do next, without "please".
+- Titles, labels and toasts have no full stop. Sentences do.
+
 ## Checks
 
 ```bash

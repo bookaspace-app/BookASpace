@@ -75,18 +75,18 @@ function removeProblemSlots() {
 function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
   if (!values.title.trim()) {
-    errors.push({ name: 'title', message: 'Title is required.' })
+    errors.push({ name: 'title', message: 'Enter a title.' })
   }
   else if (values.title.length > 100) {
-    errors.push({ name: 'title', message: 'Title must be 100 characters or fewer.' })
+    errors.push({ name: 'title', message: 'Enter a title of up to 100 characters.' })
   }
 
   if (!values.contactName.trim()) {
-    errors.push({ name: 'contactName', message: 'Point of contact is required.' })
+    errors.push({ name: 'contactName', message: 'Enter a point of contact.' })
   }
 
   if (!values.contactPhone.trim()) {
-    errors.push({ name: 'contactPhone', message: 'Phone number is required.' })
+    errors.push({ name: 'contactPhone', message: 'Enter a phone number.' })
   }
 
   return errors
@@ -132,10 +132,10 @@ function onSubmit() {
 
       // The batch is all or nothing, so nothing was booked
       const count = Object.keys(slotErrors).length
-      errorToastId = toast.error(submitted.length > 1 && count ? 'Bookings could not be completed' : 'Unable to create booking', {
+      errorToastId = toast.error(submitted.length > 1 && count ? 'Couldn\'t create the bookings' : 'Couldn\'t create the booking', {
         description: submitted.length > 1 && count
           ? `${count} ${count === 1 ? 'slot is' : 'slots are'} unavailable. Remove ${count === 1 ? 'it' : 'them'} and try again.`
-          : Object.values(slotErrors)[0] ?? otherErrors[0] ?? (getErrorStatus(error) === 429 ? 'Please wait a moment and try again.' : undefined),
+          : Object.values(slotErrors)[0] ?? otherErrors[0] ?? (getErrorStatus(error) === 429 ? 'Wait a moment, then try again.' : undefined),
       })
     },
     async onSuccess(result) {
@@ -178,8 +178,8 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
         <EmptyMedia variant="icon">
           <Icon name="lucide:calendar-x" />
         </EmptyMedia>
-        <EmptyTitle>No time slot selected</EmptyTitle>
-        <EmptyDescription>Pick a facility and a time first.</EmptyDescription>
+        <EmptyTitle>No time selected</EmptyTitle>
+        <EmptyDescription>Pick a facility and a time on the calendar.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button as-child>
@@ -198,7 +198,7 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
           {{ created.length }} bookings created
         </h2>
         <p class="mt-2 text-muted-foreground">
-          Subscribed members receive a single summary notification for this batch.
+          Members who receive notifications get one message for all of them.
         </p>
 
         <ul class="mt-6 -mx-(--gutter) divide-y divide-border border-y border-border">
@@ -289,11 +289,11 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
           >
             <Icon name="lucide:circle-alert" />
             <AlertTitle>
-              {{ slots.length === 1 ? 'This slot cannot be booked.' : `${problemCount} ${problemCount === 1 ? 'slot is' : 'slots are'} unavailable.` }}
+              {{ slots.length === 1 ? 'This slot is unavailable' : `${problemCount} ${problemCount === 1 ? 'slot is' : 'slots are'} unavailable` }}
             </AlertTitle>
             <AlertDescription>
               <p>
-                {{ slots.length === 1 ? 'Remove it and choose another time.' : 'Bookings are confirmed as a single batch. Please remove conflicting slots and try again.' }}
+                {{ slots.length === 1 ? 'Remove it, then pick another time.' : 'The slots are booked together. Remove the unavailable ones to continue.' }}
               </p>
               <Button
                 variant="secondary"
@@ -301,7 +301,7 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
                 class="mt-2"
                 @click="removeProblemSlots"
               >
-                {{ problemCount === 1 ? 'Remove slot' : 'Remove conflicting slots' }}
+                {{ problemCount === 1 ? 'Remove slot' : 'Remove unavailable slots' }}
               </Button>
             </AlertDescription>
           </Alert>
@@ -319,7 +319,7 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
               v-bind="control"
               ref="titleInput"
               v-model="state.title"
-              placeholder="Title"
+              placeholder="Team meeting"
               class="h-12 text-lg font-semibold md:text-lg"
             />
           </AppField>
@@ -333,7 +333,7 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
             <Input
               v-bind="control"
               v-model="state.contactName"
-              placeholder="Name or appointment"
+              placeholder="Name or role"
             />
           </AppField>
 

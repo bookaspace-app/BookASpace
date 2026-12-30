@@ -29,7 +29,7 @@ const queued = computed(() => basket.slots.value.map(({ facilityName, ...slot })
     :queued="queued"
     :loading="bookingsIsPending || facilitiesIsPending"
     :error="error"
-    empty="There are no facilities to book yet."
+    empty="No facilities to book"
     @add="basket.add([{ facilityName: $event.facilityId, start: $event.start, end: $event.end }])"
     @next="router.push('/booking/new/confirm')"
   />
