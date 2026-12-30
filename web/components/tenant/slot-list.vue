@@ -57,7 +57,7 @@ function problem(index: number) {
       v-for="(slot, index) in slots"
       :key="slot.id ?? index"
       class="flex gap-3 data-clash:bg-destructive/8"
-      :class="headline ? 'items-start p-4 sm:p-5' : 'items-center py-2 ps-3 pe-2'"
+      :class="headline ? 'items-start px-4 py-1' : 'items-center py-2 ps-3 pe-2'"
       :data-clash="!!problem(index) || undefined"
     >
       <!-- Numbered, as what a slot clashes with can be another of them -->

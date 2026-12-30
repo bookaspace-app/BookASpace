@@ -117,8 +117,8 @@ async function confirmDelete() {
       :tabs="pages.people.value"
       :count="teams?.length"
     >
-      <div class="max-w-3xl space-y-4">
-        <p class="text-sm text-muted-foreground">
+      <div class="space-y-4">
+        <p class="max-w-3xl text-sm text-muted-foreground">
           Group members into teams or departments. Teams let you restrict facility access, and members in the same team can cancel each other's bookings.
         </p>
 
@@ -132,16 +132,16 @@ async function confirmDelete() {
         </Alert>
 
         <!-- The list, with the next one written in at the top of it -->
-        <div class="border-2 border-ink bg-card">
+        <div class="bleed">
           <form
-            class="flex items-start gap-3 border-b-2 border-ink bg-muted px-4 py-3"
+            class="flex items-start gap-3 border-y border-border bg-muted px-(--gutter) py-3"
             @submit.prevent="add"
           >
             <AppField
               v-slot="{ control }"
               label="Name of the new team"
               :error="newProblem"
-              class="flex-1"
+              class="max-w-md flex-1"
             >
               <Input
                 v-bind="control"
@@ -170,7 +170,6 @@ async function confirmDelete() {
 
           <Empty
             v-else-if="!sorted.length"
-            class="border-0"
           >
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -185,12 +184,12 @@ async function confirmDelete() {
 
           <ul
             v-else
-            class="divide-y divide-border"
+            class="divide-y divide-border border-b border-border"
           >
             <li
               v-for="team in sorted"
               :key="team.id"
-              class="flex items-start gap-2 px-4 py-1.5"
+              class="flex items-start gap-2 px-(--gutter) py-1.5"
             >
               <form
                 v-if="renamingId === team.id"

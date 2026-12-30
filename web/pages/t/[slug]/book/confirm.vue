@@ -201,7 +201,7 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
           Subscribed members receive a single summary notification for this batch.
         </p>
 
-        <ul class="mt-6 divide-y divide-border border-2 border-ink bg-card">
+        <ul class="mt-6 divide-y divide-border border-y border-border">
           <li
             v-for="booking in created"
             :key="booking.id"
@@ -265,10 +265,10 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
             </Button>
           </div>
 
-          <!-- Marked out but not booked yet, as it is on the calendar: a dashed outline, with a strip of orange pencil -->
-          <div class="flex border-2 border-dashed border-ink bg-card">
+          <!-- Marked out but not booked yet, with a side in the colour of what is being picked -->
+          <div class="flex">
             <div
-              class="hatched w-3 shrink-0 border-e-2 border-dashed border-ink [--border:var(--primary)] sm:w-5"
+              class="w-1.5 shrink-0 bg-primary"
               aria-hidden="true"
             />
             <TenantSlotList
@@ -307,7 +307,7 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
           </Alert>
         </section>
 
-        <div class="grid gap-5 border-2 border-ink bg-card p-4 sm:grid-cols-2 sm:p-5">
+        <div class="grid gap-5 sm:grid-cols-2 xl:border-s xl:border-border xl:ps-8">
           <AppField
             v-slot="{ control }"
             label="Title"

@@ -226,10 +226,11 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
         </Button>
       </template>
 
-      <div class="space-y-4">
+      <div>
         <Alert
           v-if="waitingCount"
           variant="warning"
+          class="bleed w-auto"
         >
           <Icon name="lucide:hourglass" />
           <AlertTitle>{{ waitingCount === 1 ? 'Somebody is waiting to be let in' : `${waitingCount} people are waiting to be let in` }}</AlertTitle>
@@ -239,6 +240,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
         <Alert
           v-if="error"
           variant="destructive"
+          class="bleed w-auto"
         >
           <Icon name="lucide:circle-alert" />
           <AlertTitle>Couldn't load members</AlertTitle>
@@ -263,12 +265,12 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 
         <ul
           v-if="matching.length"
-          class="divide-y divide-border border-2 border-ink bg-card"
+          class="bleed divide-y divide-border border-y border-border first:border-t-0"
         >
           <li
             v-for="member in [...waiting, ...others]"
             :key="member.id"
-            class="flex flex-wrap items-center gap-3 px-3 py-1.5 sm:px-4"
+            class="flex flex-wrap items-center gap-3 px-(--gutter) py-1.5"
             :data-status="member.status"
           >
             <Avatar

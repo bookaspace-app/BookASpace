@@ -133,12 +133,12 @@ async function stop() {
       Google Calendar
     </h2>
 
-    <div class="divide-y divide-border border-2 border-ink bg-card">
-      <p class="p-4 text-sm text-muted-foreground">
+    <div class="space-y-4">
+      <p class="text-sm text-muted-foreground">
         Sync bookings to a Google Calendar. Changes you make in Google Calendar won't sync back to BookASpace.
       </p>
 
-      <div class="space-y-5 p-4">
+      <div class="space-y-5">
         <Alert
           v-if="error"
           variant="destructive"

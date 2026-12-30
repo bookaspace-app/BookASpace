@@ -17,37 +17,30 @@ const fields = computed(() => [
 
 <template>
   <AppPage title="Your profile">
-    <Card class="w-full max-w-3xl gap-0 pb-0">
-      <CardHeader class="border-b-2 border-ink pb-5 [.border-b]:pb-5">
-        <CardTitle>Profile</CardTitle>
-        <CardDescription>Your profile information and linked notification settings.</CardDescription>
-      </CardHeader>
-
-      <dl class="divide-y divide-border">
-        <div
-          v-for="field in fields"
-          :key="field.label"
-          class="grid gap-x-6 gap-y-2 px-5 py-4 sm:grid-cols-2 sm:items-center"
-        >
-          <dt>
-            <span class="block font-semibold">{{ field.label }}</span>
-            <span class="block text-sm text-muted-foreground">{{ field.description }}</span>
-          </dt>
-          <dd class="min-w-0 break-words tabular-nums">
-            <Skeleton
-              v-if="isPending"
-              class="h-5 w-40"
-            />
-            <template v-else-if="field.value">
-              {{ field.value }}
-            </template>
-            <span
-              v-else
-              class="text-muted-foreground"
-            >Not set</span>
-          </dd>
-        </div>
-      </dl>
-    </Card>
+    <dl class="bleed divide-y divide-border border-b border-border">
+      <div
+        v-for="field in fields"
+        :key="field.label"
+        class="grid gap-x-6 gap-y-2 px-(--gutter) py-3 sm:grid-cols-[20rem_minmax(0,1fr)] sm:items-center"
+      >
+        <dt>
+          <span class="block font-semibold">{{ field.label }}</span>
+          <span class="block text-sm text-muted-foreground">{{ field.description }}</span>
+        </dt>
+        <dd class="min-w-0 break-words tabular-nums">
+          <Skeleton
+            v-if="isPending"
+            class="h-5 w-40"
+          />
+          <template v-else-if="field.value">
+            {{ field.value }}
+          </template>
+          <span
+            v-else
+            class="text-muted-foreground"
+          >Not set</span>
+        </dd>
+      </div>
+    </dl>
   </AppPage>
 </template>

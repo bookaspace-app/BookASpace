@@ -102,21 +102,21 @@ const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'luc
 
         <div
           v-if="entries.length"
-          class="divide-y-2 divide-ink border-2 border-ink bg-card text-sm"
+          class="bleed border-y border-border text-sm"
         >
           <section
             v-for="{ day, rows } in days"
             :key="day"
           >
             <!-- Stays at the top, over the padding of the page, while the day it is of goes by -->
-            <h2 class="sticky -top-4 z-1 border-b border-ink bg-muted px-4 py-1.5 font-semibold tabular-nums sm:-top-6">
+            <h2 class="sticky -top-(--gutter) z-1 bg-muted px-(--gutter) py-1.5 font-semibold tabular-nums">
               {{ day }}
             </h2>
             <ol class="divide-y divide-border">
               <li
                 v-for="entry in rows"
                 :key="entry.id"
-                class="grid grid-cols-[4.25rem_1rem_minmax(0,1fr)] items-start gap-x-3 px-4 py-2 sm:grid-cols-[4.25rem_1rem_minmax(0,1fr)_20rem]"
+                class="grid grid-cols-[4.25rem_1rem_minmax(0,1fr)] items-start gap-x-3 px-(--gutter) py-2 sm:grid-cols-[4.25rem_1rem_minmax(0,1fr)_20rem]"
                 :data-action="entry.action"
               >
                 <time

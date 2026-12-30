@@ -93,10 +93,12 @@ are ours to change; `pnpm dlx shadcn-vue@latest add <name>` adds one, which then
 timeline of bookings are in `components/schedule/`, for both ways of signing in.
 
 - **Depth means one thing: press this.** The main action of a page is a solid (`.solid` in `assets/css/solid.css`, which the `default` `<Button>` has on it), and
-  menus, dialogs and toasts lie on top. Other buttons are flat, and `outline` ones lift when they are pointed at. All else is flat: a line in ink
-  (`border-2 border-ink`) round what belongs together, and in pencil (`border-border`) between its parts. `hatched` is for what is past, or cannot be had.
+  menus, dialogs and toasts lie on top. Other buttons are flat, and `outline` ones lift when they are pointed at. All else is flat, with
+  lines in ink between the parts of the window and in pencil (`border-border`) between rows. `hatched` is for what is past, or cannot be had.
 - **A booking is flat, and as long as it is.** Ink is the caller's own, grey is somebody else's and orange is what is being picked, on the timeline, the calendar
   and the list alike.
+- **No boxes in boxes.** A page in the app's shell is a sheet with a frame already, so nothing on it has one: lists go from edge to edge (`bleed`) with lines between
+  their rows, sections have a title and a line, and avatars, badges and alerts are a colour with no outline. Only a page with no shell, such as `/orgs`, has cards.
 - **A page is one bar and its contents.** What narrows the page down goes in the bar (`#tools` of `<AppPage>`), and pages that belong together are tabs in it
   (`tabs`, from `composables/tenant-pages.ts`) with one link in the menu.
 - **Nothing is rounded**, and there are no gradients and no blurred shadows.

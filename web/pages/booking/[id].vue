@@ -321,12 +321,12 @@ function updateBooking() {
 
       <template v-else>
         <!-- What it is, where and when, with a side in the colour it has on the timeline -->
-        <div class="flex border-2 border-ink bg-card">
+        <div class="flex gap-4">
           <div
-            class="w-3 shrink-0 border-e-2 border-ink"
-            :class="isOwnBooking ? 'bg-ink' : 'bg-secondary'"
+            class="w-1.5 shrink-0"
+            :class="isOwnBooking ? 'bg-ink' : 'bg-muted-foreground/40'"
           />
-          <div class="min-w-0 p-4 sm:p-5">
+          <div class="min-w-0 py-1">
             <h2 class="type-display text-2xl wrap-anywhere sm:text-3xl">
               {{ booking.title || 'Untitled booking' }}
             </h2>
@@ -346,11 +346,11 @@ function updateBooking() {
           </div>
         </div>
 
-        <dl class="divide-y divide-border border-2 border-ink bg-card">
+        <dl class="divide-y divide-border border-y border-border">
           <div
             v-for="detail in details"
             :key="detail.label"
-            class="grid gap-1 px-4 py-3 sm:grid-cols-[10rem_1fr] sm:gap-4"
+            class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr] sm:gap-4"
           >
             <dt class="text-sm text-muted-foreground">
               {{ detail.label }}
@@ -384,14 +384,12 @@ function updateBooking() {
           :validate="validate"
           @submit="updateBooking"
         >
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                Change this booking
-              </CardTitle>
-            </CardHeader>
+          <section class="space-y-5">
+            <h2 class="type-title text-lg">
+              Change this booking
+            </h2>
 
-            <CardContent class="grid gap-5 sm:grid-cols-2">
+            <div class="grid gap-5 sm:grid-cols-2">
               <AppField
                 v-slot="{ control }"
                 label="Title"
@@ -569,9 +567,9 @@ function updateBooking() {
                   Undo time change
                 </Button>
               </p>
-            </CardContent>
+            </div>
 
-            <CardFooter class="border-t border-border [.border-t]:pt-5">
+            <div class="flex border-t border-border pt-5">
               <Button
                 type="submit"
                 :loading="updateIsPending"
@@ -580,8 +578,8 @@ function updateBooking() {
                 <Icon name="lucide:save" />
                 Save
               </Button>
-            </CardFooter>
-          </Card>
+            </div>
+          </section>
         </AppForm>
       </template>
     </div>

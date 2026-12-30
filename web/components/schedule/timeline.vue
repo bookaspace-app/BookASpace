@@ -215,7 +215,7 @@ function goOn() {
     <!-- Measured, to fit a day into -->
     <div
       ref="frame"
-      class="-mb-4 h-0"
+      class="bleed -mb-4 h-0"
     />
 
     <div

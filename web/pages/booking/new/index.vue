@@ -460,7 +460,7 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
       role="group"
       aria-label="Calendar"
       aria-describedby="calendar-help"
-      class="relative flex min-h-80 flex-1"
+      class="bleed relative -mb-4 flex min-h-80 flex-1"
     >
       <div class="absolute inset-0">
         <VueCal
@@ -556,9 +556,9 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
     <section
       v-if="basket.slots.value.length"
       aria-label="Your list"
-      class="border-2 border-dashed border-ink bg-card"
+      class="bleed -mb-4 border-t-2 border-ink"
     >
-      <div class="flex flex-wrap items-center gap-2 border-b-2 border-dashed border-ink py-1 ps-3 pe-1">
+      <div class="flex flex-wrap items-center gap-2 border-b border-border bg-muted py-1 ps-3 pe-1">
         <h2 class="type-title whitespace-nowrap">
           Your list
         </h2>

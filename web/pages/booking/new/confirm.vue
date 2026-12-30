@@ -230,7 +230,7 @@ function submit() {
         class="space-y-6"
       >
         <div class="flex items-start gap-4">
-          <span class="flex size-12 shrink-0 items-center justify-center border-2 border-ink bg-success text-success-foreground">
+          <span class="flex size-12 shrink-0 items-center justify-center bg-success text-success-foreground">
             <Icon
               name="lucide:check"
               class="size-7"
@@ -246,7 +246,7 @@ function submit() {
           </div>
         </div>
 
-        <ul class="divide-y divide-border border-2 border-ink bg-card">
+        <ul class="divide-y divide-border border-y border-border">
           <li
             v-for="booking in createdRows"
             :key="booking.id"
@@ -325,15 +325,15 @@ function submit() {
           </Button>
         </div>
 
-        <!-- Marked out but not booked yet, as it is on the calendar: a dashed outline, with a strip of orange pencil -->
-        <div class="flex border-2 border-dashed border-ink bg-card">
+        <!-- Marked out but not booked yet, with a side in the colour of what is being picked -->
+        <div class="flex">
           <div
-            class="hatched w-3 shrink-0 border-e-2 border-dashed border-ink [--border:var(--primary)] sm:w-5"
+            class="w-1.5 shrink-0 bg-primary"
             aria-hidden="true"
           />
           <div
             v-if="single"
-            class="min-w-0 p-4 sm:p-5"
+            class="min-w-0 px-4 py-1"
           >
             <p class="type-display text-3xl break-words sm:text-4xl">
               {{ single.facilityName }}

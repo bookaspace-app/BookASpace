@@ -28,7 +28,7 @@ const people = [
         class="size-4 shrink-0"
       />
       <span class="min-w-0 flex-1 truncate">bookaspace.app/join/7Kq2…</span>
-      <span class="border-2 border-ink bg-card px-2 py-0.5 text-xs font-semibold">Copy</span>
+      <span class="font-semibold">Copy</span>
     </div>
 
     <ul class="divide-y divide-border">
@@ -48,7 +48,7 @@ const people = [
           </p>
         </div>
         <!-- As the buttons are there, but they are only a picture of them -->
-        <span class="border-2 border-ink bg-card px-3 py-1 text-sm font-semibold">Let in</span>
+        <span class="text-sm font-semibold">Let in</span>
       </li>
       <li
         v-for="person in people"

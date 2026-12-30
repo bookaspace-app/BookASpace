@@ -36,8 +36,7 @@ const namesWidth = computed(() => props.width && props.width < 640 ? 104 : 160)
 const scale = computed<Scale>(() => {
   const visible = props.bookings.filter(b => b.endDateTime > props.now && b.startDateTime < to.value && b.endDateTime > props.from)
   const hours = hoursToDraw(visible, props.timeZone, isToday.value ? props.now : undefined)
-  // The lines round it are 4px
-  const fits = (props.width - 4 - namesWidth.value) / (hours.to - hours.from)
+  const fits = (props.width - namesWidth.value) / (hours.to - hours.from)
   return { ...hours, hourWidth: props.days === 1 ? Math.max(fits, 44) : HOUR_WIDTH }
 })
 const hours = computed(() => Array.from({ length: scale.value.to - scale.value.from }, (_, i) => scale.value.from + i))
@@ -140,7 +139,7 @@ const times = (slot: Slot) => `${tf.value.format(slot.start)} – ${tf.value.for
 <template>
   <div
     ref="scroller"
-    class="min-h-0 shrink overflow-auto border-2 border-ink bg-card"
+    class="bleed min-h-0 shrink overflow-auto border-b-2 border-ink bg-card"
   >
     <div
       class="relative"

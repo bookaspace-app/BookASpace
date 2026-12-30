@@ -2,7 +2,7 @@
 import type { PageTab } from './tabs.vue'
 
 // A page inside the app's shell (layouts/tenant.vue and layouts/app.vue): one bar with its title, what narrows it down and what can be done
-// on it, and under it what the page is about, which scrolls by itself.
+// on it, and under it what the page is about, which scrolls by itself. That is the one frame there is: what is on the page has none (see `bleed`).
 defineProps<{
   title?: string
   /** The pages it is one of, which are in the bar in place of a title */
@@ -61,7 +61,7 @@ defineProps<{
     </div>
   </header>
 
-  <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 sm:p-4">
+  <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-card p-(--gutter) [--gutter:--spacing(3)] sm:[--gutter:--spacing(4)]">
     <slot />
   </div>
 </template>

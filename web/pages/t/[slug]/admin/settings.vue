@@ -176,7 +176,7 @@ async function submit() {
         </Button>
       </template>
 
-      <div class="max-w-3xl space-y-6 2xl:max-w-none">
+      <div class="max-w-3xl space-y-8 2xl:max-w-none">
         <Alert
           v-if="error"
           variant="destructive"
@@ -199,14 +199,14 @@ async function submit() {
           ref="form"
           :state="state"
           :validate="validate"
-          class="grid items-start gap-6 2xl:grid-cols-2"
+          class="grid items-start gap-8 2xl:grid-cols-2"
           @submit="submit"
         >
           <section class="space-y-2">
             <h2 class="type-title text-lg">
               The organization
             </h2>
-            <div class="divide-y divide-border border-2 border-ink bg-card">
+            <div class="divide-y divide-border border-y border-border">
               <AppField
                 v-slot="{ control }"
                 label="Name"
@@ -276,7 +276,7 @@ async function submit() {
             <h2 class="type-title text-lg">
               Bookings and people
             </h2>
-            <div class="divide-y divide-border border-2 border-ink bg-card">
+            <div class="divide-y divide-border border-y border-border">
               <AppField
                 v-slot="{ control }"
                 label="Shortest booking"
@@ -332,7 +332,7 @@ async function submit() {
               </AppField>
               <p
                 v-else
-                class="p-4 text-sm text-muted-foreground"
+                class="py-3.5 text-sm text-muted-foreground"
               >
                 People can no longer claim a place from the previous version.
               </p>
@@ -347,7 +347,7 @@ async function submit() {
             <h2 class="type-title text-lg">
               Export data
             </h2>
-            <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-2 border-ink bg-card p-4 pe-5">
+            <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 pe-1">
               <p class="max-w-sm text-sm text-muted-foreground">
                 Download all members, bookings, and audit records as a JSON file.
               </p>
@@ -367,7 +367,7 @@ async function submit() {
             <h2 class="type-title text-lg">
               Delete this organization
             </h2>
-            <div class="space-y-4 border-2 border-destructive bg-card p-4">
+            <div class="max-w-prose space-y-4">
               <p class="text-sm">
                 Suspends access and disables invite links immediately. The organization will be permanently removed after a grace period, during which any admin can restore it.
               </p>
@@ -442,7 +442,7 @@ async function submit() {
 <style scoped>
 /* A setting: what it is and what it does on the left, and what it is set to on the right, under each other on a phone */
 .setting {
-  padding: 1rem;
+  padding-block: 0.875rem;
 }
 
 @media (width >= 40rem) {

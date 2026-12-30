@@ -14,7 +14,7 @@ const delegatedProps = reactiveOmit(props, 'class')
   <AvatarFallback
     data-slot="avatar-fallback"
     v-bind="delegatedProps"
-    :class="cn('bg-card text-xs font-bold flex size-full items-center justify-center ', props.class)"
+    :class="cn('bg-secondary text-secondary-foreground text-xs font-bold flex size-full items-center justify-center ', props.class)"
   >
     <slot />
   </AvatarFallback>

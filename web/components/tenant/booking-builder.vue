@@ -130,7 +130,7 @@ function close() {
             multiple
             :min-value="minDate"
             calendar-label="Days"
-            class="border-2 border-ink bg-card"
+            class="p-0"
           />
         </Field>
 
@@ -219,9 +219,9 @@ function close() {
 
           <p
             v-if="!preview.length"
-            class="hatched border-2 border-dashed border-muted-foreground px-4 py-6 text-center text-sm"
+            class="text-sm text-muted-foreground"
           >
-            <span class="bg-background px-1.5 py-0.5 box-decoration-clone">Select at least one facility and date to preview slots.</span>
+            Select at least one facility and date to preview slots.
           </p>
 
           <TenantSlotList
@@ -230,7 +230,7 @@ function close() {
             :facilities="facilities?.map(f => ({ id: f.id, name: f.name })) ?? []"
             :clashes="clashes"
             :offset="basket.slots.value.length"
-            class="border-2 border-ink bg-card"
+            class="border-y border-border"
           />
 
           <p

@@ -11,7 +11,7 @@ const props = defineProps<{
 <template>
   <AvatarRoot
     data-slot="avatar"
-    :class="cn('relative flex size-8 shrink-0 overflow-hidden border-2 border-ink ', props.class)"
+    :class="cn('relative flex size-8 shrink-0 overflow-hidden forced-colors:border', props.class)"
   >
     <slot />
   </AvatarRoot>

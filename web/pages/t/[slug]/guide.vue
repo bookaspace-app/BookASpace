@@ -70,7 +70,7 @@ const plays = ref(0)
       </section>
 
       <ol
-        class="divide-y-2 divide-ink border-2 border-ink bg-card"
+        class="divide-y divide-border border-y border-border"
         aria-label="How to book"
       >
         <li class="step">
@@ -210,14 +210,14 @@ const plays = ref(0)
         >
           Once you've booked
         </h2>
-        <ul class="mt-4 divide-y divide-border border-2 border-ink bg-card">
+        <ul class="mt-3 -mx-(--gutter) divide-y divide-border border-y border-border">
           <li
             v-for="item in afterwards"
             :key="item.title"
           >
             <NuxtLink
               :to="item.to"
-              class="flex items-center gap-4 p-4 -outline-offset-2 hover:bg-accent sm:px-5"
+              class="flex items-center gap-4 px-(--gutter) py-3 -outline-offset-2 hover:bg-accent"
             >
               <Icon
                 :name="item.icon"
@@ -261,11 +261,9 @@ const plays = ref(0)
   grid-template-columns: 3.5rem minmax(0, 1fr);
 }
 
-/* Steps are done in this order, so each has its number in a column ruled off for it */
+/* Steps are done in this order, so each has its number in a column of its own */
 .step__number {
-  border-inline-end: 2px solid var(--ink);
   padding-block: 1rem;
-  text-align: center;
   font-size: 1.75rem;
   font-stretch: 120%;
   font-weight: 800;
@@ -273,7 +271,7 @@ const plays = ref(0)
 }
 
 .step__body {
-  padding: 1rem 1.25rem 1.25rem;
+  padding-block: 1rem 1.25rem;
 }
 
 .step__text {
@@ -295,10 +293,6 @@ const plays = ref(0)
 
   .step__number {
     font-size: 1.375rem;
-  }
-
-  .step__body {
-    padding-inline: 1rem;
   }
 }
 </style>

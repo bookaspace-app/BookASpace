@@ -57,9 +57,9 @@ function hide() {
     v-if="shown"
     aria-label="Set up your organization"
     data-testid="setup-checklist"
-    class="border-2 border-ink bg-card"
+    class="bleed -mb-4 border-b-2 border-ink"
   >
-    <div class="flex items-start justify-between gap-3 border-b-2 border-ink p-4 sm:px-5">
+    <div class="flex items-start justify-between gap-3 bg-muted px-(--gutter) py-3">
       <div>
         <h2 class="type-title text-lg">
           Set up your organization
@@ -82,21 +82,15 @@ function hide() {
       <li
         v-for="step in steps"
         :key="step.id"
-        class="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap sm:px-5"
+        class="flex flex-wrap items-center gap-x-4 gap-y-3 px-(--gutter) py-3 sm:flex-nowrap"
         :data-step="step.id"
         :data-done="step.done"
       >
-        <!-- A box to tick -->
-        <span
-          class="flex size-6 shrink-0 items-center justify-center self-start border-2"
-          :class="step.done ? 'border-success bg-success text-success-foreground' : 'border-ink'"
-        >
-          <Icon
-            v-if="step.done"
-            name="lucide:check"
-            class="size-4"
-          />
-        </span>
+        <Icon
+          :name="step.done ? 'lucide:check' : 'lucide:square'"
+          class="size-5 shrink-0 self-start"
+          :class="step.done ? 'text-success' : 'text-muted-foreground'"
+        />
         <div class="min-w-0 flex-1 max-sm:basis-[calc(100%-2.5rem)]">
           <p
             class="font-semibold"

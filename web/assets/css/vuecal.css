@@ -19,7 +19,7 @@
   /* A facility's column is never narrower than what can be read and dragged on: with many of them, the calendar scrolls sideways */
   --vuecal-min-schedule-size: 6.25rem;
 
-  border: 2px solid var(--ink);
+  border: 0;
 
   /* What to look at, and when: one row of controls, or two where there isn't the room */
   .vuecal__header {

@@ -213,20 +213,20 @@ async function confirmDelete() {
 
         <div
           v-if="sections.length"
-          class="divide-y divide-ink border-2 border-ink bg-card"
+          class="bleed border-y border-border"
         >
           <section
             v-for="section in sections"
             :key="section.group"
           >
-            <h2 class="border-b border-border bg-muted px-4 py-1 text-sm font-bold">
+            <h2 class="bg-muted px-(--gutter) py-1 text-sm font-bold">
               {{ section.group }}
             </h2>
             <ul class="divide-y divide-border">
               <li
                 v-for="facility in section.rows"
                 :key="facility.id"
-                class="flex items-center gap-2 px-4 py-1"
+                class="flex items-center gap-2 px-(--gutter) py-1"
               >
                 <div class="min-w-0 flex-1 lg:flex lg:items-center lg:gap-6">
                   <p class="truncate font-semibold lg:w-80 lg:shrink-0">

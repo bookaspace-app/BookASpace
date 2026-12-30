@@ -194,12 +194,12 @@ const details = computed(() => {
       class="max-w-3xl space-y-4"
     >
       <!-- What it is, where and when, with a side in the colour it has on the timeline -->
-      <div class="flex border-2 border-ink bg-card">
+      <div class="flex gap-4">
         <div
-          class="w-3 shrink-0 border-e-2 border-ink"
-          :class="isMine ? 'bg-ink' : 'bg-secondary'"
+          class="w-1.5 shrink-0"
+          :class="isMine ? 'bg-ink' : 'bg-muted-foreground/40'"
         />
-        <div class="min-w-0 p-4 sm:p-5">
+        <div class="min-w-0 py-1">
           <h2 class="type-display text-2xl wrap-anywhere sm:text-3xl">
             {{ booking.title }}
           </h2>
@@ -218,11 +218,11 @@ const details = computed(() => {
       </div>
 
       <template v-if="!editing">
-        <dl class="divide-y divide-border border-2 border-ink bg-card text-sm">
+        <dl class="divide-y divide-border border-y border-border text-sm">
           <div
             v-for="detail in details"
             :key="detail.label"
-            class="grid gap-x-4 px-4 py-3 sm:grid-cols-[10rem_minmax(0,1fr)]"
+            class="grid gap-x-4 py-3 sm:grid-cols-[10rem_minmax(0,1fr)]"
           >
             <dt class="text-muted-foreground">
               {{ detail.label }}
@@ -260,11 +260,14 @@ const details = computed(() => {
         </p>
       </template>
 
-      <Card v-else>
-        <CardHeader>
-          <CardTitle>Edit booking</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <section
+        v-else
+        class="space-y-4"
+      >
+        <h2 class="type-title text-lg">
+          Edit booking
+        </h2>
+        <div>
           <AppForm
             ref="form"
             :state="state"
@@ -390,8 +393,8 @@ const details = computed(() => {
               </Button>
             </div>
           </AppForm>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
 
     <Dialog v-model:open="cancelling">

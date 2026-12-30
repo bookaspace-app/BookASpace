@@ -220,6 +220,23 @@
   line-height: 1.2;
 }
 
+/*
+ * Out to the edges of a page in the app's shell (components/app/page.vue), over its padding, and up to the bar if it is first or down to
+ * the end if it is last. A page there is a sheet with a frame already, so nothing on it has a frame of its own: a list goes from edge to
+ * edge with lines between its rows.
+ */
+@utility bleed {
+  margin-inline: calc(var(--gutter, 0px) * -1);
+
+  &:first-child {
+    margin-block-start: calc(var(--gutter, 0px) * -1);
+  }
+
+  &:last-child {
+    margin-block-end: calc(var(--gutter, 0px) * -1);
+  }
+}
+
 /* The width of a page that isn't in the app's shell */
 @utility page-width {
   margin-inline: auto;

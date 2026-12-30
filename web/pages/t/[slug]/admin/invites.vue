@@ -123,7 +123,7 @@ async function confirmStop() {
 <template>
   <TenantAdminGate>
     <AppPage :tabs="pages.people.value">
-      <div class="grid max-w-3xl items-start gap-x-6 gap-y-4 xl:max-w-none xl:grid-cols-[26rem_minmax(0,1fr)]">
+      <div class="grid max-w-3xl items-start gap-x-8 gap-y-6 xl:max-w-none xl:grid-cols-[26rem_minmax(0,1fr)]">
         <p class="text-sm text-muted-foreground xl:col-span-2">
           <template v-if="settings?.requireApproval">
             Send the link to whoever should join. Making an account when they open it is fine, and with approval on they wait until you let them in.
@@ -133,120 +133,116 @@ async function confirmStop() {
           </template>
         </p>
 
-        <Card class="xl:row-span-2">
-          <CardHeader>
-            <h2 class="type-title text-lg">
-              Make a link
-            </h2>
-          </CardHeader>
-          <CardContent>
-            <AppForm
-              ref="form"
-              :state="state"
-              :validate="validate"
-              class="space-y-5"
-              @submit="submit"
+        <section class="space-y-4 xl:row-span-2">
+          <h2 class="type-title text-lg">
+            Make a link
+          </h2>
+          <AppForm
+            ref="form"
+            :state="state"
+            :validate="validate"
+            class="space-y-5"
+            @submit="submit"
+          >
+            <Alert
+              v-if="problem"
+              variant="destructive"
             >
-              <Alert
-                v-if="problem"
-                variant="destructive"
+              <Icon name="lucide:circle-alert" />
+              <AlertDescription>{{ problem }}</AlertDescription>
+            </Alert>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+              <AppField
+                v-slot="{ control }"
+                label="They join as"
+                name="role"
               >
-                <Icon name="lucide:circle-alert" />
-                <AlertDescription>{{ problem }}</AlertDescription>
-              </Alert>
+                <Select v-model="state.role">
+                  <SelectTrigger v-bind="control">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      v-for="item in roleItems"
+                      :key="item.value"
+                      :value="item.value"
+                    >
+                      {{ item.label }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </AppField>
 
-              <div class="grid gap-5 sm:grid-cols-2">
-                <AppField
-                  v-slot="{ control }"
-                  label="They join as"
-                  name="role"
-                >
-                  <Select v-model="state.role">
-                    <SelectTrigger v-bind="control">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem
-                        v-for="item in roleItems"
-                        :key="item.value"
-                        :value="item.value"
-                      >
-                        {{ item.label }}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </AppField>
-
-                <AppField
-                  v-slot="{ control }"
-                  label="In the team"
-                  name="teamId"
-                >
-                  <Select v-model="state.team">
-                    <SelectTrigger v-bind="control">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem
-                        v-for="item in teamItems"
-                        :key="item.value"
-                        :value="item.value"
-                      >
-                        {{ item.label }}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </AppField>
-
-                <AppField
-                  v-slot="{ control }"
-                  label="Works for (days)"
-                  name="expiresInDays"
-                >
-                  <Input
-                    v-bind="control"
-                    v-model.number="state.expiresInDays"
-                    type="number"
-                    min="1"
-                    max="30"
-                    class="tabular-nums"
-                  />
-                </AppField>
-
-                <AppField
-                  v-slot="{ control }"
-                  label="People who can join"
-                  name="maxUses"
-                >
-                  <Input
-                    v-bind="control"
-                    v-model.number="state.maxUses"
-                    type="number"
-                    min="1"
-                    max="100"
-                    class="tabular-nums"
-                  />
-                </AppField>
-              </div>
-
-              <!-- The orange goes to copying the link once there is one -->
-              <Button
-                type="submit"
-                :variant="made ? 'outline' : 'default'"
-                :loading="creating"
+              <AppField
+                v-slot="{ control }"
+                label="In the team"
+                name="teamId"
               >
-                <Icon name="lucide:link" />
-                Make link
-              </Button>
-            </AppForm>
-          </CardContent>
-        </Card>
+                <Select v-model="state.team">
+                  <SelectTrigger v-bind="control">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      v-for="item in teamItems"
+                      :key="item.value"
+                      :value="item.value"
+                    >
+                      {{ item.label }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </AppField>
+
+              <AppField
+                v-slot="{ control }"
+                label="Works for (days)"
+                name="expiresInDays"
+              >
+                <Input
+                  v-bind="control"
+                  v-model.number="state.expiresInDays"
+                  type="number"
+                  min="1"
+                  max="30"
+                  class="tabular-nums"
+                />
+              </AppField>
+
+              <AppField
+                v-slot="{ control }"
+                label="People who can join"
+                name="maxUses"
+              >
+                <Input
+                  v-bind="control"
+                  v-model.number="state.maxUses"
+                  type="number"
+                  min="1"
+                  max="100"
+                  class="tabular-nums"
+                />
+              </AppField>
+            </div>
+
+            <!-- The orange goes to copying the link once there is one -->
+            <Button
+              type="submit"
+              :variant="made ? 'outline' : 'default'"
+              :loading="creating"
+            >
+              <Icon name="lucide:link" />
+              Make link
+            </Button>
+          </AppForm>
+        </section>
 
         <Alert
           v-if="made"
           ref="madeAlert"
           variant="success"
-          class="scroll-my-6 gap-3 border-4 pe-5 pb-5"
+          class="scroll-my-6 gap-3 pe-5 pb-5"
           data-testid="new-link"
         >
           <Icon name="lucide:check" />
@@ -313,12 +309,12 @@ async function confirmStop() {
 
           <ul
             v-else-if="invites?.length"
-            class="divide-y divide-border border-2 border-ink bg-card"
+            class="divide-y divide-border border-y border-border"
           >
             <li
               v-for="invite in invites"
               :key="invite.id"
-              class="flex min-h-14 items-center gap-3 px-4 py-2"
+              class="flex min-h-14 items-center gap-3 py-2"
               :data-status="invite.status"
             >
               <div class="min-w-0 flex-1">

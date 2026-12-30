@@ -3,19 +3,19 @@ import { cva } from 'class-variance-authority'
 
 export { default as Badge } from './Badge.vue'
 
-// A label is flat: it can't be pressed. The words stay in the ink, and the colour is behind them.
+// A label is a colour behind words in ink, with no outline: it can't be pressed, and is on something that has one.
 export const badgeVariants = cva(
-  'inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden border px-1.5 py-0.5 text-xs leading-none font-semibold whitespace-nowrap tabular-nums [&>svg]:pointer-events-none [&>svg]:size-3',
+  'inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden px-1.5 py-1 forced-colors:border text-xs leading-none font-semibold whitespace-nowrap tabular-nums [&>svg]:pointer-events-none [&>svg]:size-3',
   {
     variants: {
       variant: {
-        default: 'border-ink bg-primary text-primary-foreground',
-        secondary: 'border-ink bg-secondary text-secondary-foreground',
-        outline: 'border-ink bg-card text-foreground',
-        success: 'border-success bg-success/15 text-foreground',
-        warning: 'border-ink bg-warning text-warning-foreground',
-        info: 'border-info bg-info/15 text-foreground',
-        destructive: 'border-destructive bg-destructive/12 text-foreground',
+        default: 'bg-primary text-primary-foreground',
+        secondary: 'bg-secondary text-secondary-foreground',
+        outline: 'bg-muted text-foreground',
+        success: 'bg-success/20 text-foreground',
+        warning: 'bg-warning text-warning-foreground',
+        info: 'bg-info/20 text-foreground',
+        destructive: 'bg-destructive/15 text-foreground',
       },
     },
     defaultVariants: {

@@ -69,7 +69,7 @@ function measure(element: unknown) {
 <template>
   <div
     ref="scroller"
-    class="min-h-0 shrink overflow-auto border-2 border-ink bg-card text-sm"
+    class="bleed min-h-0 shrink overflow-auto text-sm not-first:border-t not-first:border-border"
     :aria-busy="loading"
   >
     <p
@@ -138,11 +138,6 @@ function measure(element: unknown) {
           </span>
           <span class="truncate max-sm:text-end">{{ line.booking.facilityName }}</span>
           <span class="flex min-w-0 items-center gap-2 max-sm:col-span-2">
-            <span
-              class="size-3 shrink-0 border-2 border-ink"
-              :class="line.booking.mine ? 'bg-ink' : 'bg-secondary'"
-              aria-hidden="true"
-            />
             <span
               class="truncate"
               :class="line.booking.mine ? 'font-semibold' : 'text-muted-foreground'"

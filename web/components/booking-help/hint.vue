@@ -30,7 +30,7 @@ const titles: Record<BookingHint, string> = {
     data-testid="booking-hint"
     class="stacked pointer-events-auto flex w-full max-w-md gap-3 bg-popover p-3 text-popover-foreground"
   >
-    <div class="relative hidden w-18 shrink-0 overflow-hidden border-2 border-ink bg-card min-[400px]:block">
+    <div class="relative hidden w-18 shrink-0 overflow-hidden bg-muted min-[400px]:block">
       <div class="absolute inset-x-3 top-3 bottom-8">
         <BookingHelpGesture :touch="props.touch" />
       </div>

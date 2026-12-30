@@ -107,7 +107,7 @@ function add() {
             v-model="selectedDays"
             multiple
             :min-value="minDate"
-            class="border-2 border-ink bg-card"
+            class="p-0"
           />
         </fieldset>
 
@@ -205,7 +205,7 @@ function add() {
             :slots="preview"
             :clashes="clashes"
             :offset="basket.slots.value.length"
-            class="border-2 border-ink bg-card"
+            class="border-y border-border"
           />
 
           <p
