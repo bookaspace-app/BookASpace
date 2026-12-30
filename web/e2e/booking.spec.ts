@@ -58,7 +58,7 @@ test('a slot dragged on the calendar is described, and sent, in the organization
   await page.locator('.vuecal__nav--next').first().click()
   await page.waitForTimeout(500)
   // The calendar is taller than the window, so the time is scrolled to before it is dragged over
-  const tenOClock = page.locator('.vuecal__time-cell', { hasText: '10:00' }).first()
+  const tenOClock = page.locator('.vuecal__time-cell', { hasText: '10am' }).first()
   await tenOClock.scrollIntoViewIfNeeded()
   await page.waitForTimeout(300)
   const cell = (await page.locator('.vuecal__schedule--cell').first().boundingBox())!

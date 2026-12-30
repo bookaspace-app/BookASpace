@@ -16,7 +16,7 @@ const route = useRoute()
 </script>
 
 <template>
-  <ul class="flex items-stretch gap-4 self-stretch sm:gap-6">
+  <ul class="flex min-w-0 items-stretch gap-4 self-stretch overflow-x-auto overflow-y-hidden px-1 [scrollbar-width:none] sm:gap-6">
     <li
       v-for="tab in tabs"
       :key="tab.to"

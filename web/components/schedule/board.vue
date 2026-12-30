@@ -204,11 +204,11 @@ const times = (slot: Slot) => `${tf.value.format(slot.start)} – ${tf.value.for
         >
           <button
             type="button"
-            class="sticky left-0 z-10 w-(--names) shrink-0 truncate border-r-2 border-ink bg-card px-2 text-left text-sm font-semibold -outline-offset-2 hover:bg-accent sm:px-3"
+            class="sticky left-0 z-10 w-(--names) shrink-0 border-r-2 border-ink bg-card px-2 text-left text-xs font-semibold sm:text-sm -outline-offset-2 hover:bg-accent sm:px-3"
             :title="chosen.includes(row.facilityId) ? 'Show all facilities' : `Only show ${row.name}`"
             @click="chosen = chosen.length === 1 && chosen[0] === row.facilityId ? [] : [row.facilityId]"
           >
-            {{ row.name }}
+            <span class="line-clamp-2 leading-tight wrap-break-word">{{ row.name }}</span>
           </button>
 
           <!-- Pressed where nothing is booked, it picks a time. The keyboard has "Book a space" for that. -->
@@ -243,7 +243,10 @@ const times = (slot: Slot) => `${tf.value.format(slot.start)} – ${tf.value.for
               :style="drawnAt(picked)"
               data-testid="picked"
             >
-              <span class="truncate">{{ times(picked) }}</span>
+              <!-- What is along the bottom says when, where there is no room to here -->
+              <template v-if="along(picked.end) - along(picked.start) > 140">
+                {{ times(picked) }}
+              </template>
             </div>
 
             <Tooltip

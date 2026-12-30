@@ -222,7 +222,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
       <template #actions>
         <Button @click="startAdd">
           <Icon name="lucide:user-plus" />
-          Add
+          <span class="max-sm:sr-only">Add</span>
         </Button>
       </template>
 

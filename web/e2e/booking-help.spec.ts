@@ -31,7 +31,7 @@ const remember = (page: Page, items: Record<string, string>) => page.addInitScri
 async function tomorrowAtTen(page: Page) {
   await page.locator('.vuecal__nav--next').first().click()
   await page.waitForTimeout(500)
-  const tenOClock = page.locator('.vuecal__time-cell', { hasText: '10:00' }).first()
+  const tenOClock = page.locator('.vuecal__time-cell', { hasText: '10am' }).first()
   await tenOClock.scrollIntoViewIfNeeded()
   await page.waitForTimeout(300)
   const cell = (await page.locator('.vuecal__schedule--cell').first().boundingBox())!
