@@ -1,12 +1,14 @@
 package app.bookaspace.accounts
 
 import app.bookaspace.data.Database
+import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
 import java.time.Instant
 import java.util.UUID
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.javatime.timestamp
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -68,6 +70,14 @@ class AccountRepository(private val db: Database) {
     /** Adds the account, or changes the one with its ID: for what must not fail when it is done twice (the importer). */
     suspend fun save(account: Account) {
         db.transaction { Accounts.saveWhere({ Accounts.id eq account.id }) { it.write(account) } }
+    }
+
+    suspend fun findAll(ids: Collection<UUID>): List<Account> =
+        db.transaction { if (ids.isEmpty()) emptyList() else Accounts.selectAll().where { Accounts.id inList ids }.map { it.toAccount() } }
+
+    /** Adds many at once, in one round trip. If one is refused, none are added. */
+    suspend fun insertAll(accounts: List<Account>) {
+        db.transaction { Accounts.insertAll(accounts) { write(it) } }
     }
 
     suspend fun delete(id: UUID) {

@@ -1,6 +1,7 @@
 package app.bookaspace.bookings
 
 import app.bookaspace.data.Database
+import app.bookaspace.data.insertAll
 import app.bookaspace.data.isDuplicate
 import app.bookaspace.data.saveWhere
 import app.bookaspace.facilities.Facilities
@@ -28,10 +29,8 @@ import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.core.or
-import org.jetbrains.exposed.v1.core.statements.BatchInsertStatement
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.javatime.timestamp
-import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
@@ -215,7 +214,7 @@ class BookingRepository(private val db: Database) {
 
     /** Adds many at once, a lot quicker than one at a time. */
     suspend fun insertAll(bookings: List<Booking>) {
-        db.transaction { bookings.chunked(500).forEach { chunk -> Bookings.batchInsert(chunk) { write(it) } } }
+        db.transaction { bookings.chunked(500).forEach { chunk -> Bookings.insertAll(chunk) { write(it) } } }
     }
 
     /** How many are not cancelled. */
@@ -226,6 +225,10 @@ class BookingRepository(private val db: Database) {
     suspend fun save(booking: Booking) {
         db.transaction { Bookings.saveWhere({ Bookings.id eq booking.id }) { it.write(booking) } }
     }
+
+    /** Those that exist, in whichever organisation. */
+    suspend fun findAll(ids: Collection<UUID>): List<Booking> =
+        db.transaction { if (ids.isEmpty()) emptyList() else Bookings.selectAll().where { Bookings.id inList ids }.map { it.toBooking() } }
 
     suspend fun delete(tenantId: UUID, id: UUID): Boolean = db.transaction { Bookings.deleteWhere { (Bookings.tenantId eq tenantId) and (Bookings.id eq id) } > 0 }
 
@@ -296,11 +299,14 @@ class BookingRepository(private val db: Database) {
         db.transaction { BookingCalendarEvents.saveWhere({ BookingCalendarEvents.bookingId eq event.bookingId }) { it.write(event) } }
     }
 
+    /** Adds many at once, in one round trip. If one is refused, none are added. */
+    suspend fun insertCalendarEvents(events: List<BookingCalendarEvent>) {
+        db.transaction { BookingCalendarEvents.insertAll(events) { write(it) } }
+    }
+
     suspend fun deleteCalendarEvent(bookingId: UUID) {
         db.transaction { BookingCalendarEvents.deleteWhere { BookingCalendarEvents.bookingId eq bookingId } }
     }
-
-    private fun BatchInsertStatement.write(b: Booking) = (this as UpdateBuilder<*>).write(b)
 
     private fun UpdateBuilder<*>.write(e: BookingCalendarEvent) {
         this[BookingCalendarEvents.bookingId] = e.bookingId

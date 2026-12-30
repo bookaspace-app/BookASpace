@@ -36,8 +36,15 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.util.Locale
 import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
+import kotlin.time.TimeSource
+import kotlin.time.measureTime
+import kotlin.time.measureTimedValue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -63,6 +70,7 @@ class Importer(
     private val chunkSize: Int = CHUNK_SIZE,
 ) {
     private val report = ImportReport()
+    private val started = TimeSource.Monotonic.markNow()
 
     private val accountIds = Ids("account")
     private val tenantIds = Ids("organisation")
@@ -95,19 +103,22 @@ class Importer(
         outbox()
         audit()
         report.info("Columns that the new schema does not have are not carried over: the surrogate IDs of CalendarConnection, FacilityUnitAccess, LoginOtp and TelegramLink, and TenantId of BookingCalendarEvent and FacilityUnitAccess (it follows from the booking or the facility). They held no other information.")
+        log("All tables done")
         return report
     }
 
     private suspend fun accounts() =
         transfer(
             Stage(
-                "accounts", "Id", old.rows("SELECT Id, ClerkUserId, Name, Email, CreatedAt, DeletedAt FROM `UserAccount`"), Tracked(accountIds) { it.id },
+                "accounts", "Id", read("SELECT Id, ClerkUserId, Name, Email, CreatedAt, DeletedAt FROM `UserAccount`"), accountIds,
                 map = { r ->
                     Account(r.id("Id"), r.text("ClerkUserId"), r.textOrNull("Name"), r.textOrNull("Email"), r.instant("CreatedAt"), r.instantOrNull("DeletedAt"))
                         .also { accountCreatedAt[it.id] = it.createdAt }
                 },
-                find = { repos.accounts.find(it.id) },
-                save = { repos.accounts.save(it) },
+                keyOf = { it.id },
+                find = { repos.accounts.findAll(it) },
+                insert = { repos.accounts.insertAll(it) },
+                update = { repos.accounts.save(it) },
             )
         )
 
@@ -115,10 +126,10 @@ class Importer(
         transfer(
             Stage(
                 "tenants", "Id",
-                old.rows(
+                read(
                     "SELECT Id, Slug, Name, TimeZone, DefaultCountryCode, SlotMinutes, Status, DeleteAfter, RequireApproval, LegacyClaimEnabled, CreatedByUserId, CreatedAt FROM `Tenant`"
                 ),
-                Tracked(tenantIds) { it.id },
+                tenantIds,
                 map = { r ->
                     val createdAt = r.instant("CreatedAt")
                     Tenant(
@@ -127,8 +138,10 @@ class Importer(
                         optionalParent(accountIds, r.idOrNull("CreatedByUserId"), "Tenant.CreatedByUserId", r.text("Id")), createdAt, createdAt,
                     ).also { tenantCreatedAt[it.id] = createdAt }
                 },
-                find = { repos.tenants.find(it.id) },
-                save = { repos.tenants.save(it) },
+                keyOf = { it.id },
+                find = { repos.tenants.findAll(it) },
+                insert = { repos.tenants.insertAll(it) },
+                update = { repos.tenants.save(it) },
             )
         )
 
@@ -136,13 +149,15 @@ class Importer(
     private suspend fun teams() =
         transfer(
             Stage(
-                "teams", "Id", old.rows("SELECT Id, TenantId, Name FROM `Unit`"), Tracked(teamIds) { it.id },
+                "teams", "Id", read("SELECT Id, TenantId, Name FROM `Unit`"), teamIds,
                 map = { r ->
                     val tenantId = parent(tenantIds, r.id("TenantId"))
                     Team(r.id("Id"), tenantId, r.text("Name"), tenantCreatedAt.getValue(tenantId))
                 },
-                find = { repos.tenants.findTeam(it.tenantId, it.id) },
-                save = { repos.tenants.saveTeam(it) },
+                keyOf = { it.id },
+                find = { repos.tenants.findTeams(it) },
+                insert = { repos.tenants.insertTeams(it) },
+                update = { repos.tenants.saveTeam(it) },
             )
         )
 
@@ -150,8 +165,8 @@ class Importer(
         transfer(
             Stage(
                 "members", "Id",
-                old.rows("SELECT Id, TenantId, UserId, DisplayName, Phone, UnitId, Role, NotificationScope, Status, LegacyChatId, CreatedAt FROM `TenantMember`"),
-                Tracked(memberIds) { it.id },
+                read("SELECT Id, TenantId, UserId, DisplayName, Phone, UnitId, Role, NotificationScope, Status, LegacyChatId, CreatedAt FROM `TenantMember`"),
+                memberIds,
                 map = { r ->
                     val id = r.id("Id")
                     val createdAt = r.instant("CreatedAt")
@@ -161,16 +176,18 @@ class Importer(
                         enumOf(r, "NotificationScope", NOTIFICATION_SCOPE), enumOf(r, "Status", MEMBER_STATUS), r.textOrNull("LegacyChatId"), createdAt, createdAt,
                     )
                 },
-                find = { repos.members.find(it.tenantId, it.id) },
-                save = { repos.members.save(it) },
+                keyOf = { it.id },
+                find = { repos.members.findAll(it) },
+                insert = { repos.members.insertAll(it) },
+                update = { repos.members.save(it) },
             )
         )
 
     /** A facility has no creation time in the old database either. Its teams come from FacilityUnitAccess, and are counted as `facility_teams`. */
     private suspend fun facilities() {
-        val access = old.rows("SELECT FacilityId, UnitId FROM `FacilityUnitAccess`")
+        val access = read("SELECT FacilityId, UnitId FROM `FacilityUnitAccess`")
         report.fetched("facility_teams", access.size)
-        val facilityRows = old.rows("SELECT Id, TenantId, Name, `Group`, AvailableToAll FROM `Facility`")
+        val facilityRows = read("SELECT Id, TenantId, Name, `Group`, AvailableToAll FROM `Facility`")
         val facilityKeys = facilityRows.mapNotNull { r -> runCatching { r.id("Id") }.getOrNull() }.toSet()
         val teamsOfFacility = hashMapOf<UUID, MutableSet<UUID>>()
         for (row in access) {
@@ -188,15 +205,17 @@ class Importer(
 
         transfer(
             Stage(
-                "facilities", "Id", facilityRows, Tracked(facilityIds) { it.id },
+                "facilities", "Id", facilityRows, facilityIds,
                 map = { r ->
                     val id = r.id("Id")
                     val tenantId = parent(tenantIds, r.id("TenantId"))
                     val createdAt = tenantCreatedAt.getValue(tenantId)
                     Facility(id, tenantId, r.text("Name"), r.textOrNull("Group"), r.bool("AvailableToAll"), teamsOfFacility[id].orEmpty(), createdAt, createdAt)
                 },
-                find = { repos.facilities.find(it.tenantId, it.id) },
-                save = { repos.facilities.save(it) },
+                keyOf = { it.id },
+                find = { repos.facilities.findAll(it) },
+                insert = { repos.facilities.insertAll(it) },
+                update = { repos.facilities.save(it) },
                 onOutcome = { facility, existing, outcome ->
                     for (team in facility.teamIds) {
                         report.record("facility_teams", if (outcome == Outcome.Skipped || (existing != null && team in existing.teamIds)) Outcome.Skipped else Outcome.Created)
@@ -213,11 +232,11 @@ class Importer(
         transfer(
             Stage(
                 "bookings", "Id",
-                old.rows(
+                read(
                     "SELECT Id, TenantId, FacilityId, StartUtc, EndUtc, Conduct, Description, PocName, PocPhone, BookedByMemberId, UpdatedByMemberId, UnitId, BatchId, Revision, " +
                         "CreatedAt, UpdatedAt, CancelledAt, CancelledByMemberId FROM `Booking`"
                 ),
-                Tracked(bookingIds) { it.id },
+                bookingIds,
                 map = { r ->
                     val id = r.id("Id")
                     Booking(
@@ -229,8 +248,10 @@ class Importer(
                         r.instant("UpdatedAt"), r.instantOrNull("CancelledAt"),
                     )
                 },
-                find = { repos.bookings.find(it.tenantId, it.id) },
-                save = { repos.bookings.save(it) },
+                keyOf = { it.id },
+                find = { repos.bookings.findAll(it) },
+                insert = { repos.bookings.insertAll(it) },
+                update = { repos.bookings.save(it) },
             )
         )
 
@@ -246,27 +267,31 @@ class Importer(
         transfer(
             Stage(
                 "calendar_connections", "TenantId",
-                old.rows("SELECT TenantId, CalendarId, Status, LastError, VerificationCodeHash, VerificationExpiresAt, CreatedAt FROM `CalendarConnection`"), null,
+                read("SELECT TenantId, CalendarId, Status, LastError, VerificationCodeHash, VerificationExpiresAt, CreatedAt FROM `CalendarConnection`"), null,
                 map = { r ->
                     CalendarConnection(
                         parent(tenantIds, r.id("TenantId")), r.text("CalendarId"), enumOf(r, "Status", CALENDAR_STATUS), r.textOrNull("LastError"),
                         r.textOrNull("VerificationCodeHash"), r.instantOrNull("VerificationExpiresAt"), r.instant("CreatedAt"),
                     )
                 },
-                find = { repos.tenants.calendarConnection(it.tenantId) },
-                save = { repos.tenants.saveCalendarConnection(it) },
+                keyOf = { it.tenantId },
+                find = { repos.tenants.calendarConnections(it) },
+                insert = { repos.tenants.insertCalendarConnections(it) },
+                update = { repos.tenants.saveCalendarConnection(it) },
             )
         )
 
     private suspend fun calendarEvents() =
         transfer(
             Stage(
-                "booking_calendar_events", "BookingId", old.rows("SELECT BookingId, CalendarId, EventId, SyncedRevision, SyncedAt FROM `BookingCalendarEvent`"), null,
+                "booking_calendar_events", "BookingId", read("SELECT BookingId, CalendarId, EventId, SyncedRevision, SyncedAt FROM `BookingCalendarEvent`"), null,
                 map = { r ->
                     BookingCalendarEvent(parent(bookingIds, r.id("BookingId")), r.text("CalendarId"), r.text("EventId"), r.int("SyncedRevision"), r.instant("SyncedAt"))
                 },
-                find = { repos.bookings.calendarEvent(it.bookingId) },
-                save = { repos.bookings.saveCalendarEvent(it) },
+                keyOf = { it.bookingId },
+                find = { repos.bookings.calendarEvents(it) },
+                insert = { repos.bookings.insertCalendarEvents(it) },
+                update = { repos.bookings.saveCalendarEvent(it) },
             )
         )
 
@@ -274,7 +299,7 @@ class Importer(
         transfer(
             Stage(
                 "invites", "Id",
-                old.rows("SELECT Id, TenantId, TokenHash, Role, UnitId, ExpiresAt, MaxUses, Uses, RevokedAt, CreatedByMemberId, CreatedAt FROM `TenantInvite`"), null,
+                read("SELECT Id, TenantId, TokenHash, Role, UnitId, ExpiresAt, MaxUses, Uses, RevokedAt, CreatedByMemberId, CreatedAt FROM `TenantInvite`"), null,
                 map = { r ->
                     val id = r.id("Id")
                     Invite(
@@ -284,40 +309,46 @@ class Importer(
                         r.instant("CreatedAt"),
                     )
                 },
-                find = { repos.members.findInvite(it.tenantId, it.id) },
-                save = { repos.members.saveInvite(it) },
+                keyOf = { it.id },
+                find = { repos.members.findInvites(it) },
+                insert = { repos.members.insertInvites(it) },
+                update = { repos.members.saveInvite(it) },
             )
         )
 
     private suspend fun claimTokens() =
         transfer(
             Stage(
-                "member_claim_tokens", "Id", old.rows("SELECT Id, UserId, TenantId, TokenHash, ExpiresAt, UsedAt FROM `MemberClaimToken`"), null,
+                "member_claim_tokens", "Id", read("SELECT Id, UserId, TenantId, TokenHash, ExpiresAt, UsedAt FROM `MemberClaimToken`"), null,
                 map = { r ->
                     MemberClaimToken(
                         r.id("Id"), parent(accountIds, r.id("UserId")), parent(tenantIds, r.id("TenantId")), r.text("TokenHash"), r.instant("ExpiresAt"), r.instantOrNull("UsedAt"),
                     )
                 },
-                find = { repos.members.findClaimToken(it.id) },
-                save = { repos.members.saveClaimToken(it) },
+                keyOf = { it.id },
+                find = { repos.members.findClaimTokens(it) },
+                insert = { repos.members.insertClaimTokens(it) },
+                update = { repos.members.saveClaimToken(it) },
             )
         )
 
     /** A TelegramLink row that has a chat is a link. One that has neither a chat nor a token has nothing to carry over. */
     private suspend fun telegramLinks() {
-        val empty = old.rows("SELECT UserId FROM `TelegramLink` WHERE ChatId IS NULL AND TokenHash IS NULL")
+        val empty = read("SELECT UserId FROM `TelegramLink` WHERE ChatId IS NULL AND TokenHash IS NULL")
         empty.forEach { report.note("TelegramLink rows with neither a chat nor a token, not carried over", it.text("UserId")) }
         transfer(
             Stage(
-                "telegram_links", "UserId", old.rows("SELECT UserId, ChatId, LinkedAt FROM `TelegramLink` WHERE ChatId IS NOT NULL"), null,
+                "telegram_links", "UserId", read("SELECT UserId, ChatId, LinkedAt FROM `TelegramLink` WHERE ChatId IS NOT NULL"), null,
                 map = { r ->
                     val account = parent(accountIds, r.id("UserId"))
                     val linkedAt = r.instantOrNull("LinkedAt")
                     if (linkedAt == null) report.note("TelegramLink.LinkedAt is empty, the time the account was made is used", account.toString())
                     TelegramLink(account, r.text("ChatId"), linkedAt ?: accountCreatedAt.getValue(account))
                 },
-                find = { repos.telegram.findByAccount(it.accountId) },
-                save = { repos.telegram.save(it) },
+                keyOf = { it.accountId },
+                find = { repos.telegram.findByAccounts(it) },
+                insert = { repos.telegram.insertAll(it) },
+                update = { repos.telegram.save(it) },
             )
         )
     }
@@ -327,26 +358,30 @@ class Importer(
         transfer(
             Stage(
                 "telegram_link_tokens", "UserId",
-                old.rows("SELECT UserId, TokenHash, TokenExpiresAt FROM `TelegramLink` WHERE TokenHash IS NOT NULL"), null,
+                read("SELECT UserId, TokenHash, TokenExpiresAt FROM `TelegramLink` WHERE TokenHash IS NOT NULL"), null,
                 map = { r -> TelegramLinkToken(parent(accountIds, r.id("UserId")), r.text("TokenHash"), r.instant("TokenExpiresAt")) },
-                find = { repos.telegram.findTokenByAccount(it.accountId) },
-                save = { repos.telegram.saveToken(it) },
+                keyOf = { it.accountId },
+                find = { repos.telegram.findTokensByAccounts(it) },
+                insert = { repos.telegram.insertTokens(it) },
+                update = { repos.telegram.saveToken(it) },
             )
         )
 
     private suspend fun roster() =
         transfer(
             Stage(
-                "roster_entries", "Id", old.rows("SELECT Id, TenantId, Name, Unit, Phone FROM `RosterEntry`"), null,
+                "roster_entries", "Id", read("SELECT Id, TenantId, Name, Unit, Phone FROM `RosterEntry`"), null,
                 map = { r -> RosterEntry(r.id("Id"), parent(tenantIds, r.id("TenantId")), r.text("Name"), r.textOrNull("Unit"), r.text("Phone")) },
-                find = { repos.phoneSignIn.findRosterEntry(it.id) },
-                save = { repos.phoneSignIn.saveRosterEntry(it) },
+                keyOf = { it.id },
+                find = { repos.phoneSignIn.findRosterEntries(it) },
+                insert = { repos.phoneSignIn.insertRosterEntries(it) },
+                update = { repos.phoneSignIn.saveRosterEntry(it) },
             )
         )
 
     /** One code for each phone, the newest. The codes last minutes, so they are only carried over so that a person who asked for one just before the switch can still use it. */
     private suspend fun loginCodes() {
-        val all = old.rows("SELECT Phone, CodeHash, CreatedAt FROM `LoginOtp`")
+        val all = read("SELECT Phone, CodeHash, CreatedAt FROM `LoginOtp`")
         val newest = all.groupBy { it.text("Phone") }.mapValues { (_, rows) -> rows.maxBy { it.instant("CreatedAt") } }
         val superseded = all.filter { newest.getValue(it.text("Phone")) !== it }
         superseded.forEach { report.note("LoginOtp rows that a newer code for the same phone replaced, not carried over", it.text("Phone")) }
@@ -356,8 +391,10 @@ class Importer(
             Stage(
                 "login_codes", "Phone", newest.values.toList(), null,
                 map = { r -> LoginCode(r.text("Phone"), r.text("CodeHash"), r.instant("CreatedAt")) },
-                find = { repos.phoneSignIn.findLoginCode(it.phone) },
-                save = { repos.phoneSignIn.saveLoginCode(it) },
+                keyOf = { it.phone },
+                find = { repos.phoneSignIn.findLoginCodes(it) },
+                insert = { repos.phoneSignIn.insertLoginCodes(it) },
+                update = { repos.phoneSignIn.saveLoginCode(it) },
             )
         )
     }
@@ -368,14 +405,14 @@ class Importer(
      * so that a later run does not leave it to be sent twice. A lease held by the old system is dropped.
      */
     private suspend fun outbox() {
-        for (row in old.rows("SELECT Status, COUNT(*) AS Total FROM `OutboxMessage` WHERE Status <> 1 GROUP BY Status")) {
+        for (row in read("SELECT Status, COUNT(*) AS Total FROM `OutboxMessage` WHERE Status <> 1 GROUP BY Status")) {
             val name = OUTBOX_STATUS[row.int("Status")] ?: "unknown"
             report.info("${row.int("Total")} OutboxMessage rows are $name: history, carried over only if an earlier run carried them over while they were pending")
         }
         transfer(
             Stage(
                 "outbox_messages", "Id",
-                old.rows(
+                read(
                     "SELECT Id, TenantId, Type, Payload, Status, Attempts, NextAttemptAt, CreatedAt, CompletedAt, LastError FROM `OutboxMessage`"
                 ),
                 null,
@@ -387,8 +424,10 @@ class Importer(
                         r.int("Attempts"), r.instant("NextAttemptAt"), null, null, r.instant("CreatedAt"), r.instantOrNull("CompletedAt"), r.textOrNull("LastError"),
                     )
                 },
-                find = { repos.outbox.find(it.id) },
-                save = { repos.outbox.save(it) },
+                keyOf = { it.id },
+                find = { repos.outbox.findAll(it) },
+                insert = { repos.outbox.insertAll(it) },
+                update = { repos.outbox.save(it) },
                 createIf = { it.status == OutboxStatus.Pending },
             )
         )
@@ -397,7 +436,7 @@ class Importer(
     private suspend fun audit() =
         transfer(
             Stage(
-                "audit_entries", "Id", old.rows("SELECT Id, TenantId, ActorMemberId, Action, TargetType, TargetId, Summary, At FROM `AuditEntry`"), null,
+                "audit_entries", "Id", read("SELECT Id, TenantId, ActorMemberId, Action, TargetType, TargetId, Summary, At FROM `AuditEntry`"), null,
                 map = { r ->
                     val id = r.id("Id")
                     val target = r.textOrNull("TargetId")?.let { text ->
@@ -411,8 +450,10 @@ class Importer(
                         r.textOrNull("TargetType"), target, r.text("Summary"), r.instant("At"),
                     )
                 },
-                find = { repos.audit.find(it.id) },
-                save = { repos.audit.save(it) },
+                keyOf = { it.id },
+                find = { repos.audit.findAll(it) },
+                insert = { repos.audit.insertAll(it) },
+                update = { repos.audit.save(it) },
             )
         )
 
@@ -472,18 +513,35 @@ class Importer(
     private fun <E> enumOf(row: SourceRow, column: String, values: Map<Int, E>): E =
         row.int(column).let { value -> values[value] ?: throw Rejected("$column has the value $value, which the old system did not use") }
 
-    // The transfer of one entity: in chunks, each looked up once and written in one transaction, and a chunk that fails is tried again in halves
+    /** Every row [select] gives in the old database, with a line before and after, as a big table takes a while. */
+    private fun read(select: String): List<SourceRow> {
+        val table = select.substringAfter(" FROM `").substringBefore("`")
+        log("Reading $table from the old database")
+        val (rows, took) = measureTimedValue { old.rows(select) }
+        log("  read ${rows.size} rows of $table in ${took.text()}")
+        return rows
+    }
 
-    private class Tracked<T>(val ids: Ids, val idOf: (T) -> UUID)
+    /** A line of progress, with how long the run has been going. It never has the values of a row in it, nor its key, which for a login code is a phone number. */
+    private fun log(text: String) = progress("[${"%7.1f".format(Locale.ROOT, started.elapsedNow().inWholeMilliseconds / 1000.0)}s] $text")
 
-    private class Stage<T : Any>(
+    private fun Duration.text(): String = toString(if (this < 1.seconds) DurationUnit.MILLISECONDS else DurationUnit.SECONDS, if (this < 1.seconds) 0 else 1)
+
+    // The transfer of one entity: in chunks, each looked up with one query and written in one transaction, the new rows sent together. A chunk that fails is
+    // tried again in halves. What a row costs is then mostly the work of the database, and not the way to it and back
+
+    private class Stage<K : Any, T : Any>(
         val entity: String,
         val keyColumn: String,
         val rows: List<SourceRow>,
-        val tracked: Tracked<T>?,
+        /** Where the IDs are remembered, if other rows refer to these. */
+        val ids: Ids?,
         val map: (SourceRow) -> T,
-        val find: suspend (T) -> T?,
-        val save: suspend (T) -> Unit,
+        /** What the row is found by in the new database. A UUID if there are [ids]. */
+        val keyOf: (T) -> K,
+        val find: suspend (List<K>) -> List<T>,
+        val insert: suspend (List<T>) -> Unit,
+        val update: suspend (T) -> Unit,
         /** Whether a row that is not in the new database is added. Those that are there are always brought up to date. */
         val createIf: (T) -> Boolean = { true },
         val onOutcome: (T, T?, Outcome) -> Unit = { _, _, _ -> },
@@ -491,13 +549,18 @@ class Importer(
 
     private class Planned<T>(val key: String, val value: T, val existing: T?)
 
-    private suspend fun <T : Any> transfer(stage: Stage<T>) {
-        report.fetched(stage.entity, stage.rows.size)
-        progress("${stage.entity}: ${stage.rows.size}")
-        stage.tracked?.let { tracked -> stage.rows.forEach { row -> runCatching { row.id(stage.keyColumn) }.getOrNull()?.let { tracked.ids.seen += it } } }
-        val before = report[stage.entity].let { listOf(it.created, it.updated, it.skipped, it.failed) }
+    private suspend fun <K : Any, T : Any> transfer(stage: Stage<K, T>) {
+        val total = stage.rows.size
+        val counts = report[stage.entity]
+        report.fetched(stage.entity, total)
+        log("${stage.entity}: $total rows to import")
+        stage.ids?.let { ids -> stage.rows.forEach { row -> runCatching { row.id(stage.keyColumn) }.getOrNull()?.let { ids.seen += it } } }
+        val before = counts.copy()
+        val stageStarted = TimeSource.Monotonic.markNow()
+        var done = 0
 
         for (chunk in stage.rows.chunked(chunkSize)) {
+            val chunkBefore = counts.copy()
             val mapped = chunk.mapNotNull { row ->
                 try {
                     (row.textOrNull(stage.keyColumn) ?: "?") to stage.map(row)
@@ -506,48 +569,58 @@ class Importer(
                     null
                 }
             }
-            val existing = repos.db.transaction { mapped.map { (_, value) -> stage.find(value) } }
+            val (existing, lookup) = measureTimedValue { if (mapped.isEmpty()) emptyMap() else stage.find(mapped.map { (_, value) -> stage.keyOf(value) }).associateBy(stage.keyOf) }
             val toWrite = mutableListOf<Planned<T>>()
-            for ((index, pair) in mapped.withIndex()) {
-                val (key, value) = pair
-                val found = existing[index]
+            for ((key, value) in mapped) {
+                val found = existing[stage.keyOf(value)]
                 when {
                     found == value -> finish(stage, value, found, Outcome.Skipped)
                     found == null && !stage.createIf(value) -> finish(stage, value, found, Outcome.Skipped, remember = false)
                     else -> toWrite += Planned(key, value, found)
                 }
             }
-            if (dryRun) toWrite.forEach { finish(stage, it.value, it.existing, if (it.existing == null) Outcome.Created else Outcome.Updated) } else write(stage, toWrite)
+            val write = measureTime {
+                if (dryRun) toWrite.forEach { finish(stage, it.value, it.existing, if (it.existing == null) Outcome.Created else Outcome.Updated) } else write(stage, toWrite)
+            }
+            done += chunk.size
+            log("  ${stage.entity}: $done of $total (${done * 100L / total}%), ${counts.since(chunkBefore)}; looked up in ${lookup.text()}" + if (dryRun) "" else ", written in ${write.text()}")
         }
 
-        val c = report[stage.entity]
-        progress("  ${stage.entity}: ${c.created - before[0]} created, ${c.updated - before[1]} updated, ${c.skipped - before[2]} skipped, ${c.failed - before[3]} failed")
+        log("  ${stage.entity} done in ${stageStarted.elapsedNow().text()}: ${counts.since(before)}")
     }
 
-    private suspend fun <T : Any> write(stage: Stage<T>, planned: List<Planned<T>>) {
+    private suspend fun <K : Any, T : Any> write(stage: Stage<K, T>, planned: List<Planned<T>>, isRetry: Boolean = false) {
         if (planned.isEmpty()) return
         try {
-            repos.db.transaction { planned.forEach { stage.save(it.value) } }
+            repos.db.transaction {
+                val (new, changed) = planned.partition { it.existing == null }
+                // The changes first: one can give up a name or a number that a new row has now
+                changed.forEach { stage.update(it.value) }
+                if (new.isNotEmpty()) stage.insert(new.map { it.value })
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             if (!isRowProblem(e)) throw e
             if (planned.size == 1) {
                 val one = planned.single()
-                report.fail(stage.entity, one.key, describe(e))
+                val reason = describe(e)
+                log("  ${stage.entity}: found a row that was refused: $reason. The report at the end says which")
+                report.fail(stage.entity, one.key, reason)
             } else {
+                if (!isRetry) log("  ${stage.entity}: a row in this chunk was refused (${describe(e)}). Trying the ${planned.size} rows again in halves, to find it")
                 val half = planned.size / 2
-                write(stage, planned.subList(0, half))
-                write(stage, planned.subList(half, planned.size))
+                write(stage, planned.subList(0, half), isRetry = true)
+                write(stage, planned.subList(half, planned.size), isRetry = true)
             }
             return
         }
         planned.forEach { finish(stage, it.value, it.existing, if (it.existing == null) Outcome.Created else Outcome.Updated) }
     }
 
-    private fun <T : Any> finish(stage: Stage<T>, value: T, existing: T?, outcome: Outcome, remember: Boolean = true) {
+    private fun <K : Any, T : Any> finish(stage: Stage<K, T>, value: T, existing: T?, outcome: Outcome, remember: Boolean = true) {
         report.record(stage.entity, outcome)
-        if (remember) stage.tracked?.let { it.ids.ok += it.idOf(value) }
+        if (remember) stage.ids?.let { it.ok += stage.keyOf(value) as UUID }
         stage.onOutcome(value, existing, outcome)
     }
 

@@ -2,6 +2,7 @@ package app.bookaspace.legacy
 
 import app.bookaspace.data.Database
 import app.bookaspace.data.PhoneNumbers
+import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
 import app.bookaspace.tenants.Tenants
 import java.security.MessageDigest
@@ -17,7 +18,9 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.javatime.timestamp
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -71,17 +74,21 @@ data class RosterEntry(val id: UUID, val tenantId: UUID, val name: String, val t
 
 class PhoneSignInRepository(private val db: Database) {
     suspend fun findLoginCode(phone: String): LoginCode? =
-        db.transaction { LoginCodes.selectAll().where { LoginCodes.phone eq phone }.firstOrNull()?.let { LoginCode(it[LoginCodes.phone], it[LoginCodes.codeHash], it[LoginCodes.createdAt]) } }
+        db.transaction { LoginCodes.selectAll().where { LoginCodes.phone eq phone }.firstOrNull()?.toLoginCode() }
 
     /** Makes this the number's code, replacing the last. */
     suspend fun saveLoginCode(code: LoginCode) {
         db.transaction {
-            LoginCodes.saveWhere({ LoginCodes.phone eq code.phone }) {
-                it[LoginCodes.phone] = code.phone
-                it[LoginCodes.codeHash] = code.codeHash
-                it[LoginCodes.createdAt] = code.createdAt
-            }
+            LoginCodes.saveWhere({ LoginCodes.phone eq code.phone }) { it.write(code) }
         }
+    }
+
+    suspend fun findLoginCodes(phones: Collection<String>): List<LoginCode> =
+        db.transaction { if (phones.isEmpty()) emptyList() else LoginCodes.selectAll().where { LoginCodes.phone inList phones }.map { it.toLoginCode() } }
+
+    /** Adds many at once, in one round trip. If one is refused, none are added. */
+    suspend fun insertLoginCodes(codes: List<LoginCode>) {
+        db.transaction { LoginCodes.insertAll(codes) { write(it) } }
     }
 
     suspend fun deleteLoginCode(phone: String) {
@@ -102,15 +109,34 @@ class PhoneSignInRepository(private val db: Database) {
 
     suspend fun saveRosterEntry(entry: RosterEntry) {
         db.transaction {
-            RosterEntries.saveWhere({ RosterEntries.id eq entry.id }) {
-                it[RosterEntries.id] = entry.id
-                it[RosterEntries.tenantId] = entry.tenantId
-                it[RosterEntries.name] = entry.name
-                it[RosterEntries.teamName] = entry.teamName
-                it[RosterEntries.phone] = entry.phone
-            }
+            RosterEntries.saveWhere({ RosterEntries.id eq entry.id }) { it.write(entry) }
         }
     }
+
+    /** Those that exist, in whichever organisation. */
+    suspend fun findRosterEntries(ids: Collection<UUID>): List<RosterEntry> =
+        db.transaction { if (ids.isEmpty()) emptyList() else RosterEntries.selectAll().where { RosterEntries.id inList ids }.map { it.toEntry() } }
+
+    /** Adds many at once, in one round trip. If one is refused, none are added. */
+    suspend fun insertRosterEntries(entries: List<RosterEntry>) {
+        db.transaction { RosterEntries.insertAll(entries) { write(it) } }
+    }
+
+    private fun UpdateBuilder<*>.write(code: LoginCode) {
+        this[LoginCodes.phone] = code.phone
+        this[LoginCodes.codeHash] = code.codeHash
+        this[LoginCodes.createdAt] = code.createdAt
+    }
+
+    private fun UpdateBuilder<*>.write(entry: RosterEntry) {
+        this[RosterEntries.id] = entry.id
+        this[RosterEntries.tenantId] = entry.tenantId
+        this[RosterEntries.name] = entry.name
+        this[RosterEntries.teamName] = entry.teamName
+        this[RosterEntries.phone] = entry.phone
+    }
+
+    private fun ResultRow.toLoginCode() = LoginCode(this[LoginCodes.phone], this[LoginCodes.codeHash], this[LoginCodes.createdAt])
 
     private fun ResultRow.toEntry() = RosterEntry(this[RosterEntries.id].value, this[RosterEntries.tenantId].value, this[RosterEntries.name], this[RosterEntries.teamName], this[RosterEntries.phone])
 }

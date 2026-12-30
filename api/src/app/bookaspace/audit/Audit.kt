@@ -1,6 +1,7 @@
 package app.bookaspace.audit
 
 import app.bookaspace.data.Database
+import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
 import app.bookaspace.tenants.Tenants
 import app.bookaspace.members.Members
@@ -11,6 +12,7 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.java.javaUUID
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.less
@@ -61,6 +63,14 @@ class AuditRepository(private val db: Database) {
     }
 
     suspend fun find(id: UUID): AuditEntry? = db.transaction { AuditEntries.selectAll().where { AuditEntries.id eq id }.firstOrNull()?.toAuditEntry() }
+
+    suspend fun findAll(ids: Collection<UUID>): List<AuditEntry> =
+        db.transaction { if (ids.isEmpty()) emptyList() else AuditEntries.selectAll().where { AuditEntries.id inList ids }.map { it.toAuditEntry() } }
+
+    /** Adds many at once, in one round trip. If one is refused, none are added. */
+    suspend fun insertAll(entries: List<AuditEntry>) {
+        db.transaction { AuditEntries.insertAll(entries) { write(it) } }
+    }
 
     /** The newest first, those before [before] if it is given. */
     suspend fun recent(tenantId: UUID, limit: Int, before: Instant? = null): List<AuditEntry> =

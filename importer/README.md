@@ -56,8 +56,16 @@ The importer refuses to run when the old and the new database are the same one.
 The importer copies the tables in the order that rows refer to each other: accounts, organizations, teams, members, facilities, bookings, calendar rows, invites and claim tokens, Telegram, roster, login codes, outbox, audit.
 
 - Every row keeps its ID. IDs are in links, in Google Calendar events and in Telegram links, so they must not change.
-- The importer works in chunks of 1000 rows. For each chunk it looks up the rows that exist, then writes the chunk in one transaction. If a chunk fails, it tries again in halves, down to the one row that the database refuses. It reports that row and imports the rest.
-- It prints one line when a table starts and one when it ends.
+- The importer works in chunks of 1000 rows. For each chunk it looks up the rows that exist with one query. Then it writes the chunk in one transaction: one `UPDATE` for each row that changed, and the new rows together, in `INSERT` statements of many rows. If a chunk fails, it tries again in halves, down to the one row that the database refuses. It reports that row and imports the rest.
+- It prints its progress: each table that it reads, each chunk that it finishes (with the counts, and the time for the lookup and the write), and each table that ends. Each line starts with the time since the run began. When the database refuses a row, a line says so. The lines have counts, and never the values of a row. The report at the end says which rows failed.
+
+```
+[    1.2s] Reading Booking from the old database
+[    1.9s]   read 2500 rows of Booking in 655ms
+[    1.9s] bookings: 2500 rows to import
+[    2.2s]   bookings: 1000 of 2500 (40%), 998 created, 0 updated, 0 skipped, 2 failed; looked up in 14ms, written in 210ms
+```
+
 - A row that is the same in both databases is skipped. A row that differs is updated. A row that is not in the new database is created. Nothing is made twice.
 - Dates and times in the old database are UTC. They stay UTC. The time zone of the machine changes nothing.
 

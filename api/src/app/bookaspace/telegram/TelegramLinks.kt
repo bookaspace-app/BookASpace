@@ -2,6 +2,7 @@ package app.bookaspace.telegram
 
 import app.bookaspace.accounts.Accounts
 import app.bookaspace.data.Database
+import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
 import java.time.Instant
 import java.util.UUID
@@ -12,6 +13,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.javatime.timestamp
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -55,12 +57,16 @@ class TelegramLinkRepository(private val db: Database) {
     /** Links the chat to the account, replacing the one it had. A chat that is linked to another account is refused with a duplicate-key error. */
     suspend fun save(link: TelegramLink) {
         db.transaction {
-            TelegramLinks.saveWhere({ TelegramLinks.accountId eq link.accountId }) {
-                it[TelegramLinks.accountId] = link.accountId
-                it[TelegramLinks.chatId] = link.chatId
-                it[TelegramLinks.linkedAt] = link.linkedAt
-            }
+            TelegramLinks.saveWhere({ TelegramLinks.accountId eq link.accountId }) { it.write(link) }
         }
+    }
+
+    suspend fun findByAccounts(accountIds: Collection<UUID>): List<TelegramLink> =
+        db.transaction { if (accountIds.isEmpty()) emptyList() else TelegramLinks.selectAll().where { TelegramLinks.accountId inList accountIds }.map { it.toLink() } }
+
+    /** Adds many at once, in one round trip. If one is refused, none are added. */
+    suspend fun insertAll(links: List<TelegramLink>) {
+        db.transaction { TelegramLinks.insertAll(links) { write(it) } }
     }
 
     suspend fun unlink(accountId: UUID) {
@@ -86,16 +92,32 @@ class TelegramLinkRepository(private val db: Database) {
     /** Makes this the account's pending code, replacing the last. */
     suspend fun saveToken(token: TelegramLinkToken) {
         db.transaction {
-            TelegramLinkTokens.saveWhere({ TelegramLinkTokens.accountId eq token.accountId }) {
-                it[TelegramLinkTokens.accountId] = token.accountId
-                it[TelegramLinkTokens.tokenHash] = token.tokenHash
-                it[TelegramLinkTokens.expiresAt] = token.expiresAt
-            }
+            TelegramLinkTokens.saveWhere({ TelegramLinkTokens.accountId eq token.accountId }) { it.write(token) }
         }
+    }
+
+    suspend fun findTokensByAccounts(accountIds: Collection<UUID>): List<TelegramLinkToken> =
+        db.transaction { if (accountIds.isEmpty()) emptyList() else TelegramLinkTokens.selectAll().where { TelegramLinkTokens.accountId inList accountIds }.map { it.toToken() } }
+
+    /** Adds many at once, in one round trip. If one is refused, none are added. */
+    suspend fun insertTokens(tokens: List<TelegramLinkToken>) {
+        db.transaction { TelegramLinkTokens.insertAll(tokens) { write(it) } }
     }
 
     suspend fun deleteToken(accountId: UUID) {
         db.transaction { TelegramLinkTokens.deleteWhere { TelegramLinkTokens.accountId eq accountId } }
+    }
+
+    private fun UpdateBuilder<*>.write(link: TelegramLink) {
+        this[TelegramLinks.accountId] = link.accountId
+        this[TelegramLinks.chatId] = link.chatId
+        this[TelegramLinks.linkedAt] = link.linkedAt
+    }
+
+    private fun UpdateBuilder<*>.write(token: TelegramLinkToken) {
+        this[TelegramLinkTokens.accountId] = token.accountId
+        this[TelegramLinkTokens.tokenHash] = token.tokenHash
+        this[TelegramLinkTokens.expiresAt] = token.expiresAt
     }
 
     private fun ResultRow.toLink() = TelegramLink(this[TelegramLinks.accountId].value, this[TelegramLinks.chatId], this[TelegramLinks.linkedAt])

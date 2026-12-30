@@ -1,6 +1,7 @@
 package app.bookaspace.facilities
 
 import app.bookaspace.data.Database
+import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
 import app.bookaspace.tenants.Teams
 import app.bookaspace.tenants.Tenants
@@ -101,6 +102,21 @@ class FacilityRepository(private val db: Database) {
             Facilities.saveWhere({ Facilities.id eq facility.id }) { it.write(facility) }
             FacilityTeams.deleteWhere { facilityId eq facility.id }
             writeTeams(facility)
+        }
+    }
+
+    /** Those that exist, in whichever organisation. */
+    suspend fun findAll(ids: Collection<UUID>): List<Facility> =
+        db.transaction { if (ids.isEmpty()) emptyList() else Facilities.selectAll().where { Facilities.id inList ids }.toFacilities() }
+
+    /** Adds many at once with their teams, in two round trips. If one is refused, none are added. */
+    suspend fun insertAll(facilities: List<Facility>) {
+        db.transaction {
+            Facilities.insertAll(facilities) { write(it) }
+            FacilityTeams.insertAll(facilities.flatMap { facility -> facility.teamIds.map { facility.id to it } }) { (facilityId, teamId) ->
+                this[FacilityTeams.facilityId] = facilityId
+                this[FacilityTeams.teamId] = teamId
+            }
         }
     }
 
