@@ -121,3 +121,8 @@
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title] {
   font-weight: 700;
 }
+
+/* Its own colours for this are for its own backgrounds, not ours */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-description] {
+  color: var(--muted-foreground);
+}

@@ -9,6 +9,9 @@ const { siteUrl } = useRuntimeConfig().public
 // The address a page is known by to search engines and link previews: without the query, which only says what is shown on it
 const url = computed(() => `${siteUrl}${route.path}`)
 
+// On a phone the main button of a page is at the bottom, where a toast would cover it
+const isPhone = useMediaQuery('(max-width: 640px)')
+
 useHead({
   title: site.name,
   // A page's own title, and then the name, unless it has it already (the home page's)
@@ -29,7 +32,7 @@ useSeoMeta({
       <NuxtPage />
     </NuxtLayout>
     <ClientOnly>
-      <Toaster position="bottom-right" />
+      <Toaster :position="isPhone ? 'top-center' : 'bottom-right'" />
     </ClientOnly>
   </TooltipProvider>
 </template>
