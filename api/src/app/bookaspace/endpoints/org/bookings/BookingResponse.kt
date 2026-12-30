@@ -2,19 +2,19 @@
 
 package app.bookaspace.endpoints.org.bookings
 
-import app.bookaspace.app.CoreServices
-import app.bookaspace.bookings.Booking
-import app.bookaspace.bookings.BookingRules
-import app.bookaspace.data.TenantTimeZone
+import app.bookaspace.bookings.NO_TIME
 import app.bookaspace.json.OffsetDateTimeSerializer
 import app.bookaspace.json.UuidSerializer
-import app.bookaspace.members.Member
-import app.bookaspace.tenancy.TenantContext
 import java.time.OffsetDateTime
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
+/** One slot to book: a facility, and when. */
+@Serializable
+class Slot(val facilityId: UUID = UUID(0, 0), val startDateTime: OffsetDateTime = NO_TIME, val endDateTime: OffsetDateTime = NO_TIME)
+
+/** A booking as whoever is asking sees it. */
 @Serializable
 class BookingResponse(
     val id: UUID,
@@ -38,32 +38,3 @@ class BookingResponse(
 
 @Serializable
 class Person(val memberId: UUID, val displayName: String, val teamId: UUID? = null)
-
-/** Bookings as the caller sees them: with the facility and people named, and times in the organisation's zone. */
-suspend fun CoreServices.bookingResponses(context: TenantContext, rows: List<Booking>): List<BookingResponse> {
-    val tenant = context.tenant
-    val zone = TenantTimeZone.of(tenant)
-    val facilities = repos.facilities.ofTenant(tenant.id).associateBy { it.id }
-    // Including those who have left: what they booked is still theirs
-    val members = repos.members.ofTenant(tenant.id).associateBy { it.id }
-
-    fun personOf(member: Member?): Person? = member?.let { Person(it.id, it.displayName, it.teamId) }
-
-    return rows.map { row ->
-        val bookedBy = members[row.bookedByMemberId]
-        BookingResponse(
-            id = row.id,
-            facilityId = row.facilityId,
-            facilityName = facilities[row.facilityId]?.name,
-            startDateTime = row.startsAt.atZone(zone).toOffsetDateTime(),
-            endDateTime = row.endsAt.atZone(zone).toOffsetDateTime(),
-            title = row.title,
-            description = row.description,
-            contactName = row.contactName,
-            contactPhone = row.contactPhone,
-            bookedBy = personOf(bookedBy) ?: Person(row.bookedByMemberId, "Unknown"),
-            updatedBy = personOf(row.updatedByMemberId?.let { members[it] }),
-            canManage = BookingRules.canManage(context.member, bookedBy),
-        )
-    }
-}

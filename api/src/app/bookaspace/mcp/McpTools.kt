@@ -2,22 +2,15 @@ package app.bookaspace.mcp
 
 import app.bookaspace.accounts.Account
 import app.bookaspace.app.CoreServices
+import app.bookaspace.bookings.Booking
 import app.bookaspace.endpoints.BookingPostRequest
 import app.bookaspace.endpoints.BookingPutRequest
 import app.bookaspace.endpoints.org.bookings.BookingResponse
 import app.bookaspace.endpoints.org.bookings.Slot
-import app.bookaspace.endpoints.org.bookings.bookingPostRules
-import app.bookaspace.endpoints.org.bookings.bookingPutRules
-import app.bookaspace.endpoints.org.bookings.bookingResponses
-import app.bookaspace.endpoints.org.bookings.bookingWindow
-import app.bookaspace.endpoints.org.bookings.cancelBooking
-import app.bookaspace.endpoints.org.bookings.changeBooking
-import app.bookaspace.endpoints.org.bookings.makeBookings
+import app.bookaspace.endpoints.org.bookings.bookingsFor
 import app.bookaspace.endpoints.org.facilities.bookableFacilities
 import app.bookaspace.http.Refusal
-import app.bookaspace.http.require
 import app.bookaspace.members.MemberStatus
-import app.bookaspace.tenancy.TenantContext
 import app.bookaspace.tenants.TenantStatus
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
@@ -81,11 +74,14 @@ private fun Tools.bookingTools() {
         "What is booked in an organization in a window of time, by anyone, earliest first. Cancelled bookings are left out. The window is the next 31 days if neither " +
             "end is given, and at most 93 days. If `more` is true there were over $MAX_LISTED, so ask for a shorter window or one facility.",
         readOnly,
-    ) { context, arguments -> listBookings(context, arguments) }
+    ) { context, arguments ->
+        val mine = context.member.id.takeIf { arguments.mine }
+        val page = bookingsFor(context).inWindow(arguments.from, arguments.to, arguments.facilityId, mine, MAX_LISTED)
+        Bookings(page.bookings, page.more)
+    }
 
     organizationTool<BookingArguments, BookingResponse>("get_booking", "Get a booking", "One booking, by its ID.", readOnly) { context, arguments ->
-        val booking = tenantBookings.find(context.tenant.id, arguments.bookingId) ?: throw noBooking()
-        bookingResponses(context, listOf(booking)).single()
+        bookingsFor(context).find(arguments.bookingId) ?: throw noBooking()
     }
 
     organizationTool<CreateBookingsArguments, Bookings>(
@@ -96,9 +92,7 @@ private fun Tools.bookingTools() {
         writes(destructive = false, idempotent = false),
     ) { context, arguments ->
         val slots = arguments.slots.map { Slot(it.facilityId, it.startDateTime, it.endDateTime) }
-        val request = BookingPostRequest(arguments.title, arguments.description, arguments.contactName, arguments.contactPhone, slots)
-        bookingPostRules.require(request)
-        Bookings(makeBookings(context, request))
+        Bookings(bookingsFor(context).make(BookingPostRequest(arguments.title, arguments.description, arguments.contactName, arguments.contactPhone, slots)))
     }
 
     organizationTool<UpdateBookingArguments, BookingResponse>(
@@ -107,7 +101,7 @@ private fun Tools.bookingTools() {
         "Changes what a booking says, or when it is. What is left out stays as it is, and an empty text clears it (but not the title). The facility cannot be changed. " +
             "The person can change bookings where canManage is true. Other members can be notified.",
         writes(destructive = true, idempotent = true),
-    ) { context, arguments -> updateBooking(context, arguments) }
+    ) { context, arguments -> bookingsFor(context).change(arguments.bookingId, arguments::appliedTo) ?: throw noBooking() }
 
     organizationTool<BookingArguments, Cancelled>(
         "cancel_booking",
@@ -115,7 +109,7 @@ private fun Tools.bookingTools() {
         "Cancels a booking, which cannot be undone. The person can cancel bookings where canManage is true. Other members can be notified.",
         writes(destructive = true, idempotent = false),
     ) { context, arguments ->
-        if (!cancelBooking(context, arguments.bookingId)) throw noBooking()
+        if (!bookingsFor(context).cancel(arguments.bookingId)) throw noBooking()
         Cancelled(arguments.bookingId)
     }
 }
@@ -131,28 +125,17 @@ private suspend fun CoreServices.organizationsOf(account: Account): Organization
     )
 }
 
-private suspend fun CoreServices.listBookings(context: TenantContext, arguments: ListBookingsArguments): Bookings {
-    val from = arguments.from ?: if (arguments.to == null) clock.instant().atOffset(ZoneOffset.UTC) else null
-    val (start, end) = bookingWindow(from, arguments.to)
-    val rows = tenantBookings.list(context.tenant.id, start, end, arguments.facilityId, context.member.id.takeIf { arguments.mine }, MAX_LISTED + 1)
-    return Bookings(bookingResponses(context, rows.take(MAX_LISTED)), more = rows.size > MAX_LISTED)
-}
-
 /** The API's route replaces everything a booking says, so an assistant that left something out would erase it. Here what is left out is filled in with what it was. */
-private suspend fun CoreServices.updateBooking(context: TenantContext, arguments: UpdateBookingArguments): BookingResponse {
-    val row = tenantBookings.find(context.tenant.id, arguments.bookingId) ?: throw noBooking()
-    val moved = arguments.startDateTime != null || arguments.endDateTime != null
-    val request =
-        BookingPutRequest(
-            title = arguments.title ?: row.title,
-            description = arguments.description ?: row.description,
-            contactName = arguments.contactName ?: row.contactName,
-            contactPhone = arguments.contactPhone ?: row.contactPhone,
-            startDateTime = if (moved) arguments.startDateTime ?: row.startsAt.atOffset(ZoneOffset.UTC) else null,
-            endDateTime = if (moved) arguments.endDateTime ?: row.endsAt.atOffset(ZoneOffset.UTC) else null,
-        )
-    bookingPutRules.require(request)
-    return changeBooking(context, row.id, request) ?: throw noBooking()
+private fun UpdateBookingArguments.appliedTo(booking: Booking): BookingPutRequest {
+    val moved = startDateTime != null || endDateTime != null
+    return BookingPutRequest(
+        title = title ?: booking.title,
+        description = description ?: booking.description,
+        contactName = contactName ?: booking.contactName,
+        contactPhone = contactPhone ?: booking.contactPhone,
+        startDateTime = if (moved) startDateTime ?: booking.startsAt.atOffset(ZoneOffset.UTC) else null,
+        endDateTime = if (moved) endDateTime ?: booking.endsAt.atOffset(ZoneOffset.UTC) else null,
+    )
 }
 
 private fun noBooking() = Refusal(404, "booking-unknown", "There is no such booking, or it was cancelled.", "bookingId")

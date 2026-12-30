@@ -590,6 +590,20 @@ class TenantBookingsTests {
     }
 
     @Test
+    fun `A change is only looked at from somebody who can make it`() = runBlocking {
+        val org = factory.createOrg()
+        val (booker, _) = org.addMember()
+        val (stranger, _) = org.addMember()
+        val id = bookAsync(booker, org.slug, org.addFacility("Hall"), at(3, 9), at(3, 10))
+        val wrong = change("")
+
+        booker.putJson("/t/${org.slug}/bookings/$id", wrong).assertStatus(HttpStatusCode.BadRequest)
+        stranger.putJson("/t/${org.slug}/bookings/$id", wrong).assertStatus(HttpStatusCode.Forbidden)
+        booker.putJson("/t/${org.slug}/bookings/${UUID.randomUUID()}", wrong).assertStatus(HttpStatusCode.NotFound)
+        assertEquals("Lesson", stored(org, id).title)
+    }
+
+    @Test
     fun `Someone waiting to be let in cannot book`() = runBlocking {
         val org = factory.createOrg()
         val hall = org.addFacility("Hall")

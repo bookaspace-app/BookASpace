@@ -14,59 +14,38 @@ import app.bookaspace.tenancy.tenantRoutes
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 
 private const val MAX_BOOKINGS = 2000
 
-/**
- * The bookings of an organisation, `/t/{slug}/bookings`, made, changed and cancelled by its members. What they can do is in `BookingOperations.kt`.
- */
+/** The bookings of an organisation, `/t/{slug}/bookings`: see [MemberBookings] for what its members can do. */
 fun Route.orgBookingsRoutes(core: CoreServices) {
-    val bookings = core.tenantBookings
+    fun RoutingContext.bookings() = core.bookingsFor(call.tenantContext)
 
     tenantRoutes(core) {
-        // Every booking that is not cancelled, earliest first: with no `from` and no `to`, all of them, which is what the list shows. With a window, those that share any
-        // time with it, which is what the timeline and picking a time ask for.
+        // With no `from` and no `to`, all of them, which is what the list shows. With a window, those in it, which is what the timeline and picking a time ask for.
         get("/bookings") {
-            val context = call.tenantContext
-            val query = call.request.queryParameters
             val from = call.queryTime("from")
             val to = call.queryTime("to")
             val facilityId = call.queryUuid("facilityId")
-            val bookedBy = if (query["mine"].toBoolean()) context.member.id else call.queryUuid("bookedBy")
+            val bookedBy = if (call.request.queryParameters["mine"].toBoolean()) call.tenantContext.member.id else call.queryUuid("bookedBy")
+            if (from == null && to == null) return@get call.respond(bookings().all(facilityId, bookedBy))
 
-            if (from == null && to == null) {
-                call.respond(core.bookingResponses(context, bookings.listAll(context.tenant.id, facilityId, bookedBy)))
-                return@get
-            }
-
-            val (start, end) = bookingWindow(from, to)
-            val rows = bookings.list(context.tenant.id, start, end, facilityId, bookedBy, MAX_BOOKINGS + 1)
-            if (rows.size > MAX_BOOKINGS) {
-                throw Refusal(400, "window-too-large", "There are too many bookings in that window to show at once, so ask for a shorter one.", field = "to")
-            }
-
-            call.respond(core.bookingResponses(context, rows))
+            val page = bookings().inWindow(from, to, facilityId, bookedBy, MAX_BOOKINGS)
+            if (page.more) throw Refusal(400, "window-too-large", "There are too many bookings in that window to show at once, so ask for a shorter one.", field = "to")
+            call.respond(page.bookings)
         }
 
-        postJson<BookingPostRequest<Slot>>("/bookings", bookingPostRules) { request ->
-            call.respond(HttpStatusCode.Created, core.makeBookings(call.tenantContext, request))
-        }
+        postJson<BookingPostRequest<Slot>>("/bookings") { call.respond(HttpStatusCode.Created, bookings().make(it)) }
 
-        get("/bookings/{id}") {
-            val context = call.tenantContext
-            val row = bookings.find(context.tenant.id, call.uuid("id")) ?: return@get call.respond(HttpStatusCode.NotFound)
-            call.respond(core.bookingResponses(context, listOf(row)).single())
-        }
+        get("/bookings/{id}") { respondOrNotFound(bookings().find(call.uuid("id"))) }
 
-        putJson<BookingPutRequest>("/bookings/{id}", bookingPutRules) { request ->
-            val changed = core.changeBooking(call.tenantContext, call.uuid("id"), request)
-            if (changed == null) call.respond(HttpStatusCode.NotFound) else call.respond(changed)
-        }
+        putJson<BookingPutRequest>("/bookings/{id}") { request -> respondOrNotFound(bookings().change(call.uuid("id")) { request }) }
 
-        delete("/bookings/{id}") {
-            call.respond(if (core.cancelBooking(call.tenantContext, call.uuid("id"))) HttpStatusCode.NoContent else HttpStatusCode.NotFound)
-        }
+        delete("/bookings/{id}") { call.respond(if (bookings().cancel(call.uuid("id"))) HttpStatusCode.NoContent else HttpStatusCode.NotFound) }
     }
 }
+
+private suspend fun RoutingContext.respondOrNotFound(booking: BookingResponse?) = if (booking == null) call.respond(HttpStatusCode.NotFound) else call.respond(booking)
