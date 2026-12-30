@@ -11,10 +11,10 @@ const signedIn = computed(() => accounts ? isLoaded.value && isSignedIn.value ==
 <template>
   <div class="flex min-h-svh flex-col">
     <header class="sticky top-0 z-40 border-b-2 border-ink bg-card">
-      <div class="page-width flex h-(--header-height) items-center justify-between gap-3">
+      <div class="page-width flex h-(--header-height) items-center justify-between gap-1">
         <AppLogo />
 
-        <div class="flex items-center gap-2 pe-1">
+        <div class="flex items-center gap-1 pe-1 sm:gap-2">
           <AppColorMode />
 
           <Button
