@@ -205,6 +205,7 @@ function add() {
             :slots="preview"
             :clashes="clashes"
             :offset="basket.slots.value.length"
+            class="border-2 border-ink bg-card"
           />
 
           <p

@@ -193,7 +193,7 @@ function deleteBooking() {
   deleteMutate({ path: { id } }, {
     async onSuccess() {
       deleteConfirmationDialog.value = false
-      toast.success('Booking cancelled.')
+      toast.success('Booking cancelled.', { duration: 3000 })
       await navigateTo('/booking')
     },
     onError(error) {
@@ -218,7 +218,7 @@ function updateBooking() {
   }, {
     async onSuccess() {
       rememberCustomContact({ name: state.contactName, phone: contactPhone })
-      toast.success('Booking updated.')
+      toast.success('Booking updated.', { duration: 3000 })
     },
     onError(error) {
       showError('Failed to update the booking.', error)
@@ -292,7 +292,7 @@ function updateBooking() {
       </DialogContent>
     </Dialog>
 
-    <div class="mx-auto flex w-full max-w-3xl flex-col gap-8">
+    <div class="flex w-full max-w-3xl flex-col gap-8">
       <div
         v-if="bookingIsPending || meIsPending"
         class="space-y-8"
@@ -301,19 +301,23 @@ function updateBooking() {
         <Skeleton class="h-80 w-full" />
       </div>
 
-      <Alert v-else-if="!booking">
-        <Icon name="lucide:circle-slash" />
-        <AlertTitle>Booking not found</AlertTitle>
-        <AlertDescription>
-          <p>It may have been cancelled.</p>
+      <Empty v-else-if="!booking">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Icon name="lucide:calendar-x" />
+          </EmptyMedia>
+          <EmptyTitle>Booking not found</EmptyTitle>
+          <EmptyDescription>This booking may have been cancelled.</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
           <Button
             as-child
-            variant="link"
+            variant="outline"
           >
             <NuxtLink to="/booking">All bookings</NuxtLink>
           </Button>
-        </AlertDescription>
-      </Alert>
+        </EmptyContent>
+      </Empty>
 
       <template v-else>
         <!-- The block it is on the timeline, close up: orange while it is underway -->

@@ -13,7 +13,7 @@ useSeoMeta({
 
 <template>
   <AppPage title="FAQs">
-    <article class="prose mx-auto w-full py-2">
+    <article class="prose w-full">
       <ContentRenderer
         v-if="home"
         :value="home"

@@ -17,14 +17,15 @@ const state = reactive({
   phone: '',
 })
 
-// Mask the input as 9999-9999. It is drawn as it was typed first, or the input isn't told of what is taken out again.
-watch(() => state.phone, (value) => {
-  const digits = value.replace(/\D/g, '').slice(0, 8)
+// Mask the input as 9999-9999, before anything else reads what was typed into it
+function mask(event: Event) {
+  const input = event.target as HTMLInputElement
+  const digits = input.value.replace(/\D/g, '').slice(0, 8)
   const masked = digits.length > 4 ? `${digits.slice(0, 4)}-${digits.slice(4)}` : digits
-  if (masked !== value) {
-    state.phone = masked
+  if (masked !== input.value) {
+    input.value = masked
   }
-}, { flush: 'post' })
+}
 
 function validate(values: typeof state): FormError[] {
   const errors: FormError[] = []
@@ -97,6 +98,7 @@ function submit() {
                 autocomplete="tel-national"
                 placeholder="8888-9999"
                 class="h-14 text-xl font-semibold placeholder:font-normal md:text-xl"
+                @input.capture="mask"
               />
             </AppField>
 

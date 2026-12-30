@@ -17,7 +17,7 @@ const fields = computed(() => [
 
 <template>
   <AppPage title="Your profile">
-    <Card class="mx-auto w-full max-w-3xl gap-0 pb-0">
+    <Card class="w-full max-w-3xl gap-0 pb-0">
       <CardHeader class="border-b-2 border-ink pb-5 [.border-b]:pb-5">
         <CardTitle>Profile</CardTitle>
         <CardDescription>Your profile information and linked notification settings.</CardDescription>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DateFormatter } from '@internationalized/date'
 import { VueCal } from 'vue-cal'
 import 'vue-cal/style'
 import { toast } from 'vue-sonner'
@@ -45,6 +46,8 @@ const sawOldTour = useLocalStorage<boolean>('new-index-onboarded', false)
 const facilityType = useRouteQuery<string>('facility-type')
 const startDate = useRouteQuery('start-date')
 const view = useRouteQuery<string>('view', 'day')
+// Where the calendar opens. From then on it goes from day to day by itself, and says where it is in `onViewChange`.
+const openOn = new Date(startDate.value ? String(startDate.value) : today)
 
 const facilitiesUnderFacilityType = computed(() => {
   if (facilitiesIsPending.value) {
@@ -75,8 +78,9 @@ const calOptions = computed(() => {
       start: booking.startDateTime,
       end: booking.endDateTime,
       schedule: scheduleOf(booking.facilityName ?? ''),
-      title: booking?.user?.teamName + ' / ' + booking?.title,
-      content: '<br>' + booking?.description + '<br>' + booking?.contactName + '<br>' + booking?.contactPhone,
+      class: 'solid',
+      title: [booking.user?.teamName, booking.title].filter(Boolean).join(' / '),
+      notes: [booking.contactName, booking.contactPhone, booking.description].filter(Boolean),
       draggable: false,
       resizable: false,
       deletable: false,
@@ -108,7 +112,7 @@ const calOptions = computed(() => {
       end: new Date(selection.value.end),
       schedule: scheduleOf(selection.value.facilityName),
       title: 'New booking',
-      class: 'new-booking',
+      class: 'solid solid-primary new-booking',
       draggable: true,
       resizable: true,
       deletable: false,
@@ -118,7 +122,7 @@ const calOptions = computed(() => {
   return {
     view: view.value,
     views: ['day', 'week'],
-    viewDate: startDate.value,
+    viewDate: openOn,
     snapToInterval: 30,
     eventCreateMinDrag: 20,
     timeStep: 30,
@@ -134,6 +138,10 @@ const calOptions = computed(() => {
     style: 'flex: 1',
   }
 })
+
+const dayFormat = new DateFormatter('en-SG', { day: 'numeric', month: 'short' })
+const weekdayFormat = new DateFormatter('en-SG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+const timesOf = (event: { start: Date, end: Date }) => `${tf.format(event.start)} – ${tf.format(event.end)}`
 
 const basketClashes = computed(() => findClashes(basket.slots.value, bookings.value))
 const basketClashCount = computed(() => basketClashes.value.filter(Boolean).length)
@@ -199,7 +207,7 @@ function selectWholeDay() {
 
   const { start, end } = wholeDay(selection.value.start)
   if (end <= start) {
-    toast.warning('Cannot select full day', { description: 'This day has already ended. Please select a future date to book the entire day.' })
+    toast.warning('Cannot select full day', { description: 'This day has already ended. Please select a future date to book the entire day.', duration: 3000 })
     return
   }
 
@@ -209,7 +217,7 @@ function selectWholeDay() {
 function hasRoomFor(count: number) {
   if (basket.slots.value.length + count <= MAX_BATCH_SLOTS) return true
 
-  toast.warning(`You can book up to ${MAX_BATCH_SLOTS} slots at a time.`)
+  toast.warning(`You can book up to ${MAX_BATCH_SLOTS} slots at a time.`, { duration: 3000 })
   return false
 }
 
@@ -224,7 +232,7 @@ function onBuilderAdd(slots: NewBookingSlot[]) {
   if (!hasRoomFor(slots.length)) return
 
   basket.add(slots)
-  toast.success(`Added ${slots.length} ${slots.length === 1 ? 'slot' : 'slots'} to your list`)
+  toast.success(`Added ${slots.length} ${slots.length === 1 ? 'slot' : 'slots'} to your list`, { duration: 3000 })
 }
 
 function removeFromList(index: number) {
@@ -318,7 +326,7 @@ async function eventDoubleClick({ event }: { event: CalendarEvent }) {
 }
 
 function onViewChange({ start, id }: { start: Date, id: string }) {
-  startDate.value = String(start)
+  startDate.value = new Date(start).toISOString()
   view.value = id
   selection.value = undefined
 }
@@ -401,40 +409,38 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
       @add="onBuilderAdd"
     />
 
-    <div class="flex flex-wrap items-end gap-x-5 gap-y-3">
-      <div class="flex min-w-0 flex-1 flex-col gap-2 sm:max-w-72">
-        <Label
-          for="facility-type"
-          class="font-semibold"
-        >Facility Type</Label>
-        <Select v-model="facilityType">
-          <SelectTrigger
-            id="facility-type"
-            class="w-full"
+    <div class="flex flex-wrap items-center gap-3">
+      <Label
+        for="facility-type"
+        class="max-sm:sr-only"
+      >Facility type</Label>
+      <Select v-model="facilityType">
+        <SelectTrigger
+          id="facility-type"
+          class="min-w-0 flex-1 font-semibold sm:w-60 sm:flex-none"
+        >
+          <SelectValue placeholder="Select a facility type" />
+          <Spinner v-if="facilitiesIsPending" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem
+            v-for="type in facilityTypes"
+            :key="type"
+            :value="type"
           >
-            <SelectValue placeholder="Select a facility type" />
-            <Spinner v-if="facilitiesIsPending" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem
-              v-for="type in facilityTypes"
-              :key="type"
-              :value="type"
-            >
-              {{ type }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+            {{ type }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
 
-      <p class="min-w-0 flex-1 pb-2.5 text-sm text-muted-foreground max-xl:hidden">
+      <p class="hidden min-w-0 flex-1 basis-0 text-sm text-balance text-muted-foreground lg:block">
         Click and drag on the timeline to select a slot. Double-click a booking to view it.
       </p>
 
       <Button
         id="book-multiple"
         variant="outline"
-        class="me-1 sm:ml-auto"
+        class="me-1 sm:ms-auto"
         @click="builderOpen = true"
       >
         <Icon name="lucide:calendar-range" />
@@ -454,10 +460,38 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
           @view-change="onViewChange"
         >
           <template #schedule-heading="{ schedule }">
-            <strong
-              class="block w-full truncate px-1 text-center"
+            <span
+              class="line-clamp-2 w-full px-1.5 text-center leading-tight text-balance whitespace-normal"
               :title="schedule.label"
-            >{{ schedule.label }}</strong>
+            >{{ schedule.label }}</span>
+          </template>
+
+          <template #title="{ id, start, end }">
+            {{ id === 'week' ? `${dayFormat.format(start)} – ${df.format(end)}` : weekdayFormat.format(start) }}
+          </template>
+
+          <!-- What somebody else has booked is known by what it is for, and what is being picked by when it is -->
+          <template #event="{ event }">
+            <template v-if="event.notes">
+              <p class="vuecal__event-title">
+                {{ event.title }}
+              </p>
+              <p class="vuecal__event-time">
+                {{ timesOf(event) }}
+              </p>
+              <p
+                v-for="note in event.notes"
+                :key="note"
+              >
+                {{ note }}
+              </p>
+            </template>
+            <template v-else>
+              <p class="vuecal__event-title tabular-nums">
+                {{ timesOf(event) }}
+              </p>
+              <p>{{ event.title }}</p>
+            </template>
           </template>
         </VueCal>
       </div>
@@ -475,7 +509,7 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
       >
         <div
           v-if="bookingHelp.hint.value"
-          class="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex justify-center sm:justify-end"
+          class="pointer-events-none absolute inset-x-3 bottom-4 z-20 flex justify-center sm:justify-end"
         >
           <BookingHelpHint
             :hint="bookingHelp.hint.value"
@@ -488,63 +522,67 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
       </Transition>
     </div>
 
-    <!-- Picked but not booked, so it is dashed, as its slots are on the calendar -->
     <section
       v-if="basket.slots.value.length"
       aria-label="Your list"
       class="border-2 border-dashed border-ink bg-card"
     >
-      <div class="flex items-center justify-between gap-2 border-b border-border py-1.5 pr-1.5 pl-3">
-        <h2 class="type-title flex items-center gap-2">
+      <div class="flex items-center gap-2 border-b-2 border-dashed border-ink py-1 ps-3 pe-1">
+        <h2 class="type-title">
           Your list
-          <Badge variant="secondary">
-            {{ basket.slots.value.length }}
-          </Badge>
         </h2>
-        <div class="flex items-center gap-1">
-          <Button
-            v-if="basketClashCount"
-            variant="ghost"
-            size="sm"
-            class="text-destructive"
-            @click="removeClashing"
-          >
-            Remove {{ basketClashCount }} unavailable
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            @click="basket.clear()"
-          >
-            Clear
-          </Button>
-        </div>
+        <Badge variant="secondary">
+          {{ basket.slots.value.length }}
+        </Badge>
+        <Button
+          v-if="basketClashCount"
+          variant="ghost"
+          size="sm"
+          class="ms-auto text-destructive"
+          @click="removeClashing"
+        >
+          Remove {{ basketClashCount }} unavailable
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          :class="!basketClashCount && 'ms-auto'"
+          @click="basket.clear()"
+        >
+          Clear
+        </Button>
       </div>
       <BookingSlotList
         :slots="basket.slots.value"
         :clashes="basketClashes"
         removable
-        class="max-h-32 overflow-y-auto pr-1.5 pl-3"
+        class="max-h-32 overflow-y-auto"
         @remove="removeFromList"
       />
     </section>
 
+    <!-- What is picked, and on from it, along the bottom of the page however long the page is -->
     <div
       id="booking-summary"
-      class="flex flex-col gap-3 border-t-2 border-ink pt-4 sm:flex-row sm:items-center sm:justify-between"
+      class="sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-col gap-3 border-t-2 border-ink bg-card px-4 pt-3 pb-4 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:flex-row sm:items-center sm:justify-between sm:px-6"
     >
-      <div class="min-w-0">
+      <div class="min-w-0 text-sm">
         <template v-if="selectionSummary">
           <p class="type-title truncate text-lg">
             {{ selectionSummary.facilityName }}
           </p>
-          <p class="tabular-nums">
-            {{ selectionSummary.date }}, {{ selectionSummary.time }}
+          <p class="flex flex-wrap gap-x-3 tabular-nums">
+            <span>{{ selectionSummary.date }}</span>
+            <span class="font-bold">{{ selectionSummary.time }}</span>
           </p>
           <p
             v-if="selectionSummary.clash"
-            class="text-sm font-medium text-destructive"
+            class="flex items-center gap-1.5 font-semibold text-destructive"
           >
+            <Icon
+              name="lucide:circle-alert"
+              class="size-4 shrink-0"
+            />
             {{ selectionSummary.clash }}
           </p>
         </template>
@@ -556,7 +594,7 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
         </p>
       </div>
 
-      <div class="flex shrink-0 flex-wrap items-center gap-3 pe-1.5 pb-1.5 sm:flex-nowrap sm:justify-end">
+      <div class="flex shrink-0 flex-wrap items-center gap-3 pe-1.5 sm:flex-nowrap sm:justify-end">
         <template v-if="selection">
           <Button
             variant="outline"

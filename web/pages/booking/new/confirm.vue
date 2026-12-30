@@ -25,6 +25,12 @@ onMounted(() => {
   if (!onboarded.value) {
     $driver.setConfig({
       showProgress: true,
+      stageRadius: 0,
+      overlayColor: '#0a1530',
+      overlayOpacity: 0.65,
+      nextBtnText: 'Next',
+      prevBtnText: 'Previous',
+      doneBtnText: 'Done',
       steps: [
         { element: '#contact-name', popover: { title: 'Autocomplete', description: 'Select a contact from the list, or enter one manually.' } },
         {
@@ -77,6 +83,16 @@ let errorToastId: string | number | undefined
 watch(slots, () => {
   serverErrors.value = {}
 })
+
+function dismissError() {
+  if (errorToastId !== undefined) {
+    toast.dismiss(errorToastId)
+    errorToastId = undefined
+  }
+}
+
+// On a phone it would cover the buttons of the page that another time is chosen on
+onBeforeUnmount(dismissError)
 
 const state = reactive({
   title: '',
@@ -138,11 +154,7 @@ function submit() {
   const submitted = slots.value
   if (!submitted.length || problemCount.value) return
 
-  if (errorToastId !== undefined) {
-    toast.dismiss(errorToastId)
-    errorToastId = undefined
-  }
-
+  dismissError()
   createMutate({
     body: {
       title: state.title,
@@ -208,12 +220,12 @@ function submit() {
         :items="[
           { label: 'Bookings', to: '/booking' },
           { label: 'New', to: `/booking/new${originalQuery}` },
-          { label: querySlot?.facilityName ?? (created.length ? 'Done' : `${slots.length} ${slots.length === 1 ? 'slot' : 'slots'}`) },
+          { label: querySlot?.facilityName ?? (created.length ? 'Done' : slots.length ? `${slots.length} ${slots.length === 1 ? 'slot' : 'slots'}` : 'Confirm') },
         ]"
       />
     </template>
 
-    <div class="mx-auto w-full max-w-3xl">
+    <div class="w-full max-w-3xl">
       <section
         v-if="created.length"
         class="space-y-6"
@@ -314,11 +326,15 @@ function submit() {
           </Button>
         </div>
 
-        <!-- Not booked yet, so it is only pencilled in: dashed, and with none of the depth a booking has -->
-        <div class="border-2 border-dashed border-ink bg-card">
+        <!-- Marked out but not booked yet, as it is on the calendar: a dashed outline, with a strip of orange pencil -->
+        <div class="flex border-2 border-dashed border-ink bg-card">
+          <div
+            class="hatched w-3 shrink-0 border-e-2 border-dashed border-ink [--border:var(--primary)] sm:w-5"
+            aria-hidden="true"
+          />
           <div
             v-if="single"
-            class="p-4 sm:p-6"
+            class="min-w-0 p-4 sm:p-5"
           >
             <p class="type-display text-3xl break-words sm:text-4xl">
               {{ single.facilityName }}
@@ -334,7 +350,7 @@ function submit() {
             :clashes="clashes"
             :errors="serverErrors"
             :removable="fromList"
-            class="max-h-80 overflow-y-auto px-4 py-1 sm:px-6"
+            class="max-h-80 min-w-0 flex-1 overflow-y-auto"
             @remove="removeSlot"
           />
         </div>
@@ -372,7 +388,7 @@ function submit() {
           </AlertDescription>
         </Alert>
 
-        <div class="grid gap-5 border-2 border-ink bg-card p-4 sm:grid-cols-2 sm:p-6">
+        <div class="grid gap-6 py-2 sm:grid-cols-2">
           <AppField
             v-slot="{ control }"
             label="Title"
@@ -437,17 +453,15 @@ function submit() {
           <AlertDescription>Book only the time you need, and leave the space clean for the next group.</AlertDescription>
         </Alert>
 
-        <div class="pe-1.5 pb-1.5">
-          <Button
-            type="submit"
-            size="lg"
-            class="w-full"
-            :loading="createIsPending"
-            :disabled="!!problemCount"
-          >
-            {{ slots.length === 1 ? 'Confirm' : `Confirm ${slots.length} bookings` }}
-          </Button>
-        </div>
+        <Button
+          type="submit"
+          size="lg"
+          class="me-1.5 mb-1.5 max-sm:w-[calc(100%-0.375rem)] sm:px-10"
+          :loading="createIsPending"
+          :disabled="!!problemCount"
+        >
+          {{ slots.length === 1 ? 'Confirm' : `Confirm ${slots.length} bookings` }}
+        </Button>
       </AppForm>
     </div>
   </AppPage>
