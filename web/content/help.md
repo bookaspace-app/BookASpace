@@ -36,16 +36,16 @@ None of the slots are booked. Remove the unavailable slot, then confirm again.
 
 ## How do I see the details of a booking?
 
-Double-click the booking on the calendar, or press it in **Bookings** or **Timeline**. You see its time, its point of contact and who booked it.
+Double-click the booking on the calendar, or press it on the timeline or the list in **Bookings**. You see its time, its point of contact and who booked it.
 
 ---
 
 ## How do I see what is booked?
 
-Open **Bookings** for a list by day, or its **Timeline** tab for every facility on one page. A line on the timeline marks the current time. You can filter by facility, or press a facility's name to see only that one.
+Open **Bookings** for a timeline with every facility on one page, or its **List** tab for a list by day. Scroll the timeline sideways, or drag the dates at the top, to go to any day, past or future. Choose how many days fit on the page, from 1 to 30. A line on the timeline marks the current time. You can filter by facility, or press a facility's name to see only that one.
 
 ---
 
 ## How do I use the timeline on a phone?
 
-Swipe sideways to see earlier and later times. Use the arrows at the top to change the day.
+Swipe sideways to see earlier and later days, for as long as you like. Use the arrows at the top to change the day, or press **Today** to come back.

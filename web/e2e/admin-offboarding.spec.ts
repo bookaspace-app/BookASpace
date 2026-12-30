@@ -89,7 +89,7 @@ test('deleting it needs its address typed, says it is to be deleted, and an admi
   await page.getByRole('button', { name: 'Restore organization' }).click()
 
   // Restored, it is used as it was
-  await expect(page.getByPlaceholder('Keyword search')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Timeline' })).toBeVisible()
   expect(state.tenantStatus).toBe('Active')
   expect(calls.map(c => c.key)).toContain('DELETE /tenants/acme/deletion')
 })

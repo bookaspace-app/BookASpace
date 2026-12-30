@@ -1,48 +1,10 @@
 <script setup lang="ts">
-import { useGetOrgBookings, useGetOrgFacilitiesBookable } from '~/api'
-
+// Where the timeline was before it was the page that bookings open on, for bookmarks and links that were shared
 definePageMeta({
-  layout: 'tenant',
+  redirect: to => ({ path: to.path.replace(/\/timeline\/?$/, ''), query: to.query }),
 })
-
-useHead({ title: 'Timeline' })
-
-const router = useRouter()
-const { slug, org, isAdmin, timeZone, path } = useTenant()
-const pages = useTenantPages()
-const basket = useTenantBasket()
-const { from, to } = useTimelineWindow(timeZone)
-
-const { data: facilities, isPending: facilitiesIsPending } = useGetOrgFacilitiesBookable({ path: computed(() => ({ slug: slug.value })) })
-const { data: bookings, isPending: bookingsIsPending, error } = useGetOrgBookings({
-  path: computed(() => ({ slug: slug.value })),
-  query: computed(() => ({ from: from.value, to: to.value, mine: false })),
-})
-const entries = useTenantEntries(bookings)
 </script>
 
 <template>
-  <ScheduleTimeline
-    :tabs="pages.bookings.value"
-    :book-path="path('book')"
-    :bookings="entries"
-    :facilities="facilities ?? []"
-    :time-zone="timeZone"
-    :slot-minutes="org?.slotMinutes ?? 30"
-    :queued="basket.slots.value"
-    :loading="bookingsIsPending || facilitiesIsPending"
-    :error="error"
-    :empty="isAdmin ? 'No facilities yet' : 'No facilities to book'"
-    @add="basket.add([$event])"
-    @next="router.push(path('book', 'confirm'))"
-  >
-    <template
-      v-if="isAdmin"
-      #empty
-    >
-      <Button as-child>
-        <NuxtLink :to="path('admin', 'facilities')">Add facilities</NuxtLink>
-      </Button>
-    </template>
-  </ScheduleTimeline>
+  <div />
 </template>

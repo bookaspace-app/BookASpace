@@ -44,7 +44,7 @@ test.describe('the list', () => {
   test('shows every booking, and who booked it', async ({ page, goto, api }) => {
     const calls = await api(table())
 
-    await goto('/t/acme', { waitUntil: 'hydration' })
+    await goto('/t/acme/list', { waitUntil: 'hydration' })
 
     await expect(page.getByText('Lesson')).toBeVisible()
     await expect(page.getByText('Circuit')).toHaveCount(1)
@@ -60,7 +60,7 @@ test.describe('the list', () => {
 
   test('keyword search narrows it', async ({ page, goto, api }) => {
     await api(table())
-    await goto('/t/acme', { waitUntil: 'hydration' })
+    await goto('/t/acme/list', { waitUntil: 'hydration' })
     await expect(page.getByText('Lesson')).toBeVisible()
 
     await page.getByPlaceholder('Keyword search').fill('circuit')
@@ -71,7 +71,7 @@ test.describe('the list', () => {
 
   test('only mine asks the API for only the caller\'s', async ({ page, goto, api }) => {
     const calls = await api(table())
-    await goto('/t/acme', { waitUntil: 'hydration' })
+    await goto('/t/acme/list', { waitUntil: 'hydration' })
     await expect(page.getByText('Circuit')).toBeVisible()
 
     await page.getByRole('switch', { name: 'Only mine' }).click()
@@ -86,7 +86,7 @@ test.describe('the list', () => {
       'GET /t/acme/facilities/bookable': () => json([]),
     }))
 
-    await goto('/t/acme', { waitUntil: 'hydration' })
+    await goto('/t/acme/list', { waitUntil: 'hydration' })
 
     await expect(page.getByText('No facilities to book')).toBeVisible()
     await expect(page.getByText('No upcoming bookings')).toBeVisible()
@@ -145,7 +145,7 @@ test.describe('a booking', () => {
     await expect.poll(() => lastPut()?.endDateTime && new Date(lastPut().endDateTime).toISOString().slice(11, 16)).toBe('04:00')
   })
 
-  test('cancelling one goes back to the list', async ({ page, goto, api }) => {
+  test('cancelling one goes back to the timeline', async ({ page, goto, api }) => {
     const calls = await api(table({ 'DELETE /t/acme/bookings/b1': () => noContent() }))
     await goto('/t/acme/bookings/b1', { waitUntil: 'hydration' })
 

@@ -1,23 +1,12 @@
-import { CalendarDateTime, fromDate, toZoned } from '@internationalized/date'
+import { CalendarDateTime, fromDate, toZoned, type CalendarDate } from '@internationalized/date'
 import { addDaysIn, type Slot } from './slots'
 
 // Kept out of utils/ and composables/ for the reason given in slots.ts: those are auto-imported, and the timeline of the
 // pages that are not organization-aware has names of its own in there.
 
+/** How wide an hour is, in pixels, unless it is given */
 export const HOUR_WIDTH = 48
 export const DAY_WIDTH = HOUR_WIDTH * 24
-
-/** The part of each day that is drawn, as hours of the wall clock, and how wide an hour of it is, in pixels */
-export interface Scale {
-  from: number
-  to: number
-  hourWidth: number
-}
-
-export const WHOLE_DAY: Scale = { from: 0, to: 24, hourWidth: HOUR_WIDTH }
-
-/** When most facilities are used. The night is only drawn if something is booked in it. */
-export const DAYTIME = { from: 7, to: 22 }
 
 export interface TimelineFacility {
   id: string
@@ -58,64 +47,40 @@ function wallTime(date: Date, timeZone: string) {
 }
 
 /**
- * How far along the timeline a moment is, in pixels. The timeline has a column for each day, and each is so many hours of
- * the wall clock: when the clocks go back a day is 25 hours long, but ten in the morning is still where ten is. A moment in
- * the part of a day that isn't drawn is at the edge of what is.
+ * How far along the timeline a moment is, in pixels. The timeline has a column for each day, and each is 24 hours of the wall
+ * clock: when the clocks go back a day is 25 hours long, but ten in the morning is still where ten is.
  */
-export function positionOf(date: Date, from: Date, timeZone: string, scale = WHOLE_DAY) {
-  const hours = (wallTime(date, timeZone) - wallTime(from, timeZone)) / 3_600_000
-  const day = Math.floor(hours / 24)
-  const hour = Math.min(Math.max(hours - day * 24, scale.from), scale.to)
-  return (day * (scale.to - scale.from) + hour - scale.from) * scale.hourWidth
+export function positionOf(date: Date, from: Date, timeZone: string, hourWidth = HOUR_WIDTH) {
+  return (wallTime(date, timeZone) - wallTime(from, timeZone)) / 3_600_000 * hourWidth
 }
 
 /** The slot that starts at or before a place on the timeline, which is how `positionOf` is undone. */
-export function slotAt(position: number, from: Date, timeZone: string, scale: Scale, slotMinutes: number) {
-  const hours = Math.max(position / scale.hourWidth, 0)
-  const day = Math.floor(hours / (scale.to - scale.from))
-  const minutes = (scale.from + hours - day * (scale.to - scale.from)) * 60
+export function slotAt(position: number, from: Date, timeZone: string, hourWidth: number, slotMinutes: number) {
+  const hours = Math.max(position / hourWidth, 0)
+  const day = Math.floor(hours / 24)
+  const minutes = (hours - day * 24) * 60
   // A little over, so that the start of a slot isn't taken for the end of the one before it
   const slot = Math.floor((minutes + 0.01) / slotMinutes) * slotMinutes
   const z = fromDate(addDaysIn(from, day, timeZone), timeZone)
   return toZoned(new CalendarDateTime(z.year, z.month, z.day).add({ minutes: slot }), timeZone).toDate()
 }
 
+/** How many days of bookings are asked for at a time */
+export const STRETCH_DAYS = 14
+
 /**
- * The hours of the day to draw: the daytime, and as much more as it takes to show when each booking starts and ends, and now.
- * A booking of the whole day and more is seen to be one without the night.
+ * The stretches of days that cover some days, each by the day it starts on. They are the same stretches wherever the timeline has been
+ * scrolled to, so that each is only asked for once.
  */
-export function hoursToDraw(bookings: Pick<TimelineBooking, 'startDateTime' | 'endDateTime'>[], timeZone: string, now?: Date) {
-  let { from, to } = DAYTIME
-  const include = (hour: number) => {
-    from = Math.min(from, Math.floor(hour))
-    to = Math.max(to, Math.ceil(hour))
-  }
+export function stretchesOver(first: CalendarDate, days: number): CalendarDate[] {
+  const into = first.calendar.toJulianDay(first) % STRETCH_DAYS
+  return Array.from({ length: Math.ceil((into + days) / STRETCH_DAYS) }, (_, i) => first.add({ days: i * STRETCH_DAYS - into }))
+}
 
-  for (const { startDateTime, endDateTime } of bookings) {
-    const start = wallTime(startDateTime, timeZone) / 3_600_000
-    const midnight = Math.floor(start / 24) * 24
-    const [starts, ends] = [start - midnight, wallTime(endDateTime, timeZone) / 3_600_000 - midnight]
-    if (starts <= DAYTIME.from && ends >= DAYTIME.to) {
-      continue
-    }
-
-    include(starts)
-    // Into another day: the night between the two is drawn, and where it ends
-    if (ends > 24) {
-      to = 24
-      from = 0
-    }
-    else {
-      include(ends)
-    }
-  }
-
-  if (now) {
-    const hour = fromDate(now, timeZone).hour
-    include(hour)
-    include(hour + 1)
-  }
-  return { from, to }
+/** From one moment to another */
+export interface Span {
+  from: Date
+  to: Date
 }
 
 /** The moment each day of the window begins in. */
@@ -129,23 +94,22 @@ export interface TimelineInput<B> {
   /** The start of the first day */
   from: Date
   days: number
-  now: Date
   timeZone: string
-  /** All of each day, unless it is given */
-  scale?: Scale
+  hourWidth?: number
   /** Only these facilities, if there are any */
   only?: string[]
-  onlyBooked?: boolean
+  /** Only the facilities with something booked in this, if it is given */
+  bookedIn?: Span
 }
 
 /**
- * What the timeline draws: the facilities under the kind they are, each with the bookings that have not finished, as
+ * What the timeline draws: the facilities under the kind they are, each with its bookings, as
  * far as the window shows of them. A facility that has gone can still have bookings, and is shown with them.
  */
 export function layoutTimeline<B extends TimelineBooking>(input: TimelineInput<B>): TimelineSection<B>[] {
-  const { bookings, facilities, from, days, now, timeZone, scale = WHOLE_DAY, only = [], onlyBooked = false } = input
+  const { bookings, facilities, from, days, timeZone, hourWidth = HOUR_WIDTH, only = [], bookedIn } = input
   const to = addDaysIn(from, days, timeZone)
-  const total = days * (scale.to - scale.from) * scale.hourWidth
+  const total = days * 24 * hourWidth
 
   const rows = new Map<string, TimelineRow<B> & { group: string }>()
   for (const facility of facilities) {
@@ -154,7 +118,7 @@ export function layoutTimeline<B extends TimelineBooking>(input: TimelineInput<B
 
   for (const booking of bookings) {
     const { startDateTime: start, endDateTime: end } = booking
-    if (end <= now || end <= from || start >= to) {
+    if (end <= from || start >= to) {
       continue
     }
 
@@ -164,14 +128,14 @@ export function layoutTimeline<B extends TimelineBooking>(input: TimelineInput<B
       rows.set(booking.facilityId, row)
     }
 
-    const left = Math.max(positionOf(start, from, timeZone, scale), 0)
-    const right = Math.min(positionOf(end, from, timeZone, scale), total)
+    const left = Math.max(positionOf(start, from, timeZone, hourWidth), 0)
+    const right = Math.min(positionOf(end, from, timeZone, hourWidth), total)
     row.blocks.push({ booking, left, width: right - left })
   }
 
   const sections = new Map<string, TimelineRow<B>[]>()
   for (const row of rows.values()) {
-    if ((only.length && !only.includes(row.facilityId)) || (onlyBooked && row.blocks.length === 0)) {
+    if ((only.length && !only.includes(row.facilityId)) || (bookedIn && !row.blocks.some(({ booking: b }) => b.startDateTime < bookedIn.to && b.endDateTime > bookedIn.from))) {
       continue
     }
 
