@@ -53,7 +53,7 @@ watch(me, async (value) => {
       title="There is nothing to take over here"
       description="This organization is no longer accepting claims, or you are already an active member."
       variant="subtle"
-      icon="i-lucide-circle-slash"
+      icon="lucide:circle-slash"
     >
       <UButton
         to="/"
@@ -68,12 +68,12 @@ watch(me, async (value) => {
       :title="`Take over your place in ${claim.organizationName}`"
       description="Your previous account was linked to your phone number. Open the link from the same Telegram account you used previously."
       variant="subtle"
-      icon="i-lucide-user-check"
+      icon="lucide:user-check"
     >
       <template v-if="!link">
         <UButton
           label="Get my link"
-          icon="i-lucide-link"
+          icon="lucide:link"
           :loading="starting"
           @click="makeLink"
         />
@@ -85,12 +85,12 @@ watch(me, async (value) => {
             :to="link.url"
             target="_blank"
             label="Open in Telegram"
-            icon="i-simple-icons-telegram"
+            icon="simple-icons:telegram"
           />
-          <p class="text-sm text-muted">
+          <p class="text-sm text-muted-foreground">
             The link is valid for 10 minutes and can only be used once. Once verified in Telegram, you will be redirected automatically.
           </p>
-          <p class="text-sm text-muted">
+          <p class="text-sm text-muted-foreground">
             If Telegram reports that your chat is not linked to any account, ensure you are signed in with the same Telegram account as before.
           </p>
         </div>

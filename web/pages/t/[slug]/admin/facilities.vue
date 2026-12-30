@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormError } from '@nuxt/ui'
+import type { FormError } from '~/lib/form'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useDeleteOrgFacilitiesById, useGetOrgFacilities, useGetOrgTeams, usePostOrgFacilities, usePutOrgFacilitiesById, type OrgFacilitiesFacilityResponse } from '~/api'
 
@@ -170,7 +170,7 @@ async function confirmDelete() {
 
           <template #right>
             <UButton
-              icon="i-lucide-plus"
+              icon="lucide:plus"
               label="Add"
               @click="startAdd"
             />
@@ -180,7 +180,7 @@ async function confirmDelete() {
 
       <template #body>
         <div class="max-w-3xl space-y-6">
-          <p class="text-sm text-muted">
+          <p class="text-sm text-muted-foreground">
             Make facilities available to everyone or limit them to specific teams. Admins can always book any facility.
           </p>
 
@@ -190,31 +190,31 @@ async function confirmDelete() {
             :description="getErrorReasons(error)[0] ?? 'Please try again in a moment.'"
             color="error"
             variant="subtle"
-            icon="i-lucide-circle-alert"
+            icon="lucide:circle-alert"
           />
 
           <div
             v-if="isPending"
-            class="flex justify-center py-6 text-muted"
+            class="flex justify-center py-6 text-muted-foreground"
           >
-            <UIcon
-              name="i-lucide-loader-circle"
+            <Icon
+              name="lucide:loader-circle"
               class="size-6 animate-spin"
             />
           </div>
 
           <div
             v-else-if="!sections.length && !error"
-            class="flex flex-col items-center gap-3 py-6 text-center text-muted"
+            class="flex flex-col items-center gap-3 py-6 text-center text-muted-foreground"
           >
-            <UIcon
-              name="i-lucide-building-2"
+            <Icon
+              name="lucide:building-2"
               class="size-8"
             />
             <p>Add a facility before anyone can book.</p>
             <UButton
               label="Add the first"
-              icon="i-lucide-plus"
+              icon="lucide:plus"
               @click="startAdd"
             />
           </div>
@@ -224,26 +224,26 @@ async function confirmDelete() {
             :key="section.group"
             class="space-y-2"
           >
-            <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
+            <h2 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {{ section.group }}
             </h2>
-            <ul class="divide-y divide-default rounded-lg border border-default">
+            <ul class="divide-y divide-border border border-border">
               <li
                 v-for="facility in section.rows"
                 :key="facility.id"
                 class="flex items-center gap-2 p-3"
               >
                 <div class="min-w-0 flex-1">
-                  <p class="truncate font-medium text-highlighted">
+                  <p class="truncate font-medium text-foreground">
                     {{ facility.name }}
                   </p>
-                  <p class="truncate text-sm text-muted">
+                  <p class="truncate text-sm text-muted-foreground">
                     Bookable by: {{ whoCanBook(facility) }}
                   </p>
                 </div>
                 <UButton
                   type="button"
-                  icon="i-lucide-pencil"
+                  icon="lucide:pencil"
                   color="neutral"
                   variant="ghost"
                   :aria-label="`Change ${facility.name}`"
@@ -251,7 +251,7 @@ async function confirmDelete() {
                 />
                 <UButton
                   type="button"
-                  icon="i-lucide-trash-2"
+                  icon="lucide:trash-2"
                   color="error"
                   variant="ghost"
                   :aria-label="`Delete ${facility.name}`"
@@ -279,7 +279,7 @@ async function confirmDelete() {
                 :description="formProblem"
                 color="error"
                 variant="subtle"
-                icon="i-lucide-circle-alert"
+                icon="lucide:circle-alert"
               />
 
               <UFormField
@@ -371,7 +371,7 @@ async function confirmDelete() {
               :description="deleteProblem"
               color="error"
               variant="subtle"
-              icon="i-lucide-circle-alert"
+              icon="lucide:circle-alert"
             />
           </template>
           <template #footer>

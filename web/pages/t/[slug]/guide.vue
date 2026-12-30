@@ -19,25 +19,25 @@ const afterwards = computed(() => [
   {
     title: 'Bookings',
     description: 'View all organization bookings, newest first. Filter by "Only mine" to see your own bookings.',
-    icon: 'i-lucide-calendar-days',
+    icon: 'lucide:calendar-days',
     to: path(),
   },
   {
     title: 'Timeline',
     description: 'See what is booked across every facility over the coming days.',
-    icon: 'i-lucide-chart-gantt',
+    icon: 'lucide:chart-gantt',
     to: path('timeline'),
   },
   {
     title: 'Changing or cancelling',
     description: 'Open any booking from the list or calendar to view, update, or cancel it.',
-    icon: 'i-lucide-pencil',
+    icon: 'lucide:pencil',
     to: path(),
   },
   {
     title: 'Telegram',
     description: 'Get booking alerts on Telegram by connecting your account.',
-    icon: 'i-simple-icons-telegram',
+    icon: 'simple-icons:telegram',
     to: '/account',
   },
 ])
@@ -60,7 +60,7 @@ const afterwards = computed(() => [
             <UButton
               :to="walkthrough"
               label="Walk me through it"
-              icon="i-lucide-route"
+              icon="lucide:route"
             />
             <UButton
               :to="path('book')"
@@ -132,7 +132,7 @@ const afterwards = computed(() => [
                   <UFieldGroup size="xs">
                     <UButton
                       label="Mouse"
-                      icon="i-lucide-mouse"
+                      icon="lucide:mouse"
                       color="neutral"
                       :variant="touch ? 'outline' : 'solid'"
                       :aria-pressed="!touch"
@@ -140,14 +140,14 @@ const afterwards = computed(() => [
                     />
                     <UButton
                       label="Touch screen"
-                      icon="i-lucide-smartphone"
+                      icon="lucide:smartphone"
                       color="neutral"
                       :variant="touch ? 'solid' : 'outline'"
                       :aria-pressed="touch"
                       @click="showFor(true)"
                     />
                   </UFieldGroup>
-                  <p class="text-sm text-muted">
+                  <p class="text-sm text-muted-foreground">
                     Can't drag? <strong>Book multiple</strong> lets you choose the times from a list instead.
                   </p>
                 </div>
@@ -199,7 +199,7 @@ const afterwards = computed(() => [
         >
           <h2
             id="guide-afterwards"
-            class="text-base font-semibold text-highlighted"
+            class="text-base font-semibold text-foreground"
           >
             Once you've booked
           </h2>
@@ -216,14 +216,14 @@ const afterwards = computed(() => [
           </div>
         </section>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-default p-4">
-          <p class="text-sm text-muted">
+        <div class="flex flex-wrap items-center justify-between gap-3 border border-border p-4">
+          <p class="text-sm text-muted-foreground">
             Ready to start? Take a guided walkthrough on the calendar.
           </p>
           <UButton
             :to="walkthrough"
             label="Walk me through it"
-            icon="i-lucide-route"
+            icon="lucide:route"
           />
         </div>
       </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormError } from '@nuxt/ui'
+import type { FormError } from '~/lib/form'
 import { useQueryClient } from '@tanstack/vue-query'
 import { getMeQueryKey, usePostTenants } from '~/api'
 
@@ -105,7 +105,7 @@ async function join() {
         description="You've created the maximum number of organizations allowed. You can still join others with an invite link."
         color="warning"
         variant="subtle"
-        icon="i-lucide-triangle-alert"
+        icon="lucide:triangle-alert"
       />
 
       <UForm
@@ -167,7 +167,7 @@ async function join() {
               placeholder="65"
             >
               <template #leading>
-                <span class="text-muted">+</span>
+                <span class="text-muted-foreground">+</span>
               </template>
             </UInput>
           </UFormField>
@@ -176,7 +176,7 @@ async function join() {
         <UButton
           type="submit"
           label="Make organization"
-          icon="i-lucide-plus"
+          icon="lucide:plus"
           :loading="creating"
         />
       </UForm>

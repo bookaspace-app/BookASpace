@@ -55,7 +55,7 @@ function remember(place: { tenantSlug: string, status: string, tenantStatus: str
           :description="place.status !== 'Active' ? 'Waiting for admin approval' : place.tenantStatus === 'PendingDeletion' ? `To be deleted${deletedOn(place.deleteAfter) ? `, on ${deletedOn(place.deleteAfter)} at the earliest` : ''}` : place.tenantStatus === 'Suspended' ? 'Suspended' : `${place.role === 'Admin' ? 'Admin' : 'Member'} · ${place.displayName}`"
           :to="leadsSomewhere(place) ? `/t/${place.tenantSlug}` : undefined"
           variant="subtle"
-          icon="i-lucide-building-2"
+          icon="lucide:building-2"
           @click="remember(place)"
         >
           <template #footer>
@@ -92,14 +92,14 @@ function remember(place: { tenantSlug: string, status: string, tenantStatus: str
         description="Create one for your team, or join with an invite link."
         color="neutral"
         variant="subtle"
-        icon="i-lucide-info"
+        icon="lucide:info"
       />
 
       <div class="flex flex-wrap gap-2">
         <UButton
           to="/onboarding"
           label="Create or join an organization"
-          icon="i-lucide-plus"
+          icon="lucide:plus"
         />
       </div>
     </template>

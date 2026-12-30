@@ -1,116 +1,73 @@
 <script setup lang="ts">
-import type { NavigationMenuItem } from '@nuxt/ui'
-
 const route = useRoute()
-const { visible } = useSidebar()
 const { org, isAdmin, path } = useTenant()
 
-function close() {
-  visible.value = false
-}
+const booking = computed(() => [
+  {
+    label: 'Bookings',
+    icon: 'lucide:calendar-days',
+    to: path(),
+    active: route.path === path() || route.path.startsWith(`${path('bookings')}/`),
+  },
+  { label: 'Timeline', icon: 'lucide:chart-gantt', to: path('timeline') },
+  {
+    label: 'New booking',
+    icon: 'lucide:calendar-plus',
+    to: path('book'),
+    active: route.path === path('book') || route.path.startsWith(`${path('book')}/`),
+  },
+])
 
-const links = computed<NavigationMenuItem[][]>(() => [
-  [
-    {
-      label: 'Bookings',
-      icon: 'i-lucide-calendar-days',
-      to: path(),
-      active: route.path === path() || route.path.startsWith(`${path('bookings')}/`),
-      onSelect: close,
-    },
-    {
-      label: 'Timeline',
-      icon: 'i-lucide-chart-gantt',
-      to: path('timeline'),
-      onSelect: close,
-    },
-    {
-      label: 'New booking',
-      icon: 'i-lucide-calendar-plus',
-      to: path('book'),
-      active: route.path === path('book') || route.path.startsWith(`${path('book')}/`),
-      onSelect: close,
-    },
-  ],
-  ...(isAdmin.value
-    ? [[
-        { label: 'Manage', type: 'label' as const },
-        { label: 'People', icon: 'i-lucide-users-round', to: path('admin', 'members'), onSelect: close },
-        { label: 'Facilities', icon: 'i-lucide-building-2', to: path('admin', 'facilities'), onSelect: close },
-        { label: 'Teams', icon: 'i-lucide-layers', to: path('admin', 'teams'), onSelect: close },
-        { label: 'Invite links', icon: 'i-lucide-link', to: path('admin', 'invites'), onSelect: close },
-        { label: 'Settings', icon: 'i-lucide-settings', to: path('admin', 'settings'), onSelect: close },
-        { label: 'History', icon: 'i-lucide-history', to: path('admin', 'audit'), onSelect: close },
-      ]]
-    : []),
+const managing = computed(() => [
+  { label: 'People', icon: 'lucide:users-round', to: path('admin', 'members') },
+  { label: 'Facilities', icon: 'lucide:building-2', to: path('admin', 'facilities') },
+  { label: 'Teams', icon: 'lucide:layers', to: path('admin', 'teams') },
+  { label: 'Invite links', icon: 'lucide:link', to: path('admin', 'invites') },
+  { label: 'Settings', icon: 'lucide:settings', to: path('admin', 'settings') },
+  { label: 'History', icon: 'lucide:history', to: path('admin', 'audit') },
+])
+
+const rest = computed(() => [
+  { label: 'How to book', icon: 'lucide:book-open', to: path('guide') },
+  { label: 'Switch organization', icon: 'lucide:arrow-left-right', to: '/orgs' },
+  { label: 'Your account', icon: 'lucide:circle-user-round', to: '/account' },
 ])
 </script>
 
 <template>
-  <UDashboardSidebar
-    v-model:open="visible"
-    collapsible
-    class="bg-elevated/25"
-    :ui="{ footer: 'lg:border-t lg:border-default' }"
-  >
-    <template #header="{ collapsed }">
+  <Sidebar collapsible="icon">
+    <SidebarHeader class="h-(--header-height) justify-center border-b-2 border-ink px-3">
       <NuxtLink
         :to="path()"
-        class="flex items-center gap-2.5 min-w-0"
-        :class="{ 'mx-auto': collapsed }"
+        class="flex min-w-0 items-center gap-2.5"
       >
-        <UIcon
-          name="i-lucide-calendar-check"
-          class="size-6 shrink-0 text-primary"
-        />
-        <span
-          v-if="!collapsed"
-          class="truncate text-sm font-semibold text-highlighted"
-        >
+        <AppMark class="size-8 shrink-0" />
+        <span class="type-title truncate group-data-[collapsible=icon]:hidden">
           {{ org?.name ?? 'Loading...' }}
         </span>
       </NuxtLink>
-    </template>
+    </SidebarHeader>
 
-    <template #default="{ collapsed }">
-      <UNavigationMenu
-        v-for="(group, index) in links"
-        :key="index"
-        :collapsed="collapsed"
-        :items="collapsed ? group.filter(link => link.type !== 'label') : group"
-        orientation="vertical"
-        tooltip
+    <SidebarContent>
+      <AppSidebarNav :links="booking" />
+      <AppSidebarNav
+        v-if="isAdmin"
+        label="Manage"
+        :links="managing"
       />
-
-      <UNavigationMenu
-        :collapsed="collapsed"
-        :items="[[
-          { label: 'How to book', icon: 'i-lucide-book-open', to: path('guide'), onSelect: close },
-          { label: 'Switch organization', icon: 'i-lucide-arrow-left-right', to: '/orgs', onSelect: close },
-          { label: 'Your account', icon: 'i-lucide-circle-user-round', to: '/account', onSelect: close },
-        ]]"
-        orientation="vertical"
-        tooltip
+      <AppSidebarNav
+        :links="rest"
         class="mt-auto"
       />
-    </template>
+    </SidebarContent>
 
-    <template #footer="{ collapsed }">
-      <div
-        class="flex w-full items-center gap-2"
-        :class="collapsed ? 'flex-col' : ''"
-      >
-        <div
-          v-if="!collapsed"
-          class="min-w-0 flex-1"
-        >
-          <span class="block truncate text-sm font-medium text-highlighted">{{ org?.me.displayName }}</span>
-          <span class="block truncate text-xs text-muted">{{ isAdmin ? 'Admin' : 'Member' }}</span>
-        </div>
-
-        <UColorModeButton />
-        <AccountMenu />
+    <SidebarFooter class="flex-row items-center border-t-2 border-ink p-3 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-1">
+      <div class="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+        <span class="block truncate text-sm font-semibold">{{ org?.me.displayName }}</span>
+        <span class="block truncate text-xs text-muted-foreground">{{ isAdmin ? 'Admin' : 'Member' }}</span>
       </div>
-    </template>
-  </UDashboardSidebar>
+      <AppColorMode />
+      <AccountMenu />
+    </SidebarFooter>
+  </Sidebar>
 </template>

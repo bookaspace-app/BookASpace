@@ -20,7 +20,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
 </script>
 
 <template>
-  <div class="min-h-svh flex flex-col bg-default">
+  <div class="min-h-svh flex flex-col bg-card">
     <UHeader>
       <!-- Instead of the title, which would be a link around the logo's own -->
       <template #left>
@@ -48,7 +48,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
         <UButton
           :to="site.repository"
           target="_blank"
-          icon="i-simple-icons-github"
+          icon="simple-icons:github"
           color="neutral"
           variant="ghost"
           aria-label="Book A Space on GitHub"
@@ -83,7 +83,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
           </ul>
         </nav>
 
-        <div class="mt-6 flex flex-col gap-2 border-t border-default pt-6">
+        <div class="mt-6 flex flex-col gap-2 border-t border-border pt-6">
           <UButton
             v-for="link in primary"
             :key="link.label"
@@ -105,7 +105,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
           <UAlert
             color="warning"
             variant="subtle"
-            icon="i-lucide-triangle-alert"
+            icon="lucide:triangle-alert"
             :title="$growthbook.getFeatureValue('banner', 'This should not be here!')"
           />
         </UContainer>
@@ -114,12 +114,12 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
       <slot />
     </main>
 
-    <footer class="border-t border-default">
+    <footer class="border-t border-border">
       <UContainer class="py-12 lg:py-16">
         <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div class="sm:col-span-2">
             <AppLogo />
-            <p class="mt-4 max-w-sm text-sm text-muted">
+            <p class="mt-4 max-w-sm text-sm text-muted-foreground">
               Open source facility booking for organizations that share space. Host it yourself, or use the hosted version on its free plan.
             </p>
           </div>
@@ -127,7 +127,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
           <nav aria-labelledby="footer-product">
             <h2
               id="footer-product"
-              class="text-sm font-semibold text-highlighted"
+              class="text-sm font-semibold text-foreground"
             >
               Product
             </h2>
@@ -138,7 +138,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
               >
                 <ULink
                   :to="section.to"
-                  class="text-muted hover:text-highlighted"
+                  class="text-muted-foreground hover:text-foreground"
                   active-class=""
                 >
                   {{ section.label }}
@@ -148,7 +148,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
                 <ULink
                   :to="site.repository"
                   target="_blank"
-                  class="text-muted hover:text-highlighted"
+                  class="text-muted-foreground hover:text-foreground"
                 >
                   Source code on GitHub
                 </ULink>
@@ -159,7 +159,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
           <nav aria-labelledby="footer-start">
             <h2
               id="footer-start"
-              class="text-sm font-semibold text-highlighted"
+              class="text-sm font-semibold text-foreground"
             >
               Get started
             </h2>
@@ -171,7 +171,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
                 <ULink
                   :to="link.to"
                   :target="link.target"
-                  class="text-muted hover:text-highlighted"
+                  class="text-muted-foreground hover:text-foreground"
                 >
                   {{ link.label }}
                 </ULink>
@@ -180,7 +180,7 @@ useHead({ htmlAttrs: { class: 'motion-safe:scroll-smooth' } })
           </nav>
         </div>
 
-        <div class="mt-12 flex flex-col-reverse items-start justify-between gap-4 border-t border-default pt-8 text-sm text-muted sm:flex-row sm:items-center">
+        <div class="mt-12 flex flex-col-reverse items-start justify-between gap-4 border-t border-border pt-8 text-sm text-muted-foreground sm:flex-row sm:items-center">
           <p>© {{ year }} Book A Space</p>
           <UColorModeSelect class="w-36" />
         </div>

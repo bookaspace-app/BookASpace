@@ -34,7 +34,7 @@ const canCancel = computed(() => {
 const menuItems = computed<DropdownMenuItem[]>(() => [
   {
     label: 'Cancel booking',
-    icon: 'i-lucide-calendar-x',
+    icon: 'lucide:calendar-x',
     color: 'error',
     disabled: !canCancel.value,
     onSelect() {
@@ -177,7 +177,7 @@ function showError(summary: string, error: unknown) {
     title: summary,
     description: e?.errors?.find(a => a)?.reason ?? e?.title ?? undefined,
     color: 'error',
-    icon: 'i-lucide-circle-x',
+    icon: 'lucide:circle-x',
     duration: 3000,
   })
 }
@@ -189,7 +189,7 @@ function deleteBooking() {
       toast.add({
         title: 'Booking cancelled.',
         color: 'success',
-        icon: 'i-lucide-circle-check',
+        icon: 'lucide:circle-check',
         duration: 3000,
       })
       await navigateTo('/booking')
@@ -218,7 +218,7 @@ function updateBooking() {
       toast.add({
         title: 'Booking updated.',
         color: 'success',
-        icon: 'i-lucide-circle-check',
+        icon: 'lucide:circle-check',
         duration: 3000,
       })
     },
@@ -250,7 +250,7 @@ function updateBooking() {
             <UButton
               color="neutral"
               variant="ghost"
-              icon="i-lucide-ellipsis-vertical"
+              icon="lucide:ellipsis-vertical"
               aria-label="More actions"
             />
           </UDropdownMenu>
@@ -269,14 +269,14 @@ function updateBooking() {
             <UAlert
               color="error"
               variant="subtle"
-              icon="i-lucide-triangle-alert"
+              icon="lucide:triangle-alert"
               title="Cancellation is permanent and cannot be undone."
             />
             <p
               v-if="!isOwnBooking && booking?.user?.name"
-              class="text-sm text-muted"
+              class="text-sm text-muted-foreground"
             >
-              This booking was made by <span class="font-medium text-default">{{ booking.user.name }}</span>.
+              This booking was made by <span class="font-medium text-foreground">{{ booking.user.name }}</span>.
               They will be notified on Telegram that you cancelled it.
             </p>
           </div>
@@ -295,7 +295,7 @@ function updateBooking() {
               type="button"
               label="Cancel booking"
               color="error"
-              icon="i-lucide-calendar-x"
+              icon="lucide:calendar-x"
               :loading="deleteIsPending"
               @click="deleteBooking"
             />
@@ -318,33 +318,33 @@ function updateBooking() {
             <div class="flex flex-wrap items-center justify-between gap-2">
               <UBadge
                 :label="booking?.facilityName ?? undefined"
-                icon="i-lucide-map-pin"
+                icon="lucide:map-pin"
                 color="neutral"
                 variant="subtle"
               />
 
-              <span class="text-sm text-muted">
+              <span class="text-sm text-muted-foreground">
                 Created by
                 <ULink
                   :to="userLink"
                   target="_blank"
-                  class="font-medium text-default hover:underline"
+                  class="font-medium text-foreground hover:underline"
                 >
                   {{ booking?.user?.name }}
                 </ULink>
               </span>
             </div>
 
-            <h2 class="text-2xl font-semibold text-highlighted break-words">
+            <h2 class="text-2xl font-semibold text-foreground break-words">
               {{ updateValues.title || 'Untitled booking' }}
             </h2>
 
             <p
               v-if="booking?.startDateTime && booking?.endDateTime"
-              class="flex items-center gap-1.5 text-sm text-muted"
+              class="flex items-center gap-1.5 text-sm text-muted-foreground"
             >
-              <UIcon
-                name="i-lucide-clock"
+              <Icon
+                name="lucide:clock"
                 class="size-4"
               />
               {{ df.format(booking.startDateTime) }}, {{ tf.format(booking.startDateTime) }} – {{ tf.format(booking.endDateTime) }}
@@ -386,7 +386,7 @@ function updateBooking() {
                     :ui="{ base: 'ps-12', leading: 'pointer-events-none' }"
                   >
                     <template #leading>
-                      <span class="text-sm text-muted">+65</span>
+                      <span class="text-sm text-muted-foreground">+65</span>
                     </template>
                   </UInput>
                 </UFormField>
@@ -415,7 +415,7 @@ function updateBooking() {
                         id="start"
                         color="neutral"
                         variant="outline"
-                        icon="i-lucide-calendar"
+                        icon="lucide:calendar"
                         :label="startDay ? df.format(startDay.toDate(getLocalTimeZone())) : 'Choose date'"
                         :disabled="!isOwnBooking || hasStarted"
                         class="flex-1"
@@ -452,7 +452,7 @@ function updateBooking() {
                         id="end"
                         color="neutral"
                         variant="outline"
-                        icon="i-lucide-calendar"
+                        icon="lucide:calendar"
                         :label="endDay ? df.format(endDay.toDate(getLocalTimeZone())) : 'Choose date'"
                         :disabled="!isOwnBooking || isOver"
                         class="flex-1"
@@ -481,7 +481,7 @@ function updateBooking() {
 
                 <div
                   v-if="timeChanged"
-                  class="sm:col-span-2 flex items-center justify-between gap-2 text-xs text-muted"
+                  class="sm:col-span-2 flex items-center justify-between gap-2 text-xs text-muted-foreground"
                 >
                   <span>Currently {{ describeRange(booking?.startDateTime, booking?.endDateTime) }}</span>
                   <UButton
@@ -500,7 +500,7 @@ function updateBooking() {
                 :to="contactLink"
                 target="_blank"
                 label="Contact"
-                icon="i-simple-icons-whatsapp"
+                icon="simple-icons:whatsapp"
                 color="neutral"
                 variant="outline"
                 class="justify-center"
@@ -509,14 +509,14 @@ function updateBooking() {
               <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <p
                   v-if="!isOwnBooking && booking && me"
-                  class="text-xs text-muted"
+                  class="text-xs text-muted-foreground"
                 >
                   Only the person who made this booking can save changes.
                 </p>
                 <UButton
                   label="Save"
                   type="submit"
-                  icon="i-lucide-save"
+                  icon="lucide:save"
                   :loading="updateIsPending"
                   :disabled="saveDisabled"
                   class="justify-center"

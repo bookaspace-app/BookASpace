@@ -87,17 +87,17 @@ const hourLines = {
       aria-hidden="true"
     />
 
-    <div class="overflow-hidden rounded-2xl bg-default shadow-2xl shadow-primary/10 ring ring-default">
+    <div class="overflow-hidden bg-card shadow-2xl shadow-primary/10 ring ring-border">
       <!-- The window it is in -->
-      <div class="flex items-center gap-3 border-b border-default bg-elevated/60 px-4 py-2.5">
+      <div class="flex items-center gap-3 border-b border-border bg-muted/60 px-4 py-2.5">
         <div class="flex gap-1.5">
-          <span class="size-2.5 rounded-full bg-error/70" />
-          <span class="size-2.5 rounded-full bg-warning/70" />
-          <span class="size-2.5 rounded-full bg-success/70" />
+          <span class="size-2.5 bg-destructive/70" />
+          <span class="size-2.5 bg-warning/70" />
+          <span class="size-2.5 bg-success/70" />
         </div>
-        <div class="mx-auto flex min-w-0 items-center gap-1.5 rounded-md bg-default px-3 py-1 text-xs text-muted ring ring-default">
-          <UIcon
-            name="i-lucide-lock"
+        <div class="mx-auto flex min-w-0 items-center gap-1.5 bg-card px-3 py-1 text-xs text-muted-foreground ring ring-border">
+          <Icon
+            name="lucide:lock"
             class="size-3 shrink-0"
           />
           <span class="truncate">bookaspace.app/t/northfield/timeline</span>
@@ -107,19 +107,19 @@ const hourLines = {
 
       <div class="flex items-center justify-between gap-3 px-4 pt-4 sm:px-6">
         <div class="min-w-0">
-          <p class="font-semibold text-highlighted">
+          <p class="font-semibold text-foreground">
             Timeline
           </p>
-          <p class="truncate text-xs text-muted">
+          <p class="truncate text-xs text-muted-foreground">
             Thursday · 5 facilities · 9 bookings
           </p>
         </div>
         <div class="flex shrink-0 items-center gap-2 text-xs">
-          <span class="hidden rounded-md bg-elevated px-2.5 py-1 font-medium text-highlighted ring ring-default sm:inline">Day</span>
-          <span class="hidden rounded-md px-2.5 py-1 text-muted sm:inline">Week</span>
-          <span class="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 font-medium text-inverted">
-            <UIcon
-              name="i-lucide-plus"
+          <span class="hidden bg-muted px-2.5 py-1 font-medium text-foreground ring ring-border sm:inline">Day</span>
+          <span class="hidden px-2.5 py-1 text-muted-foreground sm:inline">Week</span>
+          <span class="inline-flex items-center gap-1 bg-primary px-2.5 py-1 font-medium text-primary-foreground">
+            <Icon
+              name="lucide:plus"
               class="size-3.5"
             />
             Book
@@ -130,7 +130,7 @@ const hourLines = {
       <div class="grid grid-cols-[6rem_1fr] px-4 pt-4 pb-5 sm:grid-cols-[10rem_1fr] sm:px-6">
         <!-- The hours along the top, and now -->
         <div />
-        <div class="relative h-6 text-[10px] text-dimmed sm:text-xs">
+        <div class="relative h-6 text-[10px] text-muted-foreground sm:text-xs">
           <span
             v-for="tick in ticks"
             :key="tick"
@@ -147,18 +147,18 @@ const hourLines = {
           v-for="facility in facilities"
           :key="facility.name"
         >
-          <div class="flex h-12 min-w-0 flex-col justify-center border-t border-default pr-3">
-            <span class="truncate text-xs font-medium text-highlighted sm:text-sm">{{ facility.name }}</span>
-            <span class="truncate text-[10px] text-dimmed sm:text-xs">{{ facility.kind }}</span>
+          <div class="flex h-12 min-w-0 flex-col justify-center border-t border-border pr-3">
+            <span class="truncate text-xs font-medium text-foreground sm:text-sm">{{ facility.name }}</span>
+            <span class="truncate text-[10px] text-muted-foreground sm:text-xs">{{ facility.kind }}</span>
           </div>
           <div
-            class="relative h-12 border-t border-default"
+            class="relative h-12 border-t border-border"
             :style="hourLines"
           >
             <div
               v-for="slot in facility.slots"
               :key="slot.label"
-              class="absolute inset-y-1.5 flex items-center overflow-hidden rounded-md px-1.5 text-[10px] font-medium ring ring-inset sm:px-2 sm:text-xs"
+              class="absolute inset-y-1.5 flex items-center overflow-hidden px-1.5 text-[10px] font-medium ring ring-inset sm:px-2 sm:text-xs"
               :class="tones[slot.tone]"
               :style="place(slot)"
             >
@@ -167,13 +167,13 @@ const hourLines = {
 
             <div
               v-if="facility.picking"
-              class="absolute inset-y-1.5 flex items-center overflow-visible rounded-md border-2 border-dashed border-primary bg-primary/10 px-1.5 text-[10px] font-semibold text-primary sm:px-2 sm:text-xs"
+              class="absolute inset-y-1.5 flex items-center overflow-visible border-2 border-dashed border-primary bg-primary/10 px-1.5 text-[10px] font-semibold text-primary sm:px-2 sm:text-xs"
               :style="place(facility.picking)"
             >
               <span class="hidden truncate sm:inline">{{ facility.picking.label }}</span>
-              <UIcon
-                name="i-lucide-mouse-pointer-2"
-                class="absolute -right-2.5 -bottom-3 size-5 fill-default text-highlighted"
+              <Icon
+                name="lucide:mouse-pointer-2"
+                class="absolute -right-2.5 -bottom-3 size-5 fill-default text-foreground"
               />
             </div>
 
@@ -187,23 +187,23 @@ const hourLines = {
     </div>
 
     <!-- What happens once something is booked -->
-    <div class="absolute -bottom-6 -left-4 hidden w-64 items-start gap-3 rounded-xl bg-default/95 p-3.5 text-left shadow-xl ring ring-default backdrop-blur md:flex lg:-left-10">
-      <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
-        <UIcon
-          name="i-lucide-check"
+    <div class="absolute -bottom-6 -left-4 hidden w-64 items-start gap-3 bg-card/95 p-3.5 text-left shadow-xl ring ring-border backdrop-blur md:flex lg:-left-10">
+      <span class="flex size-8 shrink-0 items-center justify-center bg-success/15 text-success">
+        <Icon
+          name="lucide:check"
           class="size-4"
         />
       </span>
       <div class="min-w-0 text-xs">
-        <p class="font-semibold text-highlighted">
+        <p class="font-semibold text-foreground">
           Booking confirmed
         </p>
-        <p class="mt-0.5 text-muted">
+        <p class="mt-0.5 text-muted-foreground">
           Science Lab 2 · 13:30 to 15:00
         </p>
-        <p class="mt-1.5 inline-flex items-center gap-1 text-dimmed">
-          <UIcon
-            name="i-lucide-calendar-sync"
+        <p class="mt-1.5 inline-flex items-center gap-1 text-muted-foreground">
+          <Icon
+            name="lucide:calendar-sync"
             class="size-3.5"
           />
           Added to Google Calendar
@@ -211,18 +211,18 @@ const hourLines = {
       </div>
     </div>
 
-    <div class="absolute -top-6 -right-4 hidden w-60 items-start gap-3 rounded-xl bg-default/95 p-3.5 text-left shadow-xl ring ring-default backdrop-blur md:flex lg:-right-10">
-      <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-info/15 text-info">
-        <UIcon
-          name="i-simple-icons-telegram"
+    <div class="absolute -top-6 -right-4 hidden w-60 items-start gap-3 bg-card/95 p-3.5 text-left shadow-xl ring ring-border backdrop-blur md:flex lg:-right-10">
+      <span class="flex size-8 shrink-0 items-center justify-center bg-info/15 text-info">
+        <Icon
+          name="simple-icons:telegram"
           class="size-4"
         />
       </span>
       <div class="min-w-0 text-xs">
-        <p class="font-semibold text-highlighted">
+        <p class="font-semibold text-foreground">
           Main Hall booked
         </p>
-        <p class="mt-0.5 text-muted">
+        <p class="mt-0.5 text-muted-foreground">
           Town hall, 14:00 to 17:00, by Operations
         </p>
       </div>

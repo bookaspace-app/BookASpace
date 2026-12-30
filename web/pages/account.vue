@@ -106,7 +106,7 @@ const fields = computed(() => [
         <div class="flex justify-end">
           <UButton
             label="Change name or email"
-            icon="i-lucide-user-pen"
+            icon="lucide:user-pen"
             color="neutral"
             variant="subtle"
             @click="manageAccount"
@@ -121,11 +121,11 @@ const fields = computed(() => [
       title="Your data"
       description="Download your profile, memberships, and booking history as a JSON file."
       variant="subtle"
-      icon="i-lucide-download"
+      icon="lucide:download"
     >
       <UButton
         label="Download my data"
-        icon="i-lucide-download"
+        icon="lucide:download"
         color="neutral"
         variant="subtle"
         :loading="downloading"
@@ -137,7 +137,7 @@ const fields = computed(() => [
       title="Telegram"
       description="Receive booking updates across all your organizations on Telegram."
       variant="subtle"
-      icon="i-simple-icons-telegram"
+      icon="simple-icons:telegram"
     >
       <div
         v-if="telegram?.linked"
@@ -170,13 +170,13 @@ const fields = computed(() => [
       >
         <UButton
           label="Connect Telegram"
-          icon="i-simple-icons-telegram"
+          icon="simple-icons:telegram"
           :loading="makingLink"
           @click="connect"
         />
         <p
           v-if="connecting"
-          class="text-sm text-muted"
+          class="text-sm text-muted-foreground"
         >
           Press Start in Telegram to connect your account. This page will update automatically.
         </p>

@@ -32,11 +32,11 @@ watch(me, async (value) => {
 <template>
   <div
     v-if="signedIn && !isError"
-    class="fixed inset-0 z-50 flex items-center justify-center gap-3 bg-default text-muted"
+    class="fixed inset-0 z-50 flex items-center justify-center gap-3 bg-card text-muted-foreground"
     role="status"
   >
-    <UIcon
-      name="i-lucide-loader-circle"
+    <Icon
+      name="lucide:loader-circle"
       class="size-5 animate-spin"
     />
     <span>Finding your organizations...</span>

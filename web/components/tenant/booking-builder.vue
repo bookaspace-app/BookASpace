@@ -103,7 +103,7 @@ function close() {
           value-key="value"
           multiple
           placeholder="Choose facilities"
-          icon="i-lucide-building-2"
+          icon="lucide:building-2"
           class="w-full"
         />
       </UFormField>
@@ -112,7 +112,7 @@ function close() {
         label="Days"
         :hint="selectedDays.length ? `${selectedDays.length} selected` : undefined"
       >
-        <div class="rounded-lg border border-default p-2">
+        <div class="border border-border p-2">
           <UCalendar
             v-model="selectedDays"
             multiple
@@ -169,18 +169,18 @@ function close() {
 
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <h3 class="text-sm font-semibold text-highlighted">
+          <h3 class="text-sm font-semibold text-foreground">
             {{ preview.length }} {{ preview.length === 1 ? 'booking' : 'bookings' }}
           </h3>
           <span
             v-if="clashCount"
-            class="text-xs text-error"
+            class="text-xs text-destructive"
           >{{ clashCount === 1 ? '1 conflicting slot' : `${clashCount} conflicting slots` }}</span>
         </div>
 
         <p
           v-if="!preview.length"
-          class="text-sm text-muted"
+          class="text-sm text-muted-foreground"
         >
           Select at least one facility and date to preview slots.
         </p>
@@ -191,12 +191,12 @@ function close() {
           :facilities="facilities?.map(f => ({ id: f.id, name: f.name })) ?? []"
           :clashes="clashes"
           :offset="basket.slots.value.length"
-          class="max-h-72 overflow-y-auto rounded-lg border border-default px-2"
+          class="max-h-72 overflow-y-auto border border-border px-2"
         />
 
         <p
           v-if="plan.skipped"
-          class="text-xs text-muted"
+          class="text-xs text-muted-foreground"
         >
           {{ plan.skipped }} {{ plan.skipped === 1 ? 'past slot was' : 'past slots were' }} excluded.
         </p>
@@ -205,7 +205,7 @@ function close() {
           v-if="overLimit"
           color="warning"
           variant="subtle"
-          icon="i-lucide-triangle-alert"
+          icon="lucide:triangle-alert"
           :title="`You can book up to ${MAX_BATCH_SLOTS} slots per booking.`"
           :description="basket.slots.value.length ? `You already have ${basket.slots.value.length} selected in your list.` : undefined"
         />
@@ -222,7 +222,7 @@ function close() {
         />
         <UButton
           :label="preview.length ? `Add ${preview.length} to list` : 'Add to list'"
-          icon="i-lucide-list-plus"
+          icon="lucide:list-plus"
           :disabled="!preview.length || overLimit"
           @click="add"
         />

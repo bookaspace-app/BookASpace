@@ -9,9 +9,9 @@ const signedIn = computed(() => accounts ? isLoaded.value && isSignedIn.value ==
 </script>
 
 <template>
-  <div class="min-h-svh flex flex-col bg-default">
-    <header class="sticky top-0 z-10 border-b border-default bg-default/75 backdrop-blur">
-      <UContainer class="h-(--ui-header-height) flex items-center justify-between gap-3">
+  <div class="min-h-svh flex flex-col bg-card">
+    <header class="sticky top-0 z-10 border-b border-border bg-card/75 backdrop-blur">
+      <UContainer class="h-(--header-height) flex items-center justify-between gap-3">
         <AppLogo />
 
         <div class="flex items-center gap-1.5">
@@ -21,7 +21,7 @@ const signedIn = computed(() => accounts ? isLoaded.value && isSignedIn.value ==
             v-if="signedIn"
             :to="accounts ? '/' : '/booking'"
             label="Dashboard"
-            trailing-icon="i-lucide-arrow-right"
+            trailing-icon="lucide:arrow-right"
           />
           <UButton
             v-else
@@ -42,7 +42,7 @@ const signedIn = computed(() => accounts ? isLoaded.value && isSignedIn.value ==
         <UAlert
           color="warning"
           variant="subtle"
-          icon="i-lucide-triangle-alert"
+          icon="lucide:triangle-alert"
           :title="$growthbook.getFeatureValue('banner', 'This should not be here!')"
         />
       </UContainer>

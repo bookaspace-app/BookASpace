@@ -121,7 +121,7 @@ async function confirmDelete() {
 
       <template #body>
         <div class="max-w-2xl space-y-6">
-          <p class="text-sm text-muted">
+          <p class="text-sm text-muted-foreground">
             Group members into teams or departments. Teams let you restrict facility access, and members in the same team can cancel each other's bookings.
           </p>
 
@@ -131,7 +131,7 @@ async function confirmDelete() {
             :description="getErrorReasons(error)[0] ?? 'Please try again in a moment.'"
             color="error"
             variant="subtle"
-            icon="i-lucide-circle-alert"
+            icon="lucide:circle-alert"
           />
 
           <UPageCard
@@ -157,7 +157,7 @@ async function confirmDelete() {
               <UButton
                 type="submit"
                 label="Add"
-                icon="i-lucide-plus"
+                icon="lucide:plus"
                 :loading="creating"
               />
             </form>
@@ -165,24 +165,24 @@ async function confirmDelete() {
 
           <div
             v-if="isPending"
-            class="flex justify-center py-6 text-muted"
+            class="flex justify-center py-6 text-muted-foreground"
           >
-            <UIcon
-              name="i-lucide-loader-circle"
+            <Icon
+              name="lucide:loader-circle"
               class="size-6 animate-spin"
             />
           </div>
 
           <p
             v-else-if="!sorted.length && !error"
-            class="text-center text-muted"
+            class="text-center text-muted-foreground"
           >
             No teams yet. You don't need them unless you want to restrict facilities to specific groups.
           </p>
 
           <ul
             v-else
-            class="divide-y divide-default rounded-lg border border-default"
+            class="divide-y divide-border border border-border"
           >
             <li
               v-for="team in sorted"
@@ -221,10 +221,10 @@ async function confirmDelete() {
               </form>
 
               <template v-else>
-                <span class="flex-1 self-center font-medium text-highlighted">{{ team.name }}</span>
+                <span class="flex-1 self-center font-medium text-foreground">{{ team.name }}</span>
                 <UButton
                   type="button"
-                  icon="i-lucide-pencil"
+                  icon="lucide:pencil"
                   color="neutral"
                   variant="ghost"
                   :aria-label="`Rename ${team.name}`"
@@ -232,7 +232,7 @@ async function confirmDelete() {
                 />
                 <UButton
                   type="button"
-                  icon="i-lucide-trash-2"
+                  icon="lucide:trash-2"
                   color="error"
                   variant="ghost"
                   :aria-label="`Delete ${team.name}`"
@@ -254,7 +254,7 @@ async function confirmDelete() {
               :description="deleteProblem"
               color="error"
               variant="subtle"
-              icon="i-lucide-circle-alert"
+              icon="lucide:circle-alert"
             />
           </template>
           <template #footer>

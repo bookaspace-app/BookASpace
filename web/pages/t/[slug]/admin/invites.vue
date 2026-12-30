@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormError } from '@nuxt/ui'
+import type { FormError } from '~/lib/form'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useDeleteOrgInvitesById, useGetOrgInvites, useGetOrgSettings, useGetOrgTeams, usePostOrgInvites, type OrgInvitesInviteResponse } from '~/api'
 
@@ -123,7 +123,7 @@ async function confirmStop() {
 
       <template #body>
         <div class="max-w-2xl space-y-6">
-          <p class="text-sm text-muted">
+          <p class="text-sm text-muted-foreground">
             <template v-if="settings?.requireApproval">
               Send the link to whoever should join. Making an account when they open it is fine, and with approval on they wait until you let them in.
             </template>
@@ -148,7 +148,7 @@ async function confirmStop() {
                 :description="problem"
                 color="error"
                 variant="subtle"
-                icon="i-lucide-circle-alert"
+                icon="lucide:circle-alert"
               />
 
               <div class="grid gap-4 sm:grid-cols-2">
@@ -206,7 +206,7 @@ async function confirmStop() {
               <UButton
                 type="submit"
                 label="Make link"
-                icon="i-lucide-link"
+                icon="lucide:link"
                 :loading="creating"
               />
             </UForm>
@@ -217,7 +217,7 @@ async function confirmStop() {
             title="Copy this link"
             color="success"
             variant="subtle"
-            icon="i-lucide-check"
+            icon="lucide:check"
             data-testid="new-link"
           >
             <template #description>
@@ -236,7 +236,7 @@ async function confirmStop() {
                   <UButton
                     v-if="isSupported"
                     :label="copied ? 'Copied' : 'Copy'"
-                    :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
+                    :icon="copied ? 'lucide:check' : 'lucide:copy'"
                     color="neutral"
                     variant="subtle"
                     @click="copyLink"
@@ -255,34 +255,34 @@ async function confirmStop() {
             :description="getErrorReasons(error)[0] ?? 'Please try again in a moment.'"
             color="error"
             variant="subtle"
-            icon="i-lucide-circle-alert"
+            icon="lucide:circle-alert"
           />
 
           <section class="space-y-2">
-            <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
+            <h2 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Links you've made
             </h2>
 
             <div
               v-if="isPending"
-              class="flex justify-center py-6 text-muted"
+              class="flex justify-center py-6 text-muted-foreground"
             >
-              <UIcon
-                name="i-lucide-loader-circle"
+              <Icon
+                name="lucide:loader-circle"
                 class="size-6 animate-spin"
               />
             </div>
 
             <p
               v-else-if="!invites?.length && !error"
-              class="py-4 text-center text-muted"
+              class="py-4 text-center text-muted-foreground"
             >
               No links yet.
             </p>
 
             <ul
               v-else
-              class="divide-y divide-default rounded-lg border border-default"
+              class="divide-y divide-border border border-border"
             >
               <li
                 v-for="invite in invites"
@@ -291,7 +291,7 @@ async function confirmStop() {
                 :data-status="invite.status"
               >
                 <div class="min-w-0 flex-1">
-                  <p class="flex flex-wrap items-center gap-2 font-medium text-highlighted">
+                  <p class="flex flex-wrap items-center gap-2 font-medium text-foreground">
                     <span>{{ invite.role === 'Admin' ? 'Admin' : 'Member' }}{{ teamName(invite.teamId) ? `, ${teamName(invite.teamId)}` : '' }}</span>
                     <UBadge
                       :label="statusLabel[invite.status]"
@@ -300,7 +300,7 @@ async function confirmStop() {
                       size="sm"
                     />
                   </p>
-                  <p class="text-sm text-muted">
+                  <p class="text-sm text-muted-foreground">
                     {{ invite.uses }} of {{ invite.maxUses }} joined · until {{ df.format(invite.expiresAt) }} · made {{ df.format(invite.createdAt) }}
                   </p>
                 </div>

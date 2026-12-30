@@ -1,4 +1,4 @@
-import type { FormError } from '@nuxt/ui'
+import type { FormError } from '~/lib/form'
 import { ResponseError, type Problem } from '~/api'
 
 /**

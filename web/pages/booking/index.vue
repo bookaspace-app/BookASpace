@@ -4,7 +4,7 @@ import { getLocalTimeZone, today, type CalendarDate } from '@internationalized/d
 import type { TableColumn } from '@nuxt/ui'
 import type { Column, ColumnFiltersState, FilterFn, HeaderContext } from '@tanstack/vue-table'
 import { useGetBooking, useGetFacility, type BookingWithUser } from '~/api'
-import TableHeader from '~/components/table-header.vue'
+import DataTableHeader from '~/components/data-table-header.vue'
 
 definePageMeta({
   layout: 'app',
@@ -109,7 +109,7 @@ function sizedColumn(column: TableColumn<Booking>, label: string): TableColumn<B
     : {}
 
   return Object.assign(column, {
-    header: ({ header }: HeaderContext<Booking, unknown>) => h(TableHeader, { header, label }),
+    header: ({ header }: HeaderContext<Booking, unknown>) => h(DataTableHeader, { header, label }),
     meta: {
       style: { th: style, td: style },
       class: { td: ({ column }: { column: Column<Booking> }) => columnSizing.value[column.id] ? 'truncate' : '' },
@@ -148,7 +148,7 @@ function onSelect(_: Event, row: { original: Booking }) {
         <template #right>
           <UButton
             to="/booking/new"
-            icon="i-lucide-plus"
+            icon="lucide:plus"
             label="New"
           >
             <template #trailing>
@@ -156,12 +156,12 @@ function onSelect(_: Event, row: { original: Booking }) {
                 <UKbd
                   value="alt"
                   size="sm"
-                  class="bg-white/20 text-inverted ring-0"
+                  class="bg-white/20 text-primary-foreground ring-0"
                 />
                 <UKbd
                   value="N"
                   size="sm"
-                  class="bg-white/20 text-inverted ring-0"
+                  class="bg-white/20 text-primary-foreground ring-0"
                 />
               </span>
             </template>
@@ -175,7 +175,7 @@ function onSelect(_: Event, row: { original: Booking }) {
         <UInput
           ref="keywordSearchInput"
           v-model="globalFilter"
-          icon="i-lucide-search"
+          icon="lucide:search"
           placeholder="Keyword search"
           aria-label="Keyword search"
           class="w-full sm:w-72"
@@ -192,7 +192,7 @@ function onSelect(_: Event, row: { original: Booking }) {
           v-model="facilityFilter"
           :items="facilityOptions"
           multiple
-          icon="i-lucide-building-2"
+          icon="lucide:building-2"
           placeholder="Any facility"
           aria-label="Filter by facility"
           class="min-w-0 flex-1 sm:w-56 sm:flex-none"
@@ -202,7 +202,7 @@ function onSelect(_: Event, row: { original: Booking }) {
           <UButton
             color="neutral"
             variant="outline"
-            icon="i-lucide-calendar"
+            icon="lucide:calendar"
             :label="startDateFilter ? df.format(startDateFilter.toDate(getLocalTimeZone())) : 'Any date'"
             aria-label="Filter by start date"
           />
@@ -213,7 +213,7 @@ function onSelect(_: Event, row: { original: Booking }) {
                 v-model="startDateFilter"
                 @update:model-value="close"
               />
-              <div class="flex justify-between gap-2 border-t border-default pt-2">
+              <div class="flex justify-between gap-2 border-t border-border pt-2">
                 <UButton
                   label="Today"
                   color="neutral"
@@ -238,7 +238,7 @@ function onSelect(_: Event, row: { original: Booking }) {
           type="button"
           color="neutral"
           variant="ghost"
-          icon="i-lucide-funnel-x"
+          icon="lucide:funnel-x"
           aria-label="Clear filters"
           :disabled="!hasFilters"
           @click="clearFilters"
@@ -259,12 +259,12 @@ function onSelect(_: Event, row: { original: Booking }) {
         :get-row-id="(row: Booking) => row.id ?? ''"
         :virtualize="{ estimateSize: 53 }"
         empty="No bookings."
-        class="flex-1 min-h-0 rounded-lg border border-default"
+        class="flex-1 min-h-0 border border-border"
         :ui="{
           base: 'border-separate border-spacing-0',
-          thead: 'sticky top-0 z-[1] bg-default/90 backdrop-blur',
-          th: 'relative border-b border-default',
-          td: 'border-b border-default',
+          thead: 'sticky top-0 z-[1] bg-card/90 backdrop-blur',
+          th: 'relative border-b border-border',
+          td: 'border-b border-border',
           separator: 'hidden',
         }"
         @select="onSelect"
@@ -279,7 +279,7 @@ function onSelect(_: Event, row: { original: Booking }) {
         </template>
 
         <template #facilityName-cell="{ row }">
-          <span class="font-medium text-highlighted">{{ row.original.facilityName }}</span>
+          <span class="font-medium text-foreground">{{ row.original.facilityName }}</span>
         </template>
 
         <template #duration-cell="{ getValue }">
@@ -293,7 +293,7 @@ function onSelect(_: Event, row: { original: Booking }) {
         </template>
 
         <template #contact-cell="{ row }">
-          {{ row.original.contactName }} <span class="text-dimmed">({{ row.original.contactPhone }})</span>
+          {{ row.original.contactName }} <span class="text-muted-foreground">({{ row.original.contactPhone }})</span>
         </template>
       </UTable>
     </template>

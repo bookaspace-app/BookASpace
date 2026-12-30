@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormError, FormSubmitEvent } from '@nuxt/ui'
+import type { FormError } from '~/lib/form'
 import { useGetAuthMe, usePostAuthLogin } from '~/api'
 
 definePageMeta({
@@ -44,7 +44,7 @@ function onFormError() {
   toast.add({
     title: 'Please check your phone number.',
     color: 'error',
-    icon: 'i-lucide-circle-x',
+    icon: 'lucide:circle-x',
     duration: 3000,
   })
 }
@@ -65,7 +65,7 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
         toast.add({
           title: error.reason ?? 'Unable to send verification code',
           color: 'error',
-          icon: 'i-lucide-circle-x',
+          icon: 'lucide:circle-x',
           duration: 3000,
         })
       }
@@ -77,7 +77,7 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
             ? 'Please wait a minute before requesting another code.'
             : 'Something went wrong. Please try again.',
           color: 'error',
-          icon: 'i-lucide-circle-x',
+          icon: 'lucide:circle-x',
           duration: 3000,
         })
       }
@@ -97,10 +97,10 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
     <div class="w-full max-w-sm">
       <UPageCard variant="subtle">
         <div class="space-y-1.5">
-          <h1 class="text-2xl font-semibold text-highlighted">
+          <h1 class="text-2xl font-semibold text-foreground">
             Login
           </h1>
-          <p class="text-sm text-muted">
+          <p class="text-sm text-muted-foreground">
             Use your registered phone number to login.
           </p>
         </div>
@@ -130,7 +130,7 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
               :ui="{ base: 'ps-13', leading: 'pointer-events-none' }"
             >
               <template #leading>
-                <span class="text-sm text-muted">+65</span>
+                <span class="text-sm text-muted-foreground">+65</span>
               </template>
             </UInput>
           </UFormField>
@@ -139,7 +139,7 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
             v-if="showSignUpOnTelegramButton"
             to="https://t.me/temasek_facility_booking_bot"
             target="_blank"
-            icon="i-simple-icons-telegram"
+            icon="simple-icons:telegram"
             label="Sign up on Telegram"
             color="neutral"
             variant="outline"
@@ -159,12 +159,12 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
 
       <p
         v-if="me?.phone"
-        class="mt-5 text-center text-sm text-muted"
+        class="mt-5 text-center text-sm text-muted-foreground"
       >
         You are already logged in as
         <NuxtLink
           to="/booking"
-          class="font-semibold text-highlighted hover:underline"
+          class="font-semibold text-foreground hover:underline"
         >
           {{ me?.phone }}
         </NuxtLink>

@@ -20,20 +20,20 @@ function hide() {
     <UPageCard
       title="New here?"
       description="Drag out a time slot on the calendar to reserve a facility, or take a quick tour to see how it works."
-      icon="i-lucide-sparkles"
+      icon="lucide:sparkles"
       variant="subtle"
     >
       <div class="flex flex-wrap gap-2">
         <UButton
           :to="{ path: path('book'), state: { tour: true } }"
           label="Walk me through it"
-          icon="i-lucide-route"
+          icon="lucide:route"
           size="sm"
         />
         <UButton
           :to="path('guide')"
           label="How to book"
-          icon="i-lucide-book-open"
+          icon="lucide:book-open"
           size="sm"
           color="neutral"
           variant="subtle"

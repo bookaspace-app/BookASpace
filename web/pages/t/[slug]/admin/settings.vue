@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormError } from '@nuxt/ui'
+import type { FormError } from '~/lib/form'
 import { useQueryClient } from '@tanstack/vue-query'
 import { getMeQueryKey, getOrgExport, getOrgQueryKey, getOrgSettingsQueryKey, useGetOrgSettings, usePostTenantsDeletion, usePutOrgSettings } from '~/api'
 
@@ -163,15 +163,15 @@ async function submit() {
           :description="getErrorReasons(error)[0] ?? 'Please try again in a moment.'"
           color="error"
           variant="subtle"
-          icon="i-lucide-circle-alert"
+          icon="lucide:circle-alert"
         />
 
         <div
           v-else-if="isPending"
-          class="flex flex-1 items-center justify-center text-muted"
+          class="flex flex-1 items-center justify-center text-muted-foreground"
         >
-          <UIcon
-            name="i-lucide-loader-circle"
+          <Icon
+            name="lucide:loader-circle"
             class="size-6 animate-spin"
           />
         </div>
@@ -236,7 +236,7 @@ async function submit() {
                   inputmode="numeric"
                 >
                   <template #leading>
-                    <span class="text-muted">+</span>
+                    <span class="text-muted-foreground">+</span>
                   </template>
                 </UInput>
               </UFormField>
@@ -284,7 +284,7 @@ async function submit() {
             </UFormField>
             <p
               v-else
-              class="text-sm text-muted"
+              class="text-sm text-muted-foreground"
             >
               People can no longer claim a place from the previous version.
             </p>
@@ -294,7 +294,7 @@ async function submit() {
             <UButton
               type="submit"
               label="Save"
-              icon="i-lucide-save"
+              icon="lucide:save"
               :loading="saving"
               :disabled="!dirty"
             />
@@ -319,11 +319,11 @@ async function submit() {
             title="Export data"
             description="Download all members, bookings, and audit records as a JSON file."
             variant="subtle"
-            icon="i-lucide-download"
+            icon="lucide:download"
           >
             <UButton
               label="Download a copy"
-              icon="i-lucide-download"
+              icon="lucide:download"
               color="neutral"
               variant="subtle"
               :loading="downloading"
@@ -335,11 +335,11 @@ async function submit() {
             title="Delete this organization"
             description="Suspends access and disables invite links immediately. The organization will be permanently removed after a grace period, during which any admin can restore it."
             variant="subtle"
-            icon="i-lucide-trash-2"
+            icon="lucide:trash-2"
           >
             <UButton
               label="Delete this organization"
-              icon="i-lucide-trash-2"
+              icon="lucide:trash-2"
               color="error"
               variant="subtle"
               @click="askToDelete"
@@ -362,7 +362,7 @@ async function submit() {
                 :description="deleteProblem"
                 color="error"
                 variant="subtle"
-                icon="i-lucide-circle-alert"
+                icon="lucide:circle-alert"
               />
               <UFormField
                 :label="`Type ${slug} to confirm`"

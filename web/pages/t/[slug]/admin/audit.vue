@@ -45,14 +45,14 @@ function showOlder() {
 }
 
 const icons: Record<string, string> = {
-  settings: 'i-lucide-settings',
-  team: 'i-lucide-layers',
-  facility: 'i-lucide-building-2',
-  invite: 'i-lucide-link',
-  member: 'i-lucide-users-round',
-  tenant: 'i-lucide-shield',
+  settings: 'lucide:settings',
+  team: 'lucide:layers',
+  facility: 'lucide:building-2',
+  invite: 'lucide:link',
+  member: 'lucide:users-round',
+  tenant: 'lucide:shield',
 }
-const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'i-lucide-history'
+const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'lucide:history'
 </script>
 
 <template>
@@ -64,7 +64,7 @@ const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'i-l
 
       <template #body>
         <div class="max-w-3xl space-y-4">
-          <p class="text-sm text-muted">
+          <p class="text-sm text-muted-foreground">
             Audit trail for settings, teams, facilities, invite links, and members, ordered newest first. Booking activity can be viewed on the bookings page.
           </p>
 
@@ -74,29 +74,29 @@ const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'i-l
             :description="getErrorReasons(error)[0] ?? 'Please try again in a moment.'"
             color="error"
             variant="subtle"
-            icon="i-lucide-circle-alert"
+            icon="lucide:circle-alert"
           />
 
           <div
             v-if="isPending"
-            class="flex justify-center py-6 text-muted"
+            class="flex justify-center py-6 text-muted-foreground"
           >
-            <UIcon
-              name="i-lucide-loader-circle"
+            <Icon
+              name="lucide:loader-circle"
               class="size-6 animate-spin"
             />
           </div>
 
           <p
             v-else-if="!entries.length && !error"
-            class="py-6 text-center text-muted"
+            class="py-6 text-center text-muted-foreground"
           >
             Nothing has been done yet.
           </p>
 
           <ol
             v-if="entries.length"
-            class="divide-y divide-default rounded-lg border border-default"
+            class="divide-y divide-border border border-border"
           >
             <li
               v-for="entry in entries"
@@ -104,15 +104,15 @@ const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'i-l
               class="flex items-start gap-3 p-3"
               :data-action="entry.action"
             >
-              <UIcon
+              <Icon
                 :name="iconOf(entry)"
-                class="mt-0.5 size-5 shrink-0 text-muted"
+                class="mt-0.5 size-5 shrink-0 text-muted-foreground"
               />
               <div class="min-w-0 flex-1">
-                <p class="font-medium text-highlighted">
+                <p class="font-medium text-foreground">
                   {{ entry.summary }}
                 </p>
-                <p class="text-sm text-muted">
+                <p class="text-sm text-muted-foreground">
                   <span data-testid="actor">{{ entry.actor?.displayName ?? 'Whoever runs the system' }}</span>
                   <template v-if="entry.target && entry.target.memberId !== entry.actor?.memberId">
                     · to <span data-testid="target">{{ entry.target.displayName }}</span>

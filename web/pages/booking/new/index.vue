@@ -199,7 +199,7 @@ function selectWholeDay() {
 
   const { start, end } = wholeDay(selection.value.start)
   if (end <= start) {
-    toast.add({ title: 'Cannot select full day', description: 'This day has already ended. Please select a future date to book the entire day.', color: 'warning', icon: 'i-lucide-triangle-alert', duration: 3000 })
+    toast.add({ title: 'Cannot select full day', description: 'This day has already ended. Please select a future date to book the entire day.', color: 'warning', icon: 'lucide:triangle-alert', duration: 3000 })
     return
   }
 
@@ -212,7 +212,7 @@ function hasRoomFor(count: number) {
   toast.add({
     title: `You can book up to ${MAX_BATCH_SLOTS} slots at a time.`,
     color: 'warning',
-    icon: 'i-lucide-triangle-alert',
+    icon: 'lucide:triangle-alert',
     duration: 3000,
   })
   return false
@@ -232,7 +232,7 @@ function onBuilderAdd(slots: NewBookingSlot[]) {
   toast.add({
     title: `Added ${slots.length} ${slots.length === 1 ? 'slot' : 'slots'} to your list`,
     color: 'success',
-    icon: 'i-lucide-circle-check',
+    icon: 'lucide:circle-check',
     duration: 3000,
   })
 }
@@ -344,7 +344,7 @@ function onViewChange({ start, id }) {
             <UButton
               color="neutral"
               variant="ghost"
-              icon="i-lucide-route"
+              icon="lucide:route"
               aria-label="Show me around"
               @click="bookingHelp.startTour()"
             />
@@ -353,7 +353,7 @@ function onViewChange({ start, id }) {
             <UButton
               color="neutral"
               variant="ghost"
-              icon="i-lucide-circle-help"
+              icon="lucide:circle-help"
               aria-label="Help"
               @click="helpVisible = true"
             />
@@ -373,7 +373,7 @@ function onViewChange({ start, id }) {
           <UButton
             color="neutral"
             variant="ghost"
-            :icon="helpMaximized ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"
+            :icon="helpMaximized ? 'lucide:minimize-2' : 'lucide:maximize-2'"
             :aria-label="helpMaximized ? 'Restore' : 'Maximise'"
             class="hidden sm:inline-flex"
             @click="helpMaximized = !helpMaximized"
@@ -411,9 +411,9 @@ function onViewChange({ start, id }) {
         </UFormField>
 
         <div class="flex w-full items-center justify-between gap-3 sm:w-auto">
-          <p class="hidden lg:flex items-center gap-1.5 text-sm text-muted">
-            <UIcon
-              name="i-lucide-mouse-pointer-click"
+          <p class="hidden lg:flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Icon
+              name="lucide:mouse-pointer-click"
               class="size-4"
             />
             Click and drag on the timeline to select a slot. Double-click a booking to view it.
@@ -422,7 +422,7 @@ function onViewChange({ start, id }) {
           <UButton
             id="book-multiple"
             label="Book multiple"
-            icon="i-lucide-calendar-range"
+            icon="lucide:calendar-range"
             color="neutral"
             variant="outline"
             class="w-full justify-center sm:w-auto"
@@ -480,10 +480,10 @@ function onViewChange({ start, id }) {
       <section
         v-if="basket.slots.value.length"
         aria-label="Your list"
-        class="rounded-lg border border-default bg-elevated/30"
+        class="border border-border bg-muted/30"
       >
-        <div class="flex items-center justify-between gap-2 border-b border-default px-3 py-2">
-          <h2 class="text-sm font-semibold text-highlighted">
+        <div class="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+          <h2 class="text-sm font-semibold text-foreground">
             Your list
             <UBadge
               :label="basket.slots.value.length"
@@ -525,22 +525,22 @@ function onViewChange({ start, id }) {
       >
         <div class="min-w-0 text-sm">
           <template v-if="selectionSummary">
-            <p class="font-medium text-highlighted truncate">
+            <p class="font-medium text-foreground truncate">
               {{ selectionSummary.facilityName }}
             </p>
-            <p class="text-muted">
+            <p class="text-muted-foreground">
               {{ selectionSummary.date }} · {{ selectionSummary.time }}
             </p>
             <p
               v-if="selectionSummary.clash"
-              class="text-xs text-error"
+              class="text-xs text-destructive"
             >
               {{ selectionSummary.clash }}
             </p>
           </template>
           <p
             v-else
-            class="text-muted"
+            class="text-muted-foreground"
           >
             {{ basket.slots.value.length ? 'Select another slot, or continue with your list.' : 'No time slot selected yet.' }}
           </p>
@@ -550,7 +550,7 @@ function onViewChange({ start, id }) {
           <template v-if="selection">
             <UButton
               label="All day"
-              icon="i-lucide-unfold-vertical"
+              icon="lucide:unfold-vertical"
               color="neutral"
               variant="outline"
               :disabled="selectionIsWholeDay"
@@ -558,7 +558,7 @@ function onViewChange({ start, id }) {
             />
             <UButton
               label="Add to list"
-              icon="i-lucide-list-plus"
+              icon="lucide:list-plus"
               color="neutral"
               variant="outline"
               @click="addSelectionToList"
@@ -567,7 +567,7 @@ function onViewChange({ start, id }) {
           <UButton
             id="confirm-selection"
             :label="continueLabel"
-            trailing-icon="i-lucide-arrow-right"
+            trailing-icon="lucide:arrow-right"
             size="lg"
             class="w-full justify-center sm:w-auto sm:min-w-56"
             :disabled="!slotCount"

@@ -67,7 +67,7 @@ async function join() {
       description="The organization has reached its member limit. An admin needs to remove someone before new members can join."
       color="warning"
       variant="subtle"
-      icon="i-lucide-users-round"
+      icon="lucide:users-round"
     />
 
     <UPageCard
@@ -75,7 +75,7 @@ async function join() {
       :title="`You asked to join ${outcome.name}`"
       description="An admin needs to approve your request before you can start booking. You can safely leave this page while waiting."
       variant="subtle"
-      icon="i-lucide-hourglass"
+      icon="lucide:hourglass"
     >
       <UButton
         to="/orgs"
@@ -91,7 +91,7 @@ async function join() {
       description="Ask an admin if you need access restored."
       color="warning"
       variant="subtle"
-      icon="i-lucide-triangle-alert"
+      icon="lucide:triangle-alert"
     />
 
     <div
@@ -106,7 +106,7 @@ async function join() {
       title="This link doesn't work"
       description="This invite link has expired, was used up, or was stopped. Ask an admin for a new link."
       variant="subtle"
-      icon="i-lucide-link-2-off"
+      icon="lucide:link-2-off"
     >
       <UButton
         to="/onboarding"
@@ -121,7 +121,7 @@ async function join() {
       :title="`Join ${invite.organizationName}`"
       :description="invite.requiresApproval ? 'An admin will need to approve you before you can start booking.' : 'You will be added to the organization right away.'"
       variant="subtle"
-      icon="i-lucide-user-plus"
+      icon="lucide:user-plus"
     >
       <form
         class="space-y-4"
@@ -141,7 +141,7 @@ async function join() {
         <UButton
           type="submit"
           :label="invite.requiresApproval ? 'Ask to join' : 'Join'"
-          icon="i-lucide-user-plus"
+          icon="lucide:user-plus"
           :loading="joining"
         />
       </form>

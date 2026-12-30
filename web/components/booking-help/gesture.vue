@@ -26,8 +26,8 @@ defineProps<{
         v-if="touch"
         class="gesture__hold"
       />
-      <UIcon
-        :name="touch ? 'i-lucide-pointer' : 'i-lucide-mouse-pointer-2'"
+      <Icon
+        :name="touch ? 'lucide:pointer' : 'lucide:mouse-pointer-2'"
         class="gesture__icon"
       />
     </div>

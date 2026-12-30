@@ -40,28 +40,28 @@ function problem(index: number) {
 </script>
 
 <template>
-  <ol class="divide-y divide-default">
+  <ol class="divide-y divide-border">
     <li
       v-for="(slot, index) in slots"
       :key="slot.id ?? index"
       class="flex items-center gap-3 py-2"
       :data-clash="!!problem(index) || undefined"
     >
-      <span class="w-5 shrink-0 text-right text-xs tabular-nums text-dimmed">{{ index + 1 }}</span>
+      <span class="w-5 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{{ index + 1 }}</span>
 
       <div class="min-w-0 flex-1">
-        <p class="truncate text-sm font-medium text-highlighted">
+        <p class="truncate text-sm font-medium text-foreground">
           {{ slot.facilityName }}
         </p>
-        <p class="truncate text-xs text-muted">
+        <p class="truncate text-xs text-muted-foreground">
           {{ describeSlot(slot, df, tf).date }} · {{ describeSlot(slot, df, tf).time }}
         </p>
         <p
           v-if="problem(index)"
-          class="mt-0.5 flex items-center gap-1 text-xs text-error"
+          class="mt-0.5 flex items-center gap-1 text-xs text-destructive"
         >
-          <UIcon
-            name="i-lucide-circle-alert"
+          <Icon
+            name="lucide:circle-alert"
             class="size-3.5 shrink-0"
           />
           <span class="truncate">{{ problem(index) }}</span>
@@ -73,7 +73,7 @@ function problem(index: number) {
         color="neutral"
         variant="ghost"
         size="sm"
-        icon="i-lucide-x"
+        icon="lucide:x"
         :aria-label="`Remove ${slot.facilityName}, ${describeSlot(slot, df, tf).date}`"
         @click="emit('remove', index)"
       />

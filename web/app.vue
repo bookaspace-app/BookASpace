@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { site } from '~/lib/site'
+import { Toaster } from '~/components/ui/sonner'
+import 'vue-sonner/style.css'
 
 const route = useRoute()
 const { siteUrl } = useRuntimeConfig().public
@@ -20,11 +22,14 @@ useSeoMeta({
 </script>
 
 <template>
-  <UApp>
+  <TooltipProvider :delay-duration="300">
     <NuxtRouteAnnouncer />
-    <NuxtLoadingIndicator color="var(--ui-primary)" />
+    <NuxtLoadingIndicator color="var(--primary)" />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
-  </UApp>
+    <ClientOnly>
+      <Toaster position="bottom-right" />
+    </ClientOnly>
+  </TooltipProvider>
 </template>

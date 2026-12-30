@@ -1,5 +1,19 @@
-import type { ButtonProps } from '@nuxt/ui'
+import type { ButtonVariants } from '~/components/ui/button'
 import { useGetAuthMe } from '~/api'
+
+/** A link of the home page that is drawn as a button. */
+export interface HomeLink {
+  label: string
+  to: string
+  /** In front of the label, such as `lucide:calendar-plus` */
+  icon?: string
+  /** After it */
+  trailingIcon?: string
+  /** The main one is `default`, which is what it is without */
+  variant?: ButtonVariants['variant']
+  /** Opened in a tab of its own */
+  external?: boolean
+}
 
 /**
  * Where the buttons of the home page take somebody, which depends on how the build signs people in and on whether they are.
@@ -19,36 +33,36 @@ export function useHomeLinks() {
     : !!me.value?.phone))
 
   /** The main buttons, at the top of the page and at its end */
-  const primary = computed<ButtonProps[]>(() => {
+  const primary = computed<HomeLink[]>(() => {
     if (accounts) {
       return signedIn.value
-        ? [{ label: 'Open your organizations', to: '/orgs', trailingIcon: 'i-lucide-arrow-right' }]
+        ? [{ label: 'Open your organizations', to: '/orgs', trailingIcon: 'lucide:arrow-right' }]
         : [
-            { label: 'Get started', to: '/sign-up', trailingIcon: 'i-lucide-arrow-right' },
-            { label: 'Sign in', to: '/sign-in', color: 'neutral', variant: 'subtle' },
+            { label: 'Get started', to: '/sign-up', trailingIcon: 'lucide:arrow-right' },
+            { label: 'Sign in', to: '/sign-in', variant: 'outline' },
           ]
     }
 
     return signedIn.value
       ? [
-          { label: 'Make a booking', to: '/booking/new', icon: 'i-lucide-calendar-plus' },
-          { label: 'View bookings', to: '/booking', color: 'neutral', variant: 'subtle' },
+          { label: 'Make a booking', to: '/booking/new', icon: 'lucide:calendar-plus' },
+          { label: 'View bookings', to: '/booking', variant: 'outline' },
         ]
-      : [{ label: 'Log in', to: '/auth/login', trailingIcon: 'i-lucide-arrow-right' }]
+      : [{ label: 'Log in', to: '/auth/login', trailingIcon: 'lucide:arrow-right' }]
   })
 
   /** The buttons in the header, which is narrower */
-  const header = computed<ButtonProps[]>(() => {
+  const header = computed<HomeLink[]>(() => {
     if (signedIn.value) {
-      return [{ label: 'Dashboard', to: accounts ? '/orgs' : '/booking', trailingIcon: 'i-lucide-arrow-right' }]
+      return [{ label: 'Dashboard', to: accounts ? '/orgs' : '/booking', trailingIcon: 'lucide:arrow-right' }]
     }
 
     return accounts
       ? [
-          { label: 'Sign in', to: '/sign-in', color: 'neutral', variant: 'ghost' },
+          { label: 'Sign in', to: '/sign-in', variant: 'ghost' },
           { label: 'Get started', to: '/sign-up' },
         ]
-      : [{ label: 'Log in', to: '/auth/login', color: 'neutral', variant: 'outline' }]
+      : [{ label: 'Log in', to: '/auth/login', variant: 'outline' }]
   })
 
   return { signedIn, primary, header }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormError, FormErrorEvent, FormSubmitEvent } from '@nuxt/ui'
+import type { FormError } from '~/lib/form'
 import { useGetAuthMe, useGetBooking, type Booking } from '~/api'
 import type { BookingSlot } from '~/composables/booking-slots'
 
@@ -175,7 +175,7 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
           ? `${count} ${count === 1 ? 'slot is' : 'slots are'} unavailable. Remove ${count === 1 ? 'it' : 'them'} and try again.`
           : Object.values(slotErrors)[0] ?? otherErrors[0],
         color: 'error',
-        icon: 'i-lucide-circle-x',
+        icon: 'lucide:circle-x',
       }).id
     },
     async onSuccess(result) {
@@ -191,7 +191,7 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
           title: 'Booking created',
           description: `${first.facilityName} is booked.`,
           color: 'success',
-          icon: 'i-lucide-circle-check',
+          icon: 'lucide:circle-check',
         })
         await router.push(`/booking/${first.id}`)
         return
@@ -201,7 +201,7 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
       toast.add({
         title: `${created.value.length} bookings created`,
         color: 'success',
-        icon: 'i-lucide-circle-check',
+        icon: 'lucide:circle-check',
       })
     },
   })
@@ -234,32 +234,32 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
           v-if="created.length"
           :title="`${created.length} bookings created`"
           description="A Telegram notification has been sent for each booking."
-          icon="i-lucide-circle-check"
+          icon="lucide:circle-check"
           variant="subtle"
           :ui="{ leadingIcon: 'text-success' }"
         >
-          <ul class="divide-y divide-default">
+          <ul class="divide-y divide-border">
             <li
               v-for="booking in created"
               :key="booking.id ?? undefined"
             >
               <ULink
                 :to="`/booking/${booking.id}`"
-                class="flex items-center justify-between gap-3 py-2 hover:text-highlighted"
+                class="flex items-center justify-between gap-3 py-2 hover:text-foreground"
               >
                 <span class="min-w-0">
-                  <span class="block truncate text-sm font-medium text-highlighted">{{ booking.facilityName }}</span>
+                  <span class="block truncate text-sm font-medium text-foreground">{{ booking.facilityName }}</span>
                   <span
                     v-if="booking.startDateTime && booking.endDateTime"
-                    class="block truncate text-xs text-muted"
+                    class="block truncate text-xs text-muted-foreground"
                   >
                     {{ describeSlot({ start: booking.startDateTime, end: booking.endDateTime }, df, tf).date }}
                     · {{ describeSlot({ start: booking.startDateTime, end: booking.endDateTime }, df, tf).time }}
                   </span>
                 </span>
-                <UIcon
-                  name="i-lucide-chevron-right"
-                  class="size-4 shrink-0 text-dimmed"
+                <Icon
+                  name="lucide:chevron-right"
+                  class="size-4 shrink-0 text-muted-foreground"
                 />
               </ULink>
             </li>
@@ -276,7 +276,7 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
             <UButton
               :to="`/booking/new${originalQuery}`"
               label="Make another booking"
-              icon="i-lucide-calendar-plus"
+              icon="lucide:calendar-plus"
               class="justify-center"
             />
           </div>
@@ -286,7 +286,7 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
           v-else-if="!slots.length"
           color="error"
           variant="subtle"
-          icon="i-lucide-circle-alert"
+          icon="lucide:circle-alert"
           title="No time slot selected"
           description="No time slot selected. Please select a facility and time from the timeline."
           :actions="[{ label: 'Back to new booking', to: `/booking/new${originalQuery}`, color: 'error', variant: 'outline' }]"
@@ -301,7 +301,7 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
           @submit="onFormSubmit"
           @error="onFormError"
         >
-          <h2 class="text-lg font-semibold text-highlighted">
+          <h2 class="text-lg font-semibold text-foreground">
             {{ slots.length === 1 ? 'Confirm your booking' : `Confirm ${slots.length} bookings` }}
           </h2>
 
@@ -310,14 +310,14 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
             :ui="{ container: 'gap-y-3' }"
           >
             <div class="flex items-center justify-between gap-2">
-              <h3 class="text-sm font-semibold text-highlighted">
+              <h3 class="text-sm font-semibold text-foreground">
                 {{ slots.length === 1 ? 'Slot' : `${slots.length} slots` }}
               </h3>
               <UButton
                 v-if="fromList"
                 :to="`/booking/new${originalQuery}`"
                 label="Add more"
-                icon="i-lucide-plus"
+                icon="lucide:plus"
                 color="neutral"
                 variant="ghost"
                 size="xs"
@@ -337,7 +337,7 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
               v-if="problemCount"
               color="error"
               variant="subtle"
-              icon="i-lucide-circle-alert"
+              icon="lucide:circle-alert"
               :title="slots.length === 1
                 ? 'This slot is no longer available.'
                 : `${problemCount} ${problemCount === 1 ? 'slot is' : 'slots are'} unavailable.`"
@@ -391,7 +391,7 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
                   :ui="{ base: 'ps-12', leading: 'pointer-events-none' }"
                 >
                   <template #leading>
-                    <span class="text-sm text-muted">+65</span>
+                    <span class="text-sm text-muted-foreground">+65</span>
                   </template>
                 </UInput>
               </UFormField>
@@ -414,7 +414,7 @@ function onFormSubmit({ data }: FormSubmitEvent<typeof state>) {
           <UAlert
             color="primary"
             variant="subtle"
-            icon="i-lucide-heart-handshake"
+            icon="lucide:heart-handshake"
             title="A quick reminder"
           >
             <template #description>

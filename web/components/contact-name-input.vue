@@ -143,7 +143,7 @@ function onInteractOutside(e: Event) {
               color="neutral"
               variant="link"
               size="sm"
-              icon="i-lucide-chevron-down"
+              icon="lucide:chevron-down"
               aria-label="Show suggestions"
               tabindex="-1"
               :disabled="disabled"
@@ -165,20 +165,20 @@ function onInteractOutside(e: Event) {
           :key="`${option.saved ? 'saved' : 'roll'}-${option.phone}`"
           role="option"
           :aria-selected="index === highlighted"
-          class="flex cursor-pointer items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm"
-          :class="index === highlighted ? 'bg-elevated text-highlighted' : 'text-default hover:bg-elevated/50'"
+          class="flex cursor-pointer items-center justify-between gap-3 px-2 py-1.5 text-sm"
+          :class="index === highlighted ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/50'"
           @pointerdown.prevent
           @click="select(option)"
           @pointermove="highlighted = index"
         >
           <span class="truncate">{{ option.name }}</span>
-          <span class="shrink-0 text-xs text-dimmed">
+          <span class="shrink-0 text-xs text-muted-foreground">
             <template v-if="option.saved">Saved · </template>{{ option.phone }}
           </span>
         </li>
         <li
           v-if="!suggestions.length"
-          class="px-2 py-1.5 text-sm text-muted"
+          class="px-2 py-1.5 text-sm text-muted-foreground"
         >
           No contacts found. You can still enter a name manually.
         </li>

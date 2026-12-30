@@ -28,9 +28,9 @@ const titles: Record<BookingHint, string> = {
     aria-live="polite"
     aria-labelledby="booking-hint-title"
     data-testid="booking-hint"
-    class="pointer-events-auto flex w-full max-w-md gap-3 rounded-lg border border-default bg-default p-3 shadow-lg"
+    class="pointer-events-auto flex w-full max-w-md gap-3 border border-border bg-card p-3 shadow-lg"
   >
-    <div class="relative hidden h-24 w-16 shrink-0 overflow-hidden rounded-md border border-default bg-elevated/50 min-[400px]:block">
+    <div class="relative hidden h-24 w-16 shrink-0 overflow-hidden border border-border bg-muted/50 min-[400px]:block">
       <div class="absolute inset-x-3 top-3 bottom-5">
         <BookingHelpGesture :touch="props.touch" />
       </div>
@@ -40,12 +40,12 @@ const titles: Record<BookingHint, string> = {
       <div class="flex items-start justify-between gap-2">
         <h2
           id="booking-hint-title"
-          class="text-sm font-semibold text-highlighted"
+          class="text-sm font-semibold text-foreground"
         >
           {{ titles[props.hint] }}
         </h2>
         <UButton
-          icon="i-lucide-x"
+          icon="lucide:x"
           color="neutral"
           variant="ghost"
           size="xs"
@@ -54,19 +54,19 @@ const titles: Record<BookingHint, string> = {
           @click="emit('close')"
         />
       </div>
-      <p class="text-sm text-muted">
+      <p class="text-sm text-muted-foreground">
         {{ bookingHintText(props.hint, props.touch) }}
       </p>
       <div class="mt-2 flex flex-wrap gap-1.5">
         <UButton
           label="Show me"
-          icon="i-lucide-play"
+          icon="lucide:play"
           size="xs"
           @click="emit('tour')"
         />
         <UButton
           label="Pick times from a list"
-          icon="i-lucide-list"
+          icon="lucide:list"
           color="neutral"
           variant="outline"
           size="xs"

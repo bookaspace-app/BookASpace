@@ -195,7 +195,7 @@ function open(booking: Booking) {
         <template #right>
           <UButton
             to="/booking/new"
-            icon="i-lucide-plus"
+            icon="lucide:plus"
             label="New"
           />
         </template>
@@ -209,7 +209,7 @@ function open(booking: Booking) {
           :items="facilityItems"
           value-key="value"
           multiple
-          icon="i-lucide-building-2"
+          icon="lucide:building-2"
           placeholder="All facilities"
           aria-label="Filter by facility"
           class="min-w-0 flex-1 sm:w-72 sm:flex-none"
@@ -218,7 +218,7 @@ function open(booking: Booking) {
         <USelect
           v-model="rangeQuery"
           :items="rangeOptions"
-          icon="i-lucide-calendar-range"
+          icon="lucide:calendar-range"
           aria-label="Days to show"
           class="w-32"
         />
@@ -233,7 +233,7 @@ function open(booking: Booking) {
           type="button"
           color="neutral"
           variant="ghost"
-          icon="i-lucide-funnel-x"
+          icon="lucide:funnel-x"
           aria-label="Clear filters"
           :disabled="!hasFilters"
           @click="clearFilters"
@@ -245,7 +245,7 @@ function open(booking: Booking) {
           type="button"
           color="neutral"
           variant="outline"
-          icon="i-lucide-locate-fixed"
+          icon="lucide:locate-fixed"
           class="sm:ml-auto"
           @click="scrollToNow"
         >
@@ -263,7 +263,7 @@ function open(booking: Booking) {
           color="primary"
           variant="subtle"
           size="xs"
-          trailing-icon="i-lucide-x"
+          trailing-icon="lucide:x"
           :label="name"
           :aria-label="`Remove ${name} from the filter`"
           @click="toggleFacility(name)"
@@ -272,20 +272,20 @@ function open(booking: Booking) {
 
       <div
         v-if="isPending"
-        class="flex flex-1 items-center justify-center text-muted"
+        class="flex flex-1 items-center justify-center text-muted-foreground"
       >
-        <UIcon
-          name="i-lucide-loader-circle"
+        <Icon
+          name="lucide:loader-circle"
           class="size-6 animate-spin"
         />
       </div>
 
       <div
         v-else-if="!sections.length"
-        class="flex flex-1 flex-col items-center justify-center gap-2 text-center text-muted"
+        class="flex flex-1 flex-col items-center justify-center gap-2 text-center text-muted-foreground"
       >
-        <UIcon
-          name="i-lucide-calendar-x"
+        <Icon
+          name="lucide:calendar-x"
           class="size-8"
         />
         <p>No facilities to show.</p>
@@ -301,29 +301,29 @@ function open(booking: Booking) {
       <div
         v-else
         ref="scroller"
-        class="flex-1 min-h-0 overflow-auto rounded-lg border border-default"
+        class="flex-1 min-h-0 overflow-auto border border-border"
       >
         <div
           class="relative"
           :style="{ width: `calc(10rem + ${totalWidth}px)` }"
         >
           <!-- Days and hours -->
-          <div class="sticky top-0 z-30 flex border-b border-default bg-default">
-            <div class="sticky left-0 z-40 w-40 shrink-0 border-r border-default bg-default" />
+          <div class="sticky top-0 z-30 flex border-b border-border bg-card">
+            <div class="sticky left-0 z-40 w-40 shrink-0 border-r border-border bg-card" />
             <div
               v-for="day in dayColumns"
               :key="day.getTime()"
-              class="shrink-0 border-r border-default"
+              class="shrink-0 border-r border-border"
               :style="{ width: `${DAY_WIDTH}px` }"
             >
-              <div class="sticky left-40 w-max px-2 py-1 text-xs font-medium text-highlighted">
+              <div class="sticky left-40 w-max px-2 py-1 text-xs font-medium text-foreground">
                 {{ df.format(day) }}
               </div>
               <div class="flex">
                 <span
                   v-for="hour in HOURS"
                   :key="hour"
-                  class="shrink-0 border-l border-default/60 pl-1 text-[10px] text-dimmed"
+                  class="shrink-0 border-l border-border/60 pl-1 text-[10px] text-muted-foreground"
                   :style="{ width: `${HOUR_WIDTH}px` }"
                 >
                   <template v-if="hour % 3 === 0">{{ String(hour).padStart(2, '0') }}</template>
@@ -342,8 +342,8 @@ function open(booking: Booking) {
             v-for="section in sections"
             :key="section.group"
           >
-            <div class="sticky left-0 z-10 flex w-full border-b border-default bg-elevated">
-              <span class="sticky left-0 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-muted">
+            <div class="sticky left-0 z-10 flex w-full border-b border-border bg-muted">
+              <span class="sticky left-0 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 {{ section.group }}
               </span>
             </div>
@@ -351,11 +351,11 @@ function open(booking: Booking) {
             <div
               v-for="row in section.rows"
               :key="row.facility"
-              class="flex h-12 border-b border-default"
+              class="flex h-12 border-b border-border"
             >
               <button
                 type="button"
-                class="sticky left-0 z-10 w-40 shrink-0 cursor-pointer truncate border-r border-default bg-default px-3 text-left text-sm font-medium text-highlighted hover:bg-elevated"
+                class="sticky left-0 z-10 w-40 shrink-0 cursor-pointer truncate border-r border-border bg-card px-3 text-left text-sm font-medium text-foreground hover:bg-muted"
                 :title="selectedFacilities.includes(row.facility) ? 'Show all facilities' : `Only show ${row.facility}`"
                 @click="selectedFacilities = selectedFacilities.length === 1 && selectedFacilities[0] === row.facility ? [] : [row.facility]"
               >
@@ -379,10 +379,10 @@ function open(booking: Booking) {
                 >
                   <button
                     type="button"
-                    class="absolute inset-y-1.5 cursor-pointer overflow-hidden rounded-md px-2 text-left text-xs font-medium ring-1 ring-inset transition-colors"
+                    class="absolute inset-y-1.5 cursor-pointer overflow-hidden px-2 text-left text-xs font-medium ring-1 ring-inset transition-colors"
                     :class="isUnderway(block.booking)
-                      ? 'bg-primary text-inverted ring-primary hover:bg-primary/90'
-                      : 'bg-primary/15 text-highlighted ring-primary/40 hover:bg-primary/25'"
+                      ? 'bg-primary text-primary-foreground ring-primary hover:bg-primary/90'
+                      : 'bg-primary/15 text-foreground ring-primary/40 hover:bg-primary/25'"
                     :style="{ left: `${block.left}px`, width: `${Math.max(block.width, 4)}px` }"
                     :aria-label="`${row.facility}: ${block.booking.title}, ${describe(block.booking)}`"
                     @click="open(block.booking)"

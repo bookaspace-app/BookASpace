@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormError, FormErrorEvent } from '@nuxt/ui'
+import type { FormError } from '~/lib/form'
 import { usePostOrgBookings, useGetOrgBookings, useGetOrgFacilitiesBookable, type OrgBookingsBookingResponse } from '~/api'
 import { describeSlot, findClashes, type KnownBooking } from '~/lib/slots'
 
@@ -146,7 +146,7 @@ function onSubmit() {
           ? `${count} ${count === 1 ? 'slot is' : 'slots are'} unavailable. Remove ${count === 1 ? 'it' : 'them'} and try again.`
           : Object.values(slotErrors)[0] ?? otherErrors[0] ?? (getErrorStatus(error) === 429 ? 'Please wait a moment and try again.' : undefined),
         color: 'error',
-        icon: 'i-lucide-circle-x',
+        icon: 'lucide:circle-x',
       }).id
     },
     async onSuccess(result) {
@@ -155,13 +155,13 @@ function onSubmit() {
 
       const first = result[0]
       if (result.length === 1 && first) {
-        toast.add({ title: 'Booking created', description: `${first.facilityName} is booked.`, color: 'success', icon: 'i-lucide-circle-check' })
+        toast.add({ title: 'Booking created', description: `${first.facilityName} is booked.`, color: 'success', icon: 'lucide:circle-check' })
         await router.push(path('bookings', first.id))
         return
       }
 
       created.value = result
-      toast.add({ title: `${result.length} bookings created`, color: 'success', icon: 'i-lucide-circle-check' })
+      toast.add({ title: `${result.length} bookings created`, color: 'success', icon: 'lucide:circle-check' })
     },
   })
 }
@@ -191,29 +191,29 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
           v-if="created.length"
           :title="`${created.length} bookings created`"
           description="Subscribed members receive a single summary notification for this batch."
-          icon="i-lucide-circle-check"
+          icon="lucide:circle-check"
           variant="subtle"
           :ui="{ leadingIcon: 'text-success' }"
         >
-          <ul class="divide-y divide-default">
+          <ul class="divide-y divide-border">
             <li
               v-for="booking in created"
               :key="booking.id"
             >
               <ULink
                 :to="path('bookings', booking.id)"
-                class="flex items-center justify-between gap-3 py-2 hover:text-highlighted"
+                class="flex items-center justify-between gap-3 py-2 hover:text-foreground"
               >
                 <span class="min-w-0">
-                  <span class="block truncate text-sm font-medium text-highlighted">{{ booking.facilityName }}</span>
-                  <span class="block truncate text-xs text-muted">
+                  <span class="block truncate text-sm font-medium text-foreground">{{ booking.facilityName }}</span>
+                  <span class="block truncate text-xs text-muted-foreground">
                     {{ describe({ start: booking.startDateTime, end: booking.endDateTime }).date }}
                     · {{ describe({ start: booking.startDateTime, end: booking.endDateTime }).time }}
                   </span>
                 </span>
-                <UIcon
-                  name="i-lucide-chevron-right"
-                  class="size-4 shrink-0 text-dimmed"
+                <Icon
+                  name="lucide:chevron-right"
+                  class="size-4 shrink-0 text-muted-foreground"
                 />
               </ULink>
             </li>
@@ -230,7 +230,7 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
             <UButton
               :to="path('book')"
               label="Make another booking"
-              icon="i-lucide-calendar-plus"
+              icon="lucide:calendar-plus"
               class="justify-center"
             />
           </div>
@@ -240,7 +240,7 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
           v-else-if="!slots.length"
           color="error"
           variant="subtle"
-          icon="i-lucide-circle-alert"
+          icon="lucide:circle-alert"
           title="No time slot selected"
           description="No time slot selected. Please select a facility and time from the timeline."
           :actions="[{ label: 'Back to new booking', to: path('book'), color: 'error', variant: 'outline' }]"
@@ -255,7 +255,7 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
           @submit="onSubmit"
           @error="onFormError"
         >
-          <h2 class="text-lg font-semibold text-highlighted">
+          <h2 class="text-lg font-semibold text-foreground">
             {{ slots.length === 1 ? 'Confirm your booking' : `Confirm ${slots.length} bookings` }}
           </h2>
 
@@ -264,13 +264,13 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
             :ui="{ container: 'gap-y-3' }"
           >
             <div class="flex items-center justify-between gap-2">
-              <h3 class="text-sm font-semibold text-highlighted">
+              <h3 class="text-sm font-semibold text-foreground">
                 {{ slots.length === 1 ? 'Slot' : `${slots.length} slots` }}
               </h3>
               <UButton
                 :to="path('book')"
                 label="Add more"
-                icon="i-lucide-plus"
+                icon="lucide:plus"
                 color="neutral"
                 variant="ghost"
                 size="xs"
@@ -291,7 +291,7 @@ const describe = (slot: { start: Date, end: Date }) => describeSlot(slot, df.val
               v-if="problemCount"
               color="error"
               variant="subtle"
-              icon="i-lucide-circle-alert"
+              icon="lucide:circle-alert"
               :title="slots.length === 1
                 ? 'This slot cannot be booked.'
                 : `${problemCount} ${problemCount === 1 ? 'slot is' : 'slots are'} unavailable.`"

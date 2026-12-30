@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormError } from '@nuxt/ui'
+import type { FormError } from '~/lib/form'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { OrgCalendar } from '~/composables/orgCalendar'
 
@@ -132,7 +132,7 @@ async function stop() {
     title="Google Calendar"
     description="Sync bookings to a Google Calendar. Changes you make in Google Calendar won't sync back to BookASpace."
     variant="subtle"
-    icon="i-lucide-calendar"
+    icon="lucide:calendar"
   >
     <UAlert
       v-if="error"
@@ -140,15 +140,15 @@ async function stop() {
       :description="getErrorReasons(error)[0] ?? 'Try again in a moment.'"
       color="error"
       variant="subtle"
-      icon="i-lucide-circle-alert"
+      icon="lucide:circle-alert"
     />
 
     <div
       v-else-if="isPending"
-      class="flex items-center gap-2 text-sm text-muted"
+      class="flex items-center gap-2 text-sm text-muted-foreground"
     >
-      <UIcon
-        name="i-lucide-loader-circle"
+      <Icon
+        name="lucide:loader-circle"
         class="size-4 animate-spin"
       />
       Loading calendar settings...
@@ -164,7 +164,7 @@ async function stop() {
         :description="calendar.lastError || 'Sync failed. Check that BookASpace has permission to edit the calendar, then reconnect.'"
         color="error"
         variant="subtle"
-        icon="i-lucide-circle-alert"
+        icon="lucide:circle-alert"
       />
 
       <div
@@ -176,13 +176,13 @@ async function stop() {
         </p>
         <UButton
           label="Stop copying"
-          icon="i-lucide-calendar-x"
+          icon="lucide:calendar-x"
           color="neutral"
           variant="subtle"
           :loading="stopping"
           @click="stop"
         />
-        <p class="text-sm text-muted">
+        <p class="text-sm text-muted-foreground">
           Events already synced will stay on your Google Calendar.
         </p>
       </div>
@@ -217,7 +217,7 @@ async function stop() {
           <UButton
             type="submit"
             label="Confirm the code"
-            icon="i-lucide-check"
+            icon="lucide:check"
             :loading="confirming"
           />
           <UButton
@@ -250,13 +250,13 @@ async function stop() {
       >
         <p
           v-if="calendar.serviceAccountEmail"
-          class="text-sm text-muted"
+          class="text-sm text-muted-foreground"
         >
-          Share your Google Calendar with <span class="text-default">{{ calendar.serviceAccountEmail }}</span> with permission to "Make changes to events".
+          Share your Google Calendar with <span class="text-foreground">{{ calendar.serviceAccountEmail }}</span> with permission to "Make changes to events".
         </p>
         <p
           v-else
-          class="text-sm text-muted"
+          class="text-sm text-muted-foreground"
         >
           Share your Google Calendar with the service account and give it permission to "Make changes to events".
         </p>
@@ -277,7 +277,7 @@ async function stop() {
           <UButton
             type="submit"
             label="Connect the calendar"
-            icon="i-lucide-calendar-plus"
+            icon="lucide:calendar-plus"
             :loading="starting"
           />
           <UButton

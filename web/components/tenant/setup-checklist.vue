@@ -71,19 +71,19 @@ function hide() {
           :data-step="step.id"
           :data-done="step.done"
         >
-          <UIcon
-            :name="step.done ? 'i-lucide-circle-check' : 'i-lucide-circle'"
+          <Icon
+            :name="step.done ? 'lucide:circle-check' : 'lucide:circle'"
             class="mt-0.5 size-5 shrink-0"
-            :class="step.done ? 'text-success' : 'text-dimmed'"
+            :class="step.done ? 'text-success' : 'text-muted-foreground'"
           />
           <div class="min-w-0 flex-1">
             <p
               class="font-medium"
-              :class="step.done ? 'text-muted line-through' : 'text-highlighted'"
+              :class="step.done ? 'text-muted-foreground line-through' : 'text-foreground'"
             >
               {{ step.title }}
             </p>
-            <p class="text-sm text-muted">
+            <p class="text-sm text-muted-foreground">
               {{ step.description }}
             </p>
           </div>

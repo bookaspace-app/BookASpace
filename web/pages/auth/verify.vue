@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormError } from '@nuxt/ui'
+import type { FormError } from '~/lib/form'
 import { usePostAuthVerify } from '~/api'
 
 definePageMeta({
@@ -35,7 +35,7 @@ function onFormError() {
   toast.add({
     title: 'Please enter the 6-digit code.',
     color: 'error',
-    icon: 'i-lucide-circle-x',
+    icon: 'lucide:circle-x',
     duration: 3000,
   })
 }
@@ -48,7 +48,7 @@ function onFormSubmit() {
         toast.add({
           title: error.reason ?? 'Unable to verify code',
           color: 'error',
-          icon: 'i-lucide-circle-x',
+          icon: 'lucide:circle-x',
           duration: 3000,
         })
       }
@@ -58,7 +58,7 @@ function onFormSubmit() {
         toast.add({
           title: 'The code is invalid or has expired.',
           color: 'error',
-          icon: 'i-lucide-circle-x',
+          icon: 'lucide:circle-x',
           duration: 3000,
         })
       }
@@ -76,17 +76,17 @@ function onFormSubmit() {
       <UPageCard variant="subtle">
         <div class="flex flex-col items-start gap-3">
           <div class="space-y-1.5">
-            <h1 class="text-2xl font-semibold text-highlighted">
+            <h1 class="text-2xl font-semibold text-foreground">
               Enter verification code
             </h1>
-            <p class="text-sm text-muted">
+            <p class="text-sm text-muted-foreground">
               Enter the 6-digit code sent to your Telegram account
             </p>
           </div>
 
           <UBadge
             :label="displayPhone"
-            icon="i-lucide-smartphone"
+            icon="lucide:smartphone"
             color="neutral"
             variant="subtle"
             size="lg"
@@ -127,7 +127,7 @@ function onFormSubmit() {
             <UButton
               to="tg://resolve?domain=temasek_facility_booking_bot"
               external
-              icon="i-simple-icons-telegram"
+              icon="simple-icons:telegram"
               label="Open Telegram"
               color="neutral"
               variant="subtle"

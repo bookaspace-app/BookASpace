@@ -73,7 +73,7 @@ async function submit() {
     })
     await invalidateBookings(slug.value)
     editing.value = false
-    toast.add({ title: 'Saved', color: 'success', icon: 'i-lucide-circle-check', duration: 3000 })
+    toast.add({ title: 'Saved', color: 'success', icon: 'lucide:circle-check', duration: 3000 })
   }
   catch (e) {
     const reasons = getErrorReasons(e)
@@ -105,7 +105,7 @@ async function cancelBooking() {
   try {
     await cancel({ path: { slug: slug.value, id: b.id } })
     await invalidateBookings(slug.value)
-    toast.add({ title: 'Booking cancelled', color: 'success', icon: 'i-lucide-circle-check', duration: 3000 })
+    toast.add({ title: 'Booking cancelled', color: 'success', icon: 'lucide:circle-check', duration: 3000 })
     await router.push(path())
   }
   catch {
@@ -141,7 +141,7 @@ const details = computed(() => {
         <template #right>
           <UButton
             :to="path()"
-            icon="i-lucide-arrow-left"
+            icon="lucide:arrow-left"
             label="All bookings"
             color="neutral"
             variant="ghost"
@@ -163,7 +163,7 @@ const details = computed(() => {
           description="This booking may have been cancelled or belongs to another organization."
           color="neutral"
           variant="subtle"
-          icon="i-lucide-circle-slash"
+          icon="lucide:circle-slash"
           :actions="[{ label: 'All bookings', to: path(), color: 'neutral', variant: 'subtle' }]"
         />
 
@@ -195,10 +195,10 @@ const details = computed(() => {
                 :key="detail.label"
                 class="flex max-sm:flex-col gap-1 sm:gap-4"
               >
-                <dt class="w-40 shrink-0 text-sm text-muted">
+                <dt class="w-40 shrink-0 text-sm text-muted-foreground">
                   {{ detail.label }}
                 </dt>
-                <dd class="text-highlighted">
+                <dd class="text-foreground">
                   {{ detail.value }}
                 </dd>
               </div>
@@ -210,12 +210,12 @@ const details = computed(() => {
             >
               <UButton
                 label="Edit"
-                icon="i-lucide-pencil"
+                icon="lucide:pencil"
                 @click="startEditing"
               />
               <UButton
                 label="Cancel booking"
-                icon="i-lucide-calendar-x"
+                icon="lucide:calendar-x"
                 color="error"
                 variant="subtle"
                 @click="askToCancel"
@@ -223,7 +223,7 @@ const details = computed(() => {
             </div>
             <p
               v-else
-              class="text-sm text-muted"
+              class="text-sm text-muted-foreground"
             >
               Only {{ booking.bookedBy.displayName }}, their team and admins can change this.
             </p>
@@ -307,7 +307,7 @@ const details = computed(() => {
                 title="Couldn't save changes"
                 color="error"
                 variant="subtle"
-                icon="i-lucide-circle-alert"
+                icon="lucide:circle-alert"
               >
                 <template #description>
                   <ul class="list-disc pl-4">

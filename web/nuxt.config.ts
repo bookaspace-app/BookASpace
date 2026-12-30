@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite'
 import { privatePaths, site } from './lib/site'
 
 // How people sign in, decided when the app is built:
@@ -20,16 +21,15 @@ const privateRouteRules = Object.fromEntries(privatePaths.flatMap(path => path.e
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   modules: [
-    // @nuxt/ui must come before @nuxt/content so its styled prose components are used
-    '@nuxt/ui',
     '@nuxt/content',
     '@nuxt/eslint',
-    '@nuxt/fonts',
     '@nuxt/icon',
     '@nuxt/image',
     '@nuxt/scripts',
     '@nuxt/test-utils',
+    '@nuxtjs/color-mode',
     '@vueuse/nuxt',
+    'shadcn-nuxt',
     // Only when there is a key for it, so nothing changes for the old sign in until the switch
     ...(authMode === 'clerk' ? ['@clerk/nuxt'] : []),
   ],
@@ -96,19 +96,15 @@ export default defineNuxtConfig({
     },
   },
 
-  css: ['driver.js/dist/driver.css', '~/assets/css/main.css'],
+  css: ['@fontsource-variable/archivo/wdth.css', 'driver.js/dist/driver.css', '~/assets/css/main.css'],
+
+  // `dark` on <html>, which the `dark:` variant and the tokens in assets/css/main.css go by
+  colorMode: {
+    classSuffix: '',
+  },
 
   content: {
     experimental: { sqliteConnector: 'native' },
-  },
-
-  appConfig: {
-    ui: {
-      colors: {
-        primary: 'orange',
-        neutral: 'zinc',
-      },
-    },
   },
 
   runtimeConfig: {
@@ -137,51 +133,27 @@ export default defineNuxtConfig({
     },
   },
 
+  vite: {
+    plugins: [tailwindcss()],
+  },
+
   eslint: {
     config: {
       stylistic: true,
     },
   },
 
-  fonts: {
-    families: [
-      { name: 'Inter', provider: 'google' },
-    ],
-  },
-
   icon: {
     clientBundle: {
-      // Bundle icons used in the app, plus the ones Nuxt UI components use internally,
-      // so they render without a round trip to the Iconify API.
+      // Bundle the icons the app names, so they render without a round trip to the Iconify API. The components in components/ui import
+      // theirs from @lucide/vue.
       scan: true,
-      icons: [
-        'lucide:arrow-right',
-        'lucide:arrow-up-right',
-        'lucide:check',
-        'lucide:chevron-down',
-        'lucide:chevron-left',
-        'lucide:chevron-right',
-        'lucide:chevrons-left',
-        'lucide:chevrons-right',
-        'lucide:circle-alert',
-        'lucide:circle-check',
-        'lucide:circle-x',
-        'lucide:ellipsis',
-        'lucide:hash',
-        'lucide:info',
-        'lucide:loader-circle',
-        'lucide:menu',
-        'lucide:minus',
-        'lucide:monitor',
-        'lucide:moon',
-        'lucide:panel-left-close',
-        'lucide:panel-left-open',
-        'lucide:plus',
-        'lucide:search',
-        'lucide:sun',
-        'lucide:triangle-alert',
-        'lucide:x',
-      ],
     },
+  },
+
+  // Where the shadcn-vue components are: each is imported by its name (<Button>, <DialogContent>)
+  shadcn: {
+    prefix: '',
+    componentDir: '~/components/ui',
   },
 })

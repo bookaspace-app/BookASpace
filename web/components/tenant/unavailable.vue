@@ -37,19 +37,19 @@ async function restoreIt() {
 const shown = computed(() => {
   switch (code.value) {
     case 'pending':
-      return { icon: 'i-lucide-hourglass', title: 'Waiting for an admin', description: 'An admin needs to approve your access before you can view this organization.' }
+      return { icon: 'lucide:hourglass', title: 'Waiting for an admin', description: 'An admin needs to approve your access before you can view this organization.' }
     case 'pending-deletion':
       return {
-        icon: 'i-lucide-trash-2',
+        icon: 'lucide:trash-2',
         title: 'This organization is to be deleted',
         description: `An admin scheduled this organization for deletion${deletedOn.value ? `, on ${deletedOn.value} at the earliest` : ''}. Access is suspended${canRestore.value ? ', but you can restore it' : ', and any admin can restore it'}.`,
       }
     case 'unavailable':
-      return { icon: 'i-lucide-circle-slash', title: 'This organization isn\'t available', description: 'It has been temporarily suspended. Check with an administrator.' }
+      return { icon: 'lucide:circle-slash', title: 'This organization isn\'t available', description: 'It has been temporarily suspended. Check with an administrator.' }
     default:
       return status.value === 404
-        ? { icon: 'i-lucide-circle-slash', title: 'There is no such organization', description: 'This organization doesn\'t exist, or you might not be a member.' }
-        : { icon: 'i-lucide-circle-slash', title: 'Something went wrong', description: 'Please try again in a moment.' }
+        ? { icon: 'lucide:circle-slash', title: 'There is no such organization', description: 'This organization doesn\'t exist, or you might not be a member.' }
+        : { icon: 'lucide:circle-slash', title: 'Something went wrong', description: 'Please try again in a moment.' }
   }
 })
 </script>
@@ -67,7 +67,7 @@ const shown = computed(() => {
         <UButton
           v-if="canRestore"
           label="Restore it"
-          icon="i-lucide-undo-2"
+          icon="lucide:undo-2"
           :loading="restoring"
           @click="restoreIt"
         />

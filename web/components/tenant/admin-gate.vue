@@ -13,7 +13,7 @@ const { isAdmin, path } = useTenant()
     <UPageCard
       class="max-w-md"
       variant="subtle"
-      icon="i-lucide-shield-alert"
+      icon="lucide:shield-alert"
       title="Only admins can do this"
       description="You need administrator privileges to view or make changes to this page."
     >

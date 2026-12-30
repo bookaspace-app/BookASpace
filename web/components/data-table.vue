@@ -1,0 +1,147 @@
+<script setup lang="ts" generic="T">
+import { FlexRender, type Row, type Table } from '@tanstack/vue-table'
+import { useVirtualizer } from '@tanstack/vue-virtual'
+
+// Draws a table that a page has made with TanStack Table (`useVueTable`): only the rows that are on show are drawn, as there can be
+// thousands. A row can be pressed, or gone to with Tab and opened with Enter. A column is drawn by the slot `cell-<its id>` if there is one.
+const props = defineProps<{
+  table: Table<T>
+  loading?: boolean
+  /** What to say when there are no rows */
+  empty: string
+  /** About how tall a row is, until it has been drawn and measured */
+  rowHeight: number
+}>()
+
+const emit = defineEmits<{ select: [row: Row<T>] }>()
+defineSlots<Record<`cell-${string}`, (props: { row: Row<T> }) => unknown>>()
+
+const scroller = useTemplateRef<HTMLElement>('scroller')
+const rows = computed(() => props.table.getRowModel().rows)
+const columnCount = computed(() => props.table.getVisibleLeafColumns().length)
+
+const virtualizer = useVirtualizer(computed(() => ({
+  count: rows.value.length,
+  getScrollElement: () => scroller.value,
+  estimateSize: () => props.rowHeight,
+  getItemKey: (index: number) => rows.value[index]?.id ?? index,
+  overscan: 12,
+})))
+const drawn = computed(() => virtualizer.value.getVirtualItems().flatMap((item) => {
+  const row = rows.value[item.index]
+  return row ? [{ row, item }] : []
+}))
+// The rows that aren't drawn are the room above and below those that are
+const above = computed(() => drawn.value[0]?.item.start ?? 0)
+const below = computed(() => virtualizer.value.getTotalSize() - (drawn.value.at(-1)?.item.end ?? 0))
+
+function measure(element: unknown) {
+  if (element instanceof HTMLElement) {
+    virtualizer.value.measureElement(element)
+  }
+}
+</script>
+
+<template>
+  <div
+    ref="scroller"
+    class="min-h-0 flex-1 overflow-auto border-2 border-ink bg-card"
+    :aria-busy="loading"
+  >
+    <table class="w-full border-separate border-spacing-0 text-sm">
+      <thead class="sticky top-0 z-10 bg-muted">
+        <tr
+          v-for="group in table.getHeaderGroups()"
+          :key="group.id"
+        >
+          <th
+            v-for="header in group.headers"
+            :key="header.id"
+            :aria-sort="header.column.getIsSorted() === 'asc' ? 'ascending' : header.column.getIsSorted() === 'desc' ? 'descending' : undefined"
+            :style="{ width: `${header.getSize()}px` }"
+            class="relative h-11 border-b-2 border-ink px-3 text-left font-semibold whitespace-nowrap"
+          >
+            <FlexRender
+              v-if="!header.isPlaceholder"
+              :render="header.column.columnDef.header"
+              :props="header.getContext()"
+            />
+          </th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <template v-if="loading && !rows.length">
+          <tr
+            v-for="n in 6"
+            :key="n"
+          >
+            <td
+              v-for="column in columnCount"
+              :key="column"
+              class="border-b border-border px-3 py-4"
+            >
+              <Skeleton class="h-4 w-3/4" />
+            </td>
+          </tr>
+        </template>
+
+        <tr v-else-if="!rows.length">
+          <td
+            :colspan="columnCount"
+            class="hatched px-3 py-16 text-center"
+          >
+            <span class="border-2 border-ink bg-card px-3 py-1.5 font-semibold">{{ empty }}</span>
+          </td>
+        </tr>
+
+        <template v-else>
+          <tr
+            v-if="above"
+            aria-hidden="true"
+          >
+            <td
+              :colspan="columnCount"
+              :style="{ height: `${above}px` }"
+            />
+          </tr>
+          <tr
+            v-for="{ row, item } in drawn"
+            :key="row.id"
+            :ref="measure"
+            :data-index="item.index"
+            tabindex="0"
+            class="cursor-pointer -outline-offset-2 hover:bg-accent/60"
+            @click="emit('select', row)"
+            @keydown.enter.self="emit('select', row)"
+          >
+            <td
+              v-for="cell in row.getVisibleCells()"
+              :key="cell.id"
+              class="border-b border-border px-3 py-2.5 align-middle"
+            >
+              <slot
+                :name="`cell-${cell.column.id}`"
+                :row="row"
+              >
+                <FlexRender
+                  :render="cell.column.columnDef.cell"
+                  :props="cell.getContext()"
+                />
+              </slot>
+            </td>
+          </tr>
+          <tr
+            v-if="below > 0"
+            aria-hidden="true"
+          >
+            <td
+              :colspan="columnCount"
+              :style="{ height: `${below}px` }"
+            />
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </div>
+</template>

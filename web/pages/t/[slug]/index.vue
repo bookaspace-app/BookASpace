@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { h } from 'vue'
-import type { TableColumn } from '@nuxt/ui'
-import type { Column, HeaderContext } from '@tanstack/vue-table'
+import { getCoreRowModel, getSortedRowModel, useVueTable, type ColumnDef, type Row, type SortingState } from '@tanstack/vue-table'
 import { useGetOrgBookings, useGetOrgFacilitiesBookable, type OrgBookingsBookingResponse } from '~/api'
-import TableHeader from '~/components/table-header.vue'
+import DataTableHeader from '~/components/data-table-header.vue'
 
 definePageMeta({
   layout: 'tenant',
@@ -42,23 +41,30 @@ const rows = computed(() => {
   }).sort((a, b) => b.startDateTime.getTime() - a.startDateTime.getTime())
 })
 
-function sized(column: TableColumn<Booking>, label: string): TableColumn<Booking> {
-  return Object.assign(column, {
-    header: ({ header }: HeaderContext<Booking, unknown>) => h(TableHeader, { header: header as never, label }),
-    meta: {
-      style: {
-        th: ({ column }: { column: Column<Booking> }) => ({ width: `${column.getSize()}px` }),
-      },
-    },
-  })
-}
+const column = (id: string, label: string, accessorFn: (booking: Booking) => unknown, size: number): ColumnDef<Booking> => ({
+  id,
+  accessorFn,
+  size,
+  sortingFn: id === 'startDateTime' ? 'datetime' : 'alphanumeric',
+  enableResizing: false,
+  header: ({ header }) => h(DataTableHeader, { header: header as never, label }),
+})
 
-const columns: TableColumn<Booking>[] = [
-  sized({ accessorKey: 'startDateTime', sortingFn: 'datetime', enableResizing: false }, 'When'),
-  sized({ accessorKey: 'facilityName', enableResizing: false }, 'Facility'),
-  sized({ accessorKey: 'title', enableResizing: false }, 'Title'),
-  sized({ id: 'bookedBy', accessorFn: b => b.bookedBy.displayName, enableResizing: false }, 'Booked by'),
-]
+const sorting = ref<SortingState>([])
+const table = useVueTable({
+  get data() { return rows.value },
+  columns: [
+    column('startDateTime', 'When', b => b.startDateTime, 200),
+    column('facilityName', 'Facility', b => b.facilityName, 200),
+    column('title', 'Title', b => b.title, 280),
+    column('bookedBy', 'Booked by', b => b.bookedBy.displayName, 180),
+  ],
+  state: { get sorting() { return sorting.value } },
+  onSortingChange: (change) => { sorting.value = typeof change === 'function' ? change(sorting.value) : change },
+  getRowId: b => b.id,
+  getCoreRowModel: getCoreRowModel(),
+  getSortedRowModel: getSortedRowModel(),
+})
 
 function status(booking: Booking) {
   if (booking.endDateTime <= now.value) {
@@ -68,7 +74,7 @@ function status(booking: Booking) {
   return booking.startDateTime <= now.value ? 'Underway' : undefined
 }
 
-function onSelect(_: Event, row: { original: Booking }) {
+function open(row: Row<Booking>) {
   router.push(path('bookings', row.original.id))
 }
 
@@ -77,119 +83,94 @@ const noFacilities = computed(() => bookable.value !== undefined && bookable.val
 </script>
 
 <template>
-  <UDashboardPanel id="bookings">
-    <template #header>
-      <AppNavbar title="Bookings">
-        <template #trailing>
-          <UBadge
-            v-if="bookings"
-            :label="rows.length"
-            variant="subtle"
-          />
-        </template>
-
-        <template #right>
-          <UButton
-            :to="path('book')"
-            icon="i-lucide-plus"
-            label="New"
-          />
-        </template>
-      </AppNavbar>
+  <AppPage
+    title="Bookings"
+    :count="bookings && rows.length"
+  >
+    <template #actions>
+      <Button as-child>
+        <NuxtLink :to="path('book')">
+          <Icon name="lucide:plus" />
+          New
+        </NuxtLink>
+      </Button>
     </template>
 
-    <template #body>
-      <TenantSetupChecklist v-if="isAdmin" />
-      <TenantWelcome v-else-if="bookable?.length" />
+    <TenantSetupChecklist v-if="isAdmin" />
+    <TenantWelcome v-else-if="bookable?.length" />
 
-      <UAlert
-        v-if="noFacilities && !isAdmin"
-        title="You can't book anything yet"
-        description="An admin has to add facilities, or open some up for your team."
-        color="warning"
-        variant="subtle"
-        icon="i-lucide-info"
-      />
+    <Alert
+      v-if="noFacilities && !isAdmin"
+      variant="warning"
+    >
+      <Icon name="lucide:info" />
+      <AlertTitle>You can't book anything yet</AlertTitle>
+      <AlertDescription>An admin has to add facilities, or open some up for your team.</AlertDescription>
+    </Alert>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <UInput
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="relative w-full sm:w-64">
+        <Icon
+          name="lucide:search"
+          class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+        />
+        <Input
           v-model="globalFilter"
-          icon="i-lucide-search"
           placeholder="Keyword search"
           aria-label="Keyword search"
-          class="w-full sm:w-64"
-        />
-
-        <USelectMenu
-          v-model="facilityFilter"
-          :items="facilityOptions"
-          multiple
-          icon="i-lucide-building-2"
-          placeholder="Any facility"
-          aria-label="Filter by facility"
-          class="min-w-0 flex-1 sm:w-52 sm:flex-none"
-        />
-
-        <USwitch
-          v-model="mine"
-          label="Only mine"
+          class="pl-9"
         />
       </div>
 
-      <UAlert
-        v-if="error"
-        title="Couldn't load the bookings"
-        :description="getErrorReasons(error)[0] ?? 'Try again.'"
-        color="error"
-        variant="subtle"
-        icon="i-lucide-circle-alert"
+      <AppPicker
+        v-model="facilityFilter"
+        :items="facilityOptions"
+        multiple
+        icon="lucide:building-2"
+        placeholder="Any facility"
+        aria-label="Filter by facility"
+        class="flex-1 sm:w-56 sm:flex-none"
       />
 
-      <UTable
-        :data="rows"
-        :columns="columns"
-        :loading="isPending"
-        :get-row-id="(row: Booking) => row.id"
-        :empty="empty ? (mine ? 'You have no bookings.' : `Nothing is booked${org ? ` at ${org.name}` : ''}.`) : 'No bookings match.'"
-        :virtualize="{ estimateSize: 68 }"
-        class="flex-1 min-h-0 rounded-lg border border-default"
-        :ui="{
-          base: 'border-separate border-spacing-0',
-          thead: 'sticky top-0 z-[1] bg-default/90 backdrop-blur',
-          th: 'relative border-b border-default',
-          td: 'border-b border-default',
-          separator: 'hidden',
-        }"
-        @select="onSelect"
-      >
-        <template #startDateTime-cell="{ row }">
-          <div class="flex flex-col">
-            <span class="font-medium text-highlighted">{{ df.format(row.original.startDateTime) }}</span>
-            <span class="text-sm text-muted">{{ tf.format(row.original.startDateTime) }} – {{ tf.format(row.original.endDateTime) }}</span>
-          </div>
-        </template>
+      <AppSwitchField
+        v-model="mine"
+        label="Only mine"
+      />
+    </div>
 
-        <template #facilityName-cell="{ row }">
-          <span class="font-medium text-highlighted">{{ row.original.facilityName }}</span>
-        </template>
+    <Alert
+      v-if="error"
+      variant="destructive"
+    >
+      <Icon name="lucide:circle-alert" />
+      <AlertTitle>Couldn't load the bookings</AlertTitle>
+      <AlertDescription>{{ getErrorReasons(error)[0] ?? 'Try again.' }}</AlertDescription>
+    </Alert>
 
-        <template #title-cell="{ row }">
-          <div class="flex items-center gap-2">
-            <span>{{ row.original.title }}</span>
-            <UBadge
-              v-if="status(row.original)"
-              :label="status(row.original)"
-              :color="status(row.original) === 'Underway' ? 'success' : 'neutral'"
-              variant="subtle"
-              size="sm"
-            />
-          </div>
-        </template>
+    <DataTable
+      :table="table"
+      :loading="isPending"
+      :empty="empty ? (mine ? 'You have no bookings.' : `Nothing is booked${org ? ` at ${org.name}` : ''}.`) : 'No bookings match.'"
+      :row-height="61"
+      class="min-h-72"
+      @select="open"
+    >
+      <template #cell-startDateTime="{ row }">
+        <span class="block font-semibold whitespace-nowrap">{{ df.format(row.original.startDateTime) }}</span>
+        <span class="block whitespace-nowrap text-muted-foreground tabular-nums">{{ tf.format(row.original.startDateTime) }} – {{ tf.format(row.original.endDateTime) }}</span>
+      </template>
 
-        <template #bookedBy-cell="{ row }">
-          <span>{{ row.original.bookedBy.displayName }}</span>
-        </template>
-      </UTable>
-    </template>
-  </UDashboardPanel>
+      <template #cell-title="{ row }">
+        <span class="flex items-center gap-2">
+          {{ row.original.title }}
+          <Badge
+            v-if="status(row.original)"
+            :variant="status(row.original) === 'Underway' ? 'default' : 'outline'"
+          >
+            {{ status(row.original) }}
+          </Badge>
+        </span>
+      </template>
+    </DataTable>
+  </AppPage>
 </template>

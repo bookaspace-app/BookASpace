@@ -55,18 +55,18 @@ async function save(place: Place) {
     title="Your name in each organization"
     description="Set a custom name for each organization, or use the name from your account."
     variant="subtle"
-    icon="i-lucide-id-card"
+    icon="lucide:id-card"
   >
     <p
       v-if="!places.length"
-      class="text-sm text-muted"
+      class="text-sm text-muted-foreground"
     >
       You're not in an organization yet.
     </p>
 
     <ul
       v-else
-      class="divide-y divide-default rounded-lg border border-default"
+      class="divide-y divide-border border border-border"
     >
       <li
         v-for="place in places"
@@ -78,7 +78,7 @@ async function save(place: Place) {
           class="space-y-2"
           @submit.prevent="save(place)"
         >
-          <p class="text-xs text-muted">
+          <p class="text-xs text-muted-foreground">
             {{ place.tenantName }}
           </p>
           <div class="flex items-start gap-2">
@@ -119,7 +119,7 @@ async function save(place: Place) {
           />
           <p
             v-else-if="accountName"
-            class="text-xs text-muted"
+            class="text-xs text-muted-foreground"
           >
             It's the name on your account, so it changes when that does.
           </p>
@@ -130,17 +130,17 @@ async function save(place: Place) {
           class="flex items-center gap-3"
         >
           <div class="min-w-0 flex-1">
-            <p class="truncate font-medium text-highlighted">
+            <p class="truncate font-medium text-foreground">
               {{ place.displayName }}
             </p>
-            <p class="truncate text-xs text-muted">
+            <p class="truncate text-xs text-muted-foreground">
               {{ place.tenantName }} · {{ followsAccount(place) ? 'the name on your account' : 'only in this organization' }}
             </p>
           </div>
           <UButton
             v-if="canChange(place)"
             type="button"
-            icon="i-lucide-pencil"
+            icon="lucide:pencil"
             color="neutral"
             variant="ghost"
             :aria-label="`Change your name in ${place.tenantName}`"

@@ -1,0 +1,172 @@
+/*
+ * The calendars that bookings are dragged out on (vue-cal). It brings its own style sheet with the page it is on, so what is here is one
+ * class more exact than that, whichever of them is loaded first.
+ */
+.vuecal.vuecal {
+  --vuecal-primary-color: var(--primary);
+  --vuecal-secondary-color: var(--card);
+  --vuecal-base-color: var(--foreground);
+  --vuecal-contrast-color: var(--card);
+  --vuecal-border-color: var(--border);
+  --vuecal-header-color: var(--foreground);
+  --vuecal-event-color: var(--foreground);
+  --vuecal-event-border-color: transparent;
+  --vuecal-border-radius: 0;
+  --vuecal-height: 100%;
+
+  border: 2px solid var(--ink);
+}
+
+/* What it draws of now, and where its Today button goes, are the browser's */
+.zone-differs .vuecal .vuecal__now-line,
+.zone-differs .vuecal .vuecal__nav--today {
+  display: none;
+}
+
+.vuecal .vuecal__header {
+  background-color: var(--muted);
+  color: var(--foreground);
+  border-bottom: 2px solid var(--ink);
+}
+
+.vuecal .vuecal__views-bar {
+  gap: 0;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.vuecal .vuecal__view-button {
+  margin: 0;
+  border: 2px solid var(--ink);
+  padding: 0.25rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background-color: var(--card);
+  color: var(--foreground);
+}
+
+.vuecal .vuecal__view-button + .vuecal__view-button {
+  border-inline-start-width: 0;
+}
+
+.vuecal .vuecal__view-button:hover,
+.vuecal .vuecal__nav:hover,
+.vuecal button.vuecal__title:hover {
+  background-color: var(--accent);
+}
+
+.vuecal .vuecal__view-button--active,
+.vuecal .vuecal__view-button--active:hover {
+  background-color: var(--ink);
+  color: var(--background);
+}
+
+.vuecal .vuecal__title-bar {
+  background-color: transparent;
+  padding: 0.375rem 0.5rem;
+}
+
+.vuecal .vuecal__title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: clamp(0.8125rem, 2.8vw, 1.0625rem);
+  font-stretch: 110%;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.vuecal .vuecal__schedule--heading {
+  min-width: 0;
+}
+
+.vuecal .vuecal__nav {
+  color: var(--foreground);
+}
+
+.vuecal .vuecal__nav--today {
+  border: 2px solid var(--ink) !important;
+  background-color: var(--card);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.vuecal .vuecal__scrollable-wrap {
+  background-color: var(--card);
+}
+
+.vuecal .vuecal__time-column,
+.vuecal .vuecal__headings {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.vuecal .vuecal__headings {
+  color: var(--foreground);
+}
+
+/* Taken by somebody. It clips what is in it, so its depth is a stack rather than faces (see solid.css). */
+.vuecal .vuecal__event {
+  border: 1.5px solid var(--ink);
+  background-color: var(--secondary);
+  padding: 0.125rem 0.3125rem;
+  box-shadow: 1px 1px 0 var(--under), 2px 2px 0 var(--under), 3px 3px 0 var(--ink);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  touch-action: none;
+}
+
+/* The one being picked */
+.vuecal .vuecal__event.new-booking {
+  z-index: 2;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 1px 1px 0 var(--primary-under), 2px 2px 0 var(--primary-under), 3px 3px 0 var(--primary-under), 4px 4px 0 var(--ink);
+  font-weight: 600;
+}
+
+/* Already in the list: marked out, but not booked yet, so it has no depth */
+.vuecal .vuecal__event.queued-booking {
+  border: 2px dashed var(--ink);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in oklab, var(--primary) 45%, var(--card)) 0 2px,
+    color-mix(in oklab, var(--primary) 16%, var(--card)) 2px 9px
+  );
+  box-shadow: none;
+}
+
+.vuecal .vuecal__event-placeholder {
+  border: 2px dashed var(--ink);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.vuecal .vuecal__event-resizer {
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 12px;
+  border-top: 1.5px solid var(--ink);
+  background-color: var(--primary-side);
+  opacity: 1 !important;
+}
+
+/* The lines of its grip */
+.vuecal .vuecal__event-resizer::before {
+  content: "";
+  width: 18px;
+  height: 1.5px;
+  background-color: var(--primary-foreground);
+  box-shadow: 0 3px 0 var(--primary-foreground);
+}
+
+/* Room for a finger */
+.vuecal .vuecal__event-resizer::after {
+  content: "";
+  position: absolute;
+  top: -16px;
+  bottom: -16px;
+  left: 0;
+  right: 0;
+}
