@@ -57,8 +57,8 @@
 
   --sidebar: #e6ebf1;
   --sidebar-foreground: #15203d;
-  --sidebar-primary: #ff6a13;
-  --sidebar-primary-foreground: #15203d;
+  --sidebar-primary: #15203d;
+  --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #d5dde8;
   --sidebar-accent-foreground: #15203d;
   --sidebar-border: #15203d;
@@ -109,7 +109,7 @@
 
   --sidebar: #0a1530;
   --sidebar-foreground: #eaf0ff;
-  --sidebar-primary: #ff7a2b;
+  --sidebar-primary: #9fb5ee;
   --sidebar-primary-foreground: #0d1a3a;
   --sidebar-accent: #1a2d5a;
   --sidebar-accent-foreground: #eaf0ff;

@@ -14,6 +14,8 @@ import { CalendarCell, CalendarCellTrigger, CalendarGrid, CalendarGridBody, Cale
 const props = withDefaults(defineProps<CalendarRootProps & { class?: HTMLAttributes['class'], layout?: LayoutTypes, yearRange?: DateValue[] }>(), {
   modelValue: undefined,
   layout: undefined,
+  // Monday, as on the booking calendar
+  weekStartsOn: 1,
 })
 const emits = defineEmits<CalendarRootEmits>()
 

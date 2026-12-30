@@ -6,7 +6,7 @@
     aria-hidden="true"
   >
     <g
-      stroke="#15203d"
+      class="stroke-ink"
       stroke-width="2"
       stroke-linejoin="miter"
       stroke-miterlimit="2"
@@ -31,6 +31,7 @@
         d="M7.5 15.5l4 4 7.5-7.5"
         fill="none"
         stroke-width="3"
+        class="stroke-[#15203d]"
       />
     </g>
   </svg>

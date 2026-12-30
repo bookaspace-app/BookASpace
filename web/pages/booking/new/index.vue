@@ -202,6 +202,12 @@ function onReady({ view }: { view: { scrollToCurrentTime: () => void } }) {
   calendarReady.value = true
 }
 
+// An hour is 80px tall: what is over once its name and time are in it is for the notes, a line each
+function notesThatFit({ start, end, notes }: { start: Date, end: Date, notes: string[] }) {
+  const height = (end.getTime() - start.getTime()) / 3_600_000 * 80
+  return notes.slice(0, Math.max(0, Math.floor((height - 72) / 15)))
+}
+
 // Half an hour has room for one line, above the bar it is resized by
 function isShort({ start, end }: { start: Date, end: Date }) {
   return end.getTime() - start.getTime() <= 30 * 60 * 1000
@@ -488,7 +494,7 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
                 {{ timesOf(event) }}
               </p>
               <p
-                v-for="note in event.notes"
+                v-for="note in notesThatFit(event)"
                 :key="note"
               >
                 {{ note }}
@@ -540,8 +546,8 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
       aria-label="Your list"
       class="border-2 border-dashed border-ink bg-card"
     >
-      <div class="flex items-center gap-2 border-b-2 border-dashed border-ink py-1 ps-3 pe-1">
-        <h2 class="type-title">
+      <div class="flex flex-wrap items-center gap-2 border-b-2 border-dashed border-ink py-1 ps-3 pe-1">
+        <h2 class="type-title whitespace-nowrap">
           Your list
         </h2>
         <Badge variant="secondary">
@@ -551,7 +557,7 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
           v-if="basketClashCount"
           variant="ghost"
           size="sm"
-          class="ms-auto text-destructive"
+          class="text-destructive max-sm:order-last sm:ms-auto"
           @click="removeClashing"
         >
           Remove {{ basketClashCount }} unavailable
@@ -559,7 +565,7 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
         <Button
           variant="ghost"
           size="sm"
-          :class="!basketClashCount && 'ms-auto'"
+          :class="basketClashCount ? 'max-sm:ms-auto' : 'ms-auto'"
           @click="basket.clear()"
         >
           Clear
@@ -569,7 +575,7 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
         :slots="basket.slots.value"
         :clashes="basketClashes"
         removable
-        class="max-h-32 overflow-y-auto"
+        class="max-h-40 overflow-y-auto"
         @remove="removeFromList"
       />
     </section>

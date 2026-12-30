@@ -133,12 +133,12 @@ function setTo<T>(state: Ref<T>) {
 const table = useVueTable({
   get data() { return bookings.value ?? [] },
   columns: [
-    column('startDateTime', 'Start', { accessorFn: b => b.startDateTime, sortingFn: 'datetime', filterFn: startDateFilterFn }),
-    column('facilityName', 'Facility', { accessorFn: b => b.facilityName, filterFn: facilityFilterFn }),
-    column('title', 'Title', { accessorFn: b => b.title }),
-    column('contact', 'Contact', { accessorFn: b => `${b.contactName} (${b.contactPhone})`, enableSorting: false }),
-    column('duration', 'Duration', { accessorFn: durationInHours, enableSorting: false }),
-    column('id', 'ID', { accessorFn: b => b.id, enableSorting: false }),
+    column('startDateTime', 'Start', { accessorFn: b => b.startDateTime, sortingFn: 'datetime', filterFn: startDateFilterFn, meta: { phone: 'max-sm:order-3 max-sm:flex max-sm:gap-2' } }),
+    column('facilityName', 'Facility', { accessorFn: b => b.facilityName, filterFn: facilityFilterFn, meta: { phone: 'max-sm:order-2' } }),
+    column('title', 'Title', { accessorFn: b => b.title, meta: { phone: 'max-sm:order-1 max-sm:text-base max-sm:font-semibold' } }),
+    column('contact', 'Contact', { accessorFn: b => `${b.contactName} (${b.contactPhone})`, enableSorting: false, meta: { phone: 'max-sm:order-4 max-sm:flex max-sm:gap-2' } }),
+    column('duration', 'Duration', { accessorFn: durationInHours, enableSorting: false, meta: { phone: 'max-sm:hidden' } }),
+    column('id', 'ID', { accessorFn: b => b.id, enableSorting: false, meta: { phone: 'max-sm:hidden' } }),
   ],
   state: {
     get sorting() { return sorting.value },

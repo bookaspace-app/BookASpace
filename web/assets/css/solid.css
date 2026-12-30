@@ -98,7 +98,8 @@
     2px 2px 0 var(--under),
     3px 3px 0 var(--under),
     4px 4px 0 var(--under),
-    5px 5px 0 var(--ink);
+    5px 5px 0 var(--ink),
+    6px 6px 0 var(--ink);
 }
 
 /* Pencil shading, for what is taken up but not booked: past hours, slots waiting in a list, empty states */
@@ -114,7 +115,8 @@
     2px 2px 0 var(--under),
     3px 3px 0 var(--under),
     4px 4px 0 var(--under),
-    5px 5px 0 var(--ink);
+    5px 5px 0 var(--ink),
+    6px 6px 0 var(--ink);
   font-family: var(--font-sans);
 }
 

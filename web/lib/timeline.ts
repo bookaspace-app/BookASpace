@@ -4,7 +4,7 @@ import { addDaysIn } from './slots'
 // Kept out of utils/ and composables/ for the reason given in slots.ts: those are auto-imported, and the timeline of the
 // pages that are not organization-aware has names of its own in there.
 
-export const HOUR_WIDTH = 28
+export const HOUR_WIDTH = 48
 export const DAY_WIDTH = HOUR_WIDTH * 24
 
 export interface TimelineFacility {

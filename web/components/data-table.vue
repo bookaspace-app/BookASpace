@@ -13,6 +13,9 @@ const props = defineProps<{
   rowHeight: number
 }>()
 
+/** On a phone a row is a block with its cells under each other, in the order and look that a column's `meta.phone` says */
+const onPhone = (column: Column<T>) => (column.columnDef.meta as { phone?: string } | undefined)?.phone
+
 const emit = defineEmits<{ select: [row: Row<T>] }>()
 defineSlots<Record<`cell-${string}`, (props: { row: Row<T> }) => unknown>>()
 
@@ -59,10 +62,11 @@ function measure(element: unknown) {
   <div
     ref="scroller"
     class="min-h-0 flex-1 overflow-auto border-2 border-ink bg-card"
+    :class="!loading && !rows.length && 'hatched'"
     :aria-busy="loading"
   >
-    <table class="w-full border-separate border-spacing-0 text-sm">
-      <thead class="sticky top-0 z-10 bg-muted">
+    <table class="w-full border-separate border-spacing-0 text-sm max-sm:block">
+      <thead class="sticky top-0 z-10 bg-muted max-sm:hidden">
         <tr
           v-for="group in table.getHeaderGroups()"
           :key="group.id"
@@ -83,7 +87,7 @@ function measure(element: unknown) {
         </tr>
       </thead>
 
-      <tbody>
+      <tbody class="max-sm:block">
         <template v-if="loading && !rows.length">
           <tr
             v-for="n in 6"
@@ -102,7 +106,7 @@ function measure(element: unknown) {
         <tr v-else-if="!rows.length">
           <td
             :colspan="columnCount"
-            class="hatched px-3 py-16 text-center"
+            class="px-3 py-16 text-center max-sm:block"
           >
             <span class="border-2 border-ink bg-card px-3 py-1.5 font-semibold">{{ empty }}</span>
           </td>
@@ -112,8 +116,10 @@ function measure(element: unknown) {
           <tr
             v-if="above"
             aria-hidden="true"
+            class="max-sm:block"
           >
             <td
+              class="max-sm:block"
               :colspan="columnCount"
               :style="{ height: `${above}px` }"
             />
@@ -124,7 +130,7 @@ function measure(element: unknown) {
             :ref="measure"
             :data-index="item.index"
             tabindex="0"
-            class="cursor-pointer -outline-offset-2 hover:bg-accent/60"
+            class="cursor-pointer -outline-offset-2 hover:bg-accent/60 max-sm:flex max-sm:flex-col max-sm:border-b max-sm:border-border max-sm:px-4 max-sm:py-3"
             @click="emit('select', row)"
             @keydown.enter.self="emit('select', row)"
           >
@@ -132,8 +138,8 @@ function measure(element: unknown) {
               v-for="cell in row.getVisibleCells()"
               :key="cell.id"
               :style="cellStyle(cell.column)"
-              class="border-b border-border px-3 py-2.5 align-middle"
-              :class="isResized(cell.column) && 'truncate'"
+              class="border-b border-border px-3 py-2.5 align-middle max-sm:w-auto! max-sm:max-w-none! max-sm:min-w-0! max-sm:border-0 max-sm:p-0"
+              :class="[isResized(cell.column) && 'truncate', onPhone(cell.column)]"
             >
               <slot
                 :name="`cell-${cell.column.id}`"
@@ -149,8 +155,10 @@ function measure(element: unknown) {
           <tr
             v-if="below > 0"
             aria-hidden="true"
+            class="max-sm:block"
           >
             <td
+              class="max-sm:block"
               :colspan="columnCount"
               :style="{ height: `${below}px` }"
             />

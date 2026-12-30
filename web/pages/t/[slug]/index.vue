@@ -41,12 +41,13 @@ const rows = computed(() => {
   }).sort((a, b) => b.startDateTime.getTime() - a.startDateTime.getTime())
 })
 
-const column = (id: string, label: string, accessorFn: (booking: Booking) => unknown, size: number): ColumnDef<Booking> => ({
+const column = (id: string, label: string, accessorFn: (booking: Booking) => unknown, size: number, phone: string): ColumnDef<Booking> => ({
   id,
   accessorFn,
   size,
   sortingFn: id === 'startDateTime' ? 'datetime' : 'alphanumeric',
   enableResizing: false,
+  meta: { phone },
   header: ({ header }) => h(DataTableHeader, { header: header as never, label }),
 })
 
@@ -54,10 +55,10 @@ const sorting = ref<SortingState>([])
 const table = useVueTable({
   get data() { return rows.value },
   columns: [
-    column('startDateTime', 'When', b => b.startDateTime, 200),
-    column('facilityName', 'Facility', b => b.facilityName, 200),
-    column('title', 'Title', b => b.title, 280),
-    column('bookedBy', 'Booked by', b => b.bookedBy.displayName, 180),
+    column('startDateTime', 'When', b => b.startDateTime, 200, 'max-sm:order-3 max-sm:flex max-sm:gap-2'),
+    column('facilityName', 'Facility', b => b.facilityName, 200, 'max-sm:order-2'),
+    column('title', 'Title', b => b.title, 280, 'max-sm:order-1 max-sm:text-base max-sm:font-semibold'),
+    column('bookedBy', 'Booked by', b => b.bookedBy.displayName, 180, 'max-sm:order-4 max-sm:text-muted-foreground'),
   ],
   state: { get sorting() { return sorting.value } },
   onSortingChange: (change) => { sorting.value = typeof change === 'function' ? change(sorting.value) : change },

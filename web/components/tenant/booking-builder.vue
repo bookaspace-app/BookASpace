@@ -262,7 +262,7 @@ function close() {
           {{ preview.length ? `Add ${preview.length} to list` : 'Add to list' }}
         </Button>
         <Button
-          variant="outline"
+          variant="ghost"
           @click="close"
         >
           Cancel

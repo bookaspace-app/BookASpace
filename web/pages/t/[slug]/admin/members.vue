@@ -206,7 +206,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
         </Button>
       </template>
 
-      <div class="max-w-3xl space-y-5">
+      <div class="space-y-5">
         <Alert
           v-if="waitingCount"
           variant="warning"
@@ -267,7 +267,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
           <li
             v-for="member in [...waiting, ...others]"
             :key="member.id"
-            class="flex flex-wrap items-center gap-3 p-3"
+            class="flex flex-wrap items-center gap-3 px-4 py-3"
             :data-status="member.status"
           >
             <Avatar
@@ -277,8 +277,9 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
               <AvatarFallback>{{ initials(member.displayName) }}</AvatarFallback>
             </Avatar>
 
-            <div class="min-w-0 flex-1">
-              <p class="flex flex-wrap items-center gap-2 font-semibold">
+            <!-- Under each other, or side by side where there is room -->
+            <div class="min-w-0 flex-1 lg:flex lg:items-center lg:gap-6">
+              <p class="flex min-w-0 flex-wrap items-center gap-2 font-semibold lg:flex-1">
                 <span
                   class="truncate"
                   data-testid="member-name"
@@ -289,19 +290,38 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
                 >
                   {{ member.status }}
                 </Badge>
-                <Badge v-if="member.role === 'Admin'">
+                <Badge
+                  v-if="member.role === 'Admin'"
+                  variant="secondary"
+                >
                   Admin
                 </Badge>
               </p>
-              <p class="truncate text-sm text-muted-foreground">
-                {{ [member.phone, teamName(member.teamId)].filter(Boolean).join(' · ') || 'No phone or team' }}
+              <p class="truncate text-sm text-muted-foreground lg:grid lg:w-96 lg:shrink-0 lg:grid-cols-[10rem_1fr]">
+                <span
+                  v-if="member.phone"
+                  class="tabular-nums"
+                >{{ member.phone }}</span>
+                <span
+                  v-if="member.phone && teamName(member.teamId)"
+                  class="lg:hidden"
+                >{{ ' · ' }}</span>
+                <span
+                  v-if="teamName(member.teamId)"
+                  class="lg:col-start-2 lg:truncate"
+                >{{ teamName(member.teamId) }}</span>
+                <span v-if="!member.phone && !teamName(member.teamId)">No phone or team</span>
               </p>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div
+              class="flex items-center justify-end gap-2 lg:w-44"
+              :class="member.status === 'Pending' && 'max-sm:w-full max-sm:justify-start max-sm:ps-12'"
+            >
               <template v-if="member.status === 'Pending'">
                 <Button
                   size="sm"
+                  variant="outline"
                   :loading="busy === member.id && updating"
                   :aria-label="`Let ${member.displayName} in`"
                   @click="setMembership(member, 'In', `${member.displayName} approved`)"

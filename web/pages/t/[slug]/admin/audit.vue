@@ -69,7 +69,7 @@ const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'luc
 <template>
   <TenantAdminGate>
     <AppPage title="History">
-      <div class="max-w-3xl space-y-5">
+      <div class="space-y-5">
         <p class="text-sm text-muted-foreground">
           Audit trail for settings, teams, facilities, invite links, and members, ordered newest first. Booking activity can be viewed on the bookings page.
         </p>
@@ -92,6 +92,9 @@ const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'luc
 
         <Empty v-else-if="!entries.length && !error">
           <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="lucide:history" />
+            </EmptyMedia>
             <EmptyTitle>Nothing has been done yet.</EmptyTitle>
           </EmptyHeader>
         </Empty>
@@ -105,14 +108,14 @@ const iconOf = (entry: Entry) => icons[entry.action.split('.')[0] ?? ''] ?? 'luc
             :key="day"
           >
             <!-- Stays at the top, over the padding of the page, while the day it is of goes by -->
-            <h2 class="sticky -top-4 z-1 border-b border-ink bg-muted px-3 py-1.5 font-semibold tabular-nums sm:-top-6">
+            <h2 class="sticky -top-4 z-1 border-b border-ink bg-muted px-4 py-1.5 font-semibold tabular-nums sm:-top-6">
               {{ day }}
             </h2>
             <ol class="divide-y divide-border">
               <li
                 v-for="entry in rows"
                 :key="entry.id"
-                class="grid grid-cols-[4.25rem_1rem_minmax(0,1fr)] items-start gap-x-3 px-3 py-2 sm:grid-cols-[4.25rem_1rem_minmax(0,1fr)_14rem]"
+                class="grid grid-cols-[4.25rem_1rem_minmax(0,1fr)] items-start gap-x-3 px-4 py-2 sm:grid-cols-[4.25rem_1rem_minmax(0,1fr)_20rem]"
                 :data-action="entry.action"
               >
                 <time

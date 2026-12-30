@@ -141,7 +141,6 @@ const details = computed(() => {
   }
 
   return [
-    { label: 'Title', value: b.title },
     { label: 'Description', value: b.description },
     { label: 'Point of contact', value: [b.contactName, b.contactPhone].filter(Boolean).join(', ') },
     { label: 'Booked by', value: b.bookedBy.displayName },
@@ -191,15 +190,16 @@ const details = computed(() => {
       v-else
       class="max-w-3xl space-y-8 pe-2.5"
     >
-      <!-- Where and when, as the block it is on the timeline: orange once it is underway -->
+      <!-- What it is, where and when, as the block it is on the timeline: orange once it is underway -->
       <div
         class="solid p-5 [--rest:10px] sm:p-6"
         :class="hasStarted && !isOver ? 'solid-primary bg-primary text-primary-foreground' : 'bg-secondary'"
       >
         <h2 class="type-display text-3xl wrap-anywhere sm:text-5xl">
-          {{ booking.facilityName }}
+          {{ booking.title }}
         </h2>
         <p class="type-title mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xl tabular-nums sm:text-2xl">
+          <span>{{ booking.facilityName }}</span>
           <span>{{ when?.date }}</span>
           <span>{{ when?.time }}</span>
           <Badge
@@ -216,7 +216,7 @@ const details = computed(() => {
           <div
             v-for="detail in details"
             :key="detail.label"
-            class="grid gap-x-4 px-4 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:px-5"
+            class="grid gap-x-4 px-4 py-3 sm:grid-cols-[10rem_minmax(0,1fr)]"
           >
             <dt class="text-muted-foreground">
               {{ detail.label }}

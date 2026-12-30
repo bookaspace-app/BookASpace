@@ -182,8 +182,8 @@ function open(booking: Booking) {
       </Button>
 
       <Button
-        variant="outline"
-        class="me-1 sm:ml-auto"
+        variant="secondary"
+        class="ml-auto"
         @click="scrollToNow"
       >
         <Icon name="lucide:locate-fixed" />
@@ -307,7 +307,7 @@ function open(booking: Booking) {
           <div
             v-for="row in section.rows"
             :key="row.facilityId"
-            class="flex h-14 border-b border-border"
+            class="flex h-16 border-b border-border"
           >
             <button
               type="button"
@@ -343,7 +343,7 @@ function open(booking: Booking) {
                     :aria-label="`${row.name}: ${block.booking.title}, ${describe(block.booking)}`"
                     @click="open(block.booking)"
                   >
-                    <span class="block truncate px-1.5">{{ block.booking.title }}</span>
+                    <span class="line-clamp-2 px-1.5 leading-tight wrap-break-word">{{ block.booking.title }}</span>
                   </button>
                 </TooltipTrigger>
 

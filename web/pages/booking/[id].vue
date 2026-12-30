@@ -327,7 +327,7 @@ function updateBooking() {
         >
           <div class="flex flex-wrap items-start justify-between gap-3">
             <h2 class="type-display min-w-0 text-3xl break-words sm:text-4xl">
-              {{ booking.facilityName }}
+              {{ booking.title || 'Untitled booking' }}
             </h2>
             <Badge
               v-if="hasStarted"
@@ -337,25 +337,20 @@ function updateBooking() {
             </Badge>
           </div>
 
-          <div>
-            <p
-              v-if="when"
-              class="type-title flex flex-wrap gap-x-5 text-xl tabular-nums sm:text-2xl"
-            >
+          <p class="type-title flex flex-wrap gap-x-5 text-xl tabular-nums sm:text-2xl">
+            <span>{{ booking.facilityName }}</span>
+            <template v-if="when">
               <span>{{ when.date }}</span>
               <span>{{ when.time }}</span>
-            </p>
-            <p class="mt-1 break-words">
-              {{ booking.title || 'Untitled booking' }}
-            </p>
-          </div>
+            </template>
+          </p>
         </div>
 
         <dl class="divide-y divide-border border-2 border-ink bg-card">
           <div
             v-for="detail in details"
             :key="detail.label"
-            class="grid gap-1 px-4 py-3 sm:grid-cols-[10rem_1fr] sm:gap-4 sm:px-5"
+            class="grid gap-1 px-4 py-3 sm:grid-cols-[10rem_1fr] sm:gap-4"
           >
             <dt class="text-sm text-muted-foreground">
               {{ detail.label }}

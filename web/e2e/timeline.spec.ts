@@ -79,12 +79,12 @@ test.describe('where things are drawn', () => {
     const hall = page.getByRole('button', { name: /Hall: Circuit training/ })
     const field = page.getByRole('button', { name: /Field: Run/ })
     await expect(hall).toBeVisible()
-    // Ten in the morning tomorrow: a day, and ten hours, of 28 pixels each, however far Singapore is from Los Angeles
-    expect(await styleOf(hall, 'left')).toBe(`${(24 + 10) * 28}px`)
-    expect(await styleOf(hall, 'width')).toBe('28px')
+    // Ten in the morning tomorrow: a day, and ten hours, of 48 pixels each, however far Singapore is from Los Angeles
+    expect(await styleOf(hall, 'left')).toBe(`${(24 + 10) * 48}px`)
+    expect(await styleOf(hall, 'width')).toBe('48px')
     // Two hours are twice as wide
-    expect(await styleOf(field, 'left')).toBe(`${(24 + 14) * 28}px`)
-    expect(await styleOf(field, 'width')).toBe('56px')
+    expect(await styleOf(field, 'left')).toBe(`${(24 + 14) * 48}px`)
+    expect(await styleOf(field, 'width')).toBe('96px')
     await expect(page.getByRole('button', { name: /Old/ })).toHaveCount(0)
     // The facilities are under their kind
     await expect(page.getByText('Indoor', { exact: true })).toHaveCount(1)
@@ -100,7 +100,7 @@ test.describe('where things are drawn', () => {
     const left = await page.getByTestId('now-marker').evaluate(el => (el as HTMLElement).style.left)
     const marker = Number.parseFloat(/([\d.]+)px/.exec(left)?.[1] ?? 'NaN')
     const now = wall()
-    expect(Math.abs(marker - (now.hour + now.minute / 60) * 28)).toBeLessThan(28 / 60 * 3)
+    expect(Math.abs(marker - (now.hour + now.minute / 60) * 48)).toBeLessThan(48 / 60 * 3)
     const tomorrow = new Intl.DateTimeFormat('en-SG', { dateStyle: 'medium', timeZone: 'Asia/Singapore' }).format(new Date(at(1, 12)))
     await expect(page.getByText(tomorrow, { exact: true })).toHaveCount(1)
   })

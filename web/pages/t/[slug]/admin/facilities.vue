@@ -168,7 +168,7 @@ async function confirmDelete() {
         </Button>
       </template>
 
-      <div class="max-w-3xl space-y-6">
+      <div class="space-y-6">
         <p class="text-sm text-muted-foreground">
           Make facilities available to everyone or limit them to specific teams. Admins can always book any facility.
         </p>
@@ -223,10 +223,10 @@ async function confirmDelete() {
             <li
               v-for="facility in section.rows"
               :key="facility.id"
-              class="flex items-center gap-2 p-3"
+              class="flex items-center gap-2 px-4 py-3"
             >
-              <div class="min-w-0 flex-1">
-                <p class="truncate font-semibold">
+              <div class="min-w-0 flex-1 lg:flex lg:items-center lg:gap-6">
+                <p class="truncate font-semibold lg:w-80 lg:shrink-0">
                   {{ facility.name }}
                 </p>
                 <p class="text-sm text-muted-foreground">

@@ -30,7 +30,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
   >
     <SwitchThumb
       data-slot="switch-thumb"
-      :class="cn('pointer-events-none block h-5 w-5 border-ink transition-transform data-[state=checked]:translate-x-5 data-[state=checked]:border-l-2 data-[state=checked]:bg-card data-[state=unchecked]:translate-x-0 data-[state=unchecked]:border-r-2 data-[state=unchecked]:bg-ink')"
+      :class="cn('pointer-events-none block h-5 w-5 bg-ink transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0')"
     >
       <slot
         name="thumb"

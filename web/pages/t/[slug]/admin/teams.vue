@@ -128,7 +128,7 @@ async function confirmDelete() {
         <!-- The list, with the next one written in at the top of it -->
         <div class="border-2 border-ink bg-card">
           <form
-            class="flex items-start gap-3 border-b-2 border-ink bg-muted p-3 pe-4 pb-4"
+            class="flex items-start gap-3 border-b-2 border-ink bg-muted p-4"
             @submit.prevent="add"
           >
             <AppField
@@ -162,14 +162,20 @@ async function confirmDelete() {
             <Spinner class="size-6" />
           </div>
 
-          <p
+          <Empty
             v-else-if="!sorted.length"
-            class="hatched p-8 text-center"
+            class="border-0"
           >
-            <span class="inline-block max-w-md border-2 border-ink bg-card px-3 py-2 text-sm text-balance">
-              {{ error ? 'They can\'t be shown now.' : 'No teams yet. You don\'t need them unless you want to restrict facilities to specific groups.' }}
-            </span>
-          </p>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Icon name="lucide:users" />
+              </EmptyMedia>
+              <EmptyTitle>{{ error ? 'They can\'t be shown now' : 'No teams yet' }}</EmptyTitle>
+              <EmptyDescription v-if="!error">
+                You don't need them unless you want to restrict facilities to specific groups.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
 
           <ul
             v-else
@@ -178,7 +184,7 @@ async function confirmDelete() {
             <li
               v-for="team in sorted"
               :key="team.id"
-              class="flex items-start gap-2 p-3"
+              class="flex items-start gap-2 px-4 py-3"
             >
               <form
                 v-if="renamingId === team.id"

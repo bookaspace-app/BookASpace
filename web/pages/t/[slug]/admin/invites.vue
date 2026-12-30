@@ -303,6 +303,9 @@ async function confirmStop() {
 
           <Empty v-else-if="!invites?.length && !error">
             <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Icon name="lucide:link" />
+              </EmptyMedia>
               <EmptyTitle>No links yet.</EmptyTitle>
             </EmptyHeader>
           </Empty>
@@ -314,7 +317,7 @@ async function confirmStop() {
             <li
               v-for="invite in invites"
               :key="invite.id"
-              class="flex min-h-16 items-center gap-3 p-3"
+              class="flex min-h-16 items-center gap-3 px-4 py-3"
               :data-status="invite.status"
             >
               <div class="min-w-0 flex-1">

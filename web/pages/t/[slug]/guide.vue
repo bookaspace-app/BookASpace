@@ -47,11 +47,8 @@ const afterwards = computed(() => [
   <AppPage title="How to book">
     <div class="w-full max-w-3xl space-y-10 pb-2">
       <section>
-        <h2 class="type-display text-3xl sm:text-4xl">
-          Booking at {{ org?.name ?? 'your organization' }}
-        </h2>
-        <p class="mt-3 max-w-prose text-muted-foreground">
-          Reserve a facility in a couple of clicks. Nothing is confirmed until you submit, so feel free to test it out.
+        <p class="max-w-prose text-lg text-pretty">
+          Reserve a facility{{ org ? ` at ${org.name}` : '' }} in a couple of clicks. Nothing is confirmed until you submit, so feel free to test it out.
         </p>
         <div class="mt-5 flex flex-wrap gap-4">
           <Button as-child>
