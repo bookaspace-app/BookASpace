@@ -6,6 +6,7 @@ import app.bookaspace.data.Database
 import app.bookaspace.audit.AuditEntries
 import app.bookaspace.bookings.BookingCalendarEvents
 import app.bookaspace.bookings.Bookings
+import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
 import app.bookaspace.facilities.Facilities
 import app.bookaspace.facilities.FacilityTeams
@@ -148,6 +149,11 @@ class TenantRepository(private val db: Database) {
         db.transaction { Tenants.saveWhere({ Tenants.id eq tenant.id }) { it.write(tenant) } }
     }
 
+    /** Adds many at once, in one round trip. If one is refused, none are added. */
+    suspend fun insertAll(tenants: List<Tenant>) {
+        db.transaction { Tenants.insertAll(tenants) { write(it) } }
+    }
+
     /** Changes the name, time zone, calling code, slot length and the two ways people get in, and nothing else, so that what changed at the same moment (its status) is kept. */
     suspend fun updateSettings(t: Tenant) {
         db.transaction {
@@ -266,6 +272,15 @@ class TenantRepository(private val db: Database) {
         db.transaction { Teams.saveWhere({ Teams.id eq team.id }) { it.write(team) } }
     }
 
+    /** Those that exist, in whichever organisation. */
+    suspend fun findTeams(ids: Collection<UUID>): List<Team> =
+        db.transaction { if (ids.isEmpty()) emptyList() else Teams.selectAll().where { Teams.id inList ids }.map { it.toTeam() } }
+
+    /** Adds many at once, in one round trip. If one is refused, none are added. */
+    suspend fun insertTeams(teams: List<Team>) {
+        db.transaction { Teams.insertAll(teams) { write(it) } }
+    }
+
     /** Renames a team. False if there is no such team in the organisation. */
     suspend fun renameTeam(tenantId: UUID, id: UUID, name: String): Boolean =
         db.transaction { Teams.update({ (Teams.tenantId eq tenantId) and (Teams.id eq id) }) { it[Teams.name] = name } > 0 }
@@ -341,6 +356,14 @@ class TenantRepository(private val db: Database) {
 
     suspend fun saveCalendarConnection(connection: CalendarConnection) {
         db.transaction { CalendarConnections.saveWhere({ CalendarConnections.tenantId eq connection.tenantId }) { it.write(connection) } }
+    }
+
+    suspend fun calendarConnections(tenantIds: Collection<UUID>): List<CalendarConnection> =
+        db.transaction { if (tenantIds.isEmpty()) emptyList() else CalendarConnections.selectAll().where { CalendarConnections.tenantId inList tenantIds }.map { it.toCalendarConnection() } }
+
+    /** Adds many at once, in one round trip. If one is refused, none are added. */
+    suspend fun insertCalendarConnections(connections: List<CalendarConnection>) {
+        db.transaction { CalendarConnections.insertAll(connections) { write(it) } }
     }
 
     suspend fun deleteCalendarConnection(tenantId: UUID) {

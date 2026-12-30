@@ -1,6 +1,7 @@
 package app.bookaspace.outbox
 
 import app.bookaspace.data.Database
+import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
 import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.tenants.Tenants
@@ -112,6 +113,14 @@ class OutboxRepository(private val db: Database) {
     }
 
     suspend fun find(id: UUID): OutboxMessage? = db.transaction { OutboxMessages.selectAll().where { OutboxMessages.id eq id }.firstOrNull()?.toMessage() }
+
+    suspend fun findAll(ids: Collection<UUID>): List<OutboxMessage> =
+        db.transaction { if (ids.isEmpty()) emptyList() else OutboxMessages.selectAll().where { OutboxMessages.id inList ids }.map { it.toMessage() } }
+
+    /** Adds many at once, in one round trip. If one is refused, none are added. */
+    suspend fun insertAll(messages: List<OutboxMessage>) {
+        db.transaction { OutboxMessages.insertAll(messages) { write(it) } }
+    }
 
     suspend fun forTenant(tenantId: UUID): List<OutboxMessage> =
         db.transaction { OutboxMessages.selectAll().where { OutboxMessages.tenantId eq tenantId }.orderBy(OutboxMessages.createdAt).map { it.toMessage() } }

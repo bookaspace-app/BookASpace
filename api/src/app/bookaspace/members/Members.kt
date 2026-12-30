@@ -2,6 +2,7 @@ package app.bookaspace.members
 
 import app.bookaspace.accounts.Accounts
 import app.bookaspace.data.Database
+import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
 import app.bookaspace.tenants.Teams
 import app.bookaspace.tenants.Tenants
@@ -296,6 +297,15 @@ class MemberRepository(private val db: Database) {
         db.transaction { Members.saveWhere({ Members.id eq member.id }) { it.write(member) } }
     }
 
+    /** Those that exist, in whichever organisation. */
+    suspend fun findAll(ids: Collection<UUID>): List<Member> =
+        db.transaction { if (ids.isEmpty()) emptyList() else Members.selectAll().where { Members.id inList ids }.map { it.toMember() } }
+
+    /** Adds many at once, in one round trip. If one is refused, none are added. */
+    suspend fun insertAll(members: List<Member>) {
+        db.transaction { Members.insertAll(members) { write(it) } }
+    }
+
     suspend fun delete(tenantId: UUID, id: UUID): Boolean = db.transaction { Members.deleteWhere { (Members.tenantId eq tenantId) and (Members.id eq id) } > 0 }
 
     suspend fun findInvite(tenantId: UUID, id: UUID): Invite? =
@@ -321,6 +331,15 @@ class MemberRepository(private val db: Database) {
 
     suspend fun saveInvite(invite: Invite) {
         db.transaction { Invites.saveWhere({ Invites.id eq invite.id }) { it.write(invite) } }
+    }
+
+    /** Those that exist, in whichever organisation. */
+    suspend fun findInvites(ids: Collection<UUID>): List<Invite> =
+        db.transaction { if (ids.isEmpty()) emptyList() else Invites.selectAll().where { Invites.id inList ids }.map { it.toInvite() } }
+
+    /** Adds many at once, in one round trip. If one is refused, none are added. */
+    suspend fun insertInvites(invites: List<Invite>) {
+        db.transaction { Invites.insertAll(invites) { write(it) } }
     }
 
     /** Stops the invite from working, unless it was stopped already (it keeps the time it was). False if it was. */
@@ -355,6 +374,14 @@ class MemberRepository(private val db: Database) {
 
     suspend fun saveClaimToken(token: MemberClaimToken) {
         db.transaction { MemberClaimTokens.saveWhere({ MemberClaimTokens.id eq token.id }) { it.write(token) } }
+    }
+
+    suspend fun findClaimTokens(ids: Collection<UUID>): List<MemberClaimToken> =
+        db.transaction { if (ids.isEmpty()) emptyList() else MemberClaimTokens.selectAll().where { MemberClaimTokens.id inList ids }.map { it.toClaimToken() } }
+
+    /** Adds many at once, in one round trip. If one is refused, none are added. */
+    suspend fun insertClaimTokens(tokens: List<MemberClaimToken>) {
+        db.transaction { MemberClaimTokens.insertAll(tokens) { write(it) } }
     }
 
     /** Every claim token the account has, in any organisation. */

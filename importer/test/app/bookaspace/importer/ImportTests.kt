@@ -368,6 +368,68 @@ class ImportTests {
     }
 
     @Test
+    fun `A row the database itself refuses is found among the many that were sent with it`() = runBlocking {
+        OldDatabaseFixture.create().use { old ->
+            OldDatabaseFixture.execute(old, "ALTER TABLE UserAccount DROP INDEX UX_UserAccount_ClerkUserId", accounts(1..40), "UPDATE UserAccount SET ClerkUserId = 'user_7' WHERE Id = '${id(30)}'")
+            TestDatabase.create(withSchema = true).use { new ->
+                val repos = Repositories(new.connect())
+
+                val result = run(old, new)
+
+                assertEquals(listOf(40, 39, 0, 0, 1), result.counts("accounts"))
+                assertContains(result.output, "accounts ${id(30)}: a value that has to be unique is used by another row")
+                assertContains(result.output, "Trying the 40 rows again in halves")
+                assertEquals((1..40).map(::id).toSet() - id(30), repos.accounts.findAll((1..40).map(::id)).map { it.id }.toSet())
+            }
+        }
+    }
+
+    @Test
+    fun `A new row can have the name that a row in the same chunk gave up`() = withDatabases { old, new, repos ->
+        run(old, new)
+        // 20 comes before 21 in the old table, so it is read first
+        OldDatabaseFixture.execute(old, "UPDATE Unit SET Name = 'Renamed' WHERE Id = '${id(21)}'", "INSERT INTO Unit (Id, TenantId, Name) VALUES ('${id(20)}', '${id(11)}', 'Design team')")
+
+        val again = run(old, new)
+
+        assertEquals(listOf(5, 1, 1, 2, 1), again.counts("teams"))
+        assertEquals(listOf("Design team", "Operations", "Renamed"), repos.tenants.teams(id(11)).map { it.name })
+    }
+
+    @Test
+    fun `The number of statements sent does not grow with the number of rows in a chunk`() = runBlocking {
+        suspend fun statementsFor(rows: Int): List<Int> =
+            OldDatabaseFixture.create().use { old ->
+                OldDatabaseFixture.execute(old, accounts(1..rows))
+                TestDatabase.create(withSchema = true).use { new ->
+                    val url = new.settings.url.let { it + (if ('?' in it) "&" else "?") + "queryInterceptors=${CountingInterceptor::class.java.name}" }
+                    listOf("first", "again").map {
+                        CountingInterceptor.accountStatements.set(0)
+                        assertEquals(0, ImportCommand.run(emptyList(), environment(old, new) + ("DATABASE_URL" to url), {}, {}))
+                        CountingInterceptor.accountStatements.get()
+                    }
+                }
+            }
+
+        // The first run looks the rows up and adds them, and the second only looks them up
+        assertEquals(listOf(2, 1), statementsFor(5))
+        assertEquals(listOf(2, 1), statementsFor(500))
+    }
+
+    @Test
+    fun `The progress says what is read, how far each table is, and how long it took`() = withDatabases { old, new, _ ->
+        val output = run(old, new).output
+
+        assertContains(output, Regex("""(?m)^\[ *\d+\.\ds] Reading Booking from the old database$"""))
+        assertContains(output, Regex("""(?m)^\[ *\d+\.\ds]   read 6 rows of Booking in \S+$"""))
+        assertContains(output, Regex("""bookings: 6 of 6 \(100%\), 4 created, 0 updated, 0 skipped, 2 failed; looked up in \S+, written in \S+"""))
+        assertContains(output, Regex("""bookings done in \S+: 4 created, 0 updated, 0 skipped, 2 failed"""))
+    }
+
+    private fun accounts(ids: IntRange) =
+        "INSERT INTO UserAccount (Id, ClerkUserId, Name, Email, CreatedAt, DeletedAt) VALUES " + ids.joinToString { "('${id(it)}', 'user_$it', 'Person $it', NULL, '2025-01-05 09:00:00', NULL)" }
+
+    @Test
     fun `With nothing wrong the exit code is 0`() = runBlocking {
         OldDatabaseFixture.create().use { old ->
             OldDatabaseFixture.execute(

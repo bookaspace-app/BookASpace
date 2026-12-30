@@ -10,6 +10,18 @@ class ImportReport {
         var updated = 0
         var skipped = 0
         var failed = 0
+
+        fun copy() = Counts().also {
+            it.fetched = fetched
+            it.created = created
+            it.updated = updated
+            it.skipped = skipped
+            it.failed = failed
+        }
+
+        /** What was counted after [before] was copied, in words. */
+        fun since(before: Counts) =
+            "${created - before.created} created, ${updated - before.updated} updated, ${skipped - before.skipped} skipped, ${failed - before.failed} failed"
     }
 
     private class Note(val count: Int = 0, val examples: List<String> = emptyList())
