@@ -7,12 +7,21 @@ import io.ktor.client.call.body
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import java.io.IOException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonPrimitive
 
 /** Telegram said no, or something other than yes: [errorCode] is its `error_code` (the HTTP status if it said nothing else). */
 class ApiRequestException(val errorCode: Int, message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/**
+ * Telegram did not answer. The bot's token is in the address that is called, and the client's exceptions say the address, so nothing of [failure] but its kind
+ * is kept: what is thrown here ends up in the logs, and in the outbox.
+ */
+class TelegramUnreachableException(method: String, failure: Exception) : IOException("Telegram did not answer $method: ${failure.javaClass.simpleName}")
 
 /** Who a message goes to: a chat by number, or a channel by `@name`. */
 sealed interface ChatId {
@@ -106,10 +115,16 @@ class TelegramBotClient(private val token: String, private val http: HttpClient,
     }
 
     private suspend inline fun <reified R> call(method: String, configure: HttpRequestBuilder.() -> Unit = {}): R {
-        val response = http.post("$baseUrl/bot$token/$method") {
-            contentType(ContentType.Application.Json)
-            configure()
-        }
+        val response =
+            try {
+                http.post("$baseUrl/bot$token/$method") {
+                    contentType(ContentType.Application.Json)
+                    configure()
+                }
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                throw TelegramUnreachableException(method, e)
+            }
 
         val reply = runCatching { response.body<Reply<R>>() }.getOrNull()
         if (reply == null || !reply.ok) {
