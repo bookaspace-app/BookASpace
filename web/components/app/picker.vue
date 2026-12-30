@@ -16,7 +16,8 @@ defineOptions({ inheritAttrs: false })
 const props = defineProps<{
   /** What to pick from: names, or names with what each is known by, or groups of them */
   items: string[] | Option[] | Group[]
-  multiple?: M
+  /** `| false` so that Vue knows it for a boolean, and a bare `multiple` is true rather than an empty string */
+  multiple?: M | false
   placeholder?: string
   /** An icon in front, such as `lucide:building-2` */
   icon?: string

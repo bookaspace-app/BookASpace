@@ -327,12 +327,11 @@ async function confirmDelete() {
             name="teamIds"
             :description="teamItems.length ? undefined : 'There are no teams yet, so only admins can book it. Add teams first if you want other members to book.'"
           >
-            <!-- `multiple` by itself reaches it as an empty string, as its type depends on a generic, and that counts as not -->
             <AppPicker
               v-bind="control"
               v-model="state.teamIds"
               :items="teamItems"
-              :multiple="true"
+              multiple
               placeholder="No team"
             />
           </AppField>
