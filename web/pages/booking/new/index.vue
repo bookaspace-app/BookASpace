@@ -202,12 +202,20 @@ function onReady({ view }: { view: { scrollToCurrentTime: () => void } }) {
   calendarReady.value = true
 }
 
+// Half an hour has room for one line, above the bar it is resized by
+function isShort({ start, end }: { start: Date, end: Date }) {
+  return end.getTime() - start.getTime() <= 30 * 60 * 1000
+}
+
+// Along the top, as what is pressed next is along the bottom
+const notice = { duration: 3000, position: 'top-center' } as const
+
 function selectWholeDay() {
   if (!selection.value) return
 
   const { start, end } = wholeDay(selection.value.start)
   if (end <= start) {
-    toast.warning('Cannot select full day', { description: 'This day has already ended. Please select a future date to book the entire day.', duration: 3000 })
+    toast.warning('Cannot select full day', { description: 'This day has already ended. Please select a future date to book the entire day.', ...notice })
     return
   }
 
@@ -217,7 +225,7 @@ function selectWholeDay() {
 function hasRoomFor(count: number) {
   if (basket.slots.value.length + count <= MAX_BATCH_SLOTS) return true
 
-  toast.warning(`You can book up to ${MAX_BATCH_SLOTS} slots at a time.`, { duration: 3000 })
+  toast.warning(`You can book up to ${MAX_BATCH_SLOTS} slots at a time.`, notice)
   return false
 }
 
@@ -232,7 +240,7 @@ function onBuilderAdd(slots: NewBookingSlot[]) {
   if (!hasRoomFor(slots.length)) return
 
   basket.add(slots)
-  toast.success(`Added ${slots.length} ${slots.length === 1 ? 'slot' : 'slots'} to your list`, { duration: 3000 })
+  toast.success(`Added ${slots.length} ${slots.length === 1 ? 'slot' : 'slots'} to your list`, notice)
 }
 
 function removeFromList(index: number) {
@@ -487,10 +495,15 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
               </p>
             </template>
             <template v-else>
-              <p class="vuecal__event-title tabular-nums">
+              <p
+                class="vuecal__event-title tabular-nums"
+                :class="{ truncate: isShort(event) }"
+              >
                 {{ timesOf(event) }}
               </p>
-              <p>{{ event.title }}</p>
+              <p v-if="!isShort(event)">
+                {{ event.title }}
+              </p>
             </template>
           </template>
         </VueCal>
