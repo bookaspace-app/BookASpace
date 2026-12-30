@@ -50,7 +50,9 @@ export default defineNuxtConfig({
         { name: 'description', content: site.description },
         { name: 'application-name', content: site.name },
         { name: 'apple-mobile-web-app-title', content: site.name },
-        { name: 'theme-color', content: '#f97316' },
+        // The paper it is drawn on, by day and by night (--background in assets/css/main.css)
+        { name: 'theme-color', content: '#f1f4f7', media: '(prefers-color-scheme: light)' },
+        { name: 'theme-color', content: '#0d1a3a', media: '(prefers-color-scheme: dark)' },
         { name: 'format-detection', content: 'telephone=no' },
         { property: 'og:site_name', content: site.name },
         { property: 'og:type', content: 'website' },

@@ -6,6 +6,7 @@
     stroke="#15203d"
     stroke-width="2"
     stroke-linejoin="miter"
+    stroke-miterlimit="2"
   >
     <path
       d="M24 2l6 6v22l-6-6z"
