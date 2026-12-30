@@ -57,56 +57,67 @@ function hide() {
     v-if="shown"
     aria-label="Set up your organization"
     data-testid="setup-checklist"
+    class="border-2 border-ink bg-card"
   >
-    <UPageCard
-      title="Set up your organization"
-      description="Things to finish before members can start booking."
-      variant="subtle"
-    >
-      <ol class="space-y-3">
-        <li
-          v-for="step in steps"
-          :key="step.id"
-          class="flex items-start gap-3"
-          :data-step="step.id"
-          :data-done="step.done"
+    <div class="flex items-start justify-between gap-3 border-b-2 border-ink p-4 sm:px-5">
+      <div>
+        <h2 class="type-title text-lg">
+          Set up your organization
+        </h2>
+        <p class="mt-1 text-sm text-muted-foreground">
+          Things to finish before members can start booking.
+        </p>
+      </div>
+      <Button
+        variant="ghost"
+        size="sm"
+        class="-me-2 -mt-1"
+        @click="hide"
+      >
+        Hide this
+      </Button>
+    </div>
+
+    <ol class="divide-y divide-border">
+      <li
+        v-for="step in steps"
+        :key="step.id"
+        class="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap sm:px-5"
+        :data-step="step.id"
+        :data-done="step.done"
+      >
+        <!-- A box to tick -->
+        <span
+          class="flex size-6 shrink-0 items-center justify-center self-start border-2"
+          :class="step.done ? 'border-success bg-success text-success-foreground' : 'border-ink'"
         >
           <Icon
-            :name="step.done ? 'lucide:circle-check' : 'lucide:circle'"
-            class="mt-0.5 size-5 shrink-0"
-            :class="step.done ? 'text-success' : 'text-muted-foreground'"
+            v-if="step.done"
+            name="lucide:check"
+            class="size-4"
           />
-          <div class="min-w-0 flex-1">
-            <p
-              class="font-medium"
-              :class="step.done ? 'text-muted-foreground line-through' : 'text-foreground'"
-            >
-              {{ step.title }}
-            </p>
-            <p class="text-sm text-muted-foreground">
-              {{ step.description }}
-            </p>
-          </div>
-          <UButton
-            v-if="!step.done"
-            :to="step.to"
-            :label="step.action"
-            size="sm"
-            color="neutral"
-            variant="subtle"
-          />
-        </li>
-      </ol>
-
-      <template #footer>
-        <UButton
-          label="Hide this"
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          @click="hide"
-        />
-      </template>
-    </UPageCard>
+        </span>
+        <div class="min-w-0 flex-1 max-sm:basis-[calc(100%-2.5rem)]">
+          <p
+            class="font-semibold"
+            :class="step.done && 'text-muted-foreground line-through'"
+          >
+            {{ step.title }}
+          </p>
+          <p class="mt-0.5 text-sm text-muted-foreground">
+            {{ step.description }}
+          </p>
+        </div>
+        <Button
+          v-if="!step.done"
+          variant="secondary"
+          size="sm"
+          class="max-sm:ms-10"
+          as-child
+        >
+          <NuxtLink :to="step.to">{{ step.action }}</NuxtLink>
+        </Button>
+      </li>
+    </ol>
   </section>
 </template>

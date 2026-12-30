@@ -16,8 +16,9 @@ const basket = useTenantBasket()
 const now = useNow({ interval: 60_000 })
 
 const selectedFacilities = ref<string[]>([])
-// shallowRef keeps the DateValue class types intact for UCalendar
+// shallowRef keeps the DateValue class types intact for the calendar
 const selectedDays = shallowRef<DateValue[]>([])
+const daysLabel = useId()
 const allDay = ref(true)
 const from = ref('08:00')
 const to = ref('12:00')
@@ -86,147 +87,187 @@ function close() {
 </script>
 
 <template>
-  <USlideover
-    v-model:open="open"
-    title="Book multiple facilities or days"
-    description="Reserve multiple slots at once with a shared event name and point of contact."
-    :ui="{ content: 'max-w-lg', body: 'space-y-6' }"
-  >
-    <template #body>
-      <UFormField
-        label="Facilities"
-        name="builder-facilities"
-      >
-        <USelectMenu
-          v-model="selectedFacilities"
-          :items="facilityMenuItems(facilities)"
-          value-key="value"
-          multiple
-          placeholder="Choose facilities"
-          icon="lucide:building-2"
-          class="w-full"
-        />
-      </UFormField>
+  <Sheet v-model:open="open">
+    <SheetContent class="w-full gap-0 sm:max-w-lg">
+      <SheetHeader class="gap-2 border-b-2 border-ink bg-card p-4 pe-14 sm:p-5 sm:pe-14">
+        <SheetTitle class="type-title text-xl">
+          Book multiple facilities or days
+        </SheetTitle>
+        <SheetDescription>Reserve multiple slots at once with a shared event name and point of contact.</SheetDescription>
+      </SheetHeader>
 
-      <UFormField
-        label="Days"
-        :hint="selectedDays.length ? `${selectedDays.length} selected` : undefined"
-      >
-        <div class="border border-border p-2">
-          <UCalendar
+      <div class="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-5">
+        <AppField
+          v-slot="{ control }"
+          label="Facilities"
+        >
+          <AppPicker
+            v-bind="control"
+            v-model="selectedFacilities"
+            :items="facilityMenuItems(facilities)"
+            multiple
+            placeholder="Choose facilities"
+            icon="lucide:building-2"
+            class="w-full"
+          />
+        </AppField>
+
+        <Field :aria-labelledby="daysLabel">
+          <div class="flex items-baseline justify-between gap-2">
+            <FieldTitle
+              :id="daysLabel"
+              class="font-semibold"
+            >
+              Days
+            </FieldTitle>
+            <span
+              v-if="selectedDays.length"
+              class="text-sm text-muted-foreground tabular-nums"
+            >{{ selectedDays.length }} selected</span>
+          </div>
+          <Calendar
             v-model="selectedDays"
             multiple
             :min-value="minDate"
-            class="w-full"
+            class="border-2 border-ink bg-card"
+          />
+        </Field>
+
+        <div class="space-y-5">
+          <AppSwitchField
+            v-model="allDay"
+            label="All day"
+            description="Midnight to midnight"
+          />
+
+          <div
+            v-if="!allDay"
+            class="grid grid-cols-2 items-start gap-4"
+          >
+            <AppField
+              v-slot="{ control }"
+              label="From"
+            >
+              <Select v-model="from">
+                <SelectTrigger
+                  v-bind="control"
+                  :aria-invalid="!!timeError || undefined"
+                  class="w-full tabular-nums"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="time in fromTimes"
+                    :key="time.value"
+                    :value="time.value"
+                  >
+                    {{ time.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </AppField>
+            <AppField
+              v-slot="{ control }"
+              label="To"
+              :error="timeError"
+            >
+              <Select v-model="to">
+                <SelectTrigger
+                  v-bind="control"
+                  class="w-full tabular-nums"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="time in toTimes"
+                    :key="time.value"
+                    :value="time.value"
+                  >
+                    {{ time.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </AppField>
+          </div>
+
+          <AppSwitchField
+            v-if="hasConsecutiveDays"
+            v-model="split"
+            label="Split multi-day bookings"
+            :description="split
+              ? 'Each day is booked separately.'
+              : allDay
+                ? 'Consecutive days are booked as one continuous booking.'
+                : 'Consecutive days are booked as one continuous booking, from the start time on the first day to the end time on the last.'"
           />
         </div>
-      </UFormField>
 
-      <div class="space-y-4">
-        <USwitch
-          v-model="allDay"
-          label="All day"
-          description="Midnight to midnight"
-        />
+        <!-- What all of that comes to -->
+        <section class="space-y-3">
+          <div class="flex items-baseline justify-between gap-2">
+            <h3 class="type-title">
+              {{ preview.length }} {{ preview.length === 1 ? 'booking' : 'bookings' }}
+            </h3>
+            <span
+              v-if="clashCount"
+              class="text-sm font-semibold text-destructive"
+            >{{ clashCount === 1 ? '1 conflicting slot' : `${clashCount} conflicting slots` }}</span>
+          </div>
 
-        <div
-          v-if="!allDay"
-          class="grid grid-cols-2 gap-3"
-        >
-          <UFormField
-            label="From"
-            :error="timeError ? true : undefined"
+          <p
+            v-if="!preview.length"
+            class="hatched border-2 border-dashed border-muted-foreground px-4 py-6 text-center text-sm"
           >
-            <USelect
-              v-model="from"
-              :items="fromTimes"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
-            label="To"
-            :error="timeError"
-          >
-            <USelect
-              v-model="to"
-              :items="toTimes"
-              class="w-full"
-            />
-          </UFormField>
-        </div>
+            <span class="bg-background px-1.5 py-0.5 box-decoration-clone">Select at least one facility and date to preview slots.</span>
+          </p>
 
-        <USwitch
-          v-if="hasConsecutiveDays"
-          v-model="split"
-          label="Split multi-day bookings"
-          :description="split
-            ? 'Each day is booked separately.'
-            : allDay
-              ? 'Consecutive days are booked as one continuous booking.'
-              : 'Consecutive days are booked as one continuous booking, from the start time on the first day to the end time on the last.'"
-        />
+          <TenantSlotList
+            v-else
+            :slots="preview"
+            :facilities="facilities?.map(f => ({ id: f.id, name: f.name })) ?? []"
+            :clashes="clashes"
+            :offset="basket.slots.value.length"
+            class="border-2 border-ink bg-card"
+          />
+
+          <p
+            v-if="plan.skipped"
+            class="text-sm text-muted-foreground"
+          >
+            {{ plan.skipped }} {{ plan.skipped === 1 ? 'past slot was' : 'past slots were' }} excluded.
+          </p>
+
+          <Alert
+            v-if="overLimit"
+            variant="warning"
+          >
+            <Icon name="lucide:triangle-alert" />
+            <AlertTitle>You can book up to {{ MAX_BATCH_SLOTS }} slots per booking.</AlertTitle>
+            <AlertDescription v-if="basket.slots.value.length">
+              You already have {{ basket.slots.value.length }} selected in your list.
+            </AlertDescription>
+          </Alert>
+        </section>
       </div>
 
-      <div class="space-y-2">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-semibold text-foreground">
-            {{ preview.length }} {{ preview.length === 1 ? 'booking' : 'bookings' }}
-          </h3>
-          <span
-            v-if="clashCount"
-            class="text-xs text-destructive"
-          >{{ clashCount === 1 ? '1 conflicting slot' : `${clashCount} conflicting slots` }}</span>
-        </div>
-
-        <p
-          v-if="!preview.length"
-          class="text-sm text-muted-foreground"
-        >
-          Select at least one facility and date to preview slots.
-        </p>
-
-        <TenantSlotList
-          v-else
-          :slots="preview"
-          :facilities="facilities?.map(f => ({ id: f.id, name: f.name })) ?? []"
-          :clashes="clashes"
-          :offset="basket.slots.value.length"
-          class="max-h-72 overflow-y-auto border border-border px-2"
-        />
-
-        <p
-          v-if="plan.skipped"
-          class="text-xs text-muted-foreground"
-        >
-          {{ plan.skipped }} {{ plan.skipped === 1 ? 'past slot was' : 'past slots were' }} excluded.
-        </p>
-
-        <UAlert
-          v-if="overLimit"
-          color="warning"
-          variant="subtle"
-          icon="lucide:triangle-alert"
-          :title="`You can book up to ${MAX_BATCH_SLOTS} slots per booking.`"
-          :description="basket.slots.value.length ? `You already have ${basket.slots.value.length} selected in your list.` : undefined"
-        />
-      </div>
-    </template>
-
-    <template #footer>
-      <div class="flex w-full justify-end gap-2">
-        <UButton
-          label="Cancel"
-          color="neutral"
-          variant="outline"
-          @click="close"
-        />
-        <UButton
-          :label="preview.length ? `Add ${preview.length} to list` : 'Add to list'"
-          icon="lucide:list-plus"
+      <SheetFooter class="flex-row gap-3 border-t-2 border-ink bg-card pe-5 pb-5 sm:px-5">
+        <Button
+          class="flex-1"
           :disabled="!preview.length || overLimit"
           @click="add"
-        />
-      </div>
-    </template>
-  </USlideover>
+        >
+          <Icon name="lucide:list-plus" />
+          {{ preview.length ? `Add ${preview.length} to list` : 'Add to list' }}
+        </Button>
+        <Button
+          variant="outline"
+          @click="close"
+        >
+          Cancel
+        </Button>
+      </SheetFooter>
+    </SheetContent>
+  </Sheet>
 </template>

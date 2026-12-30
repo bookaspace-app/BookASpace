@@ -28,10 +28,10 @@ const titles: Record<BookingHint, string> = {
     aria-live="polite"
     aria-labelledby="booking-hint-title"
     data-testid="booking-hint"
-    class="pointer-events-auto flex w-full max-w-md gap-3 border border-border bg-card p-3 shadow-lg"
+    class="stacked pointer-events-auto flex w-full max-w-md gap-3 bg-popover p-3 text-popover-foreground"
   >
-    <div class="relative hidden h-24 w-16 shrink-0 overflow-hidden border border-border bg-muted/50 min-[400px]:block">
-      <div class="absolute inset-x-3 top-3 bottom-5">
+    <div class="relative hidden w-18 shrink-0 overflow-hidden border-2 border-ink bg-card min-[400px]:block">
+      <div class="absolute inset-x-3 top-3 bottom-8">
         <BookingHelpGesture :touch="props.touch" />
       </div>
     </div>
@@ -40,38 +40,38 @@ const titles: Record<BookingHint, string> = {
       <div class="flex items-start justify-between gap-2">
         <h2
           id="booking-hint-title"
-          class="text-sm font-semibold text-foreground"
+          class="type-title pt-1"
         >
           {{ titles[props.hint] }}
         </h2>
-        <UButton
-          icon="lucide:x"
-          color="neutral"
+        <Button
           variant="ghost"
-          size="xs"
+          size="icon-sm"
           aria-label="Close"
-          class="-me-1 -mt-1"
           @click="emit('close')"
-        />
+        >
+          <Icon name="lucide:x" />
+        </Button>
       </div>
-      <p class="text-sm text-muted-foreground">
+      <p class="mt-1 text-sm">
         {{ bookingHintText(props.hint, props.touch) }}
       </p>
-      <div class="mt-2 flex flex-wrap gap-1.5">
-        <UButton
-          label="Show me"
-          icon="lucide:play"
-          size="xs"
+      <div class="mt-3 mb-1 flex flex-wrap gap-2.5">
+        <Button
+          size="sm"
           @click="emit('tour')"
-        />
-        <UButton
-          label="Pick times from a list"
-          icon="lucide:list"
-          color="neutral"
+        >
+          <Icon name="lucide:play" />
+          Show me
+        </Button>
+        <Button
           variant="outline"
-          size="xs"
+          size="sm"
           @click="emit('list')"
-        />
+        >
+          <Icon name="lucide:list" />
+          Pick times from a list
+        </Button>
       </div>
     </div>
   </section>

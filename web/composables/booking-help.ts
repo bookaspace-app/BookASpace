@@ -44,7 +44,7 @@ export type BookingTourStep = 'facility' | 'day' | 'pick' | 'adjust' | 'summary'
 
 /**
  * The steps where the calendar is used, not only looked at. driver.js swallows a press that ends on its overlay, which a drag can easily do,
- * and vue-cal would never hear that it ended: while these are on, presses go through the overlay (see main.css).
+ * and vue-cal would never hear that it ended: while these are on, presses go through the overlay (see driver.css).
  */
 const handsOn = new Set<BookingTourStep>(['pick', 'adjust'])
 
@@ -93,7 +93,7 @@ export function useBookingTour(options: {
           description: touch ? howToPick.touch : howToPick.mouse,
           // It goes on by itself when a time is picked. Until then the button skips what is about the time picked.
           onPopoverRender: (popover) => {
-            popover.nextButton.innerHTML = selected.value ? 'Next &rarr;' : 'Skip'
+            popover.nextButton.textContent = selected.value ? 'Next' : 'Skip'
           },
           onNextClick: () => selected.value ? tour?.moveNext() : tour?.moveTo(indexOf('multiple')),
         },
@@ -138,6 +138,12 @@ export function useBookingTour(options: {
     tour = driver({
       showProgress: true,
       stagePadding: 6,
+      stageRadius: 0,
+      overlayColor: '#0a1530',
+      overlayOpacity: 0.65,
+      nextBtnText: 'Next',
+      prevBtnText: 'Previous',
+      doneBtnText: 'Done',
       steps: list.map(([, s]) => s),
       onHighlightStarted: () => {
         step.value = ids[tour?.getActiveIndex() ?? -1]
@@ -173,7 +179,7 @@ export function useBookingTour(options: {
       }
       else if (step.value === 'adjust') {
         // vue-cal may draw it as another element, which is then pointed at instead. (It also takes off what driver.js marks it with, so what
-        // lets it still be pressed is in main.css.)
+        // lets it still be pressed is in driver.css.)
         if (picked() === tour?.getActiveElement()) {
           tour?.refresh()
         }
