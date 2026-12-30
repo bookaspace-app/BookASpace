@@ -16,36 +16,41 @@ function hide() {
     v-if="shown"
     aria-label="New here?"
     data-testid="welcome"
+    class="flex flex-wrap items-center gap-x-8 gap-y-4 border-2 border-ink bg-card p-4 sm:p-5"
   >
-    <UPageCard
-      title="New here?"
-      description="Drag out a time slot on the calendar to reserve a facility, or take a quick tour to see how it works."
-      icon="lucide:sparkles"
-      variant="subtle"
-    >
-      <div class="flex flex-wrap gap-2">
-        <UButton
-          :to="{ path: path('book'), state: { tour: true } }"
-          label="Walk me through it"
-          icon="lucide:route"
-          size="sm"
-        />
-        <UButton
-          :to="path('guide')"
-          label="How to book"
-          icon="lucide:book-open"
-          size="sm"
-          color="neutral"
-          variant="subtle"
-        />
-        <UButton
-          label="Hide this"
-          size="sm"
-          color="neutral"
-          variant="ghost"
-          @click="hide"
-        />
-      </div>
-    </UPageCard>
+    <div class="min-w-64 flex-1">
+      <h2 class="type-title text-lg">
+        New here?
+      </h2>
+      <p class="mt-1 max-w-prose text-sm text-muted-foreground">
+        Drag out a time slot on the calendar to reserve a facility, or take a quick tour to see how it works.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <Button
+        variant="outline"
+        as-child
+      >
+        <NuxtLink :to="{ path: path('book'), state: { tour: true } }">
+          <Icon name="lucide:route" />
+          Walk me through it
+        </NuxtLink>
+      </Button>
+      <Button
+        variant="secondary"
+        as-child
+      >
+        <NuxtLink :to="path('guide')">
+          <Icon name="lucide:book-open" />
+          How to book
+        </NuxtLink>
+      </Button>
+      <Button
+        variant="ghost"
+        @click="hide"
+      >
+        Hide this
+      </Button>
+    </div>
   </section>
 </template>
