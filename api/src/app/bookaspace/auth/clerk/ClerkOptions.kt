@@ -23,6 +23,9 @@ class ClerkOptions(
 ) {
     val enabled: Boolean get() = !issuer.isNullOrBlank()
 
+    /** [issuer] as tokens have it, without a slash at the end. Only with Clerk turned on. */
+    val issuerUrl: String get() = issuer!!.trimEnd('/')
+
     val authorizedPartyList: List<String> get() = authorizedParties.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
     init {

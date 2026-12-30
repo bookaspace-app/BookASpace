@@ -31,6 +31,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
@@ -87,9 +88,15 @@ class McpTests {
 
     private class Outcome(val refused: Boolean, val text: String, val content: JsonObject?)
 
-    /** Runs a tool as the person with the Clerk user ID. */
-    private suspend fun call(userId: String, tool: String, arguments: JsonObjectBuilder.() -> Unit = {}): Outcome {
-        val response = modern(factory.clerk.accessToken(userId), "tools/call", tool) { putJsonObject("arguments", arguments) }
+    /** Runs a tool as the person with the Clerk user ID, in [org] if it is given. */
+    private suspend fun call(userId: String, tool: String, org: TestOrg?, arguments: JsonObjectBuilder.() -> Unit): Outcome {
+        val response =
+            modern(factory.clerk.accessToken(userId), "tools/call", tool) {
+                putJsonObject("arguments") {
+                    if (org != null) put("organization", org.slug)
+                    arguments()
+                }
+            }
         assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
         val result = response.json().jsonObject.getValue("result").jsonObject
         return Outcome(
@@ -99,14 +106,14 @@ class McpTests {
         )
     }
 
-    private suspend fun done(userId: String, tool: String, arguments: JsonObjectBuilder.() -> Unit = {}): JsonObject {
-        val outcome = call(userId, tool, arguments)
+    private suspend fun done(userId: String, tool: String, org: TestOrg? = null, arguments: JsonObjectBuilder.() -> Unit = {}): JsonObject {
+        val outcome = call(userId, tool, org, arguments)
         assertFalse(outcome.refused, outcome.text)
         return outcome.content!!
     }
 
-    private suspend fun refused(userId: String, tool: String, arguments: JsonObjectBuilder.() -> Unit = {}): String {
-        val outcome = call(userId, tool, arguments)
+    private suspend fun refused(userId: String, tool: String, org: TestOrg? = null, arguments: JsonObjectBuilder.() -> Unit = {}): String {
+        val outcome = call(userId, tool, org, arguments)
         assertTrue(outcome.refused, outcome.text)
         assertNull(outcome.content)
         return outcome.text
@@ -140,8 +147,7 @@ class McpTests {
     private fun at(day: Int, hour: Int): String = BookingTimes.json(BookingTimes.midnight(day).plusHours(hour.toLong()))
 
     private suspend fun book(userId: String, org: TestOrg, facility: UUID, day: Int = 2, from: Int = 9, to: Int = 10): JsonObject =
-        done(userId, "create_bookings") {
-            put("organization", org.slug)
+        done(userId, "create_bookings", org) {
             put("title", "Practice")
             put("description", "Bring water")
             put("contactName", "Sam")
@@ -246,6 +252,29 @@ class McpTests {
     }
 
     @Test
+    fun `What a tool takes is described from what it reads`() = runBlocking {
+        val tools = modern(factory.clerk.accessToken("user_mcp_schemas"), "tools/list").json().jsonObject.getValue("result").jsonObject.list("tools")
+        val schemas = tools.associate { it.text("name") to it.getValue("inputSchema").jsonObject }
+        fun JsonObject.required() = this["required"]?.jsonArray?.map { it.jsonPrimitive.content }
+
+        assertEquals(null, schemas.getValue("list_organizations").required())
+        assertEquals(listOf("organization"), schemas.getValue("list_bookings").required())
+        assertEquals(listOf("organization", "bookingId"), schemas.getValue("update_booking").required())
+
+        val slot = schemas.getValue("create_bookings").getValue("properties").jsonObject.getValue("slots").jsonObject.getValue("items").jsonObject
+        assertEquals(listOf("facilityId", "startDateTime", "endDateTime"), slot.required())
+        val slotProperties = slot.getValue("properties").jsonObject
+        assertEquals("uuid", slotProperties.getValue("facilityId").jsonObject.text("format"))
+        assertEquals("date-time", slotProperties.getValue("startDateTime").jsonObject.text("format"))
+
+        // Null is not offered: it would look like a way to clear something, and it leaves it as it is
+        for ((name, property) in schemas.values.flatMap { it.getValue("properties").jsonObject.entries }) {
+            assertTrue(property.jsonObject.getValue("type") is JsonPrimitive, name)
+            assertTrue(property.jsonObject.text("description").isNotEmpty(), name)
+        }
+    }
+
+    @Test
     fun `A client of an earlier version connects the way it knows, and gets no nulls`() = runBlocking {
         val token = factory.clerk.accessToken("user_mcp_earlier")
 
@@ -289,7 +318,7 @@ class McpTests {
         assertEquals(listOf("true", "false"), organizations.map { it.text("canUse") })
         assertEquals("Asia/Singapore", organizations.first().text("timeZone"))
         assertEquals("30", organizations.first().text("slotMinutes"))
-        assertEquals(listOf("Court"), done(person, "list_facilities") { put("organization", org.slug) }.list("facilities").map { it.text("name") })
+        assertEquals(listOf("Court"), done(person, "list_facilities", org).list("facilities").map { it.text("name") })
     }
 
     @Test
@@ -304,8 +333,7 @@ class McpTests {
         assertEquals(at(2, 9), booking.text("startDateTime"))
 
         // What is left out stays as it is, and an empty text clears it
-        val renamed = done(person, "update_booking") {
-            put("organization", org.slug)
+        val renamed = done(person, "update_booking", org) {
             put("bookingId", id)
             put("title", "Match")
             put("contactName", "")
@@ -315,20 +343,19 @@ class McpTests {
         assertNull(renamed["contactName"])
         assertEquals(at(2, 9), renamed.text("startDateTime"))
 
-        val longer = done(person, "update_booking") {
-            put("organization", org.slug)
+        val longer = done(person, "update_booking", org) {
             put("bookingId", id)
             put("endDateTime", at(2, 11))
         }
         assertEquals(at(2, 9) to at(2, 11), longer.text("startDateTime") to longer.text("endDateTime"))
         assertEquals("Match", longer.text("title"))
 
-        assertEquals(listOf(id), done(person, "list_bookings") { put("organization", org.slug); put("mine", true) }.list("bookings").map { it.text("id") })
-        assertEquals("Match", done(person, "get_booking") { put("organization", org.slug); put("bookingId", id) }.text("title"))
+        assertEquals(listOf(id), done(person, "list_bookings", org) { put("mine", true) }.list("bookings").map { it.text("id") })
+        assertEquals("Match", done(person, "get_booking", org) { put("bookingId", id) }.text("title"))
 
-        assertEquals(id, done(person, "cancel_booking") { put("organization", org.slug); put("bookingId", id) }.text("cancelledBookingId"))
-        assertEquals(0, done(person, "list_bookings") { put("organization", org.slug) }.list("bookings").size)
-        assertTrue("booking-unknown" in refused(person, "get_booking") { put("organization", org.slug); put("bookingId", id) })
+        assertEquals(id, done(person, "cancel_booking", org) { put("bookingId", id) }.text("cancelledBookingId"))
+        assertEquals(0, done(person, "list_bookings", org).list("bookings").size)
+        assertTrue("booking-unknown" in refused(person, "get_booking", org) { put("bookingId", id) })
     }
 
     @Test
@@ -342,12 +369,12 @@ class McpTests {
         val late = book(person, org, court, day = 60).text("id")
 
         suspend fun listed(arguments: JsonObjectBuilder.() -> Unit) =
-            done(person, "list_bookings") { put("organization", org.slug); arguments() }.list("bookings").map { it.text("id") }
+            done(person, "list_bookings", org) { arguments() }.list("bookings").map { it.text("id") }
 
         assertEquals(listOf(soon, other), listed {})
         assertEquals(listOf(soon), listed { put("facilityId", court.toString()) })
         assertEquals(listOf(late), listed { put("from", at(50, 0)); put("to", at(70, 0)) })
-        assertTrue("window-too-large" in refused(person, "list_bookings") { put("organization", org.slug); put("from", at(0, 0)); put("to", at(100, 0)) })
+        assertTrue("window-too-large" in refused(person, "list_bookings", org) { put("from", at(0, 0)); put("to", at(100, 0)) })
     }
 
     @Test
@@ -359,7 +386,7 @@ class McpTests {
         val taken = book(person, org, court).text("id")
 
         suspend fun booking(facility: UUID, day: Int, title: String = "Practice") =
-            refused(person, "create_bookings") { put("organization", org.slug); put("title", title); slot(facility, day, 9, 10) }
+            refused(person, "create_bookings", org) { put("title", title); slot(facility, day, 9, 10) }
 
         assertTrue(booking(court, 2).let { "clash" in it && taken in it })
         assertTrue("facility-forbidden" in booking(closed, 3))
@@ -368,8 +395,8 @@ class McpTests {
 
         // Somebody else's
         val stranger = org.person()
-        assertTrue("not-yours" in refused(stranger, "cancel_booking") { put("organization", org.slug); put("bookingId", taken) })
-        assertTrue("not-yours" in refused(stranger, "update_booking") { put("organization", org.slug); put("bookingId", taken); put("title", "Mine") })
+        assertTrue("not-yours" in refused(stranger, "cancel_booking", org) { put("bookingId", taken) })
+        assertTrue("not-yours" in refused(stranger, "update_booking", org) { put("bookingId", taken); put("title", "Mine") })
     }
 
     @Test
@@ -380,15 +407,15 @@ class McpTests {
         val outsider = elsewhere.person()
 
         for (tool in listOf("list_facilities", "list_bookings")) {
-            val there = refused(outsider, tool) { put("organization", org.slug) }
+            val there = refused(outsider, tool, org)
             assertEquals(there, refused(outsider, tool) { put("organization", "no-such-place") })
         }
-        assertTrue("pending" in refused(org.person(MemberStatus.Pending), "list_bookings") { put("organization", org.slug) })
-        assertTrue("organization-unknown" in refused(org.person(MemberStatus.Removed), "list_bookings") { put("organization", org.slug) })
+        assertTrue("pending" in refused(org.person(MemberStatus.Pending), "list_bookings", org))
+        assertTrue("organization-unknown" in refused(org.person(MemberStatus.Removed), "list_bookings", org))
 
         // Nor can a booking be reached through an organisation it is not in
         for (tool in listOf("get_booking", "cancel_booking", "update_booking")) {
-            assertTrue("booking-unknown" in refused(outsider, tool) { put("organization", elsewhere.slug); put("bookingId", booking) }, tool)
+            assertTrue("booking-unknown" in refused(outsider, tool, elsewhere) { put("bookingId", booking) }, tool)
         }
     }
 
@@ -397,10 +424,17 @@ class McpTests {
         val org = factory.createOrg()
         val person = org.person()
 
-        assertTrue("startDate" in refused(person, "list_bookings") { put("organization", org.slug); put("startDate", at(1, 0)) })
-        assertTrue("ISO 8601" in refused(person, "list_bookings") { put("organization", org.slug); put("from", "tomorrow") })
-        assertTrue("arguments" in refused(person, "get_booking") { put("organization", org.slug); put("bookingId", "12") })
+        assertTrue("startDate" in refused(person, "list_bookings", org) { put("startDate", at(1, 0)) })
+        assertTrue("ISO 8601" in refused(person, "list_bookings", org) { put("from", "tomorrow") })
+        assertTrue("arguments" in refused(person, "get_booking", org) { put("bookingId", "12") })
         assertTrue("organization" in refused(person, "list_bookings"))
+
+        // A slot that something was left out of says so, and not that there is no such facility
+        val incomplete = refused(person, "create_bookings", org) {
+            put("title", "Practice")
+            putJsonArray("slots") { add(buildJsonObject { put("startDateTime", at(2, 9)) }) }
+        }
+        assertTrue("facilityId" in incomplete && "endDateTime" in incomplete, incomplete)
     }
 
     private companion object {

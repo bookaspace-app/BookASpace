@@ -31,9 +31,7 @@ class ClerkAccessTokens(private val keys: JwkProvider, private val issuer: Strin
                 JWT.require(Algorithm.RSA256(key, null))
                     .withIssuer(issuer)
                     .withAudience(audience)
-                    .withClaimPresence("exp")
-                    .withClaimPresence("sub")
-                    .acceptLeeway(30)
+                    .apply { clerkTokenRules() }
                     .build()
                     .verify(sent)
             } catch (_: JWTVerificationException) {

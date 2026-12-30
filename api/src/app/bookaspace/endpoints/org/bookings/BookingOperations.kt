@@ -1,6 +1,7 @@
 package app.bookaspace.endpoints.org.bookings
 
 import app.bookaspace.app.CoreServices
+import app.bookaspace.bookings.Booking
 import app.bookaspace.bookings.BookingDetails
 import app.bookaspace.bookings.BookingRules
 import app.bookaspace.bookings.NewSlot
@@ -89,10 +90,7 @@ suspend fun CoreServices.makeBookings(context: TenantContext, request: BookingPo
  */
 suspend fun CoreServices.changeBooking(context: TenantContext, id: UUID, request: BookingPutRequest): BookingResponse? {
     val tenant = context.tenant
-    val row = tenantBookings.find(tenant.id, id) ?: return null
-
-    val bookedBy = repos.members.find(tenant.id, row.bookedByMemberId)
-    if (!BookingRules.canManage(context.member, bookedBy)) throw Refusal(403, "not-yours", "You can only change bookings made by you or your team.")
+    val row = manageableBooking(context, id, "change") ?: return null
 
     val start = request.startDateTime?.toInstant()
     val end = request.endDateTime?.toInstant()
@@ -111,13 +109,16 @@ suspend fun CoreServices.changeBooking(context: TenantContext, id: UUID, request
 
 /** Cancels a booking, which is kept. Its own booker, anyone in their team and admins can. False if there is no such booking, or somebody else cancelled it in the meantime. */
 suspend fun CoreServices.cancelBooking(context: TenantContext, id: UUID): Boolean {
-    val tenant = context.tenant
-    val row = tenantBookings.find(tenant.id, id) ?: return false
+    val row = manageableBooking(context, id, "cancel") ?: return false
+    return tenantBookings.cancel(context.tenant.id, context.member, row.id)
+}
 
-    val bookedBy = repos.members.find(tenant.id, row.bookedByMemberId)
-    if (!BookingRules.canManage(context.member, bookedBy)) throw Refusal(403, "not-yours", "You can only cancel bookings made by you or your team.")
-
-    return tenantBookings.cancel(tenant.id, context.member, row.id)
+/** The booking, if the caller can [change] it, which is a refusal if they can't. Null if there is no such booking. */
+private suspend fun CoreServices.manageableBooking(context: TenantContext, id: UUID, change: String): Booking? {
+    val booking = tenantBookings.find(context.tenant.id, id) ?: return null
+    val bookedBy = repos.members.find(context.tenant.id, booking.bookedByMemberId)
+    if (!BookingRules.canManage(context.member, bookedBy)) throw Refusal(403, "not-yours", "You can only $change bookings made by you or your team.")
+    return booking
 }
 
 private fun clean(value: String?): String? = if (value.isNullOrBlank()) null else value.trim()

@@ -6,6 +6,7 @@ import com.auth0.jwk.JwkProvider
 import com.auth0.jwk.JwkProviderBuilder
 import com.auth0.jwt.JWT
 import com.auth0.jwt.interfaces.Payload
+import com.auth0.jwt.interfaces.Verification
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
@@ -96,12 +97,9 @@ private const val SESSION_LIFETIME = 24 * 3600L
 
 private fun AuthenticationConfig.clerk(core: CoreServices) {
     val options = core.settings.clerk
-    val issuer = options.issuer!!.trimEnd('/')
     jwt(AuthProviders.CLERK) {
-        verifier(core.clerkKeys, issuer) {
-            acceptLeeway(30)
-            withClaimPresence("exp")
-            withClaimPresence("sub")
+        verifier(core.clerkKeys, options.issuerUrl) {
+            clerkTokenRules()
         }
         validate { credential ->
             val payload = credential.payload
@@ -124,9 +122,14 @@ private fun AuthenticationConfig.clerk(core: CoreServices) {
 }
 
 /** Clerk's keys, which tokens are signed with: kept for a while, and fetched again at most so often. */
-fun clerkKeys(options: ClerkOptions): JwkProvider {
-    val issuer = options.issuer!!.trimEnd('/')
-    return JwkProviderBuilder(URI(options.jwksUrl ?: "$issuer/.well-known/jwks.json").toURL()).cached(10, 24, TimeUnit.HOURS).rateLimited(10, 1, TimeUnit.MINUTES).build()
+fun clerkKeys(options: ClerkOptions): JwkProvider =
+    JwkProviderBuilder(URI(options.jwksUrl ?: "${options.issuerUrl}/.well-known/jwks.json").toURL()).cached(10, 24, TimeUnit.HOURS).rateLimited(10, 1, TimeUnit.MINUTES).build()
+
+/** What every token from Clerk has to be, whichever kind it is: for someone, and not expired (30 seconds of leeway). */
+internal fun Verification.clerkTokenRules() {
+    acceptLeeway(30)
+    withClaimPresence("exp")
+    withClaimPresence("sub")
 }
 
 private val RefusedBecause = AttributeKey<String>("bookaspace.auth.refused")

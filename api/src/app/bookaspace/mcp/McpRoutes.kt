@@ -60,7 +60,7 @@ fun Application.mcpRoutes(core: CoreServices) {
             call.respond(
                 ProtectedResource(
                     resource = options.resourceUrl!!,
-                    authorizationServers = listOf(core.settings.clerk.issuer!!.trimEnd('/')),
+                    authorizationServers = listOf(core.settings.clerk.issuerUrl),
                     scopesSupported = listOf(SCOPE),
                     bearerMethodsSupported = listOf("header"),
                     resourceName = "BookASpace",
@@ -92,7 +92,7 @@ private val McpAccess =
     createRouteScopedPlugin("McpAccess", ::McpAccessConfig) {
         val core = pluginConfig.core
         val options = core.settings.mcp
-        val tokens = ClerkAccessTokens(core.clerkKeys, core.settings.clerk.issuer!!.trimEnd('/'), options.resourceUrl!!)
+        val tokens = ClerkAccessTokens(core.clerkKeys, core.settings.clerk.issuerUrl, options.resourceUrl!!)
 
         onCall { call ->
             if (call.isHandled) return@onCall
