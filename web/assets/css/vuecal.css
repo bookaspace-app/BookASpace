@@ -312,6 +312,7 @@
   .vuecal__event:not(.new-booking) .vuecal__event-details {
     display: flex;
     flex-flow: column wrap;
+    column-gap: 1rem;
     height: 100%;
     overflow: hidden;
   }
