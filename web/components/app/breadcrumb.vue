@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Breadcrumb } from '~/components/ui/breadcrumb'
+
 // The way back up from a page, as its title: the last is the page itself
 defineProps<{ items: { label: string, to?: string }[] }>()
 </script>
