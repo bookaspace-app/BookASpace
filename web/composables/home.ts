@@ -7,8 +7,6 @@ export interface HomeLink {
   to: string
   /** In front of the label, such as `lucide:calendar-plus` */
   icon?: string
-  /** After it */
-  trailingIcon?: string
   /** The main one is `default`, which is what it is without */
   variant?: ButtonVariants['variant']
   /** Opened in a tab of its own */
@@ -36,9 +34,9 @@ export function useHomeLinks() {
   const primary = computed<HomeLink[]>(() => {
     if (accounts) {
       return signedIn.value
-        ? [{ label: 'Open your organizations', to: '/orgs', trailingIcon: 'lucide:arrow-right' }]
+        ? [{ label: 'Open your organizations', to: '/orgs' }]
         : [
-            { label: 'Get started', to: '/sign-up', trailingIcon: 'lucide:arrow-right' },
+            { label: 'Get started', to: '/sign-up' },
             { label: 'Sign in', to: '/sign-in', variant: 'outline' },
           ]
     }
@@ -48,19 +46,19 @@ export function useHomeLinks() {
           { label: 'Make a booking', to: '/booking/new', icon: 'lucide:calendar-plus' },
           { label: 'View bookings', to: '/booking', variant: 'outline' },
         ]
-      : [{ label: 'Log in', to: '/auth/login', trailingIcon: 'lucide:arrow-right' }]
+      : [{ label: 'Log in', to: '/auth/login' }]
   })
 
   /** The buttons in the header, which is narrower */
   const header = computed<HomeLink[]>(() => {
     if (signedIn.value) {
-      return [{ label: 'Dashboard', to: accounts ? '/orgs' : '/booking', trailingIcon: 'lucide:arrow-right' }]
+      return [{ label: 'Dashboard', to: accounts ? '/orgs' : '/booking', variant: 'outline' }]
     }
 
     return accounts
       ? [
           { label: 'Sign in', to: '/sign-in', variant: 'ghost' },
-          { label: 'Get started', to: '/sign-up' },
+          { label: 'Get started', to: '/sign-up', variant: 'outline' },
         ]
       : [{ label: 'Log in', to: '/auth/login', variant: 'outline' }]
   })

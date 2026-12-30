@@ -35,10 +35,7 @@ watch(me, async (value) => {
     class="fixed inset-0 z-50 flex items-center justify-center gap-3 bg-card text-muted-foreground"
     role="status"
   >
-    <Icon
-      name="lucide:loader-circle"
-      class="size-5 animate-spin"
-    />
+    <Spinner class="size-5" />
     <span>Finding your organizations...</span>
   </div>
 </template>
