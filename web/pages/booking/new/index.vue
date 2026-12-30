@@ -494,7 +494,7 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
               name="lucide:chevron-left"
               class="size-5"
             />
-            <span class="sr-only">Previous</span>
+            <span class="sr-only">Earlier dates</span>
           </template>
 
           <template #next-button>
@@ -502,7 +502,7 @@ function onViewChange({ start, id }: { start: Date, id: string }) {
               name="lucide:chevron-right"
               class="size-5"
             />
-            <span class="sr-only">Next</span>
+            <span class="sr-only">Later dates</span>
           </template>
 
           <template #schedule-heading="{ schedule }">
