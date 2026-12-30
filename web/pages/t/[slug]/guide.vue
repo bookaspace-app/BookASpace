@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { assistantsFor } from '~/lib/ai-assistants'
+
 definePageMeta({
   layout: 'tenant',
 })
@@ -41,6 +43,10 @@ const afterwards = computed(() => [
     to: '/account',
   },
 ])
+
+// Somebody who is signed in doesn't see the home page, which says this too
+const { mcpUrl } = useRuntimeConfig().public
+const assistants = mcpUrl ? assistantsFor(mcpUrl) : []
 
 // How many times the drawing of a drag has been asked for again
 const plays = ref(0)
@@ -234,6 +240,43 @@ const plays = ref(0)
             </NuxtLink>
           </li>
         </ul>
+      </section>
+
+      <section
+        v-if="mcpUrl"
+        aria-labelledby="guide-assistant"
+      >
+        <h2
+          id="guide-assistant"
+          class="type-title text-xl"
+        >
+          Book from an AI assistant
+        </h2>
+        <p class="mt-1.5 max-w-prose text-sm text-pretty text-muted-foreground">
+          Connect your assistant to your account, then ask it what is free, or to make, change or cancel a booking. It can only do what you can do yourself. Check what it is about to do before you approve it.
+        </p>
+        <Accordion
+          type="single"
+          collapsible
+          class="mt-3 border-t border-border"
+        >
+          <AccordionItem
+            v-for="assistant in assistants"
+            :key="assistant.name"
+            :value="assistant.name"
+            class="border-b border-border"
+          >
+            <AccordionTrigger class="py-3 font-semibold hover:underline hover:decoration-primary hover:decoration-2 hover:underline-offset-4">
+              {{ assistant.name }}
+            </AccordionTrigger>
+            <AccordionContent class="max-w-prose text-muted-foreground">
+              <AssistantSteps
+                :steps="assistant.steps"
+                :note="assistant.note"
+              />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       </section>
 
       <div class="flex flex-wrap items-center justify-between gap-4">

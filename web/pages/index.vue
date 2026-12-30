@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { HomeLink } from '~/composables/home'
+import type { Assistant } from '~/lib/ai-assistants'
+import { assistantsFor, stepsAsText } from '~/lib/ai-assistants'
 import { site } from '~/lib/site'
 
 definePageMeta({
@@ -10,7 +12,7 @@ definePageMeta({
 // and link previews. What depends on who is signed in is in useHomeLinks, and the way out for somebody signed in is only drawn in the browser.
 const accounts = usesAccounts()
 const { primary } = useHomeLinks()
-const { siteUrl } = useRuntimeConfig().public
+const { siteUrl, mcpUrl } = useRuntimeConfig().public
 
 const github: HomeLink = {
   label: 'View the code on GitHub',
@@ -147,7 +149,35 @@ const useCases = [
   },
 ]
 
-const faqs = [
+interface Faq extends Partial<Pick<Assistant, 'steps' | 'note'>> {
+  label: string
+  content?: string
+  /** For links to it */
+  id?: string
+}
+
+// Left out when there is no address to give an assistant (see nuxt.config.ts)
+const assistantFaq = 'Can I book from an AI assistant?'
+const assistantFaqs: Faq[] = mcpUrl
+  ? [
+      {
+        id: 'faq-ai',
+        label: assistantFaq,
+        content: `Yes. Book A Space works with assistants that support the Model Context Protocol (MCP), such as Claude and ChatGPT. Add ${mcpUrl} to your assistant and sign in with your Book A Space account. Then ask it what is free, or to make, change or cancel a booking.`,
+      },
+      ...assistantsFor(mcpUrl).map(({ name, steps, note }) => ({ label: `How do I add Book A Space to ${name}?`, steps, note })),
+      {
+        label: 'Can I use a different AI assistant?',
+        content: `Yes, if it supports remote MCP servers and can sign in with a client ID metadata document. Add ${mcpUrl} as a server that uses HTTP and OAuth. Assistants that need dynamic client registration cannot sign in yet.`,
+      },
+      {
+        label: 'What can an AI assistant do with my account?',
+        content: 'It can see your organizations, their facilities and their bookings, and it can make, change and cancel bookings as you. The same rules and limits apply to it as to you. It cannot manage members, teams, facilities or settings. Check what it is about to do before you approve it, because a cancelled booking cannot be restored.',
+      },
+    ]
+  : []
+
+const faqs: Faq[] = [
   {
     label: 'What is Book A Space?',
     content: 'Book A Space is an open source facility booking system for organizations that share spaces. Members see which rooms, courts and halls are free and book them online. Admins decide what can be booked and by whom. You can host it yourself or use the hosted version on its free plan.',
@@ -192,7 +222,17 @@ const faqs = [
     label: 'Can I get my data out?',
     content: 'Yes. Admins can export the organization\'s data at any time, and members can download their own.',
   },
+  ...assistantFaqs,
 ]
+const faqsPerColumn = Math.ceil(faqs.length / 2)
+
+// Those that are open
+const openFaqs = ref<string[]>([])
+function openAssistantFaq() {
+  if (!openFaqs.value.includes(assistantFaq)) {
+    openFaqs.value = [...openFaqs.value, assistantFaq]
+  }
+}
 
 // Shown by search engines as the page's title, without the name added after it (see app.vue), as it has it already
 useSeoMeta({
@@ -247,7 +287,7 @@ useHead({
           'operatingSystem': 'Any (web browser)',
           'browserRequirements': 'Requires JavaScript and a modern web browser',
           'image': `${siteUrl}/og-image.png`,
-          'featureList': [...features, ...adminTools].map(feature => feature.title),
+          'featureList': [...[...features, ...adminTools].map(feature => feature.title), ...(mcpUrl ? ['Booking from AI assistants (MCP)'] : [])],
           'isAccessibleForFree': true,
           // The hosted version's free plan
           'offers': { '@type': 'Offer', 'name': 'Free plan', 'price': '0', 'priceCurrency': 'USD', 'url': home },
@@ -270,7 +310,7 @@ useHead({
           'mainEntity': faqs.map(faq => ({
             '@type': 'Question',
             'name': faq.label,
-            'acceptedAnswer': { '@type': 'Answer', 'text': faq.content },
+            'acceptedAnswer': { '@type': 'Answer', 'text': faq.content ?? stepsAsText({ steps: faq.steps ?? [], note: faq.note }) },
           })),
         },
       ],
@@ -323,6 +363,12 @@ useHead({
             </p>
           </li>
         </ul>
+
+        <HomeAssistant
+          v-if="mcpUrl"
+          class="mt-10 lg:mt-12"
+          @connect="openAssistantFaq"
+        />
       </div>
     </section>
 
@@ -511,32 +557,41 @@ useHead({
             Frequently asked questions
           </h2>
           <p class="text-pretty text-muted-foreground lg:text-lg">
-            Pricing, hosting, setup and everyday use.
+            Pricing, hosting, setup{{ mcpUrl ? ', AI assistants' : '' }} and everyday use.
           </p>
         </div>
 
         <!-- Answers that are closed are still in the page, for search engines. Side by side, they open without moving the others. -->
         <Accordion
+          v-model="openFaqs"
           type="multiple"
           :unmount-on-hide="false"
           class="mt-6 grid gap-x-12 lg:mt-8 lg:grid-cols-2"
         >
           <div
-            v-for="(half, column) in [faqs.slice(0, 6), faqs.slice(6)]"
+            v-for="(half, column) in [faqs.slice(0, faqsPerColumn), faqs.slice(faqsPerColumn)]"
             :key="column"
             :class="column ? 'lg:border-t-2 lg:border-ink' : 'border-t-2 border-ink'"
           >
             <AccordionItem
               v-for="faq in half"
+              :id="faq.id"
               :key="faq.label"
               :value="faq.label"
-              class="border-b border-border"
+              class="scroll-mt-(--header-height) border-b border-border"
             >
               <AccordionTrigger class="py-3 text-base font-semibold hover:underline hover:decoration-primary hover:decoration-2 hover:underline-offset-4">
                 {{ faq.label }}
               </AccordionTrigger>
               <AccordionContent class="max-w-prose text-base text-pretty text-muted-foreground">
-                {{ faq.content }}
+                <AssistantSteps
+                  v-if="faq.steps"
+                  :steps="faq.steps"
+                  :note="faq.note"
+                />
+                <template v-else>
+                  {{ faq.content }}
+                </template>
               </AccordionContent>
             </AccordionItem>
           </div>

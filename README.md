@@ -200,7 +200,9 @@ To turn it on:
 1. In the Clerk Dashboard, under **Agents**, **MCP servers**, add the address, exactly as `MCP_RESOURCE_URL` has it (or run `clerk agents mcp configure <address>`). This makes Clerk put the address in the
    tokens (`aud`), which the API insists on, and lets assistants introduce themselves with a client ID metadata document. For older ones that can't, also turn on dynamic client registration.
 2. Set `MCP_RESOURCE_URL` on the API, and restart it. Its host has to be the one requests arrive with, so a proxy in front has to leave `Host` as it was.
-3. Check it with `clerk agents mcp check <address>`, or see that `GET /.well-known/oauth-protected-resource/mcp` names Clerk.
+3. The web app tells people how to connect an assistant, on the home page and in the guide of each organization. It gives them the API's address and `/mcp`. If yours is another, build the web app
+   with it in `NUXT_PUBLIC_MCP_URL`. If you leave MCP off, build it with `NUXT_PUBLIC_MCP_URL` empty, and it says nothing of assistants.
+4. Check it with `clerk agents mcp check <address>`, or see that `GET /.well-known/oauth-protected-resource/mcp` names Clerk.
 
 An assistant that runs in a web page (and not on its maker's servers) also needs its origin in `CORS_ORIGINS`.
 

@@ -36,6 +36,7 @@ will not match the HTML (and the build will call the API).
 |---|---|
 | The name, title, description, the picture's alt text, and where the code is on GitHub | `lib/site.ts` |
 | What every page starts with: description, Open Graph, Twitter cards, icons, the manifest | `app.head` in `nuxt.config.ts` |
+| How to connect AI assistants, which `/t/:slug/guide` shows too, with the address in `NUXT_PUBLIC_MCP_URL` (the API's and `/mcp` when it is not set, and nothing about assistants when it is empty) | `lib/ai-assistants.ts` |
 | The canonical link and `og:url` of each page, and `Page \| Book A Space` titles | `app.vue` |
 | The home page's title, `robots`, and structured data (Organization, WebSite, WebPage, WebApplication, SoftwareSourceCode, FAQPage) | `pages/index.vue` |
 | `robots.txt` and `sitemap.xml`, written when the app is built | `server/routes/` |

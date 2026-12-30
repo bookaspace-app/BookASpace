@@ -1,6 +1,6 @@
 // The home page as search engines and link previews see it: what is served, before any JavaScript runs. The page drawn in the browser is in
 // smoke.spec.ts, where somebody signed in is taken from it to where they belong.
-import { expect, test } from './support'
+import { expect, problem, test } from './support'
 
 const site = 'https://bookaspace.app'
 
@@ -38,6 +38,21 @@ test.describe('the home page, for crawlers', () => {
     expect(types).toEqual(expect.arrayContaining(['Organization', 'WebSite', 'WebPage', 'WebApplication', 'SoftwareSourceCode', 'FAQPage']))
   })
 
+  test('says how to use it from an AI assistant, with the address to give it', async ({ request }) => {
+    const html = await (await request.get('/')).text()
+
+    expect(html).toContain('Book from your AI assistant')
+    expect(html).toContain('id="faq-ai"')
+    expect(html).toContain('claude mcp add --transport http --scope user bookaspace http://localhost:5204/mcp')
+
+    const json = /<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/s.exec(html)?.[1]
+    const faq = (JSON.parse(json!)['@graph'] as { '@type': string, 'mainEntity'?: { name: string, acceptedAnswer: { text: string } }[] }[]).find(node => node['@type'] === 'FAQPage')
+    for (const name of ['Claude', 'ChatGPT', 'Claude Code', 'VS Code']) {
+      const answer = faq?.mainEntity?.find(question => question.name === `How do I add Book A Space to ${name}?`)
+      expect(answer?.acceptedAnswer.text, name).toContain('http://localhost:5204/mcp')
+    }
+  })
+
   test('robots.txt keeps crawlers out of the pages behind a sign in, and points to the sitemap', async ({ request }) => {
     const robots = await (await request.get('/robots.txt')).text()
     expect(robots).toContain('Allow: /\n')
@@ -57,4 +72,22 @@ test.describe('the home page, for crawlers', () => {
 
     expect((await request.get('/')).headers()['x-robots-tag']).toBeUndefined()
   })
+})
+
+test('the notice about AI assistants leads to the answer, and opens it', async ({ page, goto, api }) => {
+  // The test build is always signed in, and only stays on the page when who that is can't be told
+  await api({ 'GET /me': () => problem(400, []) })
+  const mismatches: string[] = []
+  page.on('console', message => /hydration/i.test(message.text()) && mismatches.push(message.text()))
+  await goto('/', { waitUntil: 'hydration' })
+
+  await page.getByRole('link', { name: 'See how to connect it' }).click()
+
+  await expect(page).toHaveURL(/#faq-ai$/)
+  await expect(page.locator('#faq-ai').getByText('sign in with your Book A Space account')).toBeVisible()
+
+  await page.getByRole('button', { name: 'How do I add Book A Space to Claude?' }).click()
+  await expect(page.getByRole('button', { name: 'Copy http://localhost:5204/mcp' })).toBeVisible()
+  // The page drawn in the browser started out the same as the one in the HTML
+  expect(mismatches).toEqual([])
 })

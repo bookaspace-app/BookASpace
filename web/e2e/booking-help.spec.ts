@@ -227,6 +227,16 @@ test.describe('how to book', () => {
     await expect(page).toHaveURL(/facility-type=Indoor/)
   })
 
+  test('says how to connect an AI assistant', async ({ page, goto, api }) => {
+    await api(table())
+    await goto('/t/acme/guide', { waitUntil: 'hydration' })
+
+    await page.getByRole('button', { name: 'Claude', exact: true }).click()
+
+    await expect(page.getByText('Add custom connector')).toBeVisible()
+    await expect(page.getByText('http://localhost:5204/mcp', { exact: true })).toBeVisible()
+  })
+
   test('is in the sidebar', async ({ page, goto, api }) => {
     await api(table())
     await goto('/t/acme', { waitUntil: 'hydration' })

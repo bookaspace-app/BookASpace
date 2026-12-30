@@ -8,6 +8,13 @@ import { privatePaths, site } from './lib/site'
 const clerkPublishableKey = process.env['NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY']
 const authMode = process.env['NUXT_PUBLIC_AUTH_MODE'] === 'test' ? 'test' : clerkPublishableKey ? 'clerk' : 'legacy'
 
+// Where the browser calls the API: `docker compose` sets services__api__http__0, and without it this is what `PORT=5204 ./kotlin run -m api` serves (HTTP only)
+const api = process.env['services__api__http__0'] || 'http://localhost:5204'
+
+// The address people give their AI assistant, which the home page and the guide only speak of if there is one. It is the API's MCP_RESOURCE_URL. Set it
+// to nothing for an API that has MCP off. It is for people with accounts, so not for the old sign in.
+const mcpUrl = authMode === 'legacy' ? '' : process.env['NUXT_PUBLIC_MCP_URL'] ?? `${api.replace(/\/+$/, '')}/mcp`
+
 // Where the site is reached, for the addresses given to search engines and link previews: the canonical link, og:url, og:image and the
 // sitemap. Set it for a build that is deployed anywhere else, such as staging.
 const siteUrl = (process.env['NUXT_PUBLIC_SITE_URL'] || 'https://bookaspace.app').replace(/\/+$/, '')
@@ -111,9 +118,9 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      // Where the browser calls the API: `docker compose` sets services__api__http__0, and without it this is what `PORT=5204 ./kotlin run -m api` serves (HTTP only)
-      api: process.env['services__api__http__0'] || 'http://localhost:5204',
+      api,
       authMode,
+      mcpUrl,
       siteUrl,
     },
   },
