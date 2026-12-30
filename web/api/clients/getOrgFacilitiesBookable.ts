@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function getOrgFacilitiesBookable<ThrowOnError extends boolean = true>(options: Options<GetOrgFacilitiesBookableOptions, ThrowOnError>): Unwrappable<RequestResult<GetOrgFacilitiesBookableResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/facilities/bookable', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgFacilitiesBookableResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/facilities/bookable', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgFacilitiesBookableResponses, ThrowOnError>>)
 }

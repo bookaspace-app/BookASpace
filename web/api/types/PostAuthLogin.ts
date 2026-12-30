@@ -10,6 +10,8 @@ export type PostAuthLoginStatus204 = unknown;
 
 export type PostAuthLoginStatus400 = Problem;
 
+export type PostAuthLoginStatus401 = unknown;
+
 export type PostAuthLoginBody = AuthLoginPostRequest;
 
 export type PostAuthLoginOptions = {
@@ -22,9 +24,10 @@ export type PostAuthLoginOptions = {
 export type PostAuthLoginResponses = {
     "204": PostAuthLoginStatus204;
     "400": PostAuthLoginStatus400;
+    "401": PostAuthLoginStatus401;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type PostAuthLoginResponse = (PostAuthLoginStatus204 | PostAuthLoginStatus400);
+export type PostAuthLoginResponse = (PostAuthLoginStatus204 | PostAuthLoginStatus400 | PostAuthLoginStatus401);

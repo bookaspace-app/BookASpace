@@ -8,10 +8,11 @@ import type { DeleteOrgInvitesByIdOptions, DeleteOrgInvitesByIdResponses } from 
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
+ * @summary Stops a link working. Those who joined with it stay. One that is already revoked keeps the time it was.
  * {@link /t/:slug/invites/:id}
  */
 export function deleteOrgInvitesById<ThrowOnError extends boolean = true>(options: Options<DeleteOrgInvitesByIdOptions, ThrowOnError>): Unwrappable<RequestResult<DeleteOrgInvitesByIdResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'DELETE', url: '/t/{slug}/invites/{id}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteOrgInvitesByIdResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'DELETE', url: '/t/{slug}/invites/{id}', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteOrgInvitesByIdResponses, ThrowOnError>>)
 }

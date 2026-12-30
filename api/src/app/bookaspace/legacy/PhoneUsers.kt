@@ -6,6 +6,7 @@ import app.bookaspace.data.Repositories
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.tenants.Tenant
+import io.ktor.openapi.JsonSchema
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.principal
 import java.util.UUID
@@ -19,6 +20,7 @@ val ApplicationCall.phone: String? get() = principal<Principal>()?.claim(PHONE_C
 
 /** A person as the phone number sign-in's endpoints show them. */
 @Serializable
+@JsonSchema.Title("User")
 class PhoneUser(
     val teamName: String?,
     val name: String,

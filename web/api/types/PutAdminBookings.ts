@@ -3,13 +3,14 @@
 * Do not edit manually.
 */
 
-import type { AdminBookingsPutRequest } from './AdminBookingsPutRequest'
 import type { Booking } from './Booking'
+import type { BookingPutRequest } from './BookingPutRequest'
+import type { Problem } from './Problem'
 
 export type PutAdminBookingsPath = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
@@ -17,7 +18,11 @@ export type PutAdminBookingsPath = {
 
 export type PutAdminBookingsStatus200 = Booking;
 
-export type PutAdminBookingsBody = AdminBookingsPutRequest;
+export type PutAdminBookingsStatus400 = Problem;
+
+export type PutAdminBookingsStatus401 = unknown;
+
+export type PutAdminBookingsBody = BookingPutRequest;
 
 export type PutAdminBookingsOptions = {
     body: PutAdminBookingsBody;
@@ -28,9 +33,11 @@ export type PutAdminBookingsOptions = {
 
 export type PutAdminBookingsResponses = {
     "200": PutAdminBookingsStatus200;
+    "400": PutAdminBookingsStatus400;
+    "401": PutAdminBookingsStatus401;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type PutAdminBookingsResponse = PutAdminBookingsStatus200;
+export type PutAdminBookingsResponse = (PutAdminBookingsStatus200 | PutAdminBookingsStatus400 | PutAdminBookingsStatus401);

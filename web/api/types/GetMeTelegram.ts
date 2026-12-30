@@ -9,8 +9,6 @@ export type GetMeTelegramStatus200 = MeTelegramGetResponse;
 
 export type GetMeTelegramStatus401 = unknown;
 
-export type GetMeTelegramStatus403 = unknown;
-
 export type GetMeTelegramOptions = {
     body?: never;
     path?: never;
@@ -21,10 +19,9 @@ export type GetMeTelegramOptions = {
 export type GetMeTelegramResponses = {
     "200": GetMeTelegramStatus200;
     "401": GetMeTelegramStatus401;
-    "403": GetMeTelegramStatus403;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type GetMeTelegramResponse = (GetMeTelegramStatus200 | GetMeTelegramStatus401 | GetMeTelegramStatus403);
+export type GetMeTelegramResponse = (GetMeTelegramStatus200 | GetMeTelegramStatus401);

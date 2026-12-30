@@ -9,12 +9,14 @@ import app.bookaspace.json.UuidSerializer
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.members.NotificationScope
+import io.ktor.openapi.JsonSchema
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 @Serializable
+@JsonSchema.Title("MeExportGetResponse")
 class Response(
     val generatedAt: Instant,
     val account: AccountData,
@@ -28,12 +30,15 @@ class Response(
 )
 
 @Serializable
+@JsonSchema.Title("MeExportGetAccountData")
 class AccountData(val id: UUID, val name: String?, val email: String?, val createdAt: Instant)
 
 @Serializable
+@JsonSchema.Title("MeExportGetTelegramData")
 class TelegramData(val linked: Boolean, val chatId: String?, val linkedAt: Instant?)
 
 @Serializable
+@JsonSchema.Title("MeExportGetMembershipData")
 class MembershipData(
     val organizationSlug: String,
     val organizationName: String,
@@ -48,6 +53,7 @@ class MembershipData(
 )
 
 @Serializable
+@JsonSchema.Title("MeExportGetBookingData")
 class BookingData(
     val organizationSlug: String,
     val id: UUID,
@@ -63,6 +69,7 @@ class BookingData(
 )
 
 @Serializable
+@JsonSchema.Title("MeExportGetChangeData")
 class ChangeData(
     val organizationSlug: String,
     val id: UUID,

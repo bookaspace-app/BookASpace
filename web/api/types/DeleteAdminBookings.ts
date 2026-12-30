@@ -6,13 +6,15 @@
 export type DeleteAdminBookingsPath = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
 };
 
 export type DeleteAdminBookingsStatus204 = unknown;
+
+export type DeleteAdminBookingsStatus401 = unknown;
 
 export type DeleteAdminBookingsOptions = {
     body?: never;
@@ -23,9 +25,10 @@ export type DeleteAdminBookingsOptions = {
 
 export type DeleteAdminBookingsResponses = {
     "204": DeleteAdminBookingsStatus204;
+    "401": DeleteAdminBookingsStatus401;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type DeleteAdminBookingsResponse = DeleteAdminBookingsStatus204;
+export type DeleteAdminBookingsResponse = (DeleteAdminBookingsStatus204 | DeleteAdminBookingsStatus401);

@@ -8,13 +8,13 @@ import type { OrgBookingsPerson } from './OrgBookingsPerson'
 export type OrgBookingsBookingResponse = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     facilityId: string;
@@ -36,6 +36,6 @@ export type OrgBookingsBookingResponse = {
     contactName?: string | null;
     contactPhone?: string | null;
     bookedBy: OrgBookingsPerson;
-    updatedBy?: OrgBookingsPerson | null;
+    updatedBy?: (OrgBookingsPerson | null);
     canManage: boolean;
 };

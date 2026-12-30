@@ -17,7 +17,7 @@ export type PostOrgCalendarConfirmStatus400 = Problem;
 
 export type PostOrgCalendarConfirmStatus401 = unknown;
 
-export type PostOrgCalendarConfirmStatus403 = unknown;
+export type PostOrgCalendarConfirmStatus403 = Problem;
 
 export type PostOrgCalendarConfirmBody = OrgCalendarConfirmPostRequest;
 

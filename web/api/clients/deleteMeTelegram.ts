@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function deleteMeTelegram<ThrowOnError extends boolean = true>(options: Options<DeleteMeTelegramOptions, ThrowOnError> = {}): Unwrappable<RequestResult<DeleteMeTelegramResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'DELETE', url: '/me/telegram', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteMeTelegramResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'DELETE', url: '/me/telegram', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteMeTelegramResponses, ThrowOnError>>)
 }

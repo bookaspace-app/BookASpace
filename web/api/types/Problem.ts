@@ -7,11 +7,6 @@ import type { ProblemError } from './ProblemError'
 
 export type Problem = {
     title: string;
-    /**
-     * @description
-     * Format: `int32`
-     * @type integer
-    */
     status: number;
     detail?: string | null;
     code?: string | null;

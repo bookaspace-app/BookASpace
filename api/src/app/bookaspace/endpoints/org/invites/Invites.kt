@@ -6,12 +6,14 @@ import app.bookaspace.json.InstantSerializer
 import app.bookaspace.json.UuidSerializer
 import app.bookaspace.members.Invite
 import app.bookaspace.members.MemberRole
+import io.ktor.openapi.JsonSchema
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 @Serializable
+@JsonSchema.Title("OrgInvitesInviteStatus")
 enum class InviteStatus {
     Active,
     Expired,
@@ -20,6 +22,7 @@ enum class InviteStatus {
 }
 
 @Serializable
+@JsonSchema.Title("OrgInvitesInviteResponse")
 class InviteResponse(
     val id: UUID,
     val role: MemberRole,
@@ -44,6 +47,7 @@ class InviteResponse(
 
 /** The response of making a link: the same as [InviteResponse], and the token, which is only known now. */
 @Serializable
+@JsonSchema.Title("OrgInvitesPostResponse")
 class MadeInviteResponse(
     /** What to put in the link. It is only known now: only a hash of it is kept. */
     val token: String,
@@ -65,6 +69,7 @@ class MadeInviteResponse(
 }
 
 @Serializable
+@JsonSchema.Title("OrgInvitesPostRequest")
 class InviteRequest(
     /** What whoever joins is. A member if left out. */
     val role: MemberRole = MemberRole.Member,

@@ -4,6 +4,7 @@
 */
 
 import type { ClaimsBySlugStartPostResponse } from './ClaimsBySlugStartPostResponse'
+import type { Problem } from './Problem'
 
 export type PostClaimsBySlugStartPath = {
     slug: string;
@@ -13,7 +14,9 @@ export type PostClaimsBySlugStartStatus200 = ClaimsBySlugStartPostResponse;
 
 export type PostClaimsBySlugStartStatus401 = unknown;
 
-export type PostClaimsBySlugStartStatus403 = unknown;
+export type PostClaimsBySlugStartStatus404 = unknown;
+
+export type PostClaimsBySlugStartStatus429 = Problem;
 
 export type PostClaimsBySlugStartOptions = {
     body?: never;
@@ -25,10 +28,11 @@ export type PostClaimsBySlugStartOptions = {
 export type PostClaimsBySlugStartResponses = {
     "200": PostClaimsBySlugStartStatus200;
     "401": PostClaimsBySlugStartStatus401;
-    "403": PostClaimsBySlugStartStatus403;
+    "404": PostClaimsBySlugStartStatus404;
+    "429": PostClaimsBySlugStartStatus429;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type PostClaimsBySlugStartResponse = (PostClaimsBySlugStartStatus200 | PostClaimsBySlugStartStatus401 | PostClaimsBySlugStartStatus403);
+export type PostClaimsBySlugStartResponse = (PostClaimsBySlugStartStatus200 | PostClaimsBySlugStartStatus401 | PostClaimsBySlugStartStatus404 | PostClaimsBySlugStartStatus429);

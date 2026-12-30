@@ -6,7 +6,7 @@
 export type MeExportGetAccountData = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;

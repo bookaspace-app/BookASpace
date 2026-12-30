@@ -8,10 +8,10 @@ import type { User } from './User'
 export type BookingWithUser = {
     /**
      * @description
-     * Format: `guid`
-     * @type string | undefined
+     * Format: `uuid`
+     * @type string
     */
-    id?: string;
+    id: string;
     facilityName?: string | null;
     title?: string | null;
     description?: string | null;
@@ -29,5 +29,5 @@ export type BookingWithUser = {
      * @type string | undefined
     */
     endDateTime?: Date | null;
-    user?: User | null;
+    user?: (User | null);
 };

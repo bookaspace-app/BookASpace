@@ -14,6 +14,7 @@ import app.bookaspace.members.Member
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.tenants.Team
 import app.bookaspace.tenants.Tenant
+import io.ktor.openapi.JsonSchema
 import java.time.OffsetDateTime
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -21,6 +22,7 @@ import kotlinx.serialization.UseSerializers
 
 /** A booking, as the phone number sign-in's endpoints show it: the facility by name, the booker by phone number, the times in the organisation's time zone. */
 @Serializable
+@JsonSchema.Title("Booking")
 data class PhoneBooking(
     val startDateTime: OffsetDateTime? = null,
     val endDateTime: OffsetDateTime? = null,
@@ -34,6 +36,7 @@ data class PhoneBooking(
 )
 
 @Serializable
+@JsonSchema.Title("BookingWithUser")
 class PhoneBookingWithUser(
     val id: UUID,
     val facilityName: String?,
@@ -47,9 +50,11 @@ class PhoneBookingWithUser(
 )
 
 @Serializable
+@JsonSchema.Title("Facility")
 class PhoneFacility(val name: String, val category: String?, val scope: List<String>)
 
 @Serializable
+@JsonSchema.Title("TimeSlot")
 class PhoneTimeSlot(val startDateTime: OffsetDateTime, val endDateTime: OffsetDateTime, val booking: PhoneBookingWithUser?)
 
 @Serializable
@@ -60,6 +65,7 @@ class BookingSlot(
 )
 
 @Serializable
+@JsonSchema.Title("BookingPostRequest")
 class PostRequest(
     val title: String? = null,
     val description: String? = null,

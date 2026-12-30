@@ -9,7 +9,7 @@ import type { NotificationScopeKey } from './NotificationScope'
 export type OrgGetMe = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     memberId: string;

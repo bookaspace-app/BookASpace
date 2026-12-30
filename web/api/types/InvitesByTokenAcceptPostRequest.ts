@@ -4,10 +4,5 @@
 */
 
 export type InvitesByTokenAcceptPostRequest = {
-    /**
-     * @minLength 0
-     * @maxLength 200
-     * @type string | undefined
-    */
     displayName?: string | null;
 };

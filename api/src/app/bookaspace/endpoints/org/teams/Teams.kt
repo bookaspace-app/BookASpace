@@ -6,11 +6,13 @@ import app.bookaspace.http.Refusal
 import app.bookaspace.json.UuidSerializer
 import app.bookaspace.tenants.Team
 import app.bookaspace.tenants.TenantRepository
+import io.ktor.openapi.JsonSchema
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 @Serializable
+@JsonSchema.Title("OrgTeamsTeamResponse")
 class TeamResponse(val id: UUID, val name: String) {
     companion object {
         fun from(team: Team) = TeamResponse(team.id, team.name)

@@ -3,6 +3,8 @@
 * Do not edit manually.
 */
 
+import type { Problem } from './Problem'
+
 export type DeleteOrgCalendarPath = {
     slug: string;
 };
@@ -11,7 +13,7 @@ export type DeleteOrgCalendarStatus204 = unknown;
 
 export type DeleteOrgCalendarStatus401 = unknown;
 
-export type DeleteOrgCalendarStatus403 = unknown;
+export type DeleteOrgCalendarStatus403 = Problem;
 
 export type DeleteOrgCalendarOptions = {
     body?: never;

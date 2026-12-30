@@ -14,6 +14,7 @@ import app.bookaspace.members.Invites
 import app.bookaspace.members.MemberClaimTokens
 import app.bookaspace.members.Members
 import app.bookaspace.outbox.OutboxMessages
+import io.ktor.openapi.JsonSchema
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -80,6 +81,7 @@ object CalendarConnections : Table("calendar_connections") {
 }
 
 @Serializable
+@JsonSchema.Title("TenantStatus")
 enum class TenantStatus {
     Active,
     Suspended,

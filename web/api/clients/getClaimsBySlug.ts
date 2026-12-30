@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function getClaimsBySlug<ThrowOnError extends boolean = true>(options: Options<GetClaimsBySlugOptions, ThrowOnError>): Unwrappable<RequestResult<GetClaimsBySlugResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/claims/{slug}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetClaimsBySlugResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/claims/{slug}', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetClaimsBySlugResponses, ThrowOnError>>)
 }

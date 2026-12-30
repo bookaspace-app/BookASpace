@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { GetAdminBookingsStatus200 } from '../types/GetAdminBookings'
+import type { GetAdminBookingsStatus200, GetAdminBookingsStatus401 } from '../types/GetAdminBookings'
 import type { QueryKey, QueryClient, UseQueryOptions, UseQueryReturnType } from '@tanstack/vue-query'
 import { getAdminBookings } from '../clients/getAdminBookings'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
@@ -16,7 +16,7 @@ export type GetAdminBookingsQueryKey = ReturnType<typeof getAdminBookingsQueryKe
 
 export function getAdminBookingsQueryOptions(config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
   const queryKey = getAdminBookingsQueryKey()
-  return queryOptions<GetAdminBookingsStatus200, ResponseErrorConfig<Error>, GetAdminBookingsStatus200>({
+  return queryOptions<GetAdminBookingsStatus200, ResponseErrorConfig<GetAdminBookingsStatus401>, GetAdminBookingsStatus200>({
    queryKey,
    queryFn: async ({ signal }) => {
       return getAdminBookings({ ...config, signal: config.signal ?? signal, throwOnError: true }).unwrap()
@@ -28,7 +28,7 @@ export function getAdminBookingsQueryOptions(config: Partial<Omit<RequestConfig,
  * {@link /admin/bookings}
  */
 export function useGetAdminBookings<TData = GetAdminBookingsStatus200, TQueryData = GetAdminBookingsStatus200, TQueryKey extends QueryKey = GetAdminBookingsQueryKey>(options: {
-  query?: Partial<UseQueryOptions<GetAdminBookingsStatus200, ResponseErrorConfig<Error>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
+  query?: Partial<UseQueryOptions<GetAdminBookingsStatus200, ResponseErrorConfig<GetAdminBookingsStatus401>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>
 } = {}) {
   const { query: queryConfig = {}, client: config = {} } = options ?? {}
@@ -39,7 +39,7 @@ export function useGetAdminBookings<TData = GetAdminBookingsStatus200, TQueryDat
    ...getAdminBookingsQueryOptions(config),
    ...resolvedOptions,
    queryKey
-  } as unknown as UseQueryOptions<GetAdminBookingsStatus200, ResponseErrorConfig<Error>, TData, GetAdminBookingsStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<Error>> & { queryKey: TQueryKey }
+  } as unknown as UseQueryOptions<GetAdminBookingsStatus200, ResponseErrorConfig<GetAdminBookingsStatus401>, TData, GetAdminBookingsStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetAdminBookingsStatus401>> & { queryKey: TQueryKey }
 
   queryResult.queryKey = queryKey as TQueryKey
 

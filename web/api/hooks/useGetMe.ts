@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { GetMeStatus200, GetMeStatus401, GetMeStatus403 } from '../types/GetMe'
+import type { GetMeStatus200, GetMeStatus401 } from '../types/GetMe'
 import type { QueryKey, QueryClient, UseQueryOptions, UseQueryReturnType } from '@tanstack/vue-query'
 import { getMe } from '../clients/getMe'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
@@ -16,7 +16,7 @@ export type GetMeQueryKey = ReturnType<typeof getMeQueryKey>
 
 export function getMeQueryOptions(config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
   const queryKey = getMeQueryKey()
-  return queryOptions<GetMeStatus200, ResponseErrorConfig<GetMeStatus401 | GetMeStatus403>, GetMeStatus200>({
+  return queryOptions<GetMeStatus200, ResponseErrorConfig<GetMeStatus401>, GetMeStatus200>({
    queryKey,
    queryFn: async ({ signal }) => {
       return getMe({ ...config, signal: config.signal ?? signal, throwOnError: true }).unwrap()
@@ -28,7 +28,7 @@ export function getMeQueryOptions(config: Partial<Omit<RequestConfig, 'path' | '
  * {@link /me}
  */
 export function useGetMe<TData = GetMeStatus200, TQueryData = GetMeStatus200, TQueryKey extends QueryKey = GetMeQueryKey>(options: {
-  query?: Partial<UseQueryOptions<GetMeStatus200, ResponseErrorConfig<GetMeStatus401 | GetMeStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
+  query?: Partial<UseQueryOptions<GetMeStatus200, ResponseErrorConfig<GetMeStatus401>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>
 } = {}) {
   const { query: queryConfig = {}, client: config = {} } = options ?? {}
@@ -39,7 +39,7 @@ export function useGetMe<TData = GetMeStatus200, TQueryData = GetMeStatus200, TQ
    ...getMeQueryOptions(config),
    ...resolvedOptions,
    queryKey
-  } as unknown as UseQueryOptions<GetMeStatus200, ResponseErrorConfig<GetMeStatus401 | GetMeStatus403>, TData, GetMeStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetMeStatus401 | GetMeStatus403>> & { queryKey: TQueryKey }
+  } as unknown as UseQueryOptions<GetMeStatus200, ResponseErrorConfig<GetMeStatus401>, TData, GetMeStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetMeStatus401>> & { queryKey: TQueryKey }
 
   queryResult.queryKey = queryKey as TQueryKey
 

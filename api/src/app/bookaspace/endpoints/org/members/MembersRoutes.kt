@@ -14,6 +14,8 @@ import app.bookaspace.http.Rules
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
+import app.bookaspace.openapi.query
+import app.bookaspace.openapi.responds
 import app.bookaspace.tenancy.MemberPhones
 import app.bookaspace.tenancy.adminOnly
 import app.bookaspace.tenancy.tenantContext
@@ -41,11 +43,14 @@ fun Route.membersRoutes(core: CoreServices) {
 
     tenantRoutes(core) {
         adminOnly {
-            // Everyone in the organisation, including those waiting to be let in, and those who have left only when asked
+            /**
+             * Everyone in the organisation, including those waiting to be let in, and those who have left only when asked.
+             */
             get("/members") {
                 val includeRemoved = call.request.queryParameters["includeRemoved"].toBoolean()
                 call.respond(members.ofTenant(call.tenantContext.tenant.id, includeRemoved).map(MemberResponse::from))
             }
+                .query<Boolean>("includeRemoved", "Whether to include those who have left")
 
             // Adds someone by phone number who hasn't signed in, such as a person carried over from before. They belong to the organisation from the moment they
             // sign in and claim it.
@@ -79,7 +84,7 @@ fun Route.membersRoutes(core: CoreServices) {
                 }
 
                 call.respond(HttpStatusCode.Created, MemberResponse.from(member))
-            }
+            }.responds<MemberResponse>(HttpStatusCode.Created)
 
             // Changes a member: who they are, their team, whether they are an admin, whose bookings they hear about, and whether they are let in or removed, which
             // is also how someone waiting for approval is approved or turned away. The organisation always keeps an admin: the change that would take the last one
@@ -139,7 +144,7 @@ fun Route.membersRoutes(core: CoreServices) {
                     }
 
                 if (changed == null) call.respond(HttpStatusCode.NotFound) else call.respond(MemberResponse.from(changed))
-            }
+            }.responds<MemberResponse>()
         }
     }
 

@@ -18,15 +18,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 
 /**
- * The OpenAPI document is served from a resource, as nothing generates it any more. It is what the web app's client is generated from, so it has to say what
- * the API does: every route that is registered (in the Ktor application, and in the old router until the last of it is converted) is in it, and everything in it is a route.
-
- * The test looks at which methods and paths there are, not at the shapes of what is sent and received: those are for whoever edits the document.
+ * The OpenAPI document is generated from the routes, and the web app's client is generated from it. So it has to have what that client needs, which is partly said
+ * by hand on the routes (`Describe.kt`) and is easy to forget on a new one: a name and an answer for each operation, and types that can be told apart.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class OpenApiTests {
@@ -46,12 +47,9 @@ class OpenApiTests {
         val document = Json.parseToJsonElement(response.bodyAsText()).jsonObject
         assertTrue(document.getValue("openapi").toString().trim('"').startsWith("3."))
         assertTrue(document.getValue("paths").jsonObject.isNotEmpty())
-        // As committed
-        val committed = OpenApiTests::class.java.classLoader.getResourceAsStream("openapi/v1.json")!!.use { String(it.readBytes(), Charsets.UTF_8) }
-        assertEquals(committed, response.bodyAsText())
     }
 
-    /** `POST /bot` is tagged Telegram, which the document leaves out, and the Clerk webhook is excluded from it. */
+    /** What Telegram and Clerk call, which is not for the web app: hidden with `hide()`. */
     private val notDescribed = setOf("post /bot", "post /webhooks/clerk")
 
     /** The method and path of every route under [route], for the ones that are for a method: `GET /t/{slug}/teams`. */
@@ -89,5 +87,55 @@ class OpenApiTests {
             missingFromDocument.isEmpty() && missingFromRoutes.isEmpty(),
             "Registered but not in /openapi/v1.json: $missingFromDocument. In /openapi/v1.json but not registered: $missingFromRoutes.",
         )
+    }
+
+    private suspend fun document(): JsonObject = Json.parseToJsonElement(factory.createClient().get("/openapi/v1.json").bodyAsText()).jsonObject
+
+    /** Every operation by its method and path: `get /t/{slug}/teams`. */
+    private fun operations(document: JsonObject): Map<String, JsonObject> =
+        document.getValue("paths").jsonObject.flatMap { (path, item) -> item.jsonObject.map { (method, operation) -> "$method $path" to operation.jsonObject } }.toMap()
+
+    @Test
+    fun `Every operation has a name of its own`() = runBlocking {
+        val ids = operations(document()).mapValues { (_, operation) -> operation["operationId"]?.jsonPrimitive?.content }
+
+        assertEquals(emptySet(), ids.filterValues { it == null }.keys)
+        assertEquals(emptyMap(), ids.entries.groupBy({ it.value }, { it.key }).filterValues { it.size > 1 })
+        // The web app's hooks are named after these, whether the name is from the address or said on the route
+        assertEquals("OrgTeamsByIdPutEndpoint", ids["put /t/{slug}/teams/{id}"])
+        assertEquals("OrgGetEndpoint", ids["get /t/{slug}"])
+        assertEquals("FacilityTimeSlotsGetEndpoint", ids["get /facility/{name}/time-slots"])
+    }
+
+    @Test
+    fun `Every operation says what it answers when it works`() = runBlocking {
+        val without = operations(document()).filterValues { operation ->
+            val (status, response) = operation.getValue("responses").jsonObject.entries.singleOrNull { it.key.startsWith("2") } ?: return@filterValues true
+            val schema = response.jsonObject["content"]?.jsonObject?.get("application/json")?.jsonObject?.get("schema")
+            // No body is only right for a 204
+            (status == "204") != (schema == null)
+        }
+
+        assertEquals(emptySet(), without.keys, "Say what they answer with responds or respondsNoContent.")
+    }
+
+    @Test
+    fun `Schemas have short names and the formats of what is text in JSON`() = runBlocking {
+        val document = document()
+        val schemas = document.getValue("components").jsonObject.getValue("schemas").jsonObject
+
+        // Two classes with the same name get the whole name of the class, or a number: give them a JsonSchema.Title
+        assertEquals(emptyList(), schemas.keys.filter { '.' in it || it.last().isDigit() })
+
+        fun format(schema: String, property: String) = schemas.getValue(schema).jsonObject.getValue("properties").jsonObject.getValue(property).jsonObject["format"]?.jsonPrimitive?.content
+        assertEquals("uuid", format("OrgBookingsBookingResponse", "id"))
+        assertEquals("date-time", format("OrgBookingsBookingResponse", "startDateTime"))
+        assertEquals("date-time", format("OrgAuditGetResponse", "at"))
+
+        val parameters = operations(document).getValue("get /t/{slug}/bookings").getValue("parameters").jsonArray.associate {
+            it.jsonObject.getValue("name").jsonPrimitive.content to it.jsonObject.getValue("schema").jsonObject
+        }
+        assertEquals("date-time", parameters.getValue("from")["format"]?.jsonPrimitive?.content)
+        assertEquals("boolean", parameters.getValue("mine")["type"]?.jsonPrimitive?.content)
     }
 }

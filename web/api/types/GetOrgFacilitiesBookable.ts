@@ -4,6 +4,7 @@
 */
 
 import type { OrgFacilitiesBookableGetResponse } from './OrgFacilitiesBookableGetResponse'
+import type { Problem } from './Problem'
 
 export type GetOrgFacilitiesBookablePath = {
     slug: string;
@@ -13,7 +14,7 @@ export type GetOrgFacilitiesBookableStatus200 = OrgFacilitiesBookableGetResponse
 
 export type GetOrgFacilitiesBookableStatus401 = unknown;
 
-export type GetOrgFacilitiesBookableStatus403 = unknown;
+export type GetOrgFacilitiesBookableStatus403 = Problem;
 
 export type GetOrgFacilitiesBookableOptions = {
     body?: never;

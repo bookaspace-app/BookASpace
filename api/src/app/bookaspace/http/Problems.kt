@@ -2,6 +2,7 @@ package app.bookaspace.http
 
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.openapi.JsonSchema
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.plugins.callid.callId
 import io.ktor.server.response.respondText
@@ -33,6 +34,7 @@ const val GENERAL_ERRORS = "generalErrors"
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
+@JsonSchema.Required("title", "status", "errors")
 class Problem(
     val title: String,
     val status: Int,

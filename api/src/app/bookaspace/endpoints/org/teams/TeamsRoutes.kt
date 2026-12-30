@@ -7,6 +7,7 @@ import app.bookaspace.http.postJson
 import app.bookaspace.http.putJson
 import app.bookaspace.http.uuid
 import app.bookaspace.http.Rules
+import app.bookaspace.openapi.responds
 import app.bookaspace.tenancy.adminOnly
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes
@@ -50,7 +51,7 @@ fun Route.teamsRoutes(core: CoreServices) {
                 saveOrRefuse { tenants.insertTeam(team) }
                 core.audit.write(team.tenantId, context.member.id, "team.created", "Added the team ${team.name}.", "team", team.id)
                 call.respond(HttpStatusCode.Created, TeamResponse.from(team))
-            }
+            }.responds<TeamResponse>(HttpStatusCode.Created)
 
             putJson<TeamRequest>("/teams/{id}", teamRules) { request ->
                 val context = call.tenantContext
@@ -65,7 +66,7 @@ fun Route.teamsRoutes(core: CoreServices) {
                 }
 
                 call.respond(TeamResponse.from(team.copy(name = name)))
-            }
+            }.responds<TeamResponse>()
 
             delete("/teams/{id}") {
                 val context = call.tenantContext

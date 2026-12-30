@@ -4,6 +4,7 @@
 */
 
 import type { ClaimsBySlugGetResponse } from './ClaimsBySlugGetResponse'
+import type { Problem } from './Problem'
 
 export type GetClaimsBySlugPath = {
     slug: string;
@@ -13,7 +14,9 @@ export type GetClaimsBySlugStatus200 = ClaimsBySlugGetResponse;
 
 export type GetClaimsBySlugStatus401 = unknown;
 
-export type GetClaimsBySlugStatus403 = unknown;
+export type GetClaimsBySlugStatus404 = unknown;
+
+export type GetClaimsBySlugStatus429 = Problem;
 
 export type GetClaimsBySlugOptions = {
     body?: never;
@@ -25,10 +28,11 @@ export type GetClaimsBySlugOptions = {
 export type GetClaimsBySlugResponses = {
     "200": GetClaimsBySlugStatus200;
     "401": GetClaimsBySlugStatus401;
-    "403": GetClaimsBySlugStatus403;
+    "404": GetClaimsBySlugStatus404;
+    "429": GetClaimsBySlugStatus429;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type GetClaimsBySlugResponse = (GetClaimsBySlugStatus200 | GetClaimsBySlugStatus401 | GetClaimsBySlugStatus403);
+export type GetClaimsBySlugResponse = (GetClaimsBySlugStatus200 | GetClaimsBySlugStatus401 | GetClaimsBySlugStatus404 | GetClaimsBySlugStatus429);

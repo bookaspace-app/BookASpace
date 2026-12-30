@@ -5,6 +5,11 @@
 
 import type { BookingWithUser } from './BookingWithUser'
 
+export type GetBookingQuery = {
+    userPhone?: string;
+    startsAfter?: string;
+};
+
 export type GetBookingStatus200 = BookingWithUser[];
 
 export type GetBookingStatus401 = unknown;
@@ -12,7 +17,7 @@ export type GetBookingStatus401 = unknown;
 export type GetBookingOptions = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: GetBookingQuery;
     headers?: never;
 };
 

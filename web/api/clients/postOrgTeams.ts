@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function postOrgTeams<ThrowOnError extends boolean = true>(options: Options<PostOrgTeamsOptions, ThrowOnError>): Unwrappable<RequestResult<PostOrgTeamsResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/t/{slug}/teams', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostOrgTeamsResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/t/{slug}/teams', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostOrgTeamsResponses, ThrowOnError>>)
 }

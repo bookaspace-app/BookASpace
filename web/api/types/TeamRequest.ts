@@ -3,4 +3,6 @@
 * Do not edit manually.
 */
 
-export type FacilityTimeSlotsGetRequest = object;
+export type TeamRequest = {
+    name?: string;
+};

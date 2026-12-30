@@ -26,6 +26,7 @@ export function getOrgInvitesQueryOptions({ path }: { path: MaybeRefOrGetter<Get
 }
 
 /**
+ * @summary The latest 100, and whether each still works. The links themselves aren't kept, only shown when made.
  * {@link /t/:slug/invites}
  */
 export function useGetOrgInvites<TData = GetOrgInvitesStatus200, TQueryData = GetOrgInvitesStatus200, TQueryKey extends QueryKey = GetOrgInvitesQueryKey>({ path }: { path: MaybeRefOrGetter<GetOrgInvitesOptions['path']> }, options: {

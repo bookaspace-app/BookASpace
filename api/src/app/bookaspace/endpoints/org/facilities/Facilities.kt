@@ -5,11 +5,13 @@ package app.bookaspace.endpoints.org.facilities
 import app.bookaspace.facilities.Facility
 import app.bookaspace.http.Rules
 import app.bookaspace.json.UuidSerializer
+import io.ktor.openapi.JsonSchema
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 @Serializable
+@JsonSchema.Title("OrgFacilitiesFacilityResponse")
 class FacilityResponse(
     val id: UUID,
     val name: String,
@@ -34,6 +36,7 @@ class FacilityRequest(
 )
 
 @Serializable
+@JsonSchema.Title("OrgFacilitiesBookableGetResponse")
 class BookableFacilityResponse(val id: UUID, val name: String, val category: String? = null)
 
 internal val facilityRules: Rules<FacilityRequest> = {

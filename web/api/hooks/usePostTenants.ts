@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { PostTenantsOptions, PostTenantsStatus200, PostTenantsStatus400, PostTenantsStatus401, PostTenantsStatus403 } from '../types/PostTenants'
+import type { PostTenantsOptions, PostTenantsStatus201, PostTenantsStatus400, PostTenantsStatus401, PostTenantsStatus403, PostTenantsStatus429 } from '../types/PostTenants'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { postTenants } from '../clients/postTenants'
 import { useMutation } from '@tanstack/vue-query'
@@ -16,14 +16,14 @@ export const postTenantsMutationKey = () => [{ url: '/tenants' }] as const
  * {@link /tenants}
  */
 export function usePostTenants<TContext>(options: {
-  mutation?: MutationObserverOptions<PostTenantsStatus200, ResponseErrorConfig<PostTenantsStatus400 | PostTenantsStatus401 | PostTenantsStatus403>, PostTenantsOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<PostTenantsStatus201, ResponseErrorConfig<PostTenantsStatus400 | PostTenantsStatus401 | PostTenantsStatus403 | PostTenantsStatus429>, PostTenantsOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? postTenantsMutationKey()
 
-  return useMutation<PostTenantsStatus200, ResponseErrorConfig<PostTenantsStatus400 | PostTenantsStatus401 | PostTenantsStatus403>, PostTenantsOptions, TContext>({
+  return useMutation<PostTenantsStatus201, ResponseErrorConfig<PostTenantsStatus400 | PostTenantsStatus401 | PostTenantsStatus403 | PostTenantsStatus429>, PostTenantsOptions, TContext>({
     mutationFn: async({ body }) => {
       return postTenants({ ...config, body: toValue<PostTenantsOptions['body']>(body), throwOnError: true }).unwrap()
     },

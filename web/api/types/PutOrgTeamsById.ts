@@ -3,15 +3,15 @@
 * Do not edit manually.
 */
 
-import type { OrgTeamsByIdPutRequest } from './OrgTeamsByIdPutRequest'
 import type { OrgTeamsTeamResponse } from './OrgTeamsTeamResponse'
 import type { Problem } from './Problem'
+import type { TeamRequest } from './TeamRequest'
 
 export type PutOrgTeamsByIdPath = {
     slug: string;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
@@ -23,9 +23,9 @@ export type PutOrgTeamsByIdStatus400 = Problem;
 
 export type PutOrgTeamsByIdStatus401 = unknown;
 
-export type PutOrgTeamsByIdStatus403 = unknown;
+export type PutOrgTeamsByIdStatus403 = Problem;
 
-export type PutOrgTeamsByIdBody = OrgTeamsByIdPutRequest;
+export type PutOrgTeamsByIdBody = TeamRequest;
 
 export type PutOrgTeamsByIdOptions = {
     body: PutOrgTeamsByIdBody;

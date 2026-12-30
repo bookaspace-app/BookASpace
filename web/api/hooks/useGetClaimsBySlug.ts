@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { GetClaimsBySlugOptions, GetClaimsBySlugStatus200, GetClaimsBySlugStatus401, GetClaimsBySlugStatus403 } from '../types/GetClaimsBySlug'
+import type { GetClaimsBySlugOptions, GetClaimsBySlugStatus200, GetClaimsBySlugStatus401, GetClaimsBySlugStatus404, GetClaimsBySlugStatus429 } from '../types/GetClaimsBySlug'
 import type { QueryKey, QueryClient, UseQueryOptions, UseQueryReturnType } from '@tanstack/vue-query'
 import type { MaybeRefOrGetter } from 'vue'
 import { getClaimsBySlug } from '../clients/getClaimsBySlug'
@@ -17,7 +17,7 @@ export type GetClaimsBySlugQueryKey = ReturnType<typeof getClaimsBySlugQueryKey>
 
 export function getClaimsBySlugQueryOptions({ path }: { path: MaybeRefOrGetter<GetClaimsBySlugOptions['path']> }, config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
   const queryKey = getClaimsBySlugQueryKey({ path })
-  return queryOptions<GetClaimsBySlugStatus200, ResponseErrorConfig<GetClaimsBySlugStatus401 | GetClaimsBySlugStatus403>, GetClaimsBySlugStatus200>({
+  return queryOptions<GetClaimsBySlugStatus200, ResponseErrorConfig<GetClaimsBySlugStatus401 | GetClaimsBySlugStatus404 | GetClaimsBySlugStatus429>, GetClaimsBySlugStatus200>({
    queryKey,
    queryFn: async ({ signal }) => {
       return getClaimsBySlug({ ...config, path: toValue(path), signal: config.signal ?? signal, throwOnError: true }).unwrap()
@@ -29,7 +29,7 @@ export function getClaimsBySlugQueryOptions({ path }: { path: MaybeRefOrGetter<G
  * {@link /claims/:slug}
  */
 export function useGetClaimsBySlug<TData = GetClaimsBySlugStatus200, TQueryData = GetClaimsBySlugStatus200, TQueryKey extends QueryKey = GetClaimsBySlugQueryKey>({ path }: { path: MaybeRefOrGetter<GetClaimsBySlugOptions['path']> }, options: {
-  query?: Partial<UseQueryOptions<GetClaimsBySlugStatus200, ResponseErrorConfig<GetClaimsBySlugStatus401 | GetClaimsBySlugStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
+  query?: Partial<UseQueryOptions<GetClaimsBySlugStatus200, ResponseErrorConfig<GetClaimsBySlugStatus401 | GetClaimsBySlugStatus404 | GetClaimsBySlugStatus429>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>
 } = {}) {
   const { query: queryConfig = {}, client: config = {} } = options ?? {}
@@ -40,7 +40,7 @@ export function useGetClaimsBySlug<TData = GetClaimsBySlugStatus200, TQueryData 
    ...getClaimsBySlugQueryOptions({ path }, config),
    ...resolvedOptions,
    queryKey
-  } as unknown as UseQueryOptions<GetClaimsBySlugStatus200, ResponseErrorConfig<GetClaimsBySlugStatus401 | GetClaimsBySlugStatus403>, TData, GetClaimsBySlugStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetClaimsBySlugStatus401 | GetClaimsBySlugStatus403>> & { queryKey: TQueryKey }
+  } as unknown as UseQueryOptions<GetClaimsBySlugStatus200, ResponseErrorConfig<GetClaimsBySlugStatus401 | GetClaimsBySlugStatus404 | GetClaimsBySlugStatus429>, TData, GetClaimsBySlugStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetClaimsBySlugStatus401 | GetClaimsBySlugStatus404 | GetClaimsBySlugStatus429>> & { queryKey: TQueryKey }
 
   queryResult.queryKey = queryKey as TQueryKey
 

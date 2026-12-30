@@ -4,6 +4,7 @@
 */
 
 import type { OrgExportGetResponse } from './OrgExportGetResponse'
+import type { Problem } from './Problem'
 
 export type GetOrgExportPath = {
     slug: string;
@@ -13,7 +14,9 @@ export type GetOrgExportStatus200 = OrgExportGetResponse;
 
 export type GetOrgExportStatus401 = unknown;
 
-export type GetOrgExportStatus403 = unknown;
+export type GetOrgExportStatus403 = Problem;
+
+export type GetOrgExportStatus429 = Problem;
 
 export type GetOrgExportOptions = {
     body?: never;
@@ -26,9 +29,10 @@ export type GetOrgExportResponses = {
     "200": GetOrgExportStatus200;
     "401": GetOrgExportStatus401;
     "403": GetOrgExportStatus403;
+    "429": GetOrgExportStatus429;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type GetOrgExportResponse = (GetOrgExportStatus200 | GetOrgExportStatus401 | GetOrgExportStatus403);
+export type GetOrgExportResponse = (GetOrgExportStatus200 | GetOrgExportStatus401 | GetOrgExportStatus403 | GetOrgExportStatus429);

@@ -8,14 +8,14 @@ import type { MemberRoleKey } from './MemberRole'
 export type OrgExportGetInviteData = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
     role: MemberRoleKey;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string | undefined
     */
     teamId?: string | null;
@@ -25,17 +25,7 @@ export type OrgExportGetInviteData = {
      * @type string
     */
     expiresAt: Date;
-    /**
-     * @description
-     * Format: `int32`
-     * @type integer
-    */
     maxUses: number;
-    /**
-     * @description
-     * Format: `int32`
-     * @type integer
-    */
     uses: number;
     /**
      * @description

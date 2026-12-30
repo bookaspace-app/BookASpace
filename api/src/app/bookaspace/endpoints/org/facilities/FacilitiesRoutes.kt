@@ -8,6 +8,7 @@ import app.bookaspace.http.Refusal
 import app.bookaspace.http.postJson
 import app.bookaspace.http.putJson
 import app.bookaspace.http.uuid
+import app.bookaspace.openapi.responds
 import app.bookaspace.tenancy.adminOnly
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes
@@ -72,7 +73,7 @@ fun Route.facilitiesRoutes(core: CoreServices) {
                 }
 
                 call.respond(HttpStatusCode.Created, FacilityResponse.from(facility))
-            }
+            }.responds<FacilityResponse>(HttpStatusCode.Created)
 
             // Replaces what a facility is called, how it is grouped and who can book it
             putJson<FacilityRequest>("/facilities/{id}", facilityRules) { request ->
@@ -113,7 +114,7 @@ fun Route.facilitiesRoutes(core: CoreServices) {
                     }
 
                 if (changed == null) call.respond(HttpStatusCode.NotFound) else call.respond(FacilityResponse.from(changed))
-            }
+            }.responds<FacilityResponse>()
 
             // Takes a facility away, unless anything was ever booked on it, as its bookings would have nothing to be for
             delete("/facilities/{id}") {
@@ -131,7 +132,7 @@ fun Route.facilitiesRoutes(core: CoreServices) {
                         core.audit.write(tenantId, context.member.id, "facility.deleted", "Deleted the facility ${facility.name}.", "facility", id)
                     }
 
-                call.respond(if (deleted == null) HttpStatusCode.NotFound else HttpStatusCode.NoContent)
+                if (deleted == null) call.respond(HttpStatusCode.NotFound) else call.respond(HttpStatusCode.NoContent)
             }
         }
     }

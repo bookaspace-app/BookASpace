@@ -7,13 +7,11 @@ import type { Booking } from './Booking'
 import type { BookingPostRequest } from './BookingPostRequest'
 import type { Problem } from './Problem'
 
-export type PostBookingStatus200 = Booking;
+export type PostBookingStatus201 = Booking;
 
 export type PostBookingStatus400 = Problem;
 
 export type PostBookingStatus401 = unknown;
-
-export type PostBookingStatus403 = unknown;
 
 export type PostBookingBody = BookingPostRequest;
 
@@ -25,13 +23,12 @@ export type PostBookingOptions = {
 };
 
 export type PostBookingResponses = {
-    "200": PostBookingStatus200;
+    "201": PostBookingStatus201;
     "400": PostBookingStatus400;
     "401": PostBookingStatus401;
-    "403": PostBookingStatus403;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type PostBookingResponse = (PostBookingStatus200 | PostBookingStatus400 | PostBookingStatus401 | PostBookingStatus403);
+export type PostBookingResponse = (PostBookingStatus201 | PostBookingStatus400 | PostBookingStatus401);

@@ -17,7 +17,7 @@ export type PutOrgSettingsStatus400 = Problem;
 
 export type PutOrgSettingsStatus401 = unknown;
 
-export type PutOrgSettingsStatus403 = unknown;
+export type PutOrgSettingsStatus403 = Problem;
 
 export type PutOrgSettingsBody = OrgSettingsPutRequest;
 

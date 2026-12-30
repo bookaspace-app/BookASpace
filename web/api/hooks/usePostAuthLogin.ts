@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { PostAuthLoginOptions, PostAuthLoginStatus204, PostAuthLoginStatus400 } from '../types/PostAuthLogin'
+import type { PostAuthLoginOptions, PostAuthLoginStatus204, PostAuthLoginStatus400, PostAuthLoginStatus401 } from '../types/PostAuthLogin'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { postAuthLogin } from '../clients/postAuthLogin'
 import { useMutation } from '@tanstack/vue-query'
@@ -16,14 +16,14 @@ export const postAuthLoginMutationKey = () => [{ url: '/auth/login' }] as const
  * {@link /auth/login}
  */
 export function usePostAuthLogin<TContext>(options: {
-  mutation?: MutationObserverOptions<PostAuthLoginStatus204, ResponseErrorConfig<PostAuthLoginStatus400>, PostAuthLoginOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<PostAuthLoginStatus204, ResponseErrorConfig<PostAuthLoginStatus400 | PostAuthLoginStatus401>, PostAuthLoginOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? postAuthLoginMutationKey()
 
-  return useMutation<PostAuthLoginStatus204, ResponseErrorConfig<PostAuthLoginStatus400>, PostAuthLoginOptions, TContext>({
+  return useMutation<PostAuthLoginStatus204, ResponseErrorConfig<PostAuthLoginStatus400 | PostAuthLoginStatus401>, PostAuthLoginOptions, TContext>({
     mutationFn: async({ body }) => {
       return postAuthLogin({ ...config, body: toValue<PostAuthLoginOptions['body']>(body), throwOnError: true }).unwrap()
     },

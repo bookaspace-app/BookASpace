@@ -8,25 +8,25 @@ import type { OrgAuditGetPerson } from './OrgAuditGetPerson'
 export type OrgAuditGetResponse = {
     /**
      * @description
-     * Format: `guid`
-     * @type string | undefined
+     * Format: `uuid`
+     * @type string
     */
-    id?: string;
+    id: string;
     /**
      * @description
      * Format: `date-time`
-     * @type string | undefined
+     * @type string
     */
-    at?: Date;
-    actor?: OrgAuditGetPerson | null;
+    at: Date;
+    actor?: (OrgAuditGetPerson | null);
     action: string;
     summary: string;
     targetType?: string | null;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string | undefined
     */
     targetId?: string | null;
-    target?: OrgAuditGetPerson | null;
+    target?: (OrgAuditGetPerson | null);
 };

@@ -8,12 +8,14 @@ import app.bookaspace.members.Member
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.members.NotificationScope
+import io.ktor.openapi.JsonSchema
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 /** Whether somebody is in the organisation, which is all that is decided here about whether they can use it. */
 @Serializable
+@JsonSchema.Title("OrgMembersByIdPutMembershipState")
 enum class MembershipState {
     /** In. They are active if they have signed in, and otherwise wait as unclaimed until they do. */
     In,
@@ -39,6 +41,7 @@ internal fun Problems.nameRule(request: MemberRequest) =
     check(request.displayName.trim().length in 1..200, "displayName", "The name has to be between 1 and 200 characters.")
 
 @Serializable
+@JsonSchema.Title("OrgMembersMemberResponse")
 class MemberResponse(
     val id: UUID,
     val displayName: String,

@@ -8,7 +8,7 @@ import type { MeGetMembership } from './MeGetMembership'
 export type MeGetResponse = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;

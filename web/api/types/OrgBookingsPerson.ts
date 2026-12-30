@@ -6,14 +6,14 @@
 export type OrgBookingsPerson = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     memberId: string;
     displayName: string;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string | undefined
     */
     teamId?: string | null;

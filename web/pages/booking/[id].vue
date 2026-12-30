@@ -19,7 +19,7 @@ const { remember: rememberCustomContact } = useCustomContacts()
 const { mutate: deleteMutate, isPending: deleteIsPending } = useDeleteBookingMutation()
 const { mutate: updateMutate, isPending: updateIsPending } = useUpdateBookingMutation()
 
-const updateValues = ref<BookingWithUser>({})
+const updateValues = ref<Partial<BookingWithUser>>({})
 const deleteConfirmationDialog = ref(false)
 
 const isOwnBooking = computed(() => !!booking.value && !!me.value && booking.value.user?.phone === me.value.phone)

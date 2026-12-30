@@ -9,14 +9,14 @@ import type { OrgInvitesInviteStatusKey } from './OrgInvitesInviteStatus'
 export type OrgInvitesInviteResponse = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
     role: MemberRoleKey;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string | undefined
     */
     teamId?: string | null;
@@ -26,17 +26,7 @@ export type OrgInvitesInviteResponse = {
      * @type string
     */
     expiresAt: Date;
-    /**
-     * @description
-     * Format: `int32`
-     * @type integer
-    */
     maxUses: number;
-    /**
-     * @description
-     * Format: `int32`
-     * @type integer
-    */
     uses: number;
     status: OrgInvitesInviteStatusKey;
     /**

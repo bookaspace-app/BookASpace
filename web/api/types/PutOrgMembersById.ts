@@ -3,7 +3,7 @@
 * Do not edit manually.
 */
 
-import type { OrgMembersByIdPutRequest } from './OrgMembersByIdPutRequest'
+import type { MemberRequest } from './MemberRequest'
 import type { OrgMembersMemberResponse } from './OrgMembersMemberResponse'
 import type { Problem } from './Problem'
 
@@ -11,7 +11,7 @@ export type PutOrgMembersByIdPath = {
     slug: string;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
@@ -23,9 +23,9 @@ export type PutOrgMembersByIdStatus400 = Problem;
 
 export type PutOrgMembersByIdStatus401 = unknown;
 
-export type PutOrgMembersByIdStatus403 = unknown;
+export type PutOrgMembersByIdStatus403 = Problem;
 
-export type PutOrgMembersByIdBody = OrgMembersByIdPutRequest;
+export type PutOrgMembersByIdBody = MemberRequest;
 
 export type PutOrgMembersByIdOptions = {
     body: PutOrgMembersByIdBody;

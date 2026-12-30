@@ -10,11 +10,6 @@ export type OrgGetResponse = {
     name: string;
     timeZone: string;
     defaultCountryCode: string;
-    /**
-     * @description
-     * Format: `int32`
-     * @type integer
-    */
     slotMinutes: number;
     me: OrgGetMe;
 };

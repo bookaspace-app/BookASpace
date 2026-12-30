@@ -3,11 +3,13 @@
 * Do not edit manually.
 */
 
+import type { Problem } from './Problem'
+
 export type DeleteOrgBookingsByIdPath = {
     slug: string;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
@@ -17,7 +19,9 @@ export type DeleteOrgBookingsByIdStatus204 = unknown;
 
 export type DeleteOrgBookingsByIdStatus401 = unknown;
 
-export type DeleteOrgBookingsByIdStatus403 = unknown;
+export type DeleteOrgBookingsByIdStatus403 = Problem;
+
+export type DeleteOrgBookingsByIdStatus404 = unknown;
 
 export type DeleteOrgBookingsByIdOptions = {
     body?: never;
@@ -30,9 +34,10 @@ export type DeleteOrgBookingsByIdResponses = {
     "204": DeleteOrgBookingsByIdStatus204;
     "401": DeleteOrgBookingsByIdStatus401;
     "403": DeleteOrgBookingsByIdStatus403;
+    "404": DeleteOrgBookingsByIdStatus404;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type DeleteOrgBookingsByIdResponse = (DeleteOrgBookingsByIdStatus204 | DeleteOrgBookingsByIdStatus401 | DeleteOrgBookingsByIdStatus403);
+export type DeleteOrgBookingsByIdResponse = (DeleteOrgBookingsByIdStatus204 | DeleteOrgBookingsByIdStatus401 | DeleteOrgBookingsByIdStatus403 | DeleteOrgBookingsByIdStatus404);

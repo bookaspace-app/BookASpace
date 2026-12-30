@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function getMeExport<ThrowOnError extends boolean = true>(options: Options<GetMeExportOptions, ThrowOnError> = {}): Unwrappable<RequestResult<GetMeExportResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/me/export', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetMeExportResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/me/export', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetMeExportResponses, ThrowOnError>>)
 }

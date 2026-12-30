@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { GetOrgExportOptions, GetOrgExportStatus200, GetOrgExportStatus401, GetOrgExportStatus403 } from '../types/GetOrgExport'
+import type { GetOrgExportOptions, GetOrgExportStatus200, GetOrgExportStatus401, GetOrgExportStatus403, GetOrgExportStatus429 } from '../types/GetOrgExport'
 import type { QueryKey, QueryClient, UseQueryOptions, UseQueryReturnType } from '@tanstack/vue-query'
 import type { MaybeRefOrGetter } from 'vue'
 import { getOrgExport } from '../clients/getOrgExport'
@@ -17,7 +17,7 @@ export type GetOrgExportQueryKey = ReturnType<typeof getOrgExportQueryKey>
 
 export function getOrgExportQueryOptions({ path }: { path: MaybeRefOrGetter<GetOrgExportOptions['path']> }, config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
   const queryKey = getOrgExportQueryKey({ path })
-  return queryOptions<GetOrgExportStatus200, ResponseErrorConfig<GetOrgExportStatus401 | GetOrgExportStatus403>, GetOrgExportStatus200>({
+  return queryOptions<GetOrgExportStatus200, ResponseErrorConfig<GetOrgExportStatus401 | GetOrgExportStatus403 | GetOrgExportStatus429>, GetOrgExportStatus200>({
    queryKey,
    queryFn: async ({ signal }) => {
       return getOrgExport({ ...config, path: toValue(path), signal: config.signal ?? signal, throwOnError: true }).unwrap()
@@ -29,7 +29,7 @@ export function getOrgExportQueryOptions({ path }: { path: MaybeRefOrGetter<GetO
  * {@link /t/:slug/export}
  */
 export function useGetOrgExport<TData = GetOrgExportStatus200, TQueryData = GetOrgExportStatus200, TQueryKey extends QueryKey = GetOrgExportQueryKey>({ path }: { path: MaybeRefOrGetter<GetOrgExportOptions['path']> }, options: {
-  query?: Partial<UseQueryOptions<GetOrgExportStatus200, ResponseErrorConfig<GetOrgExportStatus401 | GetOrgExportStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
+  query?: Partial<UseQueryOptions<GetOrgExportStatus200, ResponseErrorConfig<GetOrgExportStatus401 | GetOrgExportStatus403 | GetOrgExportStatus429>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>
 } = {}) {
   const { query: queryConfig = {}, client: config = {} } = options ?? {}
@@ -40,7 +40,7 @@ export function useGetOrgExport<TData = GetOrgExportStatus200, TQueryData = GetO
    ...getOrgExportQueryOptions({ path }, config),
    ...resolvedOptions,
    queryKey
-  } as unknown as UseQueryOptions<GetOrgExportStatus200, ResponseErrorConfig<GetOrgExportStatus401 | GetOrgExportStatus403>, TData, GetOrgExportStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetOrgExportStatus401 | GetOrgExportStatus403>> & { queryKey: TQueryKey }
+  } as unknown as UseQueryOptions<GetOrgExportStatus200, ResponseErrorConfig<GetOrgExportStatus401 | GetOrgExportStatus403 | GetOrgExportStatus429>, TData, GetOrgExportStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetOrgExportStatus401 | GetOrgExportStatus403 | GetOrgExportStatus429>> & { queryKey: TQueryKey }
 
   queryResult.queryKey = queryKey as TQueryKey
 

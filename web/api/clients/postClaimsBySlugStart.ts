@@ -8,10 +8,11 @@ import type { PostClaimsBySlugStartOptions, PostClaimsBySlugStartResponses } fro
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
+ * @summary Works once, for 10 minutes, and replaces any link they had for this organisation
  * {@link /claims/:slug/start}
  */
 export function postClaimsBySlugStart<ThrowOnError extends boolean = true>(options: Options<PostClaimsBySlugStartOptions, ThrowOnError>): Unwrappable<RequestResult<PostClaimsBySlugStartResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/claims/{slug}/start', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostClaimsBySlugStartResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/claims/{slug}/start', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostClaimsBySlugStartResponses, ThrowOnError>>)
 }

@@ -8,13 +8,17 @@ import type { BookingWithUser } from './BookingWithUser'
 export type GetAdminBookingsByIdPath = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
 };
 
 export type GetAdminBookingsByIdStatus200 = BookingWithUser;
+
+export type GetAdminBookingsByIdStatus401 = unknown;
+
+export type GetAdminBookingsByIdStatus404 = unknown;
 
 export type GetAdminBookingsByIdOptions = {
     body?: never;
@@ -25,9 +29,11 @@ export type GetAdminBookingsByIdOptions = {
 
 export type GetAdminBookingsByIdResponses = {
     "200": GetAdminBookingsByIdStatus200;
+    "401": GetAdminBookingsByIdStatus401;
+    "404": GetAdminBookingsByIdStatus404;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type GetAdminBookingsByIdResponse = GetAdminBookingsByIdStatus200;
+export type GetAdminBookingsByIdResponse = (GetAdminBookingsByIdStatus200 | GetAdminBookingsByIdStatus401 | GetAdminBookingsByIdStatus404);

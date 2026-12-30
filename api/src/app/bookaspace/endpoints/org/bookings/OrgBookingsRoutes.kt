@@ -15,6 +15,8 @@ import app.bookaspace.http.putJson
 import app.bookaspace.http.queryTime
 import app.bookaspace.http.queryUuid
 import app.bookaspace.http.uuid
+import app.bookaspace.openapi.query
+import app.bookaspace.openapi.responds
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes
 import io.ktor.http.HttpStatusCode
@@ -24,8 +26,10 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import java.time.Duration
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.UUID
 
 private const val DEFAULT_DAYS = 31
 private const val MAX_DAYS = 93
@@ -38,8 +42,10 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
     val bookings = core.tenantBookings
 
     tenantRoutes(core) {
-        // Every booking that is not cancelled, earliest first: with no `from` and no `to`, all of them, which is what the list shows. With a window, those that share any
-        // time with it, which is what the timeline and picking a time ask for. A window is at most MAX_DAYS days.
+        /**
+         * Every booking that is not cancelled, earliest first. With no `from` and no `to` it is all of them, which is what the list shows. With a window, those that share any
+         * time with it, which is what the timeline and picking a time ask for. A window is at most 93 days.
+         */
         get("/bookings") {
             val context = call.tenantContext
             val query = call.request.queryParameters
@@ -67,6 +73,11 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
 
             call.respond(core.bookingResponses(context, rows))
         }
+            .query<OffsetDateTime>("from", "The start of the window")
+            .query<OffsetDateTime>("to", "The end of the window")
+            .query<UUID>("facilityId", "Only the bookings of this facility")
+            .query<UUID>("bookedBy", "Only the bookings this member made")
+            .query<Boolean>("mine", "Only the bookings the caller made, whatever `bookedBy` is")
 
         // Books one or several slots as the caller
         postJson<BookingPostRequest<Slot>>("/bookings", bookingPostRules) { request ->
@@ -112,7 +123,7 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
             }
 
             call.respond(HttpStatusCode.Created, core.bookingResponses(context, result.created))
-        }
+        }.responds<List<BookingResponse>>(HttpStatusCode.Created)
 
         get("/bookings/{id}") {
             val context = call.tenantContext
@@ -143,7 +154,7 @@ fun Route.orgBookingsRoutes(core: CoreServices) {
 
             val saved = result.updated ?: throw Refusal(409, "clash", "Overlaps with booking ${result.clashesWith}.", field = "endDateTime")
             call.respond(core.bookingResponses(context, listOf(saved)).single())
-        }
+        }.responds<BookingResponse>()
 
         // Cancels a booking, which is kept. Its own booker, anyone in their team and admins can.
         delete("/bookings/{id}") {

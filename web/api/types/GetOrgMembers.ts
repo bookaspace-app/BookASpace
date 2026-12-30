@@ -4,25 +4,30 @@
 */
 
 import type { OrgMembersMemberResponse } from './OrgMembersMemberResponse'
+import type { Problem } from './Problem'
 
 export type GetOrgMembersPath = {
     slug: string;
 };
 
 export type GetOrgMembersQuery = {
-    includeRemoved: boolean;
+    /**
+     * @description Whether to include those who have left
+     * @type boolean | undefined
+    */
+    includeRemoved?: boolean;
 };
 
 export type GetOrgMembersStatus200 = OrgMembersMemberResponse[];
 
 export type GetOrgMembersStatus401 = unknown;
 
-export type GetOrgMembersStatus403 = unknown;
+export type GetOrgMembersStatus403 = Problem;
 
 export type GetOrgMembersOptions = {
     body?: never;
     path: GetOrgMembersPath;
-    query: GetOrgMembersQuery;
+    query?: GetOrgMembersQuery;
     headers?: never;
 };
 

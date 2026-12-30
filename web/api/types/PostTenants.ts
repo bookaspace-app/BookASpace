@@ -7,13 +7,15 @@ import type { Problem } from './Problem'
 import type { TenantsPostRequest } from './TenantsPostRequest'
 import type { TenantsPostResponse } from './TenantsPostResponse'
 
-export type PostTenantsStatus200 = TenantsPostResponse;
+export type PostTenantsStatus201 = TenantsPostResponse;
 
 export type PostTenantsStatus400 = Problem;
 
 export type PostTenantsStatus401 = unknown;
 
-export type PostTenantsStatus403 = unknown;
+export type PostTenantsStatus403 = Problem;
+
+export type PostTenantsStatus429 = Problem;
 
 export type PostTenantsBody = TenantsPostRequest;
 
@@ -25,13 +27,14 @@ export type PostTenantsOptions = {
 };
 
 export type PostTenantsResponses = {
-    "200": PostTenantsStatus200;
+    "201": PostTenantsStatus201;
     "400": PostTenantsStatus400;
     "401": PostTenantsStatus401;
     "403": PostTenantsStatus403;
+    "429": PostTenantsStatus429;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type PostTenantsResponse = (PostTenantsStatus200 | PostTenantsStatus400 | PostTenantsStatus401 | PostTenantsStatus403);
+export type PostTenantsResponse = (PostTenantsStatus201 | PostTenantsStatus400 | PostTenantsStatus401 | PostTenantsStatus403 | PostTenantsStatus429);

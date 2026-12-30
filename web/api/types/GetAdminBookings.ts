@@ -7,6 +7,8 @@ import type { BookingWithUser } from './BookingWithUser'
 
 export type GetAdminBookingsStatus200 = BookingWithUser[];
 
+export type GetAdminBookingsStatus401 = unknown;
+
 export type GetAdminBookingsOptions = {
     body?: never;
     path?: never;
@@ -16,9 +18,10 @@ export type GetAdminBookingsOptions = {
 
 export type GetAdminBookingsResponses = {
     "200": GetAdminBookingsStatus200;
+    "401": GetAdminBookingsStatus401;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type GetAdminBookingsResponse = GetAdminBookingsStatus200;
+export type GetAdminBookingsResponse = (GetAdminBookingsStatus200 | GetAdminBookingsStatus401);

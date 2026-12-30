@@ -6,7 +6,7 @@
 export type OrgTeamsTeamResponse = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;

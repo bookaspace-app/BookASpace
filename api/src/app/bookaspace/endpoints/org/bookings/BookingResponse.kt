@@ -10,12 +10,14 @@ import app.bookaspace.json.OffsetDateTimeSerializer
 import app.bookaspace.json.UuidSerializer
 import app.bookaspace.members.Member
 import app.bookaspace.tenancy.TenantContext
+import io.ktor.openapi.JsonSchema
 import java.time.OffsetDateTime
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 @Serializable
+@JsonSchema.Title("OrgBookingsBookingResponse")
 class BookingResponse(
     val id: UUID,
     val facilityId: UUID,
@@ -37,6 +39,7 @@ class BookingResponse(
 )
 
 @Serializable
+@JsonSchema.Title("OrgBookingsPerson")
 class Person(val memberId: UUID, val displayName: String, val teamId: UUID? = null)
 
 /** Bookings as the caller sees them: with the facility and people named, and times in the organisation's zone. */

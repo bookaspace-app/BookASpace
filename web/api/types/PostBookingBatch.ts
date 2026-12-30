@@ -4,7 +4,7 @@
 */
 
 import type { Booking } from './Booking'
-import type { BookingBatchPostRequest } from './BookingBatchPostRequest'
+import type { BookingSlot } from './BookingSlot'
 import type { Problem } from './Problem'
 
 export type PostBookingBatchStatus200 = Booking[];
@@ -13,9 +13,13 @@ export type PostBookingBatchStatus400 = Problem;
 
 export type PostBookingBatchStatus401 = unknown;
 
-export type PostBookingBatchStatus403 = unknown;
-
-export type PostBookingBatchBody = BookingBatchPostRequest;
+export type PostBookingBatchBody = {
+    title?: string | null;
+    description?: string | null;
+    contactName?: string | null;
+    contactPhone?: string | null;
+    slots?: BookingSlot[];
+};
 
 export type PostBookingBatchOptions = {
     body: PostBookingBatchBody;
@@ -28,10 +32,9 @@ export type PostBookingBatchResponses = {
     "200": PostBookingBatchStatus200;
     "400": PostBookingBatchStatus400;
     "401": PostBookingBatchStatus401;
-    "403": PostBookingBatchStatus403;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type PostBookingBatchResponse = (PostBookingBatchStatus200 | PostBookingBatchStatus400 | PostBookingBatchStatus401 | PostBookingBatchStatus403);
+export type PostBookingBatchResponse = (PostBookingBatchStatus200 | PostBookingBatchStatus400 | PostBookingBatchStatus401);

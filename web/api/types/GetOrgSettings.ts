@@ -4,6 +4,7 @@
 */
 
 import type { OrgSettingsGetResponse } from './OrgSettingsGetResponse'
+import type { Problem } from './Problem'
 
 export type GetOrgSettingsPath = {
     slug: string;
@@ -13,7 +14,7 @@ export type GetOrgSettingsStatus200 = OrgSettingsGetResponse;
 
 export type GetOrgSettingsStatus401 = unknown;
 
-export type GetOrgSettingsStatus403 = unknown;
+export type GetOrgSettingsStatus403 = Problem;
 
 export type GetOrgSettingsOptions = {
     body?: never;

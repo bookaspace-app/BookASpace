@@ -17,7 +17,7 @@ export type PostOrgCalendarStatus400 = Problem;
 
 export type PostOrgCalendarStatus401 = unknown;
 
-export type PostOrgCalendarStatus403 = unknown;
+export type PostOrgCalendarStatus403 = Problem;
 
 export type PostOrgCalendarBody = OrgCalendarPostRequest;
 

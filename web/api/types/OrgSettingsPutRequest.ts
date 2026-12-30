@@ -6,16 +6,7 @@
 export type OrgSettingsPutRequest = {
     name?: string;
     timeZone?: string;
-    /**
-     * @pattern ^[0-9]{1,4}$
-     * @type string | undefined
-    */
     defaultCountryCode?: string;
-    /**
-     * @description
-     * Format: `int32`
-     * @type integer | undefined
-    */
     slotMinutes?: number;
     requireApproval?: boolean;
     claimingEnabled?: boolean | null;

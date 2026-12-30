@@ -4,22 +4,23 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { GetBookingStatus200, GetBookingStatus401 } from '../types/GetBooking'
+import type { GetBookingOptions, GetBookingStatus200, GetBookingStatus401 } from '../types/GetBooking'
 import type { QueryKey, QueryClient, UseQueryOptions, UseQueryReturnType } from '@tanstack/vue-query'
+import type { MaybeRefOrGetter } from 'vue'
 import { getBooking } from '../clients/getBooking'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getBookingQueryKey = () => [{ url: '/booking' }] as const
+export const getBookingQueryKey = ({ query }: { query?: MaybeRefOrGetter<Omit<GetBookingOptions, 'headers'>['query']> } = {}) => [{ url: '/booking' }, ...(query ? [query] : [])] as const
 
 export type GetBookingQueryKey = ReturnType<typeof getBookingQueryKey>
 
-export function getBookingQueryOptions(config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
-  const queryKey = getBookingQueryKey()
+export function getBookingQueryOptions({ query }: { query?: MaybeRefOrGetter<GetBookingOptions['query']> } = {}, config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
+  const queryKey = getBookingQueryKey({ query })
   return queryOptions<GetBookingStatus200, ResponseErrorConfig<GetBookingStatus401>, GetBookingStatus200>({
    queryKey,
    queryFn: async ({ signal }) => {
-      return getBooking({ ...config, signal: config.signal ?? signal, throwOnError: true }).unwrap()
+      return getBooking({ ...config, query: toValue(query), signal: config.signal ?? signal, throwOnError: true }).unwrap()
    },
   })
 }
@@ -27,16 +28,16 @@ export function getBookingQueryOptions(config: Partial<Omit<RequestConfig, 'path
 /**
  * {@link /booking}
  */
-export function useGetBooking<TData = GetBookingStatus200, TQueryData = GetBookingStatus200, TQueryKey extends QueryKey = GetBookingQueryKey>(options: {
+export function useGetBooking<TData = GetBookingStatus200, TQueryData = GetBookingStatus200, TQueryKey extends QueryKey = GetBookingQueryKey>({ query }: { query?: MaybeRefOrGetter<GetBookingOptions['query']> } = {}, options: {
   query?: Partial<UseQueryOptions<GetBookingStatus200, ResponseErrorConfig<GetBookingStatus401>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>
 } = {}) {
   const { query: queryConfig = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...resolvedOptions } = queryConfig
-  const queryKey = (resolvedOptions && 'queryKey' in resolvedOptions ? toValue(resolvedOptions.queryKey) : undefined) ?? getBookingQueryKey()
+  const queryKey = (resolvedOptions && 'queryKey' in resolvedOptions ? toValue(resolvedOptions.queryKey) : undefined) ?? getBookingQueryKey({ query })
 
   const queryResult = useQuery({
-   ...getBookingQueryOptions(config),
+   ...getBookingQueryOptions({ query }, config),
    ...resolvedOptions,
    queryKey
   } as unknown as UseQueryOptions<GetBookingStatus200, ResponseErrorConfig<GetBookingStatus401>, TData, GetBookingStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetBookingStatus401>> & { queryKey: TQueryKey }

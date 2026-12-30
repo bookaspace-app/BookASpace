@@ -4,7 +4,7 @@
 */
 
 export type Facility = {
-    name?: string | null;
+    name: string;
     category?: string | null;
-    scope?: string[] | null;
+    scope: string[];
 };

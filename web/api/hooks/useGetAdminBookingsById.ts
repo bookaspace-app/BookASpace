@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { GetAdminBookingsByIdOptions, GetAdminBookingsByIdStatus200 } from '../types/GetAdminBookingsById'
+import type { GetAdminBookingsByIdOptions, GetAdminBookingsByIdStatus200, GetAdminBookingsByIdStatus401, GetAdminBookingsByIdStatus404 } from '../types/GetAdminBookingsById'
 import type { QueryKey, QueryClient, UseQueryOptions, UseQueryReturnType } from '@tanstack/vue-query'
 import type { MaybeRefOrGetter } from 'vue'
 import { getAdminBookingsById } from '../clients/getAdminBookingsById'
@@ -17,7 +17,7 @@ export type GetAdminBookingsByIdQueryKey = ReturnType<typeof getAdminBookingsByI
 
 export function getAdminBookingsByIdQueryOptions({ path }: { path: MaybeRefOrGetter<GetAdminBookingsByIdOptions['path']> }, config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
   const queryKey = getAdminBookingsByIdQueryKey({ path })
-  return queryOptions<GetAdminBookingsByIdStatus200, ResponseErrorConfig<Error>, GetAdminBookingsByIdStatus200>({
+  return queryOptions<GetAdminBookingsByIdStatus200, ResponseErrorConfig<GetAdminBookingsByIdStatus401 | GetAdminBookingsByIdStatus404>, GetAdminBookingsByIdStatus200>({
    queryKey,
    queryFn: async ({ signal }) => {
       return getAdminBookingsById({ ...config, path: toValue(path), signal: config.signal ?? signal, throwOnError: true }).unwrap()
@@ -29,7 +29,7 @@ export function getAdminBookingsByIdQueryOptions({ path }: { path: MaybeRefOrGet
  * {@link /admin/bookings/:id}
  */
 export function useGetAdminBookingsById<TData = GetAdminBookingsByIdStatus200, TQueryData = GetAdminBookingsByIdStatus200, TQueryKey extends QueryKey = GetAdminBookingsByIdQueryKey>({ path }: { path: MaybeRefOrGetter<GetAdminBookingsByIdOptions['path']> }, options: {
-  query?: Partial<UseQueryOptions<GetAdminBookingsByIdStatus200, ResponseErrorConfig<Error>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
+  query?: Partial<UseQueryOptions<GetAdminBookingsByIdStatus200, ResponseErrorConfig<GetAdminBookingsByIdStatus401 | GetAdminBookingsByIdStatus404>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>
 } = {}) {
   const { query: queryConfig = {}, client: config = {} } = options ?? {}
@@ -40,7 +40,7 @@ export function useGetAdminBookingsById<TData = GetAdminBookingsByIdStatus200, T
    ...getAdminBookingsByIdQueryOptions({ path }, config),
    ...resolvedOptions,
    queryKey
-  } as unknown as UseQueryOptions<GetAdminBookingsByIdStatus200, ResponseErrorConfig<Error>, TData, GetAdminBookingsByIdStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<Error>> & { queryKey: TQueryKey }
+  } as unknown as UseQueryOptions<GetAdminBookingsByIdStatus200, ResponseErrorConfig<GetAdminBookingsByIdStatus401 | GetAdminBookingsByIdStatus404>, TData, GetAdminBookingsByIdStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetAdminBookingsByIdStatus401 | GetAdminBookingsByIdStatus404>> & { queryKey: TQueryKey }
 
   queryResult.queryKey = queryKey as TQueryKey
 

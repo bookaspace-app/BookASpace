@@ -12,7 +12,7 @@ export type OrgExportGetAuditData = {
     at: Date;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string | undefined
     */
     actorMemberId?: string | null;
@@ -21,7 +21,7 @@ export type OrgExportGetAuditData = {
     targetType?: string | null;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string | undefined
     */
     targetId?: string | null;

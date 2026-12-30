@@ -8,10 +8,11 @@ import type { GetOrgInvitesOptions, GetOrgInvitesResponses } from '../types/GetO
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
+ * @summary The latest 100, and whether each still works. The links themselves aren't kept, only shown when made.
  * {@link /t/:slug/invites}
  */
 export function getOrgInvites<ThrowOnError extends boolean = true>(options: Options<GetOrgInvitesOptions, ThrowOnError>): Unwrappable<RequestResult<GetOrgInvitesResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/invites', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgInvitesResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/invites', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgInvitesResponses, ThrowOnError>>)
 }

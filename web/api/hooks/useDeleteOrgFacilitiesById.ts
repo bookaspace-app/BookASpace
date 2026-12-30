@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { DeleteOrgFacilitiesByIdOptions, DeleteOrgFacilitiesByIdStatus204, DeleteOrgFacilitiesByIdStatus401, DeleteOrgFacilitiesByIdStatus403 } from '../types/DeleteOrgFacilitiesById'
+import type { DeleteOrgFacilitiesByIdOptions, DeleteOrgFacilitiesByIdStatus204, DeleteOrgFacilitiesByIdStatus401, DeleteOrgFacilitiesByIdStatus403, DeleteOrgFacilitiesByIdStatus404 } from '../types/DeleteOrgFacilitiesById'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { deleteOrgFacilitiesById } from '../clients/deleteOrgFacilitiesById'
 import { useMutation } from '@tanstack/vue-query'
@@ -13,17 +13,18 @@ import { toValue } from 'vue'
 export const deleteOrgFacilitiesByIdMutationKey = () => [{ url: '/t/:slug/facilities/:id' }] as const
 
 /**
+ * @summary Takes a facility away, unless anything was ever booked on it, as its bookings would have nothing to be for
  * {@link /t/:slug/facilities/:id}
  */
 export function useDeleteOrgFacilitiesById<TContext>(options: {
-  mutation?: MutationObserverOptions<DeleteOrgFacilitiesByIdStatus204, ResponseErrorConfig<DeleteOrgFacilitiesByIdStatus401 | DeleteOrgFacilitiesByIdStatus403>, DeleteOrgFacilitiesByIdOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<DeleteOrgFacilitiesByIdStatus204, ResponseErrorConfig<DeleteOrgFacilitiesByIdStatus401 | DeleteOrgFacilitiesByIdStatus403 | DeleteOrgFacilitiesByIdStatus404>, DeleteOrgFacilitiesByIdOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? deleteOrgFacilitiesByIdMutationKey()
 
-  return useMutation<DeleteOrgFacilitiesByIdStatus204, ResponseErrorConfig<DeleteOrgFacilitiesByIdStatus401 | DeleteOrgFacilitiesByIdStatus403>, DeleteOrgFacilitiesByIdOptions, TContext>({
+  return useMutation<DeleteOrgFacilitiesByIdStatus204, ResponseErrorConfig<DeleteOrgFacilitiesByIdStatus401 | DeleteOrgFacilitiesByIdStatus403 | DeleteOrgFacilitiesByIdStatus404>, DeleteOrgFacilitiesByIdOptions, TContext>({
     mutationFn: async({ path }) => {
       return deleteOrgFacilitiesById({ ...config, path: toValue<DeleteOrgFacilitiesByIdOptions['path']>(path), throwOnError: true }).unwrap()
     },

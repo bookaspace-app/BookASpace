@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { PostOrgMembersOptions, PostOrgMembersStatus200, PostOrgMembersStatus400, PostOrgMembersStatus401, PostOrgMembersStatus403 } from '../types/PostOrgMembers'
+import type { PostOrgMembersOptions, PostOrgMembersStatus201, PostOrgMembersStatus400, PostOrgMembersStatus401, PostOrgMembersStatus403 } from '../types/PostOrgMembers'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { postOrgMembers } from '../clients/postOrgMembers'
 import { useMutation } from '@tanstack/vue-query'
@@ -16,14 +16,14 @@ export const postOrgMembersMutationKey = () => [{ url: '/t/:slug/members' }] as 
  * {@link /t/:slug/members}
  */
 export function usePostOrgMembers<TContext>(options: {
-  mutation?: MutationObserverOptions<PostOrgMembersStatus200, ResponseErrorConfig<PostOrgMembersStatus400 | PostOrgMembersStatus401 | PostOrgMembersStatus403>, PostOrgMembersOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<PostOrgMembersStatus201, ResponseErrorConfig<PostOrgMembersStatus400 | PostOrgMembersStatus401 | PostOrgMembersStatus403>, PostOrgMembersOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? postOrgMembersMutationKey()
 
-  return useMutation<PostOrgMembersStatus200, ResponseErrorConfig<PostOrgMembersStatus400 | PostOrgMembersStatus401 | PostOrgMembersStatus403>, PostOrgMembersOptions, TContext>({
+  return useMutation<PostOrgMembersStatus201, ResponseErrorConfig<PostOrgMembersStatus400 | PostOrgMembersStatus401 | PostOrgMembersStatus403>, PostOrgMembersOptions, TContext>({
     mutationFn: async({ path, body }) => {
       return postOrgMembers({ ...config, path: toValue<PostOrgMembersOptions['path']>(path), body: toValue<PostOrgMembersOptions['body']>(body), throwOnError: true }).unwrap()
     },

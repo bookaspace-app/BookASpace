@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function getOrgSettings<ThrowOnError extends boolean = true>(options: Options<GetOrgSettingsOptions, ThrowOnError>): Unwrappable<RequestResult<GetOrgSettingsResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/settings', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgSettingsResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/settings', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgSettingsResponses, ThrowOnError>>)
 }

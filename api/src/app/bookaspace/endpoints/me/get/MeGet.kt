@@ -9,6 +9,7 @@ import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.tenancy.clerkRoutes
 import app.bookaspace.tenancy.currentAccount
 import io.ktor.http.HttpStatusCode
+import io.ktor.openapi.JsonSchema
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -20,6 +21,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 @Serializable
+@JsonSchema.Title("MeGetResponse")
 class Response(
     val id: UUID,
     val name: String?,
@@ -29,6 +31,7 @@ class Response(
 )
 
 @Serializable
+@JsonSchema.Title("MeGetMembership")
 class Membership(
     val tenantSlug: String,
     val tenantName: String,

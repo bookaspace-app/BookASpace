@@ -12,7 +12,7 @@ export type MeExportGetMembershipData = {
     organizationName: string;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     memberId: string;

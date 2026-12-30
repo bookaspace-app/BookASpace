@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function deleteOrgTeamsById<ThrowOnError extends boolean = true>(options: Options<DeleteOrgTeamsByIdOptions, ThrowOnError>): Unwrappable<RequestResult<DeleteOrgTeamsByIdResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'DELETE', url: '/t/{slug}/teams/{id}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteOrgTeamsByIdResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'DELETE', url: '/t/{slug}/teams/{id}', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteOrgTeamsByIdResponses, ThrowOnError>>)
 }

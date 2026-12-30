@@ -9,6 +9,7 @@ import app.bookaspace.members.MemberRole
 import app.bookaspace.members.NotificationScope
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes
+import io.ktor.openapi.JsonSchema
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -17,6 +18,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 @Serializable
+@JsonSchema.Title("OrgGetResponse")
 class OrgResponse(
     val slug: String,
     val name: String,
@@ -28,6 +30,7 @@ class OrgResponse(
 
 /** Who the caller is in the organisation, which `PUT /t/{slug}/me` answers with as well. */
 @Serializable
+@JsonSchema.Title("OrgGetMe")
 class OrgMe(
     val memberId: UUID,
     val displayName: String,

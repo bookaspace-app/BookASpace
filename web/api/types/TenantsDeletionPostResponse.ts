@@ -7,7 +7,7 @@ export type TenantsDeletionPostResponse = {
     /**
      * @description
      * Format: `date-time`
-     * @type string | undefined
+     * @type string
     */
-    deleteAfter?: Date;
+    deleteAfter: Date;
 };

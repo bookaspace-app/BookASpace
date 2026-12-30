@@ -9,6 +9,7 @@ import app.bookaspace.http.RateLimitPolicies
 import app.bookaspace.tenancy.account
 import app.bookaspace.tenancy.clerkRoutes
 import io.ktor.http.HttpStatusCode
+import io.ktor.openapi.JsonSchema
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -20,10 +21,12 @@ import kotlinx.serialization.UseSerializers
 
 /** `GET /me/telegram`'s response. */
 @Serializable
+@JsonSchema.Title("MeTelegramGetResponse")
 class GetResponse(val linked: Boolean, val linkedAt: Instant? = null)
 
 /** `POST /me/telegram/link`'s response. */
 @Serializable
+@JsonSchema.Title("MeTelegramLinkPostResponse")
 class LinkResponse(
     /** A link to open in Telegram, which starts the bot and tells it whose account to link the chat to. */
     val url: String,

@@ -4,12 +4,13 @@
 */
 
 import type { MeExportGetResponse } from './MeExportGetResponse'
+import type { Problem } from './Problem'
 
 export type GetMeExportStatus200 = MeExportGetResponse;
 
 export type GetMeExportStatus401 = unknown;
 
-export type GetMeExportStatus403 = unknown;
+export type GetMeExportStatus429 = Problem;
 
 export type GetMeExportOptions = {
     body?: never;
@@ -21,10 +22,10 @@ export type GetMeExportOptions = {
 export type GetMeExportResponses = {
     "200": GetMeExportStatus200;
     "401": GetMeExportStatus401;
-    "403": GetMeExportStatus403;
+    "429": GetMeExportStatus429;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type GetMeExportResponse = (GetMeExportStatus200 | GetMeExportStatus401 | GetMeExportStatus403);
+export type GetMeExportResponse = (GetMeExportStatus200 | GetMeExportStatus401 | GetMeExportStatus429);

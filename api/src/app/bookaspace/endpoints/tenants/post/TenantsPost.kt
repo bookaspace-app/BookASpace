@@ -4,10 +4,13 @@ import app.bookaspace.data.isDuplicate
 import app.bookaspace.app.CoreServices
 import app.bookaspace.http.Refusal
 import app.bookaspace.http.postJson
+import app.bookaspace.openapi.refuses
+import app.bookaspace.openapi.responds
 import app.bookaspace.ratelimiting.limited
 import app.bookaspace.tenancy.clerkRoutes
 import app.bookaspace.tenancy.currentAccount
 import io.ktor.http.HttpStatusCode
+import io.ktor.openapi.JsonSchema
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import app.bookaspace.http.RateLimitPolicies
@@ -22,6 +25,7 @@ import java.util.UUID
 import kotlinx.serialization.Serializable
 
 @Serializable
+@JsonSchema.Title("TenantsPostRequest")
 class Request(
     /** What it is called to people. */
     var name: String = "",
@@ -34,6 +38,7 @@ class Request(
 )
 
 @Serializable
+@JsonSchema.Title("TenantsPostResponse")
 class Response(val slug: String, val name: String, val timeZone: String)
 
 private val requestRules: Rules<Request> = {
@@ -97,7 +102,7 @@ fun Route.tenantsPostRoutes(core: CoreServices) {
 
                 core.metrics.tenantsCreated.add(1)
                 call.respond(HttpStatusCode.Created, Response(tenant.slug, tenant.name, tenant.timeZone))
-            }
+            }.refuses(HttpStatusCode.Forbidden, "They have made as many organisations as they can").responds<Response>(HttpStatusCode.Created)
         }
     }
 }

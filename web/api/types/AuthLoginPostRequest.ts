@@ -4,5 +4,5 @@
 */
 
 export type AuthLoginPostRequest = {
-    phone?: string;
+    phone?: string | null;
 };

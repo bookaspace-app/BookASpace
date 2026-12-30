@@ -4,6 +4,7 @@
 */
 
 import type { InvitesByTokenGetResponse } from './InvitesByTokenGetResponse'
+import type { Problem } from './Problem'
 
 export type GetInvitesByTokenPath = {
     token: string;
@@ -13,7 +14,9 @@ export type GetInvitesByTokenStatus200 = InvitesByTokenGetResponse;
 
 export type GetInvitesByTokenStatus401 = unknown;
 
-export type GetInvitesByTokenStatus403 = unknown;
+export type GetInvitesByTokenStatus404 = unknown;
+
+export type GetInvitesByTokenStatus429 = Problem;
 
 export type GetInvitesByTokenOptions = {
     body?: never;
@@ -25,10 +28,11 @@ export type GetInvitesByTokenOptions = {
 export type GetInvitesByTokenResponses = {
     "200": GetInvitesByTokenStatus200;
     "401": GetInvitesByTokenStatus401;
-    "403": GetInvitesByTokenStatus403;
+    "404": GetInvitesByTokenStatus404;
+    "429": GetInvitesByTokenStatus429;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type GetInvitesByTokenResponse = (GetInvitesByTokenStatus200 | GetInvitesByTokenStatus401 | GetInvitesByTokenStatus403);
+export type GetInvitesByTokenResponse = (GetInvitesByTokenStatus200 | GetInvitesByTokenStatus401 | GetInvitesByTokenStatus404 | GetInvitesByTokenStatus429);

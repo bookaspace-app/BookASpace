@@ -17,7 +17,9 @@ export type PostInvitesByTokenAcceptStatus400 = Problem;
 
 export type PostInvitesByTokenAcceptStatus401 = unknown;
 
-export type PostInvitesByTokenAcceptStatus403 = unknown;
+export type PostInvitesByTokenAcceptStatus403 = Problem;
+
+export type PostInvitesByTokenAcceptStatus429 = Problem;
 
 export type PostInvitesByTokenAcceptBody = InvitesByTokenAcceptPostRequest;
 
@@ -33,9 +35,10 @@ export type PostInvitesByTokenAcceptResponses = {
     "400": PostInvitesByTokenAcceptStatus400;
     "401": PostInvitesByTokenAcceptStatus401;
     "403": PostInvitesByTokenAcceptStatus403;
+    "429": PostInvitesByTokenAcceptStatus429;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type PostInvitesByTokenAcceptResponse = (PostInvitesByTokenAcceptStatus200 | PostInvitesByTokenAcceptStatus400 | PostInvitesByTokenAcceptStatus401 | PostInvitesByTokenAcceptStatus403);
+export type PostInvitesByTokenAcceptResponse = (PostInvitesByTokenAcceptStatus200 | PostInvitesByTokenAcceptStatus400 | PostInvitesByTokenAcceptStatus401 | PostInvitesByTokenAcceptStatus403 | PostInvitesByTokenAcceptStatus429);

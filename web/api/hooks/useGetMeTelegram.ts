@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { GetMeTelegramStatus200, GetMeTelegramStatus401, GetMeTelegramStatus403 } from '../types/GetMeTelegram'
+import type { GetMeTelegramStatus200, GetMeTelegramStatus401 } from '../types/GetMeTelegram'
 import type { QueryKey, QueryClient, UseQueryOptions, UseQueryReturnType } from '@tanstack/vue-query'
 import { getMeTelegram } from '../clients/getMeTelegram'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
@@ -16,7 +16,7 @@ export type GetMeTelegramQueryKey = ReturnType<typeof getMeTelegramQueryKey>
 
 export function getMeTelegramQueryOptions(config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
   const queryKey = getMeTelegramQueryKey()
-  return queryOptions<GetMeTelegramStatus200, ResponseErrorConfig<GetMeTelegramStatus401 | GetMeTelegramStatus403>, GetMeTelegramStatus200>({
+  return queryOptions<GetMeTelegramStatus200, ResponseErrorConfig<GetMeTelegramStatus401>, GetMeTelegramStatus200>({
    queryKey,
    queryFn: async ({ signal }) => {
       return getMeTelegram({ ...config, signal: config.signal ?? signal, throwOnError: true }).unwrap()
@@ -28,7 +28,7 @@ export function getMeTelegramQueryOptions(config: Partial<Omit<RequestConfig, 'p
  * {@link /me/telegram}
  */
 export function useGetMeTelegram<TData = GetMeTelegramStatus200, TQueryData = GetMeTelegramStatus200, TQueryKey extends QueryKey = GetMeTelegramQueryKey>(options: {
-  query?: Partial<UseQueryOptions<GetMeTelegramStatus200, ResponseErrorConfig<GetMeTelegramStatus401 | GetMeTelegramStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
+  query?: Partial<UseQueryOptions<GetMeTelegramStatus200, ResponseErrorConfig<GetMeTelegramStatus401>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>
 } = {}) {
   const { query: queryConfig = {}, client: config = {} } = options ?? {}
@@ -39,7 +39,7 @@ export function useGetMeTelegram<TData = GetMeTelegramStatus200, TQueryData = Ge
    ...getMeTelegramQueryOptions(config),
    ...resolvedOptions,
    queryKey
-  } as unknown as UseQueryOptions<GetMeTelegramStatus200, ResponseErrorConfig<GetMeTelegramStatus401 | GetMeTelegramStatus403>, TData, GetMeTelegramStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetMeTelegramStatus401 | GetMeTelegramStatus403>> & { queryKey: TQueryKey }
+  } as unknown as UseQueryOptions<GetMeTelegramStatus200, ResponseErrorConfig<GetMeTelegramStatus401>, TData, GetMeTelegramStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetMeTelegramStatus401>> & { queryKey: TQueryKey }
 
   queryResult.queryKey = queryKey as TQueryKey
 

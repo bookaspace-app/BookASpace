@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { PostBookingBatchOptions, PostBookingBatchStatus200, PostBookingBatchStatus400, PostBookingBatchStatus401, PostBookingBatchStatus403 } from '../types/PostBookingBatch'
+import type { PostBookingBatchOptions, PostBookingBatchStatus200, PostBookingBatchStatus400, PostBookingBatchStatus401 } from '../types/PostBookingBatch'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { postBookingBatch } from '../clients/postBookingBatch'
 import { useMutation } from '@tanstack/vue-query'
@@ -16,14 +16,14 @@ export const postBookingBatchMutationKey = () => [{ url: '/booking/batch' }] as 
  * {@link /booking/batch}
  */
 export function usePostBookingBatch<TContext>(options: {
-  mutation?: MutationObserverOptions<PostBookingBatchStatus200, ResponseErrorConfig<PostBookingBatchStatus400 | PostBookingBatchStatus401 | PostBookingBatchStatus403>, PostBookingBatchOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<PostBookingBatchStatus200, ResponseErrorConfig<PostBookingBatchStatus400 | PostBookingBatchStatus401>, PostBookingBatchOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? postBookingBatchMutationKey()
 
-  return useMutation<PostBookingBatchStatus200, ResponseErrorConfig<PostBookingBatchStatus400 | PostBookingBatchStatus401 | PostBookingBatchStatus403>, PostBookingBatchOptions, TContext>({
+  return useMutation<PostBookingBatchStatus200, ResponseErrorConfig<PostBookingBatchStatus400 | PostBookingBatchStatus401>, PostBookingBatchOptions, TContext>({
     mutationFn: async({ body }) => {
       return postBookingBatch({ ...config, body: toValue<PostBookingBatchOptions['body']>(body), throwOnError: true }).unwrap()
     },

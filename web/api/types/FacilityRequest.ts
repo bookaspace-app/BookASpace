@@ -3,7 +3,7 @@
 * Do not edit manually.
 */
 
-export type OrgFacilitiesFacilityBody = {
+export type FacilityRequest = {
     name?: string;
     category?: string | null;
     availableToAll?: boolean;

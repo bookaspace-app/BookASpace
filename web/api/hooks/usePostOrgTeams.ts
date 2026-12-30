@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { PostOrgTeamsOptions, PostOrgTeamsStatus200, PostOrgTeamsStatus400, PostOrgTeamsStatus401, PostOrgTeamsStatus403 } from '../types/PostOrgTeams'
+import type { PostOrgTeamsOptions, PostOrgTeamsStatus201, PostOrgTeamsStatus400, PostOrgTeamsStatus401, PostOrgTeamsStatus403 } from '../types/PostOrgTeams'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { postOrgTeams } from '../clients/postOrgTeams'
 import { useMutation } from '@tanstack/vue-query'
@@ -16,14 +16,14 @@ export const postOrgTeamsMutationKey = () => [{ url: '/t/:slug/teams' }] as cons
  * {@link /t/:slug/teams}
  */
 export function usePostOrgTeams<TContext>(options: {
-  mutation?: MutationObserverOptions<PostOrgTeamsStatus200, ResponseErrorConfig<PostOrgTeamsStatus400 | PostOrgTeamsStatus401 | PostOrgTeamsStatus403>, PostOrgTeamsOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<PostOrgTeamsStatus201, ResponseErrorConfig<PostOrgTeamsStatus400 | PostOrgTeamsStatus401 | PostOrgTeamsStatus403>, PostOrgTeamsOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? postOrgTeamsMutationKey()
 
-  return useMutation<PostOrgTeamsStatus200, ResponseErrorConfig<PostOrgTeamsStatus400 | PostOrgTeamsStatus401 | PostOrgTeamsStatus403>, PostOrgTeamsOptions, TContext>({
+  return useMutation<PostOrgTeamsStatus201, ResponseErrorConfig<PostOrgTeamsStatus400 | PostOrgTeamsStatus401 | PostOrgTeamsStatus403>, PostOrgTeamsOptions, TContext>({
     mutationFn: async({ path, body }) => {
       return postOrgTeams({ ...config, path: toValue<PostOrgTeamsOptions['path']>(path), body: toValue<PostOrgTeamsOptions['body']>(body), throwOnError: true }).unwrap()
     },

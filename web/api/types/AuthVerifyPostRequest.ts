@@ -4,6 +4,6 @@
 */
 
 export type AuthVerifyPostRequest = {
-    phone?: string;
-    code?: string;
+    phone?: string | null;
+    code?: string | null;
 };

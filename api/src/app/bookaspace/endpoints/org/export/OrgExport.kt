@@ -17,6 +17,7 @@ import app.bookaspace.tenancy.adminOnly
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes
 import io.ktor.http.HttpHeaders
+import io.ktor.openapi.JsonSchema
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -27,6 +28,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 @Serializable
+@JsonSchema.Title("OrgExportGetResponse")
 class ExportResponse(
     val generatedAt: Instant,
     val organization: OrganizationData,
@@ -41,6 +43,7 @@ class ExportResponse(
 )
 
 @Serializable
+@JsonSchema.Title("OrgExportGetOrganizationData")
 class OrganizationData(
     val slug: String,
     val name: String,
@@ -52,12 +55,15 @@ class OrganizationData(
 )
 
 @Serializable
+@JsonSchema.Title("OrgExportGetTeamData")
 class TeamData(val id: UUID, val name: String)
 
 @Serializable
+@JsonSchema.Title("OrgExportGetFacilityData")
 class FacilityData(val id: UUID, val name: String, val category: String? = null, val availableToAll: Boolean, val teamIds: List<UUID>)
 
 @Serializable
+@JsonSchema.Title("OrgExportGetMemberData")
 class MemberData(
     val id: UUID,
     val displayName: String,
@@ -72,6 +78,7 @@ class MemberData(
 )
 
 @Serializable
+@JsonSchema.Title("OrgExportGetBookingData")
 class BookingData(
     val id: UUID,
     val facilityId: UUID,
@@ -103,6 +110,7 @@ class BookingData(
 }
 
 @Serializable
+@JsonSchema.Title("OrgExportGetInviteData")
 class InviteData(
     val id: UUID,
     val role: MemberRole,
@@ -115,6 +123,7 @@ class InviteData(
 )
 
 @Serializable
+@JsonSchema.Title("OrgExportGetAuditData")
 class AuditData(
     val at: Instant,
     val actorMemberId: UUID? = null,

@@ -22,6 +22,11 @@ import app.bookaspace.http.Problems
 import app.bookaspace.http.Rules
 import app.bookaspace.legacy.phone
 import app.bookaspace.members.Member
+import app.bookaspace.openapi.named
+import app.bookaspace.openapi.needsSignIn
+import app.bookaspace.openapi.query
+import app.bookaspace.openapi.refuses
+import app.bookaspace.openapi.responds
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -92,6 +97,9 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             }
             call.respond(slots.toList())
         }
+            .query<OffsetDateTime>("startTime", "On the half hour", required = true)
+            .query<OffsetDateTime>("endTime", "On the half hour, after `startTime`", required = true)
+            .named("FacilityTimeSlotsGetEndpoint")
 
         get("/booking") {
             val directory = directory()
@@ -123,7 +131,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             val created = result.created.single()
             call.response.header(HttpHeaders.Location, call.locationOf(created))
             call.respond(HttpStatusCode.Created, directory.booking(created))
-        }
+        }.responds<PhoneBooking>(HttpStatusCode.Created)
 
         postJson<BookingPostRequest<BookingSlot>>("/booking/batch", batchRules(core)) { request ->
             val directory = directory()
@@ -159,7 +167,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             }
 
             call.respond(result.created.map(directory::booking))
-        }
+        }.responds<List<PhoneBooking>>()
 
         postJson<BookingPutRequest>("/booking/{id}", updateRules) { request ->
             val directory = directory()
@@ -182,7 +190,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
 
             call.response.header(HttpHeaders.Location, call.locationOf(saved))
             call.respond(HttpStatusCode.Created, directory.booking(saved))
-        }
+        }.refuses(HttpStatusCode.Forbidden, "It is not a booking of their team").responds<PhoneBooking>(HttpStatusCode.Created)
 
         delete("/booking/{id}") {
             val directory = directory()
@@ -194,7 +202,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
 
             bookings.cancel(directory.tenant.id, member, booking.id)
             call.respond(HttpStatusCode.NoContent)
-        }
+        }.refuses(HttpStatusCode.Forbidden, "It is not a booking of their team")
 
         get("/admin/bookings") {
             val directory = directory()
@@ -219,7 +227,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
             val details = BookingDetails(request.title ?: "", request.description, request.contactName, request.contactPhone)
             val saved = bookings.update(directory.tenant.id, admin, booking.id, details, null, null).updated ?: throw NoSuchElementException("Booking ${booking.id} does not exist.")
             call.respond(directory.booking(saved))
-        }
+        }.responds<PhoneBooking>().named("AdminBookingsPutEndpoint")
 
         delete("/admin/bookings/{id}") {
             val directory = directory()
@@ -228,8 +236,8 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
 
             bookings.cancel(directory.tenant.id, admin, booking.id)
             call.respond(HttpStatusCode.NoContent)
-        }
-    }
+        }.named("AdminBookingsDeleteEndpoint")
+    }.needsSignIn()
 }
 
 /** Whether somebody can book something that is for nobody: no, and a facility like that does not exist to a booking. */

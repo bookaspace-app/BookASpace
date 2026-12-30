@@ -8,7 +8,7 @@ import type { BookingWithUser } from './BookingWithUser'
 export type GetBookingByIdPath = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
@@ -17,6 +17,8 @@ export type GetBookingByIdPath = {
 export type GetBookingByIdStatus200 = BookingWithUser;
 
 export type GetBookingByIdStatus401 = unknown;
+
+export type GetBookingByIdStatus404 = unknown;
 
 export type GetBookingByIdOptions = {
     body?: never;
@@ -28,9 +30,10 @@ export type GetBookingByIdOptions = {
 export type GetBookingByIdResponses = {
     "200": GetBookingByIdStatus200;
     "401": GetBookingByIdStatus401;
+    "404": GetBookingByIdStatus404;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type GetBookingByIdResponse = (GetBookingByIdStatus200 | GetBookingByIdStatus401);
+export type GetBookingByIdResponse = (GetBookingByIdStatus200 | GetBookingByIdStatus401 | GetBookingByIdStatus404);

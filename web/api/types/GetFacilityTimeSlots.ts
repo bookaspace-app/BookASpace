@@ -11,13 +11,15 @@ export type GetFacilityTimeSlotsPath = {
 
 export type GetFacilityTimeSlotsQuery = {
     /**
-     * @description
+     * @description On the half hour
+     *
      * Format: `date-time`
      * @type string
     */
     startTime: Date;
     /**
-     * @description
+     * @description On the half hour, after `startTime`
+     *
      * Format: `date-time`
      * @type string
     */

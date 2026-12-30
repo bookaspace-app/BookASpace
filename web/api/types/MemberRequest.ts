@@ -5,20 +5,18 @@
 
 import type { MemberRoleKey } from './MemberRole'
 import type { NotificationScopeKey } from './NotificationScope'
+import type { OrgMembersByIdPutMembershipStateKey } from './OrgMembersByIdPutMembershipState'
 
-export type OrgMembersMemberBody = {
+export type MemberRequest = {
     displayName?: string;
-    /**
-     * @minLength 1
-     * @type string
-    */
-    phone: string;
+    phone?: string | null;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string | undefined
     */
     teamId?: string | null;
     role?: MemberRoleKey;
     notificationScope?: NotificationScopeKey;
+    membership?: OrgMembersByIdPutMembershipStateKey;
 };
