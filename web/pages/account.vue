@@ -14,10 +14,13 @@ const { data: me } = useGetMe()
 const { canManageAccount, manageAccount } = useAccountSession()
 
 const connecting = ref(false)
+// Shown as well as opened, as browsers can block a window that is opened after waiting for the link
+const linkUrl = ref<string>()
 const { data: telegram } = useGetMeTelegram({ query: { refetchInterval: computed(() => connecting.value ? 3000 : false) } })
 watch(() => telegram.value?.linked, (linked) => {
   if (linked && connecting.value) {
     connecting.value = false
+    linkUrl.value = undefined
     toast.add({ title: 'Telegram is connected', color: 'success' })
   }
 })
@@ -27,6 +30,7 @@ async function connect() {
   try {
     const link = await makeLink(undefined)
     connecting.value = true
+    linkUrl.value = link.url
     window.open(link.url, '_blank', 'noopener')
   }
   catch (error) {
@@ -38,6 +42,7 @@ const { mutateAsync: disconnectTelegram, isPending: disconnecting } = useDeleteM
 async function disconnect() {
   await disconnectTelegram(undefined)
   connecting.value = false
+  linkUrl.value = undefined
   await queryClient.invalidateQueries({ queryKey: getMeTelegramQueryKey() })
 }
 
@@ -176,6 +181,15 @@ const fields = computed(() => [
           Press Start in Telegram to connect your account. This page will update automatically.
         </p>
       </div>
+
+      <ULink
+        v-if="linkUrl"
+        :to="linkUrl"
+        target="_blank"
+        class="text-sm text-primary underline"
+      >
+        Telegram didn't open? Open the bot
+      </ULink>
     </UPageCard>
   </div>
 </template>
