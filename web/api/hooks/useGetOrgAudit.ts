@@ -26,6 +26,7 @@ export function getOrgAuditQueryOptions({ path, query }: { path: MaybeRefOrGette
 }
 
 /**
+ * @summary What has been done to the organisation, the latest first.
  * {@link /t/:slug/audit}
  */
 export function useGetOrgAudit<TData = GetOrgAuditStatus200, TQueryData = GetOrgAuditStatus200, TQueryKey extends QueryKey = GetOrgAuditQueryKey>({ path, query }: { path: MaybeRefOrGetter<GetOrgAuditOptions['path']>; query?: MaybeRefOrGetter<GetOrgAuditOptions['query']> }, options: {

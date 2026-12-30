@@ -6,6 +6,7 @@ import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
 import app.bookaspace.tenants.Teams
 import app.bookaspace.tenants.Tenants
+import io.ktor.openapi.JsonSchema
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -90,6 +91,7 @@ object MemberClaimTokens : UUIDTable("member_claim_tokens") {
 }
 
 @Serializable
+@JsonSchema.Title("MemberRole")
 enum class MemberRole {
     Member,
     Admin,
@@ -97,6 +99,7 @@ enum class MemberRole {
 
 /** Whose bookings someone is told about. */
 @Serializable
+@JsonSchema.Title("NotificationScope")
 enum class NotificationScope {
     None,
     Team,
@@ -104,6 +107,7 @@ enum class NotificationScope {
 }
 
 @Serializable
+@JsonSchema.Title("MemberStatus")
 enum class MemberStatus {
     Active,
     Pending,

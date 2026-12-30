@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { PostAuthVerifyOptions, PostAuthVerifyStatus204 } from '../types/PostAuthVerify'
+import type { PostAuthVerifyOptions, PostAuthVerifyStatus204, PostAuthVerifyStatus400, PostAuthVerifyStatus401 } from '../types/PostAuthVerify'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { postAuthVerify } from '../clients/postAuthVerify'
 import { useMutation } from '@tanstack/vue-query'
@@ -16,14 +16,14 @@ export const postAuthVerifyMutationKey = () => [{ url: '/auth/verify' }] as cons
  * {@link /auth/verify}
  */
 export function usePostAuthVerify<TContext>(options: {
-  mutation?: MutationObserverOptions<PostAuthVerifyStatus204, ResponseErrorConfig<Error>, PostAuthVerifyOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<PostAuthVerifyStatus204, ResponseErrorConfig<PostAuthVerifyStatus400 | PostAuthVerifyStatus401>, PostAuthVerifyOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? postAuthVerifyMutationKey()
 
-  return useMutation<PostAuthVerifyStatus204, ResponseErrorConfig<Error>, PostAuthVerifyOptions, TContext>({
+  return useMutation<PostAuthVerifyStatus204, ResponseErrorConfig<PostAuthVerifyStatus400 | PostAuthVerifyStatus401>, PostAuthVerifyOptions, TContext>({
     mutationFn: async({ body }) => {
       return postAuthVerify({ ...config, body: toValue<PostAuthVerifyOptions['body']>(body), throwOnError: true }).unwrap()
     },

@@ -8,11 +8,6 @@ export type OrgExportGetOrganizationData = {
     name: string;
     timeZone: string;
     defaultCountryCode: string;
-    /**
-     * @description
-     * Format: `int32`
-     * @type integer
-    */
     slotMinutes: number;
     requireApproval: boolean;
     /**

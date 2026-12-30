@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { DeleteOrgInvitesByIdOptions, DeleteOrgInvitesByIdStatus204, DeleteOrgInvitesByIdStatus401, DeleteOrgInvitesByIdStatus403 } from '../types/DeleteOrgInvitesById'
+import type { DeleteOrgInvitesByIdOptions, DeleteOrgInvitesByIdStatus204, DeleteOrgInvitesByIdStatus401, DeleteOrgInvitesByIdStatus403, DeleteOrgInvitesByIdStatus404 } from '../types/DeleteOrgInvitesById'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { deleteOrgInvitesById } from '../clients/deleteOrgInvitesById'
 import { useMutation } from '@tanstack/vue-query'
@@ -13,17 +13,18 @@ import { toValue } from 'vue'
 export const deleteOrgInvitesByIdMutationKey = () => [{ url: '/t/:slug/invites/:id' }] as const
 
 /**
+ * @summary Stops a link working. Those who joined with it stay. One that is already revoked keeps the time it was.
  * {@link /t/:slug/invites/:id}
  */
 export function useDeleteOrgInvitesById<TContext>(options: {
-  mutation?: MutationObserverOptions<DeleteOrgInvitesByIdStatus204, ResponseErrorConfig<DeleteOrgInvitesByIdStatus401 | DeleteOrgInvitesByIdStatus403>, DeleteOrgInvitesByIdOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<DeleteOrgInvitesByIdStatus204, ResponseErrorConfig<DeleteOrgInvitesByIdStatus401 | DeleteOrgInvitesByIdStatus403 | DeleteOrgInvitesByIdStatus404>, DeleteOrgInvitesByIdOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? deleteOrgInvitesByIdMutationKey()
 
-  return useMutation<DeleteOrgInvitesByIdStatus204, ResponseErrorConfig<DeleteOrgInvitesByIdStatus401 | DeleteOrgInvitesByIdStatus403>, DeleteOrgInvitesByIdOptions, TContext>({
+  return useMutation<DeleteOrgInvitesByIdStatus204, ResponseErrorConfig<DeleteOrgInvitesByIdStatus401 | DeleteOrgInvitesByIdStatus403 | DeleteOrgInvitesByIdStatus404>, DeleteOrgInvitesByIdOptions, TContext>({
     mutationFn: async({ path }) => {
       return deleteOrgInvitesById({ ...config, path: toValue<DeleteOrgInvitesByIdOptions['path']>(path), throwOnError: true }).unwrap()
     },

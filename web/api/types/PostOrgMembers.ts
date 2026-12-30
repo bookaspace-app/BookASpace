@@ -3,23 +3,23 @@
 * Do not edit manually.
 */
 
+import type { MemberRequest } from './MemberRequest'
 import type { OrgMembersMemberResponse } from './OrgMembersMemberResponse'
-import type { OrgMembersPostRequest } from './OrgMembersPostRequest'
 import type { Problem } from './Problem'
 
 export type PostOrgMembersPath = {
     slug: string;
 };
 
-export type PostOrgMembersStatus200 = OrgMembersMemberResponse;
+export type PostOrgMembersStatus201 = OrgMembersMemberResponse;
 
 export type PostOrgMembersStatus400 = Problem;
 
 export type PostOrgMembersStatus401 = unknown;
 
-export type PostOrgMembersStatus403 = unknown;
+export type PostOrgMembersStatus403 = Problem;
 
-export type PostOrgMembersBody = OrgMembersPostRequest;
+export type PostOrgMembersBody = MemberRequest;
 
 export type PostOrgMembersOptions = {
     body: PostOrgMembersBody;
@@ -29,7 +29,7 @@ export type PostOrgMembersOptions = {
 };
 
 export type PostOrgMembersResponses = {
-    "200": PostOrgMembersStatus200;
+    "201": PostOrgMembersStatus201;
     "400": PostOrgMembersStatus400;
     "401": PostOrgMembersStatus401;
     "403": PostOrgMembersStatus403;
@@ -38,4 +38,4 @@ export type PostOrgMembersResponses = {
 /**
  * @description Union of all possible responses
 */
-export type PostOrgMembersResponse = (PostOrgMembersStatus200 | PostOrgMembersStatus400 | PostOrgMembersStatus401 | PostOrgMembersStatus403);
+export type PostOrgMembersResponse = (PostOrgMembersStatus201 | PostOrgMembersStatus400 | PostOrgMembersStatus401 | PostOrgMembersStatus403);

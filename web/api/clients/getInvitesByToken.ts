@@ -8,10 +8,12 @@ import type { GetInvitesByTokenOptions, GetInvitesByTokenResponses } from '../ty
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
+ * @summary What a link is for, so somebody can see where they are joining before they do. A link that doesn't work, for whatever reason, is not found, so they
+ * can't be told apart.
  * {@link /invites/:token}
  */
 export function getInvitesByToken<ThrowOnError extends boolean = true>(options: Options<GetInvitesByTokenOptions, ThrowOnError>): Unwrappable<RequestResult<GetInvitesByTokenResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/invites/{token}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetInvitesByTokenResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/invites/{token}', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetInvitesByTokenResponses, ThrowOnError>>)
 }

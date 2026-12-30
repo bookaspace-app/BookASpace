@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { PostInvitesByTokenAcceptOptions, PostInvitesByTokenAcceptStatus200, PostInvitesByTokenAcceptStatus400, PostInvitesByTokenAcceptStatus401, PostInvitesByTokenAcceptStatus403 } from '../types/PostInvitesByTokenAccept'
+import type { PostInvitesByTokenAcceptOptions, PostInvitesByTokenAcceptStatus200, PostInvitesByTokenAcceptStatus400, PostInvitesByTokenAcceptStatus401, PostInvitesByTokenAcceptStatus403, PostInvitesByTokenAcceptStatus429 } from '../types/PostInvitesByTokenAccept'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { postInvitesByTokenAccept } from '../clients/postInvitesByTokenAccept'
 import { useMutation } from '@tanstack/vue-query'
@@ -16,14 +16,14 @@ export const postInvitesByTokenAcceptMutationKey = () => [{ url: '/invites/:toke
  * {@link /invites/:token/accept}
  */
 export function usePostInvitesByTokenAccept<TContext>(options: {
-  mutation?: MutationObserverOptions<PostInvitesByTokenAcceptStatus200, ResponseErrorConfig<PostInvitesByTokenAcceptStatus400 | PostInvitesByTokenAcceptStatus401 | PostInvitesByTokenAcceptStatus403>, PostInvitesByTokenAcceptOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<PostInvitesByTokenAcceptStatus200, ResponseErrorConfig<PostInvitesByTokenAcceptStatus400 | PostInvitesByTokenAcceptStatus401 | PostInvitesByTokenAcceptStatus403 | PostInvitesByTokenAcceptStatus429>, PostInvitesByTokenAcceptOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? postInvitesByTokenAcceptMutationKey()
 
-  return useMutation<PostInvitesByTokenAcceptStatus200, ResponseErrorConfig<PostInvitesByTokenAcceptStatus400 | PostInvitesByTokenAcceptStatus401 | PostInvitesByTokenAcceptStatus403>, PostInvitesByTokenAcceptOptions, TContext>({
+  return useMutation<PostInvitesByTokenAcceptStatus200, ResponseErrorConfig<PostInvitesByTokenAcceptStatus400 | PostInvitesByTokenAcceptStatus401 | PostInvitesByTokenAcceptStatus403 | PostInvitesByTokenAcceptStatus429>, PostInvitesByTokenAcceptOptions, TContext>({
     mutationFn: async({ path, body }) => {
       return postInvitesByTokenAccept({ ...config, path: toValue<PostInvitesByTokenAcceptOptions['path']>(path), body: toValue<PostInvitesByTokenAcceptOptions['body']>(body), throwOnError: true }).unwrap()
     },

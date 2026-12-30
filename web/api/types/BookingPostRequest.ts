@@ -4,12 +4,7 @@
 */
 
 export type BookingPostRequest = {
-    /**
-     * @minLength 0
-     * @maxLength 100
-     * @type string
-    */
-    title: string;
+    title?: string | null;
     description?: string | null;
     facilityName?: string | null;
     contactName?: string | null;

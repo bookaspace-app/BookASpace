@@ -8,10 +8,11 @@ import type { DeleteOrgFacilitiesByIdOptions, DeleteOrgFacilitiesByIdResponses }
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
+ * @summary Takes a facility away, unless anything was ever booked on it, as its bookings would have nothing to be for
  * {@link /t/:slug/facilities/:id}
  */
 export function deleteOrgFacilitiesById<ThrowOnError extends boolean = true>(options: Options<DeleteOrgFacilitiesByIdOptions, ThrowOnError>): Unwrappable<RequestResult<DeleteOrgFacilitiesByIdResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'DELETE', url: '/t/{slug}/facilities/{id}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteOrgFacilitiesByIdResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'DELETE', url: '/t/{slug}/facilities/{id}', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteOrgFacilitiesByIdResponses, ThrowOnError>>)
 }

@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { PostMeTelegramLinkStatus200, PostMeTelegramLinkStatus401, PostMeTelegramLinkStatus403 } from '../types/PostMeTelegramLink'
+import type { PostMeTelegramLinkStatus200, PostMeTelegramLinkStatus401, PostMeTelegramLinkStatus429 } from '../types/PostMeTelegramLink'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { postMeTelegramLink } from '../clients/postMeTelegramLink'
 import { useMutation } from '@tanstack/vue-query'
@@ -15,14 +15,14 @@ export const postMeTelegramLinkMutationKey = () => [{ url: '/me/telegram/link' }
  * {@link /me/telegram/link}
  */
 export function usePostMeTelegramLink<TContext>(options: {
-  mutation?: MutationObserverOptions<PostMeTelegramLinkStatus200, ResponseErrorConfig<PostMeTelegramLinkStatus401 | PostMeTelegramLinkStatus403>, undefined, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<PostMeTelegramLinkStatus200, ResponseErrorConfig<PostMeTelegramLinkStatus401 | PostMeTelegramLinkStatus429>, undefined, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? postMeTelegramLinkMutationKey()
 
-  return useMutation<PostMeTelegramLinkStatus200, ResponseErrorConfig<PostMeTelegramLinkStatus401 | PostMeTelegramLinkStatus403>, undefined, TContext>({
+  return useMutation<PostMeTelegramLinkStatus200, ResponseErrorConfig<PostMeTelegramLinkStatus401 | PostMeTelegramLinkStatus429>, undefined, TContext>({
     mutationFn: async() => {
       return postMeTelegramLink({ ...config, throwOnError: true }).unwrap()
     },

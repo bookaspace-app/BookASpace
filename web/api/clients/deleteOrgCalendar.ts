@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function deleteOrgCalendar<ThrowOnError extends boolean = true>(options: Options<DeleteOrgCalendarOptions, ThrowOnError>): Unwrappable<RequestResult<DeleteOrgCalendarResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'DELETE', url: '/t/{slug}/calendar', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteOrgCalendarResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'DELETE', url: '/t/{slug}/calendar', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteOrgCalendarResponses, ThrowOnError>>)
 }

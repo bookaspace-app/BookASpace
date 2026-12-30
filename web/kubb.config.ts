@@ -5,7 +5,7 @@ import { pluginTs } from '@kubb/plugin-ts'
 import { pluginFetch } from '@kubb/plugin-fetch'
 import { pluginVueQuery } from '@kubb/plugin-vue-query'
 
-// The API's OpenAPI document names each operation after the endpoint class it was written for, like
+// The API's OpenAPI document names each operation after its path and method, like
 // BookingByIdGetEndpoint. Name them getBookingById instead, so the hook is
 // useGetBookingById and the response types are GetBookingById*.
 const operationName = ast.defineMacro({
@@ -20,8 +20,8 @@ const operationName = ast.defineMacro({
 })
 
 export default defineConfig({
-  // Start the API first (`./kotlin run -m api` on port 5204, see the README), or set OPENAPI_URL to another copy of the spec: the same document is in
-  // api/resources/openapi/v1.json
+  // Start the API first, on port 5204 and with Clerk turned on (see the README): without Clerk, the document does not have the routes for accounts and
+  // organisations, and their part of the client would be deleted. OPENAPI_URL is another address or file to read the document from.
   input: process.env.OPENAPI_URL ?? 'http://localhost:5204/openapi/v1.json',
   output: {
     path: './api',

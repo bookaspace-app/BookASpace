@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function getFacility<ThrowOnError extends boolean = true>(options: Options<GetFacilityOptions, ThrowOnError> = {}): Unwrappable<RequestResult<GetFacilityResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/facility', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetFacilityResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/facility', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetFacilityResponses, ThrowOnError>>)
 }

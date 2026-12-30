@@ -6,7 +6,7 @@
 export type OrgExportGetTeamData = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;

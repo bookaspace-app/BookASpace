@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { DeleteMeTelegramStatus204, DeleteMeTelegramStatus401, DeleteMeTelegramStatus403 } from '../types/DeleteMeTelegram'
+import type { DeleteMeTelegramStatus204, DeleteMeTelegramStatus401 } from '../types/DeleteMeTelegram'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { deleteMeTelegram } from '../clients/deleteMeTelegram'
 import { useMutation } from '@tanstack/vue-query'
@@ -15,14 +15,14 @@ export const deleteMeTelegramMutationKey = () => [{ url: '/me/telegram' }] as co
  * {@link /me/telegram}
  */
 export function useDeleteMeTelegram<TContext>(options: {
-  mutation?: MutationObserverOptions<DeleteMeTelegramStatus204, ResponseErrorConfig<DeleteMeTelegramStatus401 | DeleteMeTelegramStatus403>, undefined, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<DeleteMeTelegramStatus204, ResponseErrorConfig<DeleteMeTelegramStatus401>, undefined, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? deleteMeTelegramMutationKey()
 
-  return useMutation<DeleteMeTelegramStatus204, ResponseErrorConfig<DeleteMeTelegramStatus401 | DeleteMeTelegramStatus403>, undefined, TContext>({
+  return useMutation<DeleteMeTelegramStatus204, ResponseErrorConfig<DeleteMeTelegramStatus401>, undefined, TContext>({
     mutationFn: async() => {
       return deleteMeTelegram({ ...config, throwOnError: true }).unwrap()
     },

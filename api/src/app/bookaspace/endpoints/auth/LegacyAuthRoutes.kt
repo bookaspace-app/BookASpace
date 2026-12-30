@@ -12,8 +12,12 @@ import app.bookaspace.legacy.PHONE_CLAIM
 import app.bookaspace.legacy.RosterEntry
 import app.bookaspace.legacy.phone
 import app.bookaspace.members.MemberRole
+import app.bookaspace.openapi.named
+import app.bookaspace.openapi.needsSignIn
+import app.bookaspace.openapi.respondsNoContent
 import app.bookaspace.telegram.ChatId
 import io.ktor.http.HttpStatusCode
+import io.ktor.openapi.JsonSchema
 import io.ktor.server.auth.authenticate
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -30,12 +34,15 @@ private val log = LoggerFactory.getLogger("app.bookaspace.endpoints.auth")
 private val random = SecureRandom()
 
 @Serializable
+@JsonSchema.Title("AuthLoginPostRequest")
 class LoginRequest(val phone: String? = null)
 
 @Serializable
+@JsonSchema.Title("AuthVerifyPostRequest")
 class VerifyRequest(val phone: String? = null, val code: String? = null)
 
 @Serializable
+@JsonSchema.Title("Roster")
 class RosterResponse(val teamName: String?, val name: String, val phone: String?, val row: Int = 0)
 
 /**
@@ -62,7 +69,7 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
         log.info("User {} requested for OTP", phone)
         core.telegram.sendMessage(ChatId.of(chatId), "Your login OTP is $code")
         call.respond(HttpStatusCode.NoContent)
-    }
+    }.respondsNoContent().needsSignIn()
 
     postJson<VerifyRequest>("/auth/verify") { request ->
         val phone = PhoneNumbers.toStored(request.phone)
@@ -82,7 +89,7 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
         log.info("User {} verified OTP", login.phone)
         call.sessions.set(BookASpaceSession(listOf(listOf(PHONE_CLAIM, PhoneNumbers.toApi(member.phone)!!)), core.clock.instant().epochSecond))
         call.respond(HttpStatusCode.NoContent)
-    }
+    }.respondsNoContent().needsSignIn()
 
     post("/auth/logout") {
         call.sessions.clear<BookASpaceSession>()
@@ -96,7 +103,7 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
             val roster = repos.phoneSignIn.roster(users.tenantId()).distinctBy(RosterEntry::phone)
             call.respond(roster.map { RosterResponse(it.teamName, it.name, PhoneNumbers.toApi(it.phone)) })
         }
-    }
+    }.needsSignIn()
 
     // These look at the cookie themselves: somebody who isn't signed in, or isn't an admin, is told by an exception, which is a 500
     authenticate(AuthProviders.SESSION, optional = true) {
@@ -111,6 +118,6 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
             val changed = target.copy(role = if (target.isAdmin) MemberRole.Member else MemberRole.Admin, updatedAt = core.clock.instant())
             repos.members.save(changed)
             call.respond(users.toUser(changed))
-        }
+        }.named("AdminUsersPostEndpoint")
     }
 }

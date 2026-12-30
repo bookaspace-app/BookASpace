@@ -4,22 +4,28 @@
 */
 
 import type { OrgBookingsBookingResponse } from './OrgBookingsBookingResponse'
-import type { OrgBookingsPostRequest } from './OrgBookingsPostRequest'
+import type { OrgBookingsPostSlot } from './OrgBookingsPostSlot'
 import type { Problem } from './Problem'
 
 export type PostOrgBookingsPath = {
     slug: string;
 };
 
-export type PostOrgBookingsStatus200 = OrgBookingsBookingResponse[];
+export type PostOrgBookingsStatus201 = OrgBookingsBookingResponse[];
 
 export type PostOrgBookingsStatus400 = Problem;
 
 export type PostOrgBookingsStatus401 = unknown;
 
-export type PostOrgBookingsStatus403 = unknown;
+export type PostOrgBookingsStatus403 = Problem;
 
-export type PostOrgBookingsBody = OrgBookingsPostRequest;
+export type PostOrgBookingsBody = {
+    title?: string | null;
+    description?: string | null;
+    contactName?: string | null;
+    contactPhone?: string | null;
+    slots?: OrgBookingsPostSlot[];
+};
 
 export type PostOrgBookingsOptions = {
     body: PostOrgBookingsBody;
@@ -29,7 +35,7 @@ export type PostOrgBookingsOptions = {
 };
 
 export type PostOrgBookingsResponses = {
-    "200": PostOrgBookingsStatus200;
+    "201": PostOrgBookingsStatus201;
     "400": PostOrgBookingsStatus400;
     "401": PostOrgBookingsStatus401;
     "403": PostOrgBookingsStatus403;
@@ -38,4 +44,4 @@ export type PostOrgBookingsResponses = {
 /**
  * @description Union of all possible responses
 */
-export type PostOrgBookingsResponse = (PostOrgBookingsStatus200 | PostOrgBookingsStatus400 | PostOrgBookingsStatus401 | PostOrgBookingsStatus403);
+export type PostOrgBookingsResponse = (PostOrgBookingsStatus201 | PostOrgBookingsStatus400 | PostOrgBookingsStatus401 | PostOrgBookingsStatus403);

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalKtorApi::class)
+
 package app.bookaspace.endpoints.webhooks
 
 import app.bookaspace.app.CoreServices
@@ -16,7 +18,9 @@ import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import io.ktor.server.routing.openapi.hide
 import io.ktor.server.routing.post
+import io.ktor.utils.io.ExperimentalKtorApi
 import io.ktor.utils.io.readRemaining
 import java.time.Instant
 import kotlinx.io.readByteArray
@@ -77,7 +81,7 @@ fun Route.clerkAccountsRoutes(core: CoreServices) {
             }
 
             call.respond(HttpStatusCode.OK)
-        }
+        }.hide()
     }
 
     clerkRoutes(core) {

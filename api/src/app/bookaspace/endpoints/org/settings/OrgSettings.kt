@@ -4,18 +4,21 @@ import app.bookaspace.app.CoreServices
 import app.bookaspace.http.Refusal
 import app.bookaspace.http.putJson
 import app.bookaspace.http.Rules
+import app.bookaspace.openapi.responds
 import app.bookaspace.tenancy.CALLING_CODE
 import app.bookaspace.tenancy.TimeZones
 import app.bookaspace.tenancy.adminOnly
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes
 import app.bookaspace.tenants.Tenant
+import io.ktor.openapi.JsonSchema
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import kotlinx.serialization.Serializable
 
 @Serializable
+@JsonSchema.Title("OrgSettingsGetResponse")
 class SettingsResponse(
     val name: String,
     val timeZone: String,
@@ -32,6 +35,7 @@ class SettingsResponse(
 }
 
 @Serializable
+@JsonSchema.Title("OrgSettingsPutRequest")
 class SettingsPutRequest(
     val name: String = "",
     val timeZone: String = "",
@@ -92,7 +96,7 @@ fun Route.orgSettingsRoutes(core: CoreServices) {
                 }
 
                 call.respond(SettingsResponse.of(after))
-            }
+            }.responds<SettingsResponse>()
         }
     }
 }

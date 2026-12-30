@@ -11,11 +11,11 @@ import { getOrgMembers } from '../clients/getOrgMembers'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getOrgMembersQueryKey = ({ path, query }: { path: MaybeRefOrGetter<Omit<GetOrgMembersOptions, 'headers'>['path']>; query: MaybeRefOrGetter<Omit<GetOrgMembersOptions, 'headers'>['query']> }) => [{ url: '/t/:slug/members', params: path }, ...(query ? [query] : [])] as const
+export const getOrgMembersQueryKey = ({ path, query }: { path: MaybeRefOrGetter<Omit<GetOrgMembersOptions, 'headers'>['path']>; query?: MaybeRefOrGetter<Omit<GetOrgMembersOptions, 'headers'>['query']> }) => [{ url: '/t/:slug/members', params: path }, ...(query ? [query] : [])] as const
 
 export type GetOrgMembersQueryKey = ReturnType<typeof getOrgMembersQueryKey>
 
-export function getOrgMembersQueryOptions({ path, query }: { path: MaybeRefOrGetter<GetOrgMembersOptions['path']>; query: MaybeRefOrGetter<GetOrgMembersOptions['query']> }, config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
+export function getOrgMembersQueryOptions({ path, query }: { path: MaybeRefOrGetter<GetOrgMembersOptions['path']>; query?: MaybeRefOrGetter<GetOrgMembersOptions['query']> }, config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
   const queryKey = getOrgMembersQueryKey({ path, query })
   return queryOptions<GetOrgMembersStatus200, ResponseErrorConfig<GetOrgMembersStatus401 | GetOrgMembersStatus403>, GetOrgMembersStatus200>({
    queryKey,
@@ -26,9 +26,10 @@ export function getOrgMembersQueryOptions({ path, query }: { path: MaybeRefOrGet
 }
 
 /**
+ * @summary Everyone in the organisation, including those waiting to be let in, and those who have left only when asked.
  * {@link /t/:slug/members}
  */
-export function useGetOrgMembers<TData = GetOrgMembersStatus200, TQueryData = GetOrgMembersStatus200, TQueryKey extends QueryKey = GetOrgMembersQueryKey>({ path, query }: { path: MaybeRefOrGetter<GetOrgMembersOptions['path']>; query: MaybeRefOrGetter<GetOrgMembersOptions['query']> }, options: {
+export function useGetOrgMembers<TData = GetOrgMembersStatus200, TQueryData = GetOrgMembersStatus200, TQueryKey extends QueryKey = GetOrgMembersQueryKey>({ path, query }: { path: MaybeRefOrGetter<GetOrgMembersOptions['path']>; query?: MaybeRefOrGetter<GetOrgMembersOptions['query']> }, options: {
   query?: Partial<UseQueryOptions<GetOrgMembersStatus200, ResponseErrorConfig<GetOrgMembersStatus401 | GetOrgMembersStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>
 } = {}) {

@@ -10,7 +10,7 @@ import type { NotificationScopeKey } from './NotificationScope'
 export type OrgExportGetMemberData = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
@@ -18,7 +18,7 @@ export type OrgExportGetMemberData = {
     phone?: string | null;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string | undefined
     */
     teamId?: string | null;

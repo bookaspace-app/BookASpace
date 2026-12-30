@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalKtorApi::class)
+
 package app.bookaspace.endpoints.bot
 
 import app.bookaspace.app.CoreServices
@@ -17,7 +19,9 @@ import io.ktor.server.request.header
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.openapi.hide
 import io.ktor.server.routing.post
+import io.ktor.utils.io.ExperimentalKtorApi
 import java.security.MessageDigest
 import org.slf4j.LoggerFactory
 
@@ -123,7 +127,7 @@ fun Route.botRoutes(core: CoreServices) {
         }
 
         call.respond(HttpStatusCode.OK)
-    }
+    }.hide()
 }
 
 private val Chat.isPrivate: Boolean get() = type == "private"

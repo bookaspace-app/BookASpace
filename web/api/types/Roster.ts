@@ -3,10 +3,9 @@
 * Do not edit manually.
 */
 
-import type { RepositoryEntity } from './RepositoryEntity'
-
-export type Roster = (RepositoryEntity & {
-    name?: string | null;
+export type Roster = {
     teamName?: string | null;
+    name: string;
     phone?: string | null;
-});
+    row?: number;
+};

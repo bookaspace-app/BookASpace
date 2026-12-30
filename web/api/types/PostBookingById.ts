@@ -4,27 +4,27 @@
 */
 
 import type { Booking } from './Booking'
-import type { BookingByIdPostRequest } from './BookingByIdPostRequest'
+import type { BookingPutRequest } from './BookingPutRequest'
 import type { Problem } from './Problem'
 
 export type PostBookingByIdPath = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
 };
 
-export type PostBookingByIdStatus200 = Booking;
+export type PostBookingByIdStatus201 = Booking;
 
 export type PostBookingByIdStatus400 = Problem;
 
 export type PostBookingByIdStatus401 = unknown;
 
-export type PostBookingByIdStatus403 = unknown;
+export type PostBookingByIdStatus403 = Problem;
 
-export type PostBookingByIdBody = BookingByIdPostRequest;
+export type PostBookingByIdBody = BookingPutRequest;
 
 export type PostBookingByIdOptions = {
     body: PostBookingByIdBody;
@@ -34,7 +34,7 @@ export type PostBookingByIdOptions = {
 };
 
 export type PostBookingByIdResponses = {
-    "200": PostBookingByIdStatus200;
+    "201": PostBookingByIdStatus201;
     "400": PostBookingByIdStatus400;
     "401": PostBookingByIdStatus401;
     "403": PostBookingByIdStatus403;
@@ -43,4 +43,4 @@ export type PostBookingByIdResponses = {
 /**
  * @description Union of all possible responses
 */
-export type PostBookingByIdResponse = (PostBookingByIdStatus200 | PostBookingByIdStatus400 | PostBookingByIdStatus401 | PostBookingByIdStatus403);
+export type PostBookingByIdResponse = (PostBookingByIdStatus201 | PostBookingByIdStatus400 | PostBookingByIdStatus401 | PostBookingByIdStatus403);

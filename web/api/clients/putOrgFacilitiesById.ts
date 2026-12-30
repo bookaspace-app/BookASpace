@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function putOrgFacilitiesById<ThrowOnError extends boolean = true>(options: Options<PutOrgFacilitiesByIdOptions, ThrowOnError>): Unwrappable<RequestResult<PutOrgFacilitiesByIdResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'PUT', url: '/t/{slug}/facilities/{id}', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PutOrgFacilitiesByIdResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'PUT', url: '/t/{slug}/facilities/{id}', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PutOrgFacilitiesByIdResponses, ThrowOnError>>)
 }

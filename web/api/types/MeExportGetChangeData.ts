@@ -7,7 +7,7 @@ export type MeExportGetChangeData = {
     organizationSlug: string;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;

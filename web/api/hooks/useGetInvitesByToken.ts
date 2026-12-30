@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { GetInvitesByTokenOptions, GetInvitesByTokenStatus200, GetInvitesByTokenStatus401, GetInvitesByTokenStatus403 } from '../types/GetInvitesByToken'
+import type { GetInvitesByTokenOptions, GetInvitesByTokenStatus200, GetInvitesByTokenStatus401, GetInvitesByTokenStatus404, GetInvitesByTokenStatus429 } from '../types/GetInvitesByToken'
 import type { QueryKey, QueryClient, UseQueryOptions, UseQueryReturnType } from '@tanstack/vue-query'
 import type { MaybeRefOrGetter } from 'vue'
 import { getInvitesByToken } from '../clients/getInvitesByToken'
@@ -17,7 +17,7 @@ export type GetInvitesByTokenQueryKey = ReturnType<typeof getInvitesByTokenQuery
 
 export function getInvitesByTokenQueryOptions({ path }: { path: MaybeRefOrGetter<GetInvitesByTokenOptions['path']> }, config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
   const queryKey = getInvitesByTokenQueryKey({ path })
-  return queryOptions<GetInvitesByTokenStatus200, ResponseErrorConfig<GetInvitesByTokenStatus401 | GetInvitesByTokenStatus403>, GetInvitesByTokenStatus200>({
+  return queryOptions<GetInvitesByTokenStatus200, ResponseErrorConfig<GetInvitesByTokenStatus401 | GetInvitesByTokenStatus404 | GetInvitesByTokenStatus429>, GetInvitesByTokenStatus200>({
    queryKey,
    queryFn: async ({ signal }) => {
       return getInvitesByToken({ ...config, path: toValue(path), signal: config.signal ?? signal, throwOnError: true }).unwrap()
@@ -26,10 +26,12 @@ export function getInvitesByTokenQueryOptions({ path }: { path: MaybeRefOrGetter
 }
 
 /**
+ * @summary What a link is for, so somebody can see where they are joining before they do. A link that doesn't work, for whatever reason, is not found, so they
+ * can't be told apart.
  * {@link /invites/:token}
  */
 export function useGetInvitesByToken<TData = GetInvitesByTokenStatus200, TQueryData = GetInvitesByTokenStatus200, TQueryKey extends QueryKey = GetInvitesByTokenQueryKey>({ path }: { path: MaybeRefOrGetter<GetInvitesByTokenOptions['path']> }, options: {
-  query?: Partial<UseQueryOptions<GetInvitesByTokenStatus200, ResponseErrorConfig<GetInvitesByTokenStatus401 | GetInvitesByTokenStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
+  query?: Partial<UseQueryOptions<GetInvitesByTokenStatus200, ResponseErrorConfig<GetInvitesByTokenStatus401 | GetInvitesByTokenStatus404 | GetInvitesByTokenStatus429>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>
 } = {}) {
   const { query: queryConfig = {}, client: config = {} } = options ?? {}
@@ -40,7 +42,7 @@ export function useGetInvitesByToken<TData = GetInvitesByTokenStatus200, TQueryD
    ...getInvitesByTokenQueryOptions({ path }, config),
    ...resolvedOptions,
    queryKey
-  } as unknown as UseQueryOptions<GetInvitesByTokenStatus200, ResponseErrorConfig<GetInvitesByTokenStatus401 | GetInvitesByTokenStatus403>, TData, GetInvitesByTokenStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetInvitesByTokenStatus401 | GetInvitesByTokenStatus403>> & { queryKey: TQueryKey }
+  } as unknown as UseQueryOptions<GetInvitesByTokenStatus200, ResponseErrorConfig<GetInvitesByTokenStatus401 | GetInvitesByTokenStatus404 | GetInvitesByTokenStatus429>, TData, GetInvitesByTokenStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetInvitesByTokenStatus401 | GetInvitesByTokenStatus404 | GetInvitesByTokenStatus429>> & { queryKey: TQueryKey }
 
   queryResult.queryKey = queryKey as TQueryKey
 

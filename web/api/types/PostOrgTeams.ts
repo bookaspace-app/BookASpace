@@ -3,23 +3,23 @@
 * Do not edit manually.
 */
 
-import type { OrgTeamsPostRequest } from './OrgTeamsPostRequest'
 import type { OrgTeamsTeamResponse } from './OrgTeamsTeamResponse'
 import type { Problem } from './Problem'
+import type { TeamRequest } from './TeamRequest'
 
 export type PostOrgTeamsPath = {
     slug: string;
 };
 
-export type PostOrgTeamsStatus200 = OrgTeamsTeamResponse;
+export type PostOrgTeamsStatus201 = OrgTeamsTeamResponse;
 
 export type PostOrgTeamsStatus400 = Problem;
 
 export type PostOrgTeamsStatus401 = unknown;
 
-export type PostOrgTeamsStatus403 = unknown;
+export type PostOrgTeamsStatus403 = Problem;
 
-export type PostOrgTeamsBody = OrgTeamsPostRequest;
+export type PostOrgTeamsBody = TeamRequest;
 
 export type PostOrgTeamsOptions = {
     body: PostOrgTeamsBody;
@@ -29,7 +29,7 @@ export type PostOrgTeamsOptions = {
 };
 
 export type PostOrgTeamsResponses = {
-    "200": PostOrgTeamsStatus200;
+    "201": PostOrgTeamsStatus201;
     "400": PostOrgTeamsStatus400;
     "401": PostOrgTeamsStatus401;
     "403": PostOrgTeamsStatus403;
@@ -38,4 +38,4 @@ export type PostOrgTeamsResponses = {
 /**
  * @description Union of all possible responses
 */
-export type PostOrgTeamsResponse = (PostOrgTeamsStatus200 | PostOrgTeamsStatus400 | PostOrgTeamsStatus401 | PostOrgTeamsStatus403);
+export type PostOrgTeamsResponse = (PostOrgTeamsStatus201 | PostOrgTeamsStatus400 | PostOrgTeamsStatus401 | PostOrgTeamsStatus403);

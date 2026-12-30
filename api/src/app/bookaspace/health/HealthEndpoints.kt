@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalKtorApi::class)
+
 package app.bookaspace.health
 
 import app.bookaspace.data.Database
@@ -7,6 +9,8 @@ import io.ktor.server.response.header
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import io.ktor.server.routing.openapi.hide
+import io.ktor.utils.io.ExperimentalKtorApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
@@ -34,5 +38,5 @@ fun Route.healthRoutes(db: Database) {
         }
         call.response.header(HttpHeaders.CacheControl, "no-store")
         call.respondText(if (healthy) "Healthy" else "Unhealthy", status = if (healthy) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable)
-    }
+    }.hide()
 }

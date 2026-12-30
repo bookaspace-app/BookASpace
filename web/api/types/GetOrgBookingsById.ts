@@ -4,12 +4,13 @@
 */
 
 import type { OrgBookingsBookingResponse } from './OrgBookingsBookingResponse'
+import type { Problem } from './Problem'
 
 export type GetOrgBookingsByIdPath = {
     slug: string;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
@@ -19,7 +20,9 @@ export type GetOrgBookingsByIdStatus200 = OrgBookingsBookingResponse;
 
 export type GetOrgBookingsByIdStatus401 = unknown;
 
-export type GetOrgBookingsByIdStatus403 = unknown;
+export type GetOrgBookingsByIdStatus403 = Problem;
+
+export type GetOrgBookingsByIdStatus404 = unknown;
 
 export type GetOrgBookingsByIdOptions = {
     body?: never;
@@ -32,9 +35,10 @@ export type GetOrgBookingsByIdResponses = {
     "200": GetOrgBookingsByIdStatus200;
     "401": GetOrgBookingsByIdStatus401;
     "403": GetOrgBookingsByIdStatus403;
+    "404": GetOrgBookingsByIdStatus404;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type GetOrgBookingsByIdResponse = (GetOrgBookingsByIdStatus200 | GetOrgBookingsByIdStatus401 | GetOrgBookingsByIdStatus403);
+export type GetOrgBookingsByIdResponse = (GetOrgBookingsByIdStatus200 | GetOrgBookingsByIdStatus401 | GetOrgBookingsByIdStatus403 | GetOrgBookingsByIdStatus404);

@@ -4,6 +4,7 @@
 */
 
 import type { OrgBookingsBookingResponse } from './OrgBookingsBookingResponse'
+import type { Problem } from './Problem'
 
 export type GetOrgBookingsPath = {
     slug: string;
@@ -11,42 +12,50 @@ export type GetOrgBookingsPath = {
 
 export type GetOrgBookingsQuery = {
     /**
-     * @description
+     * @description The start of the window
+     *
      * Format: `date-time`
      * @type string | undefined
     */
-    from?: Date | null;
+    from?: Date;
     /**
-     * @description
+     * @description The end of the window
+     *
      * Format: `date-time`
      * @type string | undefined
     */
-    to?: Date | null;
+    to?: Date;
     /**
-     * @description
-     * Format: `guid`
+     * @description Only the bookings of this facility
+     *
+     * Format: `uuid`
      * @type string | undefined
     */
-    facilityId?: string | null;
+    facilityId?: string;
     /**
-     * @description
-     * Format: `guid`
+     * @description Only the bookings the caller made, whatever `bookedBy` is
+     * @type boolean | undefined
+    */
+    mine?: boolean;
+    /**
+     * @description Only the bookings this member made
+     *
+     * Format: `uuid`
      * @type string | undefined
     */
-    bookedBy?: string | null;
-    mine: boolean;
+    bookedBy?: string;
 };
 
 export type GetOrgBookingsStatus200 = OrgBookingsBookingResponse[];
 
 export type GetOrgBookingsStatus401 = unknown;
 
-export type GetOrgBookingsStatus403 = unknown;
+export type GetOrgBookingsStatus403 = Problem;
 
 export type GetOrgBookingsOptions = {
     body?: never;
     path: GetOrgBookingsPath;
-    query: GetOrgBookingsQuery;
+    query?: GetOrgBookingsQuery;
     headers?: never;
 };
 

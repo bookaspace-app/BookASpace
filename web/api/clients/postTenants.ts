@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function postTenants<ThrowOnError extends boolean = true>(options: Options<PostTenantsOptions, ThrowOnError>): Unwrappable<RequestResult<PostTenantsResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/tenants', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostTenantsResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/tenants', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostTenantsResponses, ThrowOnError>>)
 }

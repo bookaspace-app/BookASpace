@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { PostBookingByIdOptions, PostBookingByIdStatus200, PostBookingByIdStatus400, PostBookingByIdStatus401, PostBookingByIdStatus403 } from '../types/PostBookingById'
+import type { PostBookingByIdOptions, PostBookingByIdStatus201, PostBookingByIdStatus400, PostBookingByIdStatus401, PostBookingByIdStatus403 } from '../types/PostBookingById'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { postBookingById } from '../clients/postBookingById'
 import { useMutation } from '@tanstack/vue-query'
@@ -16,14 +16,14 @@ export const postBookingByIdMutationKey = () => [{ url: '/booking/:id' }] as con
  * {@link /booking/:id}
  */
 export function usePostBookingById<TContext>(options: {
-  mutation?: MutationObserverOptions<PostBookingByIdStatus200, ResponseErrorConfig<PostBookingByIdStatus400 | PostBookingByIdStatus401 | PostBookingByIdStatus403>, PostBookingByIdOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<PostBookingByIdStatus201, ResponseErrorConfig<PostBookingByIdStatus400 | PostBookingByIdStatus401 | PostBookingByIdStatus403>, PostBookingByIdOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? postBookingByIdMutationKey()
 
-  return useMutation<PostBookingByIdStatus200, ResponseErrorConfig<PostBookingByIdStatus400 | PostBookingByIdStatus401 | PostBookingByIdStatus403>, PostBookingByIdOptions, TContext>({
+  return useMutation<PostBookingByIdStatus201, ResponseErrorConfig<PostBookingByIdStatus400 | PostBookingByIdStatus401 | PostBookingByIdStatus403>, PostBookingByIdOptions, TContext>({
     mutationFn: async({ path, body }) => {
       return postBookingById({ ...config, path: toValue<PostBookingByIdOptions['path']>(path), body: toValue<PostBookingByIdOptions['body']>(body), throwOnError: true }).unwrap()
     },

@@ -3,15 +3,15 @@
 * Do not edit manually.
 */
 
+import type { BookingPutRequest } from './BookingPutRequest'
 import type { OrgBookingsBookingResponse } from './OrgBookingsBookingResponse'
-import type { OrgBookingsByIdPutRequest } from './OrgBookingsByIdPutRequest'
 import type { Problem } from './Problem'
 
 export type PutOrgBookingsByIdPath = {
     slug: string;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
@@ -23,9 +23,9 @@ export type PutOrgBookingsByIdStatus400 = Problem;
 
 export type PutOrgBookingsByIdStatus401 = unknown;
 
-export type PutOrgBookingsByIdStatus403 = unknown;
+export type PutOrgBookingsByIdStatus403 = Problem;
 
-export type PutOrgBookingsByIdBody = OrgBookingsByIdPutRequest;
+export type PutOrgBookingsByIdBody = BookingPutRequest;
 
 export type PutOrgBookingsByIdOptions = {
     body: PutOrgBookingsByIdBody;

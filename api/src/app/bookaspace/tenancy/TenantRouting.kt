@@ -7,6 +7,8 @@ import app.bookaspace.auth.Principal
 import app.bookaspace.auth.clerk.CurrentAccount
 import app.bookaspace.http.respondProblem
 import app.bookaspace.members.MemberStatus
+import app.bookaspace.openapi.needsSignIn
+import app.bookaspace.openapi.refuses
 import app.bookaspace.tenants.TenantStatus
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -99,7 +101,7 @@ private class TransparentSelector(private val label: String) : RouteSelector() {
  * registered otherwise, so the paths are a 404).
  */
 fun Route.clerkRoutes(core: CoreServices, build: Route.() -> Unit) {
-    if (core.settings.clerk.enabled) authenticate(AuthProviders.CLERK, build = build)
+    if (core.settings.clerk.enabled) authenticate(AuthProviders.CLERK, build = build).needsSignIn()
 }
 
 /**
@@ -111,7 +113,7 @@ fun Route.tenantRoutes(core: CoreServices, build: Route.() -> Unit) =
         route("/t/{slug}") {
             install(TenantAccess) { this.core = core }
             build()
-        }
+        }.refuses(HttpStatusCode.Forbidden, "The organisation can't be used, or the caller isn't allowed to do this")
     }
 
 /** What only an admin of the organisation can do, in [tenantRoutes]. */

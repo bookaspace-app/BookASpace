@@ -6,7 +6,7 @@
 export type OrgBookingsPostSlot = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string | undefined
     */
     facilityId?: string;

@@ -4,6 +4,7 @@
 */
 
 import type { OrgAuditGetResponse } from './OrgAuditGetResponse'
+import type { Problem } from './Problem'
 
 export type GetOrgAuditPath = {
     slug: string;
@@ -11,24 +12,24 @@ export type GetOrgAuditPath = {
 
 export type GetOrgAuditQuery = {
     /**
-     * @description
+     * @description From 1 to 200, and 50 if left out
+     * @type integer | undefined
+    */
+    limit?: number;
+    /**
+     * @description The `at` of the last of the page before
+     *
      * Format: `date-time`
      * @type string | undefined
     */
-    before?: Date | null;
-    /**
-     * @description
-     * Format: `int32`
-     * @type integer | undefined
-    */
-    limit?: number | null;
+    before?: Date;
 };
 
 export type GetOrgAuditStatus200 = OrgAuditGetResponse[];
 
 export type GetOrgAuditStatus401 = unknown;
 
-export type GetOrgAuditStatus403 = unknown;
+export type GetOrgAuditStatus403 = Problem;
 
 export type GetOrgAuditOptions = {
     body?: never;

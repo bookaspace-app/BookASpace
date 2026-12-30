@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { GetBookingByIdOptions, GetBookingByIdStatus200, GetBookingByIdStatus401 } from '../types/GetBookingById'
+import type { GetBookingByIdOptions, GetBookingByIdStatus200, GetBookingByIdStatus401, GetBookingByIdStatus404 } from '../types/GetBookingById'
 import type { QueryKey, QueryClient, UseQueryOptions, UseQueryReturnType } from '@tanstack/vue-query'
 import type { MaybeRefOrGetter } from 'vue'
 import { getBookingById } from '../clients/getBookingById'
@@ -17,7 +17,7 @@ export type GetBookingByIdQueryKey = ReturnType<typeof getBookingByIdQueryKey>
 
 export function getBookingByIdQueryOptions({ path }: { path: MaybeRefOrGetter<GetBookingByIdOptions['path']> }, config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
   const queryKey = getBookingByIdQueryKey({ path })
-  return queryOptions<GetBookingByIdStatus200, ResponseErrorConfig<GetBookingByIdStatus401>, GetBookingByIdStatus200>({
+  return queryOptions<GetBookingByIdStatus200, ResponseErrorConfig<GetBookingByIdStatus401 | GetBookingByIdStatus404>, GetBookingByIdStatus200>({
    queryKey,
    queryFn: async ({ signal }) => {
       return getBookingById({ ...config, path: toValue(path), signal: config.signal ?? signal, throwOnError: true }).unwrap()
@@ -29,7 +29,7 @@ export function getBookingByIdQueryOptions({ path }: { path: MaybeRefOrGetter<Ge
  * {@link /booking/:id}
  */
 export function useGetBookingById<TData = GetBookingByIdStatus200, TQueryData = GetBookingByIdStatus200, TQueryKey extends QueryKey = GetBookingByIdQueryKey>({ path }: { path: MaybeRefOrGetter<GetBookingByIdOptions['path']> }, options: {
-  query?: Partial<UseQueryOptions<GetBookingByIdStatus200, ResponseErrorConfig<GetBookingByIdStatus401>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
+  query?: Partial<UseQueryOptions<GetBookingByIdStatus200, ResponseErrorConfig<GetBookingByIdStatus401 | GetBookingByIdStatus404>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>
 } = {}) {
   const { query: queryConfig = {}, client: config = {} } = options ?? {}
@@ -40,7 +40,7 @@ export function useGetBookingById<TData = GetBookingByIdStatus200, TQueryData = 
    ...getBookingByIdQueryOptions({ path }, config),
    ...resolvedOptions,
    queryKey
-  } as unknown as UseQueryOptions<GetBookingByIdStatus200, ResponseErrorConfig<GetBookingByIdStatus401>, TData, GetBookingByIdStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetBookingByIdStatus401>> & { queryKey: TQueryKey }
+  } as unknown as UseQueryOptions<GetBookingByIdStatus200, ResponseErrorConfig<GetBookingByIdStatus401 | GetBookingByIdStatus404>, TData, GetBookingByIdStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetBookingByIdStatus401 | GetBookingByIdStatus404>> & { queryKey: TQueryKey }
 
   queryResult.queryKey = queryKey as TQueryKey
 

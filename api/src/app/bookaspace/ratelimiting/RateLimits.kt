@@ -3,8 +3,10 @@ package app.bookaspace.ratelimiting
 import app.bookaspace.app.CoreServices
 import app.bookaspace.auth.Principal
 import app.bookaspace.http.RateLimitPolicies
+import app.bookaspace.openapi.refuses
 import app.bookaspace.telemetry.tags
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.auth.principal
@@ -60,4 +62,7 @@ private val LIMITS: Map<String, Pair<Int, Duration>> =
     )
 
 /** What is limited by the policy [policy] (one of [RateLimitPolicies]) in [build]. */
-fun Route.limited(policy: String, build: Route.() -> Unit): Route = rateLimit(RateLimitName(policy), build)
+fun Route.limited(policy: String, build: Route.() -> Unit): Route {
+    val limited = rateLimit(RateLimitName(policy), build)
+    return limited.refuses(HttpStatusCode.TooManyRequests, "Asked too often: `Retry-After` says when to try again")
+}

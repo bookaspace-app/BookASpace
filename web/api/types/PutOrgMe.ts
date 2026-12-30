@@ -17,7 +17,7 @@ export type PutOrgMeStatus400 = Problem;
 
 export type PutOrgMeStatus401 = unknown;
 
-export type PutOrgMeStatus403 = unknown;
+export type PutOrgMeStatus403 = Problem;
 
 export type PutOrgMeBody = OrgMePutRequest;
 

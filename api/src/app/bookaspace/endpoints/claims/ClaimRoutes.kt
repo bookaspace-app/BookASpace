@@ -10,6 +10,7 @@ import app.bookaspace.tenancy.clerkRoutes
 import app.bookaspace.tenancy.currentAccount
 import app.bookaspace.app.CoreServices
 import io.ktor.http.HttpStatusCode
+import io.ktor.openapi.JsonSchema
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -19,9 +20,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 @Serializable
+@JsonSchema.Title("ClaimsBySlugGetResponse")
 class GetResponse(val organizationName: String)
 
 @Serializable
+@JsonSchema.Title("ClaimsBySlugStartPostResponse")
 class StartResponse(
     /** `https://t.me/<bot>?start=claim_<token>`. It has to be opened from the Telegram account that their phone number sign-in codes were sent to. */
     val url: String,

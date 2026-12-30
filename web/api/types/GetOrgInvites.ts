@@ -4,6 +4,7 @@
 */
 
 import type { OrgInvitesInviteResponse } from './OrgInvitesInviteResponse'
+import type { Problem } from './Problem'
 
 export type GetOrgInvitesPath = {
     slug: string;
@@ -13,7 +14,7 @@ export type GetOrgInvitesStatus200 = OrgInvitesInviteResponse[];
 
 export type GetOrgInvitesStatus401 = unknown;
 
-export type GetOrgInvitesStatus403 = unknown;
+export type GetOrgInvitesStatus403 = Problem;
 
 export type GetOrgInvitesOptions = {
     body?: never;

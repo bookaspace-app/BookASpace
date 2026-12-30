@@ -4,6 +4,7 @@ import app.bookaspace.app.CoreServices
 import app.bookaspace.http.postJson
 import app.bookaspace.calendarsync.CalendarConnector
 import app.bookaspace.http.Rules
+import app.bookaspace.openapi.responds
 import app.bookaspace.tenancy.adminOnly
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes
@@ -32,13 +33,13 @@ fun Route.calendarRoutes(core: CoreServices) {
                 val context = call.tenantContext
                 val connection = connector.start(context.tenant.id, context.member.id, request.calendarId)
                 call.respond(CalendarResponse.from(connection, connector.serviceAccountEmail()))
-            }
+            }.responds<CalendarResponse>()
 
             postJson<ConfirmRequest>("/calendar/confirm", confirmRules) { request ->
                 val context = call.tenantContext
                 val connection = connector.confirm(context.tenant.id, context.member.id, request.code)
                 call.respond(CalendarResponse.from(connection, connector.serviceAccountEmail()))
-            }
+            }.responds<CalendarResponse>()
 
             delete("/calendar") {
                 val context = call.tenantContext

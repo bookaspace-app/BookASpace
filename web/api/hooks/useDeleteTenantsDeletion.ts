@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { DeleteTenantsDeletionOptions, DeleteTenantsDeletionStatus204, DeleteTenantsDeletionStatus401, DeleteTenantsDeletionStatus403 } from '../types/DeleteTenantsDeletion'
+import type { DeleteTenantsDeletionOptions, DeleteTenantsDeletionStatus204, DeleteTenantsDeletionStatus401, DeleteTenantsDeletionStatus404 } from '../types/DeleteTenantsDeletion'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { deleteTenantsDeletion } from '../clients/deleteTenantsDeletion'
 import { useMutation } from '@tanstack/vue-query'
@@ -16,14 +16,14 @@ export const deleteTenantsDeletionMutationKey = () => [{ url: '/tenants/:slug/de
  * {@link /tenants/:slug/deletion}
  */
 export function useDeleteTenantsDeletion<TContext>(options: {
-  mutation?: MutationObserverOptions<DeleteTenantsDeletionStatus204, ResponseErrorConfig<DeleteTenantsDeletionStatus401 | DeleteTenantsDeletionStatus403>, DeleteTenantsDeletionOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<DeleteTenantsDeletionStatus204, ResponseErrorConfig<DeleteTenantsDeletionStatus401 | DeleteTenantsDeletionStatus404>, DeleteTenantsDeletionOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? deleteTenantsDeletionMutationKey()
 
-  return useMutation<DeleteTenantsDeletionStatus204, ResponseErrorConfig<DeleteTenantsDeletionStatus401 | DeleteTenantsDeletionStatus403>, DeleteTenantsDeletionOptions, TContext>({
+  return useMutation<DeleteTenantsDeletionStatus204, ResponseErrorConfig<DeleteTenantsDeletionStatus401 | DeleteTenantsDeletionStatus404>, DeleteTenantsDeletionOptions, TContext>({
     mutationFn: async({ path }) => {
       return deleteTenantsDeletion({ ...config, path: toValue<DeleteTenantsDeletionOptions['path']>(path), throwOnError: true }).unwrap()
     },

@@ -17,8 +17,6 @@ export type PostTenantsDeletionStatus400 = Problem;
 
 export type PostTenantsDeletionStatus401 = unknown;
 
-export type PostTenantsDeletionStatus403 = unknown;
-
 export type PostTenantsDeletionBody = TenantsDeletionPostRequest;
 
 export type PostTenantsDeletionOptions = {
@@ -32,10 +30,9 @@ export type PostTenantsDeletionResponses = {
     "200": PostTenantsDeletionStatus200;
     "400": PostTenantsDeletionStatus400;
     "401": PostTenantsDeletionStatus401;
-    "403": PostTenantsDeletionStatus403;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type PostTenantsDeletionResponse = (PostTenantsDeletionStatus200 | PostTenantsDeletionStatus400 | PostTenantsDeletionStatus401 | PostTenantsDeletionStatus403);
+export type PostTenantsDeletionResponse = (PostTenantsDeletionStatus200 | PostTenantsDeletionStatus400 | PostTenantsDeletionStatus401);

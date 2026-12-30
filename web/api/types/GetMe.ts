@@ -9,8 +9,6 @@ export type GetMeStatus200 = MeGetResponse;
 
 export type GetMeStatus401 = unknown;
 
-export type GetMeStatus403 = unknown;
-
 export type GetMeOptions = {
     body?: never;
     path?: never;
@@ -21,10 +19,9 @@ export type GetMeOptions = {
 export type GetMeResponses = {
     "200": GetMeStatus200;
     "401": GetMeStatus401;
-    "403": GetMeStatus403;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type GetMeResponse = (GetMeStatus200 | GetMeStatus401 | GetMeStatus403);
+export type GetMeResponse = (GetMeStatus200 | GetMeStatus401);

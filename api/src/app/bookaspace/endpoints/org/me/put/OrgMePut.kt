@@ -4,13 +4,16 @@ import app.bookaspace.app.CoreServices
 import app.bookaspace.endpoints.org.get.OrgMe
 import app.bookaspace.http.putJson
 import app.bookaspace.http.Rules
+import app.bookaspace.openapi.responds
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes
+import io.ktor.openapi.JsonSchema
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import kotlinx.serialization.Serializable
 
 @Serializable
+@JsonSchema.Title("OrgMePutRequest")
 class MePutRequest(
     /** What they are called in the organisation. While it is the name on their account, it changes when that does. */
     val displayName: String = "",
@@ -37,6 +40,6 @@ fun Route.orgMePutRoutes(core: CoreServices) {
             }
 
             call.respond(OrgMe.of(member))
-        }
+        }.responds<OrgMe>()
     }
 }

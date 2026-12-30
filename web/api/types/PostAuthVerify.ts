@@ -4,8 +4,13 @@
 */
 
 import type { AuthVerifyPostRequest } from './AuthVerifyPostRequest'
+import type { Problem } from './Problem'
 
 export type PostAuthVerifyStatus204 = unknown;
+
+export type PostAuthVerifyStatus400 = Problem;
+
+export type PostAuthVerifyStatus401 = unknown;
 
 export type PostAuthVerifyBody = AuthVerifyPostRequest;
 
@@ -18,9 +23,11 @@ export type PostAuthVerifyOptions = {
 
 export type PostAuthVerifyResponses = {
     "204": PostAuthVerifyStatus204;
+    "400": PostAuthVerifyStatus400;
+    "401": PostAuthVerifyStatus401;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type PostAuthVerifyResponse = PostAuthVerifyStatus204;
+export type PostAuthVerifyResponse = (PostAuthVerifyStatus204 | PostAuthVerifyStatus400 | PostAuthVerifyStatus401);

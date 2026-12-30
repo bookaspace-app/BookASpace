@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { PostClaimsBySlugStartOptions, PostClaimsBySlugStartStatus200, PostClaimsBySlugStartStatus401, PostClaimsBySlugStartStatus403 } from '../types/PostClaimsBySlugStart'
+import type { PostClaimsBySlugStartOptions, PostClaimsBySlugStartStatus200, PostClaimsBySlugStartStatus401, PostClaimsBySlugStartStatus404, PostClaimsBySlugStartStatus429 } from '../types/PostClaimsBySlugStart'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { postClaimsBySlugStart } from '../clients/postClaimsBySlugStart'
 import { useMutation } from '@tanstack/vue-query'
@@ -13,17 +13,18 @@ import { toValue } from 'vue'
 export const postClaimsBySlugStartMutationKey = () => [{ url: '/claims/:slug/start' }] as const
 
 /**
+ * @summary Works once, for 10 minutes, and replaces any link they had for this organisation
  * {@link /claims/:slug/start}
  */
 export function usePostClaimsBySlugStart<TContext>(options: {
-  mutation?: MutationObserverOptions<PostClaimsBySlugStartStatus200, ResponseErrorConfig<PostClaimsBySlugStartStatus401 | PostClaimsBySlugStartStatus403>, PostClaimsBySlugStartOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<PostClaimsBySlugStartStatus200, ResponseErrorConfig<PostClaimsBySlugStartStatus401 | PostClaimsBySlugStartStatus404 | PostClaimsBySlugStartStatus429>, PostClaimsBySlugStartOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? postClaimsBySlugStartMutationKey()
 
-  return useMutation<PostClaimsBySlugStartStatus200, ResponseErrorConfig<PostClaimsBySlugStartStatus401 | PostClaimsBySlugStartStatus403>, PostClaimsBySlugStartOptions, TContext>({
+  return useMutation<PostClaimsBySlugStartStatus200, ResponseErrorConfig<PostClaimsBySlugStartStatus401 | PostClaimsBySlugStartStatus404 | PostClaimsBySlugStartStatus429>, PostClaimsBySlugStartOptions, TContext>({
     mutationFn: async({ path }) => {
       return postClaimsBySlugStart({ ...config, path: toValue<PostClaimsBySlugStartOptions['path']>(path), throwOnError: true }).unwrap()
     },

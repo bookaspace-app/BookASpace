@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { DeleteOrgTeamsByIdOptions, DeleteOrgTeamsByIdStatus204, DeleteOrgTeamsByIdStatus401, DeleteOrgTeamsByIdStatus403 } from '../types/DeleteOrgTeamsById'
+import type { DeleteOrgTeamsByIdOptions, DeleteOrgTeamsByIdStatus204, DeleteOrgTeamsByIdStatus401, DeleteOrgTeamsByIdStatus403, DeleteOrgTeamsByIdStatus404 } from '../types/DeleteOrgTeamsById'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { deleteOrgTeamsById } from '../clients/deleteOrgTeamsById'
 import { useMutation } from '@tanstack/vue-query'
@@ -16,14 +16,14 @@ export const deleteOrgTeamsByIdMutationKey = () => [{ url: '/t/:slug/teams/:id' 
  * {@link /t/:slug/teams/:id}
  */
 export function useDeleteOrgTeamsById<TContext>(options: {
-  mutation?: MutationObserverOptions<DeleteOrgTeamsByIdStatus204, ResponseErrorConfig<DeleteOrgTeamsByIdStatus401 | DeleteOrgTeamsByIdStatus403>, DeleteOrgTeamsByIdOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<DeleteOrgTeamsByIdStatus204, ResponseErrorConfig<DeleteOrgTeamsByIdStatus401 | DeleteOrgTeamsByIdStatus403 | DeleteOrgTeamsByIdStatus404>, DeleteOrgTeamsByIdOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? deleteOrgTeamsByIdMutationKey()
 
-  return useMutation<DeleteOrgTeamsByIdStatus204, ResponseErrorConfig<DeleteOrgTeamsByIdStatus401 | DeleteOrgTeamsByIdStatus403>, DeleteOrgTeamsByIdOptions, TContext>({
+  return useMutation<DeleteOrgTeamsByIdStatus204, ResponseErrorConfig<DeleteOrgTeamsByIdStatus401 | DeleteOrgTeamsByIdStatus403 | DeleteOrgTeamsByIdStatus404>, DeleteOrgTeamsByIdOptions, TContext>({
     mutationFn: async({ path }) => {
       return deleteOrgTeamsById({ ...config, path: toValue<DeleteOrgTeamsByIdOptions['path']>(path), throwOnError: true }).unwrap()
     },

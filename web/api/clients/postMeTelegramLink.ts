@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function postMeTelegramLink<ThrowOnError extends boolean = true>(options: Options<PostMeTelegramLinkOptions, ThrowOnError> = {}): Unwrappable<RequestResult<PostMeTelegramLinkResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/me/telegram/link', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostMeTelegramLinkResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/me/telegram/link', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostMeTelegramLinkResponses, ThrowOnError>>)
 }

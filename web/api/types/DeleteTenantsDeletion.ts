@@ -11,7 +11,7 @@ export type DeleteTenantsDeletionStatus204 = unknown;
 
 export type DeleteTenantsDeletionStatus401 = unknown;
 
-export type DeleteTenantsDeletionStatus403 = unknown;
+export type DeleteTenantsDeletionStatus404 = unknown;
 
 export type DeleteTenantsDeletionOptions = {
     body?: never;
@@ -23,10 +23,10 @@ export type DeleteTenantsDeletionOptions = {
 export type DeleteTenantsDeletionResponses = {
     "204": DeleteTenantsDeletionStatus204;
     "401": DeleteTenantsDeletionStatus401;
-    "403": DeleteTenantsDeletionStatus403;
+    "404": DeleteTenantsDeletionStatus404;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type DeleteTenantsDeletionResponse = (DeleteTenantsDeletionStatus204 | DeleteTenantsDeletionStatus401 | DeleteTenantsDeletionStatus403);
+export type DeleteTenantsDeletionResponse = (DeleteTenantsDeletionStatus204 | DeleteTenantsDeletionStatus401 | DeleteTenantsDeletionStatus404);

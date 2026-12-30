@@ -4,6 +4,7 @@
 */
 
 import type { OrgTeamsTeamResponse } from './OrgTeamsTeamResponse'
+import type { Problem } from './Problem'
 
 export type GetOrgTeamsPath = {
     slug: string;
@@ -13,7 +14,7 @@ export type GetOrgTeamsStatus200 = OrgTeamsTeamResponse[];
 
 export type GetOrgTeamsStatus401 = unknown;
 
-export type GetOrgTeamsStatus403 = unknown;
+export type GetOrgTeamsStatus403 = Problem;
 
 export type GetOrgTeamsOptions = {
     body?: never;

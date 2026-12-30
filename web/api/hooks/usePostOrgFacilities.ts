@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { PostOrgFacilitiesOptions, PostOrgFacilitiesStatus200, PostOrgFacilitiesStatus400, PostOrgFacilitiesStatus401, PostOrgFacilitiesStatus403 } from '../types/PostOrgFacilities'
+import type { PostOrgFacilitiesOptions, PostOrgFacilitiesStatus201, PostOrgFacilitiesStatus400, PostOrgFacilitiesStatus401, PostOrgFacilitiesStatus403 } from '../types/PostOrgFacilities'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { postOrgFacilities } from '../clients/postOrgFacilities'
 import { useMutation } from '@tanstack/vue-query'
@@ -16,14 +16,14 @@ export const postOrgFacilitiesMutationKey = () => [{ url: '/t/:slug/facilities' 
  * {@link /t/:slug/facilities}
  */
 export function usePostOrgFacilities<TContext>(options: {
-  mutation?: MutationObserverOptions<PostOrgFacilitiesStatus200, ResponseErrorConfig<PostOrgFacilitiesStatus400 | PostOrgFacilitiesStatus401 | PostOrgFacilitiesStatus403>, PostOrgFacilitiesOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<PostOrgFacilitiesStatus201, ResponseErrorConfig<PostOrgFacilitiesStatus400 | PostOrgFacilitiesStatus401 | PostOrgFacilitiesStatus403>, PostOrgFacilitiesOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? postOrgFacilitiesMutationKey()
 
-  return useMutation<PostOrgFacilitiesStatus200, ResponseErrorConfig<PostOrgFacilitiesStatus400 | PostOrgFacilitiesStatus401 | PostOrgFacilitiesStatus403>, PostOrgFacilitiesOptions, TContext>({
+  return useMutation<PostOrgFacilitiesStatus201, ResponseErrorConfig<PostOrgFacilitiesStatus400 | PostOrgFacilitiesStatus401 | PostOrgFacilitiesStatus403>, PostOrgFacilitiesOptions, TContext>({
     mutationFn: async({ path, body }) => {
       return postOrgFacilities({ ...config, path: toValue<PostOrgFacilitiesOptions['path']>(path), body: toValue<PostOrgFacilitiesOptions['body']>(body), throwOnError: true }).unwrap()
     },

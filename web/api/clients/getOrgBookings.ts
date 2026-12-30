@@ -8,10 +8,12 @@ import type { GetOrgBookingsOptions, GetOrgBookingsResponses } from '../types/Ge
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
+ * @summary Every booking that is not cancelled, earliest first. With no `from` and no `to` it is all of them, which is what the list shows. With a window, those that share any
+ * time with it, which is what the timeline and picking a time ask for. A window is at most 93 days.
  * {@link /t/:slug/bookings}
  */
 export function getOrgBookings<ThrowOnError extends boolean = true>(options: Options<GetOrgBookingsOptions, ThrowOnError>): Unwrappable<RequestResult<GetOrgBookingsResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/bookings', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgBookingsResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/t/{slug}/bookings', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetOrgBookingsResponses, ThrowOnError>>)
 }

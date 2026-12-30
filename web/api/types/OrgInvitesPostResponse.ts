@@ -3,8 +3,37 @@
 * Do not edit manually.
 */
 
-import type { OrgInvitesInviteResponse } from './OrgInvitesInviteResponse'
+import type { MemberRoleKey } from './MemberRole'
+import type { OrgInvitesInviteStatusKey } from './OrgInvitesInviteStatus'
 
-export type OrgInvitesPostResponse = (OrgInvitesInviteResponse & {
+export type OrgInvitesPostResponse = {
     token: string;
-});
+    /**
+     * @description
+     * Format: `uuid`
+     * @type string
+    */
+    id: string;
+    role: MemberRoleKey;
+    /**
+     * @description
+     * Format: `uuid`
+     * @type string | undefined
+    */
+    teamId?: string | null;
+    /**
+     * @description
+     * Format: `date-time`
+     * @type string
+    */
+    expiresAt: Date;
+    maxUses: number;
+    uses: number;
+    status: OrgInvitesInviteStatusKey;
+    /**
+     * @description
+     * Format: `date-time`
+     * @type string
+    */
+    createdAt: Date;
+};

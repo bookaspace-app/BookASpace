@@ -14,12 +14,14 @@ import app.bookaspace.http.Problems
 import app.bookaspace.http.Rules
 import app.bookaspace.json.OffsetDateTimeSerializer
 import app.bookaspace.json.UuidSerializer
+import io.ktor.openapi.JsonSchema
 import java.time.OffsetDateTime
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 @Serializable
+@JsonSchema.Title("OrgBookingsPostSlot")
 class Slot(val facilityId: UUID = UUID(0, 0), val startDateTime: OffsetDateTime = NO_TIME, val endDateTime: OffsetDateTime = NO_TIME)
 
 internal val bookingPostRules: Rules<BookingPostRequest<Slot>> = {

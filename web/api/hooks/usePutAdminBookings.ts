@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { PutAdminBookingsOptions, PutAdminBookingsStatus200 } from '../types/PutAdminBookings'
+import type { PutAdminBookingsOptions, PutAdminBookingsStatus200, PutAdminBookingsStatus400, PutAdminBookingsStatus401 } from '../types/PutAdminBookings'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { putAdminBookings } from '../clients/putAdminBookings'
 import { useMutation } from '@tanstack/vue-query'
@@ -16,14 +16,14 @@ export const putAdminBookingsMutationKey = () => [{ url: '/admin/bookings/:id' }
  * {@link /admin/bookings/:id}
  */
 export function usePutAdminBookings<TContext>(options: {
-  mutation?: MutationObserverOptions<PutAdminBookingsStatus200, ResponseErrorConfig<Error>, PutAdminBookingsOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<PutAdminBookingsStatus200, ResponseErrorConfig<PutAdminBookingsStatus400 | PutAdminBookingsStatus401>, PutAdminBookingsOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? putAdminBookingsMutationKey()
 
-  return useMutation<PutAdminBookingsStatus200, ResponseErrorConfig<Error>, PutAdminBookingsOptions, TContext>({
+  return useMutation<PutAdminBookingsStatus200, ResponseErrorConfig<PutAdminBookingsStatus400 | PutAdminBookingsStatus401>, PutAdminBookingsOptions, TContext>({
     mutationFn: async({ path, body }) => {
       return putAdminBookings({ ...config, path: toValue<PutAdminBookingsOptions['path']>(path), body: toValue<PutAdminBookingsOptions['body']>(body), throwOnError: true }).unwrap()
     },

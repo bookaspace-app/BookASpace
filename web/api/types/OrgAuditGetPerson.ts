@@ -6,9 +6,9 @@
 export type OrgAuditGetPerson = {
     /**
      * @description
-     * Format: `guid`
-     * @type string | undefined
+     * Format: `uuid`
+     * @type string
     */
-    memberId?: string;
+    memberId: string;
     displayName: string;
 };

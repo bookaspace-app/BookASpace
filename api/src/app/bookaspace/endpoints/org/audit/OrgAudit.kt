@@ -9,9 +9,11 @@ import app.bookaspace.http.ProblemError
 import app.bookaspace.http.queryTime
 import app.bookaspace.json.InstantSerializer
 import app.bookaspace.json.UuidSerializer
+import app.bookaspace.openapi.query
 import app.bookaspace.tenancy.adminOnly
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes
+import io.ktor.openapi.JsonSchema
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -24,9 +26,11 @@ private const val DEFAULT_LIMIT = 50
 private const val MAX_LIMIT = 200
 
 @Serializable
+@JsonSchema.Title("OrgAuditGetPerson")
 class AuditPerson(val memberId: UUID, val displayName: String)
 
 @Serializable
+@JsonSchema.Title("OrgAuditGetResponse")
 class AuditResponse(
     val id: UUID,
     val at: Instant,
@@ -48,6 +52,9 @@ class AuditResponse(
 fun Route.orgAuditRoutes(core: CoreServices) {
     tenantRoutes(core) {
         adminOnly {
+            /**
+             * What has been done to the organisation, the latest first.
+             */
             get("/audit") {
                 val tenantId = call.tenantContext.tenant.id
                 val limit = (call.request.queryParameters["limit"]?.let { it.toIntOrNull() ?: throw Invalid(listOf(ProblemError("limit", "'limit' must be a whole number."))) } ?: DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
@@ -61,6 +68,8 @@ fun Route.orgAuditRoutes(core: CoreServices) {
 
                 call.respond(entries.map { e -> e.toResponse(actor = named(e.actorMemberId), target = if (e.targetType == "member") named(e.targetId) else null) })
             }
+                .query<Instant>("before", "The `at` of the last of the page before")
+                .query<Int>("limit", "From 1 to 200, and 50 if left out")
         }
     }
 }

@@ -3,7 +3,7 @@
 * Do not edit manually.
 */
 
-import type { OrgFacilitiesByIdPutRequest } from './OrgFacilitiesByIdPutRequest'
+import type { FacilityRequest } from './FacilityRequest'
 import type { OrgFacilitiesFacilityResponse } from './OrgFacilitiesFacilityResponse'
 import type { Problem } from './Problem'
 
@@ -11,7 +11,7 @@ export type PutOrgFacilitiesByIdPath = {
     slug: string;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
@@ -23,9 +23,9 @@ export type PutOrgFacilitiesByIdStatus400 = Problem;
 
 export type PutOrgFacilitiesByIdStatus401 = unknown;
 
-export type PutOrgFacilitiesByIdStatus403 = unknown;
+export type PutOrgFacilitiesByIdStatus403 = Problem;
 
-export type PutOrgFacilitiesByIdBody = OrgFacilitiesByIdPutRequest;
+export type PutOrgFacilitiesByIdBody = FacilityRequest;
 
 export type PutOrgFacilitiesByIdOptions = {
     body: PutOrgFacilitiesByIdBody;

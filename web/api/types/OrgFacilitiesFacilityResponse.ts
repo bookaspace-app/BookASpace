@@ -6,7 +6,7 @@
 export type OrgFacilitiesFacilityResponse = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;

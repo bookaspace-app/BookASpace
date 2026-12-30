@@ -28,6 +28,7 @@ dependencies:
   - $libs.ktor.server.request.validation: exported
   - $libs.ktor.server.rate.limit: exported
   - $libs.ktor.server.call.id: exported
+  - $libs.ktor.server.routing.openapi: exported
   - $libs.java.jwt: exported
   - $libs.jwks.rsa: exported
   - $libs.exposed.core: exported
@@ -56,5 +57,12 @@ test-dependencies:
 settings:
   kotlin:
     serialization: enabled
+    compilerPlugins:
+      - id: io.ktor.ktor-compiler-plugin
+        dependency: $libs.ktor.compiler.plugin
+        options:
+          openApiEnabled: "true"
+          openApiCodeInference: "true"
+          openApiOnlyCommented: "false"
   jvm:
     mainClass: app.bookaspace.MainKt

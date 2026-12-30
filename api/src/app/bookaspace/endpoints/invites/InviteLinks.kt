@@ -11,6 +11,8 @@ import app.bookaspace.http.Rules
 import app.bookaspace.json.UuidSerializer
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberStatus
+import app.bookaspace.openapi.refuses
+import app.bookaspace.openapi.responds
 import app.bookaspace.ratelimiting.limited
 import app.bookaspace.telemetry.tags
 import app.bookaspace.tenancy.InviteTokens
@@ -18,6 +20,7 @@ import app.bookaspace.tenancy.clerkRoutes
 import app.bookaspace.tenancy.currentAccount
 import app.bookaspace.tenants.Tenant
 import io.ktor.http.HttpStatusCode
+import io.ktor.openapi.JsonSchema
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -26,6 +29,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 @Serializable
+@JsonSchema.Title("InvitesByTokenGetResponse")
 class GetResponse(
     val organizationName: String,
     /** Whether they will wait for an admin to let them in. */
@@ -33,12 +37,14 @@ class GetResponse(
 )
 
 @Serializable
+@JsonSchema.Title("InvitesByTokenAcceptPostRequest")
 class AcceptRequest(
     /** What they are called in the organisation. Their name with Clerk if left out. */
     val displayName: String? = null,
 )
 
 @Serializable
+@JsonSchema.Title("InvitesByTokenAcceptPostResponse")
 class AcceptResponse(
     val slug: String,
     val organizationName: String,
@@ -154,7 +160,7 @@ fun Route.inviteLinkRoutes(core: CoreServices) {
                         call.respond(placeOf(tenant, member))
                     }
                 }
-            }
+            }.refuses(HttpStatusCode.Forbidden, "An admin removed them, or the organisation is full").responds<AcceptResponse>()
         }
     }
 }

@@ -4,6 +4,7 @@
 */
 
 import type { OrgCalendarResponse } from './OrgCalendarResponse'
+import type { Problem } from './Problem'
 
 export type GetOrgCalendarPath = {
     slug: string;
@@ -13,7 +14,7 @@ export type GetOrgCalendarStatus200 = OrgCalendarResponse;
 
 export type GetOrgCalendarStatus401 = unknown;
 
-export type GetOrgCalendarStatus403 = unknown;
+export type GetOrgCalendarStatus403 = Problem;
 
 export type GetOrgCalendarOptions = {
     body?: never;

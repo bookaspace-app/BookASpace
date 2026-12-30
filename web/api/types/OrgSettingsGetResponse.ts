@@ -7,11 +7,6 @@ export type OrgSettingsGetResponse = {
     name: string;
     timeZone: string;
     defaultCountryCode: string;
-    /**
-     * @description
-     * Format: `int32`
-     * @type integer
-    */
     slotMinutes: number;
     requireApproval: boolean;
     claimingEnabled: boolean;

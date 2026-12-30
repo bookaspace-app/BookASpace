@@ -11,13 +11,13 @@ export type PostOrgInvitesPath = {
     slug: string;
 };
 
-export type PostOrgInvitesStatus200 = OrgInvitesPostResponse;
+export type PostOrgInvitesStatus201 = OrgInvitesPostResponse;
 
 export type PostOrgInvitesStatus400 = Problem;
 
 export type PostOrgInvitesStatus401 = unknown;
 
-export type PostOrgInvitesStatus403 = unknown;
+export type PostOrgInvitesStatus403 = Problem;
 
 export type PostOrgInvitesBody = OrgInvitesPostRequest;
 
@@ -29,7 +29,7 @@ export type PostOrgInvitesOptions = {
 };
 
 export type PostOrgInvitesResponses = {
-    "200": PostOrgInvitesStatus200;
+    "201": PostOrgInvitesStatus201;
     "400": PostOrgInvitesStatus400;
     "401": PostOrgInvitesStatus401;
     "403": PostOrgInvitesStatus403;
@@ -38,4 +38,4 @@ export type PostOrgInvitesResponses = {
 /**
  * @description Union of all possible responses
 */
-export type PostOrgInvitesResponse = (PostOrgInvitesStatus200 | PostOrgInvitesStatus400 | PostOrgInvitesStatus401 | PostOrgInvitesStatus403);
+export type PostOrgInvitesResponse = (PostOrgInvitesStatus201 | PostOrgInvitesStatus400 | PostOrgInvitesStatus401 | PostOrgInvitesStatus403);

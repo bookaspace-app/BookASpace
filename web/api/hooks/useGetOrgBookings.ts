@@ -11,11 +11,11 @@ import { getOrgBookings } from '../clients/getOrgBookings'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
 
-export const getOrgBookingsQueryKey = ({ path, query }: { path: MaybeRefOrGetter<Omit<GetOrgBookingsOptions, 'headers'>['path']>; query: MaybeRefOrGetter<Omit<GetOrgBookingsOptions, 'headers'>['query']> }) => [{ url: '/t/:slug/bookings', params: path }, ...(query ? [query] : [])] as const
+export const getOrgBookingsQueryKey = ({ path, query }: { path: MaybeRefOrGetter<Omit<GetOrgBookingsOptions, 'headers'>['path']>; query?: MaybeRefOrGetter<Omit<GetOrgBookingsOptions, 'headers'>['query']> }) => [{ url: '/t/:slug/bookings', params: path }, ...(query ? [query] : [])] as const
 
 export type GetOrgBookingsQueryKey = ReturnType<typeof getOrgBookingsQueryKey>
 
-export function getOrgBookingsQueryOptions({ path, query }: { path: MaybeRefOrGetter<GetOrgBookingsOptions['path']>; query: MaybeRefOrGetter<GetOrgBookingsOptions['query']> }, config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
+export function getOrgBookingsQueryOptions({ path, query }: { path: MaybeRefOrGetter<GetOrgBookingsOptions['path']>; query?: MaybeRefOrGetter<GetOrgBookingsOptions['query']> }, config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
   const queryKey = getOrgBookingsQueryKey({ path, query })
   return queryOptions<GetOrgBookingsStatus200, ResponseErrorConfig<GetOrgBookingsStatus401 | GetOrgBookingsStatus403>, GetOrgBookingsStatus200>({
    queryKey,
@@ -26,9 +26,11 @@ export function getOrgBookingsQueryOptions({ path, query }: { path: MaybeRefOrGe
 }
 
 /**
+ * @summary Every booking that is not cancelled, earliest first. With no `from` and no `to` it is all of them, which is what the list shows. With a window, those that share any
+ * time with it, which is what the timeline and picking a time ask for. A window is at most 93 days.
  * {@link /t/:slug/bookings}
  */
-export function useGetOrgBookings<TData = GetOrgBookingsStatus200, TQueryData = GetOrgBookingsStatus200, TQueryKey extends QueryKey = GetOrgBookingsQueryKey>({ path, query }: { path: MaybeRefOrGetter<GetOrgBookingsOptions['path']>; query: MaybeRefOrGetter<GetOrgBookingsOptions['query']> }, options: {
+export function useGetOrgBookings<TData = GetOrgBookingsStatus200, TQueryData = GetOrgBookingsStatus200, TQueryKey extends QueryKey = GetOrgBookingsQueryKey>({ path, query }: { path: MaybeRefOrGetter<GetOrgBookingsOptions['path']>; query?: MaybeRefOrGetter<GetOrgBookingsOptions['query']> }, options: {
   query?: Partial<UseQueryOptions<GetOrgBookingsStatus200, ResponseErrorConfig<GetOrgBookingsStatus401 | GetOrgBookingsStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>
 } = {}) {

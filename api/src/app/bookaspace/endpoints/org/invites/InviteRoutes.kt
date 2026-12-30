@@ -8,6 +8,7 @@ import app.bookaspace.http.uuid
 import app.bookaspace.http.Rules
 import app.bookaspace.members.Invite
 import app.bookaspace.members.MemberRole
+import app.bookaspace.openapi.responds
 import app.bookaspace.tenancy.InviteTokens
 import app.bookaspace.tenancy.adminOnly
 import app.bookaspace.tenancy.tenantContext
@@ -77,7 +78,7 @@ fun Route.orgInviteRoutes(core: CoreServices) {
                 }
 
                 call.respond(HttpStatusCode.Created, MadeInviteResponse.from(token, invite, now))
-            }
+            }.responds<MadeInviteResponse>(HttpStatusCode.Created)
 
             // Stops a link working. Those who joined with it stay. One that is already revoked keeps the time it was.
             delete("/invites/{id}") {

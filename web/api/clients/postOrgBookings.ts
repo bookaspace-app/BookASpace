@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function postOrgBookings<ThrowOnError extends boolean = true>(options: Options<PostOrgBookingsOptions, ThrowOnError>): Unwrappable<RequestResult<PostOrgBookingsResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/t/{slug}/bookings', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostOrgBookingsResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/t/{slug}/bookings', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostOrgBookingsResponses, ThrowOnError>>)
 }

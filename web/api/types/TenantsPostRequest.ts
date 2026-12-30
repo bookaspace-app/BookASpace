@@ -7,9 +7,5 @@ export type TenantsPostRequest = {
     name?: string;
     slug?: string;
     timeZone?: string | null;
-    /**
-     * @pattern ^[0-9]{1,4}$
-     * @type string | undefined
-    */
     defaultCountryCode?: string | null;
 };

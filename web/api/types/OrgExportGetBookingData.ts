@@ -6,13 +6,13 @@
 export type OrgExportGetBookingData = {
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     id: string;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     facilityId: string;
@@ -34,33 +34,28 @@ export type OrgExportGetBookingData = {
     contactPhone?: string | null;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string
     */
     bookedByMemberId: string;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string | undefined
     */
     updatedByMemberId?: string | null;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string | undefined
     */
     teamId?: string | null;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string | undefined
     */
     batchId?: string | null;
-    /**
-     * @description
-     * Format: `int32`
-     * @type integer
-    */
     revision: number;
     /**
      * @description
@@ -82,7 +77,7 @@ export type OrgExportGetBookingData = {
     cancelledAt?: Date | null;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string | undefined
     */
     cancelledByMemberId?: string | null;

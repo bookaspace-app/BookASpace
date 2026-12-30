@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function postOrgCalendarConfirm<ThrowOnError extends boolean = true>(options: Options<PostOrgCalendarConfirmOptions, ThrowOnError>): Unwrappable<RequestResult<PostOrgCalendarConfirmResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'POST', url: '/t/{slug}/calendar/confirm', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostOrgCalendarConfirmResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'POST', url: '/t/{slug}/calendar/confirm', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<PostOrgCalendarConfirmResponses, ThrowOnError>>)
 }

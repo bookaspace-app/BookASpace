@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { DeleteBookingByIdOptions, DeleteBookingByIdStatus204, DeleteBookingByIdStatus401, DeleteBookingByIdStatus403 } from '../types/DeleteBookingById'
+import type { DeleteBookingByIdOptions, DeleteBookingByIdStatus204, DeleteBookingByIdStatus401, DeleteBookingByIdStatus403, DeleteBookingByIdStatus404 } from '../types/DeleteBookingById'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { deleteBookingById } from '../clients/deleteBookingById'
 import { useMutation } from '@tanstack/vue-query'
@@ -16,14 +16,14 @@ export const deleteBookingByIdMutationKey = () => [{ url: '/booking/:id' }] as c
  * {@link /booking/:id}
  */
 export function useDeleteBookingById<TContext>(options: {
-  mutation?: MutationObserverOptions<DeleteBookingByIdStatus204, ResponseErrorConfig<DeleteBookingByIdStatus401 | DeleteBookingByIdStatus403>, DeleteBookingByIdOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<DeleteBookingByIdStatus204, ResponseErrorConfig<DeleteBookingByIdStatus401 | DeleteBookingByIdStatus403 | DeleteBookingByIdStatus404>, DeleteBookingByIdOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? deleteBookingByIdMutationKey()
 
-  return useMutation<DeleteBookingByIdStatus204, ResponseErrorConfig<DeleteBookingByIdStatus401 | DeleteBookingByIdStatus403>, DeleteBookingByIdOptions, TContext>({
+  return useMutation<DeleteBookingByIdStatus204, ResponseErrorConfig<DeleteBookingByIdStatus401 | DeleteBookingByIdStatus403 | DeleteBookingByIdStatus404>, DeleteBookingByIdOptions, TContext>({
     mutationFn: async({ path }) => {
       return deleteBookingById({ ...config, path: toValue<DeleteBookingByIdOptions['path']>(path), throwOnError: true }).unwrap()
     },

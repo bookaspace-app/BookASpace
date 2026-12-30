@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { DeleteAdminBookingsOptions, DeleteAdminBookingsStatus204 } from '../types/DeleteAdminBookings'
+import type { DeleteAdminBookingsOptions, DeleteAdminBookingsStatus204, DeleteAdminBookingsStatus401 } from '../types/DeleteAdminBookings'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { deleteAdminBookings } from '../clients/deleteAdminBookings'
 import { useMutation } from '@tanstack/vue-query'
@@ -16,14 +16,14 @@ export const deleteAdminBookingsMutationKey = () => [{ url: '/admin/bookings/:id
  * {@link /admin/bookings/:id}
  */
 export function useDeleteAdminBookings<TContext>(options: {
-  mutation?: MutationObserverOptions<DeleteAdminBookingsStatus204, ResponseErrorConfig<Error>, DeleteAdminBookingsOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<DeleteAdminBookingsStatus204, ResponseErrorConfig<DeleteAdminBookingsStatus401>, DeleteAdminBookingsOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? deleteAdminBookingsMutationKey()
 
-  return useMutation<DeleteAdminBookingsStatus204, ResponseErrorConfig<Error>, DeleteAdminBookingsOptions, TContext>({
+  return useMutation<DeleteAdminBookingsStatus204, ResponseErrorConfig<DeleteAdminBookingsStatus401>, DeleteAdminBookingsOptions, TContext>({
     mutationFn: async({ path }) => {
       return deleteAdminBookings({ ...config, path: toValue<DeleteAdminBookingsOptions['path']>(path), throwOnError: true }).unwrap()
     },

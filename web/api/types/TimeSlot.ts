@@ -9,14 +9,14 @@ export type TimeSlot = {
     /**
      * @description
      * Format: `date-time`
-     * @type string | undefined
+     * @type string
     */
-    startDateTime?: Date;
+    startDateTime: Date;
     /**
      * @description
      * Format: `date-time`
-     * @type string | undefined
+     * @type string
     */
-    endDateTime?: Date;
-    booking?: BookingWithUser | null;
+    endDateTime: Date;
+    booking?: (BookingWithUser | null);
 };

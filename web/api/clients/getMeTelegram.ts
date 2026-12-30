@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function getMeTelegram<ThrowOnError extends boolean = true>(options: Options<GetMeTelegramOptions, ThrowOnError> = {}): Unwrappable<RequestResult<GetMeTelegramResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'GET', url: '/me/telegram', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetMeTelegramResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'GET', url: '/me/telegram', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<GetMeTelegramResponses, ThrowOnError>>)
 }

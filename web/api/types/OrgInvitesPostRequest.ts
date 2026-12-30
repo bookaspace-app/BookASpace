@@ -9,20 +9,10 @@ export type OrgInvitesPostRequest = {
     role?: MemberRoleKey;
     /**
      * @description
-     * Format: `guid`
+     * Format: `uuid`
      * @type string | undefined
     */
     teamId?: string | null;
-    /**
-     * @description
-     * Format: `int32`
-     * @type integer | undefined
-    */
     expiresInDays?: number;
-    /**
-     * @description
-     * Format: `int32`
-     * @type integer | undefined
-    */
     maxUses?: number;
 };

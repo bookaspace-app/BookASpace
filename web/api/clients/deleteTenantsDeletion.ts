@@ -13,5 +13,5 @@ import { client, withUnwrap } from '../.kubb/client'
 export function deleteTenantsDeletion<ThrowOnError extends boolean = true>(options: Options<DeleteTenantsDeletionOptions, ThrowOnError>): Unwrappable<RequestResult<DeleteTenantsDeletionResponses, ThrowOnError>> {
   const { client: request = client, ...config } = options
 
-  return withUnwrap(request({ method: 'DELETE', url: '/tenants/{slug}/deletion', ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteTenantsDeletionResponses, ThrowOnError>>)
+  return withUnwrap(request({ method: 'DELETE', url: '/tenants/{slug}/deletion', security: [{ type: 'http', scheme: 'bearer' }], ...config, throwOnError: config.throwOnError ?? true }) as Promise<RequestResult<DeleteTenantsDeletionResponses, ThrowOnError>>)
 }

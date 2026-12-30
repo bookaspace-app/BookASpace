@@ -4,12 +4,13 @@
 */
 
 import type { MeTelegramLinkPostResponse } from './MeTelegramLinkPostResponse'
+import type { Problem } from './Problem'
 
 export type PostMeTelegramLinkStatus200 = MeTelegramLinkPostResponse;
 
 export type PostMeTelegramLinkStatus401 = unknown;
 
-export type PostMeTelegramLinkStatus403 = unknown;
+export type PostMeTelegramLinkStatus429 = Problem;
 
 export type PostMeTelegramLinkOptions = {
     body?: never;
@@ -21,10 +22,10 @@ export type PostMeTelegramLinkOptions = {
 export type PostMeTelegramLinkResponses = {
     "200": PostMeTelegramLinkStatus200;
     "401": PostMeTelegramLinkStatus401;
-    "403": PostMeTelegramLinkStatus403;
+    "429": PostMeTelegramLinkStatus429;
 };
 
 /**
  * @description Union of all possible responses
 */
-export type PostMeTelegramLinkResponse = (PostMeTelegramLinkStatus200 | PostMeTelegramLinkStatus401 | PostMeTelegramLinkStatus403);
+export type PostMeTelegramLinkResponse = (PostMeTelegramLinkStatus200 | PostMeTelegramLinkStatus401 | PostMeTelegramLinkStatus429);

@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { GetMeExportStatus200, GetMeExportStatus401, GetMeExportStatus403 } from '../types/GetMeExport'
+import type { GetMeExportStatus200, GetMeExportStatus401, GetMeExportStatus429 } from '../types/GetMeExport'
 import type { QueryKey, QueryClient, UseQueryOptions, UseQueryReturnType } from '@tanstack/vue-query'
 import { getMeExport } from '../clients/getMeExport'
 import { queryOptions, useQuery } from '@tanstack/vue-query'
@@ -16,7 +16,7 @@ export type GetMeExportQueryKey = ReturnType<typeof getMeExportQueryKey>
 
 export function getMeExportQueryOptions(config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
   const queryKey = getMeExportQueryKey()
-  return queryOptions<GetMeExportStatus200, ResponseErrorConfig<GetMeExportStatus401 | GetMeExportStatus403>, GetMeExportStatus200>({
+  return queryOptions<GetMeExportStatus200, ResponseErrorConfig<GetMeExportStatus401 | GetMeExportStatus429>, GetMeExportStatus200>({
    queryKey,
    queryFn: async ({ signal }) => {
       return getMeExport({ ...config, signal: config.signal ?? signal, throwOnError: true }).unwrap()
@@ -28,7 +28,7 @@ export function getMeExportQueryOptions(config: Partial<Omit<RequestConfig, 'pat
  * {@link /me/export}
  */
 export function useGetMeExport<TData = GetMeExportStatus200, TQueryData = GetMeExportStatus200, TQueryKey extends QueryKey = GetMeExportQueryKey>(options: {
-  query?: Partial<UseQueryOptions<GetMeExportStatus200, ResponseErrorConfig<GetMeExportStatus401 | GetMeExportStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
+  query?: Partial<UseQueryOptions<GetMeExportStatus200, ResponseErrorConfig<GetMeExportStatus401 | GetMeExportStatus429>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>
 } = {}) {
   const { query: queryConfig = {}, client: config = {} } = options ?? {}
@@ -39,7 +39,7 @@ export function useGetMeExport<TData = GetMeExportStatus200, TQueryData = GetMeE
    ...getMeExportQueryOptions(config),
    ...resolvedOptions,
    queryKey
-  } as unknown as UseQueryOptions<GetMeExportStatus200, ResponseErrorConfig<GetMeExportStatus401 | GetMeExportStatus403>, TData, GetMeExportStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetMeExportStatus401 | GetMeExportStatus403>> & { queryKey: TQueryKey }
+  } as unknown as UseQueryOptions<GetMeExportStatus200, ResponseErrorConfig<GetMeExportStatus401 | GetMeExportStatus429>, TData, GetMeExportStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetMeExportStatus401 | GetMeExportStatus429>> & { queryKey: TQueryKey }
 
   queryResult.queryKey = queryKey as TQueryKey
 

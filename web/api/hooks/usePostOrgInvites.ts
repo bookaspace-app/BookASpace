@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { PostOrgInvitesOptions, PostOrgInvitesStatus200, PostOrgInvitesStatus400, PostOrgInvitesStatus401, PostOrgInvitesStatus403 } from '../types/PostOrgInvites'
+import type { PostOrgInvitesOptions, PostOrgInvitesStatus201, PostOrgInvitesStatus400, PostOrgInvitesStatus401, PostOrgInvitesStatus403 } from '../types/PostOrgInvites'
 import type { MutationObserverOptions, QueryClient } from '@tanstack/vue-query'
 import { postOrgInvites } from '../clients/postOrgInvites'
 import { useMutation } from '@tanstack/vue-query'
@@ -16,14 +16,14 @@ export const postOrgInvitesMutationKey = () => [{ url: '/t/:slug/invites' }] as 
  * {@link /t/:slug/invites}
  */
 export function usePostOrgInvites<TContext>(options: {
-  mutation?: MutationObserverOptions<PostOrgInvitesStatus200, ResponseErrorConfig<PostOrgInvitesStatus400 | PostOrgInvitesStatus401 | PostOrgInvitesStatus403>, PostOrgInvitesOptions, TContext> & { client?: QueryClient },
+  mutation?: MutationObserverOptions<PostOrgInvitesStatus201, ResponseErrorConfig<PostOrgInvitesStatus400 | PostOrgInvitesStatus401 | PostOrgInvitesStatus403>, PostOrgInvitesOptions, TContext> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>,
 } = {}) {
   const { mutation = {}, client: config = {} } = options ?? {}
   const { client: queryClient, ...mutationOptions } = mutation;
   const mutationKey = mutationOptions?.mutationKey ?? postOrgInvitesMutationKey()
 
-  return useMutation<PostOrgInvitesStatus200, ResponseErrorConfig<PostOrgInvitesStatus400 | PostOrgInvitesStatus401 | PostOrgInvitesStatus403>, PostOrgInvitesOptions, TContext>({
+  return useMutation<PostOrgInvitesStatus201, ResponseErrorConfig<PostOrgInvitesStatus400 | PostOrgInvitesStatus401 | PostOrgInvitesStatus403>, PostOrgInvitesOptions, TContext>({
     mutationFn: async({ path, body }) => {
       return postOrgInvites({ ...config, path: toValue<PostOrgInvitesOptions['path']>(path), body: toValue<PostOrgInvitesOptions['body']>(body), throwOnError: true }).unwrap()
     },

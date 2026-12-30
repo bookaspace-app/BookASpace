@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { GetOrgBookingsByIdOptions, GetOrgBookingsByIdStatus200, GetOrgBookingsByIdStatus401, GetOrgBookingsByIdStatus403 } from '../types/GetOrgBookingsById'
+import type { GetOrgBookingsByIdOptions, GetOrgBookingsByIdStatus200, GetOrgBookingsByIdStatus401, GetOrgBookingsByIdStatus403, GetOrgBookingsByIdStatus404 } from '../types/GetOrgBookingsById'
 import type { QueryKey, QueryClient, UseQueryOptions, UseQueryReturnType } from '@tanstack/vue-query'
 import type { MaybeRefOrGetter } from 'vue'
 import { getOrgBookingsById } from '../clients/getOrgBookingsById'
@@ -17,7 +17,7 @@ export type GetOrgBookingsByIdQueryKey = ReturnType<typeof getOrgBookingsByIdQue
 
 export function getOrgBookingsByIdQueryOptions({ path }: { path: MaybeRefOrGetter<GetOrgBookingsByIdOptions['path']> }, config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
   const queryKey = getOrgBookingsByIdQueryKey({ path })
-  return queryOptions<GetOrgBookingsByIdStatus200, ResponseErrorConfig<GetOrgBookingsByIdStatus401 | GetOrgBookingsByIdStatus403>, GetOrgBookingsByIdStatus200>({
+  return queryOptions<GetOrgBookingsByIdStatus200, ResponseErrorConfig<GetOrgBookingsByIdStatus401 | GetOrgBookingsByIdStatus403 | GetOrgBookingsByIdStatus404>, GetOrgBookingsByIdStatus200>({
    queryKey,
    queryFn: async ({ signal }) => {
       return getOrgBookingsById({ ...config, path: toValue(path), signal: config.signal ?? signal, throwOnError: true }).unwrap()
@@ -29,7 +29,7 @@ export function getOrgBookingsByIdQueryOptions({ path }: { path: MaybeRefOrGette
  * {@link /t/:slug/bookings/:id}
  */
 export function useGetOrgBookingsById<TData = GetOrgBookingsByIdStatus200, TQueryData = GetOrgBookingsByIdStatus200, TQueryKey extends QueryKey = GetOrgBookingsByIdQueryKey>({ path }: { path: MaybeRefOrGetter<GetOrgBookingsByIdOptions['path']> }, options: {
-  query?: Partial<UseQueryOptions<GetOrgBookingsByIdStatus200, ResponseErrorConfig<GetOrgBookingsByIdStatus401 | GetOrgBookingsByIdStatus403>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
+  query?: Partial<UseQueryOptions<GetOrgBookingsByIdStatus200, ResponseErrorConfig<GetOrgBookingsByIdStatus401 | GetOrgBookingsByIdStatus403 | GetOrgBookingsByIdStatus404>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
   client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>>
 } = {}) {
   const { query: queryConfig = {}, client: config = {} } = options ?? {}
@@ -40,7 +40,7 @@ export function useGetOrgBookingsById<TData = GetOrgBookingsByIdStatus200, TQuer
    ...getOrgBookingsByIdQueryOptions({ path }, config),
    ...resolvedOptions,
    queryKey
-  } as unknown as UseQueryOptions<GetOrgBookingsByIdStatus200, ResponseErrorConfig<GetOrgBookingsByIdStatus401 | GetOrgBookingsByIdStatus403>, TData, GetOrgBookingsByIdStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetOrgBookingsByIdStatus401 | GetOrgBookingsByIdStatus403>> & { queryKey: TQueryKey }
+  } as unknown as UseQueryOptions<GetOrgBookingsByIdStatus200, ResponseErrorConfig<GetOrgBookingsByIdStatus401 | GetOrgBookingsByIdStatus403 | GetOrgBookingsByIdStatus404>, TData, GetOrgBookingsByIdStatus200, TQueryKey>, toValue(queryClient)) as UseQueryReturnType<TData, ResponseErrorConfig<GetOrgBookingsByIdStatus401 | GetOrgBookingsByIdStatus403 | GetOrgBookingsByIdStatus404>> & { queryKey: TQueryKey }
 
   queryResult.queryKey = queryKey as TQueryKey
 
