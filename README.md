@@ -463,6 +463,10 @@ OTEL_SEMCONV_STABILITY_OPT_IN=database
 
 The Docker image sets `OTEL_SEMCONV_STABILITY_OPT_IN=database`. For the US and EU endpoints above, the SDK defaults to the listed protocol, compression, metric settings and attribute limit. Supply the endpoint and license header at runtime. Separate trace and metric endpoints also work, using their full signal paths.
 
+Set `OTEL_LOGS_EXPORTER=otlp` to also send Logback events at INFO and above. Console output stays enabled.
+Use `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` for a separate destination (include `/v1/logs` for HTTP).
+Review messages and exceptions before enabling export. They can include phone numbers and request URLs. Span filtering does not redact logs.
+
 Each outer transaction attempt has a `db.transaction` span around its JDBC statements. Filter on `bookaspace.db.transaction.outcome` for `committed` or `failed`. Metric exemplars are disabled to prevent raw URLs from carrying secrets.
 
 The database setting gives statements the current names of the conventions, and the metric `db.client.operation.duration`. Without it they have the older names, in spans alone.

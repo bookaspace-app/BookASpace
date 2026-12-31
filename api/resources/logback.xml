@@ -4,8 +4,14 @@
       <pattern>%d{HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n</pattern>
     </encoder>
   </appender>
+  <appender name="OTEL" class="io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender">
+    <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+      <level>INFO</level>
+    </filter>
+  </appender>
   <root level="INFO">
     <appender-ref ref="STDOUT" />
+    <appender-ref ref="OTEL" />
   </root>
   <logger name="app.bookaspace" level="DEBUG" />
   <logger name="io.ktor" level="DEBUG" />

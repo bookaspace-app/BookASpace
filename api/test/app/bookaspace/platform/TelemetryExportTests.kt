@@ -1,5 +1,6 @@
 package app.bookaspace.platform
 
+import app.bookaspace.app.OpenTelemetrySetup
 import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
@@ -33,10 +34,30 @@ class TelemetryExportTests {
         }
 
         val endpoint = "http://127.0.0.1:${server.address.port}"
+        val logs: String get() = received["/v1/logs"].orEmpty()
         val traces: String get() = received["/v1/traces"].orEmpty()
         val metrics: String get() = received["/v1/metrics"].orEmpty()
 
         override fun close() = server.stop(0)
+    }
+
+    @Test
+    fun `a logs-only endpoint receives INFO and excludes DEBUG`() {
+        Collector().use { collector ->
+            val properties = mapOf(
+                "otel.logs.exporter" to "otlp",
+                "otel.exporter.otlp.logs.endpoint" to "${collector.endpoint}/v1/logs",
+                "otel.exporter.otlp.protocol" to "http/protobuf",
+            )
+            OpenTelemetrySetup.create(properties).second.use {
+                val logger = org.slf4j.LoggerFactory.getLogger("app.bookaspace.probe")
+                logger.info("otel-info-probe")
+                logger.debug("otel-debug-probe")
+            }
+
+            assertTrue("otel-info-probe" in collector.logs)
+            assertFalse("otel-debug-probe" in collector.logs)
+        }
     }
 
     private class Factory(endpoint: String) : DatabaseApiFactory() {
