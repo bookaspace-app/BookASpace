@@ -1,15 +1,18 @@
 package app.bookaspace.telegram
 
+import app.bookaspace.app.HttpClients
+import app.bookaspace.app.feignApi
+import app.bookaspace.app.text
+import feign.Headers
+import feign.Param
+import feign.RequestLine
+import feign.Response
 import io.ktor.client.HttpClient
-import io.ktor.client.request.HttpRequestBuilder
-import io.ktor.client.request.post
-import io.ktor.client.call.body
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
 import java.io.IOException
+import java.util.concurrent.CompletableFuture
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.future.await
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonPrimitive
@@ -79,14 +82,25 @@ private class Reply<T>(
     val description: String? = null,
 )
 
+@Headers("Content-Type: application/json")
+private interface TelegramApi {
+    @RequestLine("POST /{method}")
+    fun post(@Param("method") method: String, body: String): CompletableFuture<Response>
+
+    @RequestLine("POST /getMe")
+    fun getMe(): CompletableFuture<Response>
+}
+
 /**
  * The Bot API over HTTP, as much of it as the application uses: `sendMessage`, `getMe` and `setWebhook`, at
- * `https://api.telegram.org/bot{token}/{method}` with a JSON body (the client's content negotiation writes and reads it). A reply that isn't `ok` is an
+ * `https://api.telegram.org/bot{token}/{method}` with a JSON body. A reply that isn't `ok` is an
  * [ApiRequestException]. There are no retries here: the application's client has them, and the tests' has none.
  *
  * @param baseUrl Where the Bot API is, for a test that points it somewhere else.
  */
-class TelegramBotClient(private val token: String, private val http: HttpClient, private val baseUrl: String = "https://api.telegram.org") {
+class TelegramBotClient(token: String, http: HttpClient, baseUrl: String = "https://api.telegram.org") {
+    private val api = http.feignApi(TelegramApi::class.java, "$baseUrl/bot$token")
+
     suspend fun sendMessage(chatId: ChatId, text: String, parseMode: ParseMode? = null, replyMarkup: ReplyMarkup? = null): SentMessage {
         val request =
             SendMessageRequest(
@@ -102,7 +116,7 @@ class TelegramBotClient(private val token: String, private val http: HttpClient,
                     ReplyMarkup.RemoveKeyboard -> ReplyMarkupBody(removeKeyboard = true)
                 },
             )
-        val message = call<Message>("sendMessage") { setBody(request) }
+        val message = call<Message>("sendMessage", HttpClients.json.encodeToString(request))
         return SentMessage(message.messageId, message.chat.id, message.text)
     }
 
@@ -111,24 +125,22 @@ class TelegramBotClient(private val token: String, private val http: HttpClient,
 
     /** Tells Telegram where to send updates, and the secret to send with them (`X-Telegram-Bot-Api-Secret-Token`). */
     suspend fun setWebhook(url: String, secretToken: String? = null) {
-        call<Boolean>("setWebhook") { setBody(SetWebhookRequest(url, secretToken)) }
+        call<Boolean>("setWebhook", HttpClients.json.encodeToString(SetWebhookRequest(url, secretToken)))
     }
 
-    private suspend inline fun <reified R> call(method: String, configure: HttpRequestBuilder.() -> Unit = {}): R {
+    private suspend inline fun <reified R> call(method: String, body: String? = null): R {
         val response =
             try {
-                http.post("$baseUrl/bot$token/$method") {
-                    contentType(ContentType.Application.Json)
-                    configure()
-                }
+                if (body == null) api.getMe().await() else api.post(method, body).await()
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
-                throw TelegramUnreachableException(method, e)
+                val failure = if (e is feign.RetryableException) e.cause as? Exception ?: e else e
+                throw TelegramUnreachableException(method, failure)
             }
 
-        val reply = runCatching { response.body<Reply<R>>() }.getOrNull()
+        val reply = runCatching { HttpClients.json.decodeFromString<Reply<R>>(response.text()) }.getOrNull()
         if (reply == null || !reply.ok) {
-            throw ApiRequestException(reply?.errorCode ?: response.status.value, reply?.description ?: "Request failed with status code ${response.status.value}")
+            throw ApiRequestException(reply?.errorCode ?: response.status(), reply?.description ?: "Request failed with status code ${response.status()}")
         }
 
         return reply.result as R

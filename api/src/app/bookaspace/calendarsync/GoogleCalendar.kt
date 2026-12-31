@@ -1,24 +1,18 @@
 package app.bookaspace.calendarsync
 
+import app.bookaspace.app.HttpClients
+import app.bookaspace.app.feignApi
+import app.bookaspace.app.text
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
+import feign.Headers
+import feign.Param
+import feign.RequestLine
+import feign.Response
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
-import io.ktor.client.request.forms.submitForm
-import io.ktor.client.request.header
-import io.ktor.client.request.request
-import io.ktor.client.request.setBody
-import io.ktor.client.request.url
-import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
-import io.ktor.http.appendPathSegments
-import io.ktor.http.contentType
-import io.ktor.http.takeFrom
+import io.ktor.http.formUrlEncode
 import java.security.KeyFactory
 import java.security.interfaces.RSAPrivateKey
 import java.security.spec.PKCS8EncodedKeySpec
@@ -26,6 +20,8 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.util.Base64
+import java.util.concurrent.CompletableFuture
+import kotlinx.coroutines.future.await
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
@@ -86,21 +82,46 @@ private class ErrorDetail(val message: String? = null, val location: String? = n
 
 private val errorJson = Json { ignoreUnknownKeys = true }
 
+private const val EVENTS = "/calendar/v3/calendars/{calendar}/events"
+private const val OPTIONS = "?alt=json&prettyPrint=false"
+
+@Headers("Authorization: {authorization}")
+private interface CalendarApi {
+    @RequestLine("POST $EVENTS$OPTIONS", decodeSlash = false)
+    @Headers("Content-Type: application/json")
+    fun insert(@Param("authorization") auth: String?, @Param("calendar") calendar: String, body: String): CompletableFuture<Response>
+
+    @RequestLine("PUT $EVENTS/{event}$OPTIONS", decodeSlash = false)
+    @Headers("Content-Type: application/json")
+    fun update(@Param("authorization") auth: String?, @Param("calendar") calendar: String, @Param("event") event: String, body: String): CompletableFuture<Response>
+
+    @RequestLine("DELETE $EVENTS/{event}$OPTIONS", decodeSlash = false)
+    fun delete(@Param("authorization") auth: String?, @Param("calendar") calendar: String, @Param("event") event: String): CompletableFuture<Response>
+}
+
+private interface TokenApi {
+    @RequestLine("POST")
+    @Headers("Content-Type: application/x-www-form-urlencoded")
+    fun exchange(form: String): CompletableFuture<Response>
+}
+
 /**
  * The Google Calendar v3 REST API, which bookings are copied to for the organisations that connect a calendar: the three calls that are made
  * (`Events.Insert`, `Events.Update`, `Events.Delete`). The access token is for the service account in
  * [GoogleOptions], or none when [tokens] is null (what a test that fakes Google at the HTTP level has).
  */
-class GoogleCalendar(private val http: HttpClient, private val tokens: ServiceAccountTokens?, private val baseUrl: String = "https://www.googleapis.com") {
+class GoogleCalendar(http: HttpClient, private val tokens: ServiceAccountTokens?, baseUrl: String = "https://www.googleapis.com") {
+    private val api = http.feignApi(CalendarApi::class.java, baseUrl)
+
     /** `Events.Insert`: adds the event, whose `id` is the one it is to have. */
-    suspend fun insert(calendarId: String, event: CalendarEvent) = send(HttpMethod.Post, calendarId, null, event)
+    suspend fun insert(calendarId: String, event: CalendarEvent) = send { api.insert(it, calendarId, HttpClients.json.encodeToString(event)) }
 
     /** `Events.Update`: replaces the event, which brings back one that was deleted if the update says it is confirmed. */
-    suspend fun update(calendarId: String, eventId: String, event: CalendarEvent) = send(HttpMethod.Put, calendarId, eventId, event)
+    suspend fun update(calendarId: String, eventId: String, event: CalendarEvent) = send { api.update(it, calendarId, eventId, HttpClients.json.encodeToString(event)) }
 
     /** `Events.Delete` */
     suspend fun delete(calendarId: String, eventId: String) {
-        send(HttpMethod.Delete, calendarId, eventId, null)
+        send { api.delete(it, calendarId, eventId) }
     }
 
     /** Updates the event, or adds it if it is not there. An event of that ID that was removed is still there as far as Google is concerned, and an update that says it is confirmed brings it back. */
@@ -129,33 +150,16 @@ class GoogleCalendar(private val http: HttpClient, private val tokens: ServiceAc
         }
     }
 
-    private suspend fun send(method: HttpMethod, calendarId: String, eventId: String?, body: CalendarEvent?) {
-        var response = sendOnce(method, calendarId, eventId, body)
-        if (response.status == HttpStatusCode.Unauthorized && tokens != null) {
-            // The token may have been taken back before it ran out: get another, once, as the Google client does
+    private suspend fun send(call: (String?) -> CompletableFuture<Response>) {
+        suspend fun attempt() = call(tokens?.get()?.let { "Bearer $it" }).await()
+        var response = attempt()
+        if (response.status() == 401 && tokens != null) {
+            response.close()
             tokens.invalidate()
-            response = sendOnce(method, calendarId, eventId, body)
+            response = attempt()
         }
-
-        if (response.status.value !in 200..299) throw refusal(response.status, response.bodyAsText())
-    }
-
-    private suspend fun sendOnce(method: HttpMethod, calendarId: String, eventId: String?, body: CalendarEvent?): HttpResponse {
-        val token = tokens?.get()
-        return http.request {
-            this.method = method
-            url {
-                takeFrom(baseUrl)
-                appendPathSegments("calendar", "v3", "calendars", calendarId, "events")
-                if (eventId != null) appendPathSegments(eventId)
-                parameters.append("alt", "json")
-                parameters.append("prettyPrint", "false")
-            }
-            if (token != null) header(HttpHeaders.Authorization, "Bearer $token")
-            if (body != null) {
-                contentType(ContentType.Application.Json)
-                setBody(body)
-            }
+        response.use {
+            if (it.status() !in 200..299) throw refusal(HttpStatusCode.fromValue(it.status()), it.text())
         }
     }
 
@@ -200,8 +204,9 @@ private class TokenReply(@SerialName("access_token") val accessToken: String, @S
  *
  * @param keyJson The service account's key file.
  */
-class ServiceAccountTokens(private val http: HttpClient, keyJson: String, private val clock: Clock = Clock.systemUTC()) {
+class ServiceAccountTokens(http: HttpClient, keyJson: String, private val clock: Clock = Clock.systemUTC()) {
     private val key = errorJson.decodeFromString<ServiceAccountKey>(keyJson)
+    private val api = http.feignApi(TokenApi::class.java, key.tokenUri)
     private val privateKey by lazy { parsePrivateKey(key.privateKey) }
     private val mutex = Mutex()
 
@@ -224,9 +229,10 @@ class ServiceAccountTokens(private val http: HttpClient, keyJson: String, privat
 
     private suspend fun fetch(): Pair<String, Instant> {
         val now = clock.instant()
-        val response = http.submitForm(key.tokenUri, Parameters.build { append("grant_type", GRANT_TYPE); append("assertion", assertion(now)) })
-        if (response.status.value !in 200..299) throw IllegalStateException("Google did not give an access token: ${response.status.value} ${response.bodyAsText()}")
-        val reply = response.body<TokenReply>()
+        val form = Parameters.build { append("grant_type", GRANT_TYPE); append("assertion", assertion(now)) }
+        val response = api.exchange(form.formUrlEncode()).await()
+        if (response.status() !in 200..299) throw IllegalStateException("Google did not give an access token: ${response.status()} ${response.text()}")
+        val reply = HttpClients.json.decodeFromString<TokenReply>(response.text())
         return reply.accessToken to now.plusSeconds(reply.expiresIn).minus(REFRESH_BEFORE)
     }
 
