@@ -37,6 +37,8 @@ USER app
 EXPOSE 8080
 # The API listens on every address, on port 8080 (PORT changes it)
 ENV PORT=8080
+# Emit JDBC operation metrics alongside sanitized statement spans.
+ENV OTEL_SEMCONV_STABILITY_OPT_IN=database
 # Where the key of the login cookie is kept. Mount a persistent volume here to keep users logged in
 # across redeploys. Owned by the app user so a new volume mounted over it is writable too.
 ENV COOKIE_KEYS_PATH=/app/keys

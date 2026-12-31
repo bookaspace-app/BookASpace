@@ -461,7 +461,11 @@ OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT=4095
 OTEL_SEMCONV_STABILITY_OPT_IN=database
 ```
 
-The last one gives statements the current names of the conventions, and the metric `db.client.operation.duration`. Without it they have the older names, in spans alone.
+The Docker image sets `OTEL_SEMCONV_STABILITY_OPT_IN=database`. For the US and EU endpoints above, the SDK defaults to the listed protocol, compression, metric settings and attribute limit. Supply the endpoint and license header at runtime. Separate trace and metric endpoints also work, using their full signal paths.
+
+Each outer transaction attempt has a `db.transaction` span around its JDBC statements. Filter on `bookaspace.db.transaction.outcome` for `committed` or `failed`. Metric exemplars are disabled to prevent raw URLs from carrying secrets.
+
+The database setting gives statements the current names of the conventions, and the metric `db.client.operation.duration`. Without it they have the older names, in spans alone.
 The service is `BookASpace`, under APM & Services. A page there that says the experience "depends matching data against a variety of standard semantic conventions" has found nothing of what it
 shows for the time that is chosen: the summary needs requests, and Databases, External services and JVM need their own. If every page says so, nothing is arriving: look for
 `Failed to export` in the API's log.

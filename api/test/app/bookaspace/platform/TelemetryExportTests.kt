@@ -5,6 +5,7 @@ import app.bookaspace.testing.Users
 import app.bookaspace.testing.assertStatus
 import com.sun.net.httpserver.HttpServer
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.http.HttpStatusCode
 import java.net.InetSocketAddress
 import java.util.concurrent.ConcurrentHashMap
@@ -39,19 +40,33 @@ class TelemetryExportTests {
     }
 
     private class Factory(endpoint: String) : DatabaseApiFactory() {
-        override val telemetryProperties = mapOf("otel.exporter.otlp.endpoint" to endpoint, "otel.exporter.otlp.protocol" to "http/protobuf")
+        override val telemetryProperties = mapOf(
+            "otel.exporter.otlp.traces.endpoint" to "$endpoint/v1/traces",
+            "otel.exporter.otlp.metrics.endpoint" to "$endpoint/v1/metrics",
+            "otel.exporter.otlp.protocol" to "http/protobuf",
+        )
     }
 
     @Test
     fun `Requests, statements, calls to others and the JVM are exported, and the bot's token is not`() = runBlocking {
         Collector().use { collector ->
             // Starting registers the webhook, which is a call to Telegram, and stopping sends what has not been sent yet
-            Factory(collector.endpoint).use { it.createClientFor(Users.BOOKER).get("/facility").assertStatus(HttpStatusCode.OK) }
+            val traceId = "0123456789abcdef0123456789abcdef"
+            Factory(collector.endpoint).use {
+                it.createClientFor(Users.BOOKER).get("/facility") {
+                    header("traceparent", "00-$traceId-0123456789abcdef-01")
+                }.assertStatus(HttpStatusCode.OK)
+            }
+
+            // OTLP encodes the trace ID as 16 bytes at the start of each span.
+            val id = traceId.hexToByteArray().toString(Charsets.ISO_8859_1)
+            val spans = collector.traces.split("\u000a\u0010$id").drop(1)
+            assertTrue(spans.size >= 3, "Expected request, transaction and JDBC spans on the incoming trace")
 
             for (name in listOf("http.server.request.duration", "http.client.request.duration", "jvm.memory.used", "jvm.thread.count", "jvm.cpu.time", "bookaspace.db.transaction.duration")) {
                 assertTrue(name in collector.metrics, "$name was not exported")
             }
-            for (text in listOf("/facility", "db.system", "api.telegram.org")) assertTrue(text in collector.traces, "$text is not in the spans")
+            for (text in listOf("/facility", "db.transaction", "bookaspace.db.transaction.outcome", "db.system", "api.telegram.org")) assertTrue(text in collector.traces, "$text is not in the spans")
             for (sent in listOf(collector.traces, collector.metrics)) assertFalse("test-token" in sent, "The bot's token was exported")
         }
     }

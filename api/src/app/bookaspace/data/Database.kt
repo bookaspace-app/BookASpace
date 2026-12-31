@@ -6,6 +6,8 @@ import app.bookaspace.telemetry.tags
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import io.opentelemetry.api.OpenTelemetry
+import io.opentelemetry.api.trace.StatusCode
+import io.opentelemetry.extension.kotlin.asContextElement
 import io.opentelemetry.instrumentation.jdbc.datasource.JdbcTelemetry
 import java.util.concurrent.atomic.AtomicInteger
 import javax.sql.DataSource
@@ -52,6 +54,7 @@ class Database(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     openTelemetry: OpenTelemetry? = null,
 ) : AutoCloseable {
+    private val tracer = (openTelemetry ?: OpenTelemetry.noop()).getTracer("BookASpace")
     private val pool: HikariDataSource
 
     /** Exposed's database, for what needs it directly (`SchemaUtils`, `MigrationUtils`). */
@@ -105,15 +108,19 @@ class Database(
 
         val run: suspend () -> T = {
             val started = System.nanoTime()
+            val span = tracer.spanBuilder("db.transaction").startSpan()
             var outcome = "failed"
             try {
-                withContext(dispatcher) {
+                withContext(dispatcher + span.asContextElement()) {
                     suspendTransaction(exposed) {
                         connection.connection // Exposed makes it on first use without a lock, and coroutines of the transaction may be the first at once
-                        block().also { outcome = "committed" }
+                        block()
                     }
-                }
+                }.also { outcome = "committed" }
             } finally {
+                span.setAttribute("bookaspace.db.transaction.outcome", outcome)
+                if (outcome == "failed") span.setStatus(StatusCode.ERROR)
+                span.end()
                 metrics.transactionDuration.record((System.nanoTime() - started) / 1e9, tags("outcome" to outcome))
             }
         }

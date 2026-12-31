@@ -28,7 +28,26 @@ internal object OpenTelemetrySetup {
             AutoConfiguredOpenTelemetrySdk.builder()
                 .addPropertiesSupplier { mapOf("otel.service.name" to "BookASpace", "otel.logs.exporter" to "none") + properties }
                 .addPropertiesCustomizer { config ->
-                    if (config.getString("otel.exporter.otlp.endpoint") == null) mapOf("otel.traces.exporter" to "none", "otel.metrics.exporter" to "none") else emptyMap()
+                    buildMap {
+                        // HTTP exemplars retain raw URLs even after span sanitization.
+                        put("otel.metrics.exemplar.filter", "always_off")
+                        val endpoint = config.getString("otel.exporter.otlp.endpoint")
+                        if (endpoint?.trimEnd('/') in setOf("https://otlp.nr-data.net", "https://otlp.eu01.nr-data.net")) {
+                            fun default(key: String, value: String) {
+                                if (config.getString(key) == null) put(key, value)
+                            }
+                            default("otel.exporter.otlp.protocol", "http/protobuf")
+                            default("otel.exporter.otlp.compression", "gzip")
+                            default("otel.exporter.otlp.metrics.temporality.preference", "delta")
+                            default("otel.exporter.otlp.metrics.default.histogram.aggregation", "base2_exponential_bucket_histogram")
+                            default("otel.attribute.value.length.limit", "4095")
+                        }
+                        for (signal in listOf("traces", "metrics")) {
+                            if (endpoint.isNullOrBlank() && config.getString("otel.exporter.otlp.$signal.endpoint").isNullOrBlank()) {
+                                put("otel.$signal.exporter", "none")
+                            }
+                        }
+                    }
                 }
                 .addSpanExporterCustomizer { exporter, _ -> UrlTrimmingSpanExporter(exporter) }
                 .build()
