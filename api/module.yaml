@@ -44,6 +44,7 @@ dependencies:
   - $libs.opentelemetry.jdbc
   - $libs.opentelemetry.runtime.telemetry
   - $libs.opentelemetry.autoconfigure
+  - io.opentelemetry:opentelemetry-extension-kotlin:1.68.0
   - $libs.opentelemetry.sdk: exported
   - $libs.opentelemetry.exporter.otlp
   # SCrypt for the phone number sign-in
