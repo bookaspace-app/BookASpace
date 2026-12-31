@@ -75,11 +75,121 @@ JVM mode keeps jar packaging. A production base image swap must preserve
 user 1654, writable cookie keys, time zones, curl health checks and the
 migrator and importer commands. Check patch support before choosing a JDK.
 
-Native Image was not measured. It could reduce startup and memory but adds
-an ahead-of-time compilation step per target platform with additional CI
-CPU and memory. Start with the API only. Keep the two CLI jars and their
-JRE available to deployment hooks. Test reachability metadata for Ktor
-configuration, Netty, JDBC drivers, Exposed, service loaders, telemetry and
-authentication. If compiling the migrator, include Flyway plugins and SQL
-resources. Exercise those paths against the binary, including TLS and
-cookie persistence. JVM tests alone cannot detect missing native metadata.
+The GraalVM Community 25.0.2 native experiment used the tracing agent on
+the selected paths, a flat classpath and runtime Netty initialization to
+avoid capturing a Logback logger in the image heap. Both executables built
+on Linux x86-64. The API measurement target was a test launcher, not the
+production API. Its build took 2,738 CPU seconds and peaked at 5.8 GiB RSS.
+The migrator build took 1,988 CPU seconds and peaked at 3.5 GiB RSS.
+
+The native health probe could not initialize the test database. Flyway
+reported an unsupported resource protocol for the hardcoded
+`classpath:db/migration` location in Schema.kt, found no migrations and
+the test failed on the missing tenants table. The trace already included
+the SQL resource. Investigate explicit migration registration or a
+filesystem location, and check the expected schema before comparing
+performance. The first migrator diff failed on missing Kotlin built-ins
+during reflection. No CPU or RSS numbers from failed probes count here.
+
+## Oracle Ampere and Coolify
+
+The Temurin 21 and Semeru OpenJ9 21 images have linux/arm64 variants. These
+measurements were collected on x86-64. Repeat on an isolated Ampere host
+before rollout. Build native executables on the target architecture and
+keep memory-intensive builds separate from the database and live workloads.
+
+The second experiment called the health test directly through HealthProbe
+to remove JUnit discovery from the timed path. The test still starts the
+application and checks the response against a live local TiDB. Each row
+shows three-run medians with native compilation paused. Rotate the order
+to reduce cache bias. CPU varied widely even with the compiler paused.
+
+| Temurin profile | Direct health CPU s / peak MiB | Diff CPU s / peak MiB |
+| --- | ---: | ---: |
+| Two processors, Serial GC, tier 1 | 12.75 / 142.9 | 6.87 / 96.6 |
+| One processor, smaller stack and heap | 10.66 / 141.5 | 7.31 / 96.2 |
+| One processor, smaller initial heap and unpooled buffers | 10.46 / 131.6 | 7.54 / 94.3 |
+
+In a separate single-run screen during builds, OpenJ9 0.63.1 with
+`-Xshareclasses:none -Xquickstart -Xgcpolicy:gencon` used 132 MiB for the
+direct health probe but took 24.59 CPU seconds. Without quickstart it used
+147 MiB and 46.35 seconds. Temurin with default GC and JIT used 185 MiB and
+22.96 seconds. G1 with tier 1 used 150 MiB and 12.51 seconds. GraalVM JVM
+mode used 216 MiB and 32.20 seconds. All five used two reported processors
+and 16–128 MiB heaps. These short trials cannot predict sustained throughput.
+
+After the preparation steps above, compile the direct launcher with a JDK
+supporting Java 21. Run from the repository root with a disposable database.
+
+```bash
+dir=docs/adr/spikes/graalvm
+mkdir -p build/probe
+javac --release 21 -proc:none -cp "$(cat build/health-classpath.txt)" -d build/probe "$dir/HealthProbe.java"
+base=(-XX:+UseSerialGC -XX:TieredStopAtLevel=1)
+for target in direct diff; do
+  python3 "$dir/measure.py" "$target" "$TEMURIN" "${base[@]}" -Xms16m -Xmx128m
+  python3 "$dir/measure.py" "$target" "$TEMURIN" "${base[@]}" -XX:ActiveProcessorCount=1 \
+    -XX:CICompilerCount=1 -Xss512k -Xms16m -Xmx96m
+  MALLOC_ARENA_MAX=2 python3 "$dir/measure.py" "$target" "$TEMURIN" "${base[@]}" \
+    -XX:ActiveProcessorCount=1 -Xms8m -Xmx128m -XX:ReservedCodeCacheSize=32m \
+    -XX:MaxHeapFreeRatio=30 -XX:MinHeapFreeRatio=10 -Dio.netty.allocator.type=unpooled
+done
+```
+
+For a small Coolify staging instance start with the two-processor profile
+for the migrator. For a low-traffic API evaluate the last row, keeping the
+same database pool initially. Set MALLOC_ARENA_MAX separately from the Java
+flags. Unpooled buffers can add allocation pressure, and a small code cache
+can fill up. Check CPU per booking, p95 latency, pool waits, GC and code
+cache usage under a realistic peak load. The smallest stack profile saved
+little memory and carries stack overflow risk.
+
+Use runtime JAVA_TOOL_OPTIONS scoped to the service under test. Explicit
+-Xmx takes precedence over the Dockerfile's MaxRAMPercentage=75. Avoid
+applying these settings to the importer or to a live migration without
+testing representative data. Budget native allocations and rolling updates
+when setting the Docker memory limit. ActiveProcessorCount is a JVM sizing
+hint, not a CPU quota. Remove the added variables to restore defaults.
+
+### Native migrator follow-up
+
+A second build with quick compilation (`-Ob`) and Kotlin built-in resources
+passed diff after setting `-Dcom.zaxxer.hikari.useWeakReferences=true`.
+That selects HikariCP's ArrayList path and avoids a missing reflective
+ConcurrentBag entry array registration. The JVM trace used a nested jar
+loader, which differs from the native class loader. Treat this property
+as a version-specific workaround. Recheck reachability metadata on upgrades.
+
+| Schema check, median of three | CPU seconds | Peak RSS MiB | Elapsed seconds |
+| --- | ---: | ---: | ---: |
+| Temurin 21, Serial GC, tier 1, 16–128 MiB | 6.54 | 96.6 | 7.73 |
+| Native, 128 MiB max | 0.665 | 73.8 | 6.50 |
+| Native, 64 MiB max | 0.254 | 76.1 | 5.11 |
+
+All nine checks ran against the same local TiDB and completed successfully.
+The native executable was 85 MiB. The rebuild used 1,463 CPU seconds and
+4.3 GiB peak RSS. Elapsed time varied with the database, and memory was
+similar across native heap limits. For infrequent jobs the build cost can
+outweigh the savings. Keep schema application on the JVM. A successful
+read-only diff does not validate Flyway migration discovery.
+
+To reproduce the native diff experiment after preparing the schema above,
+set GRAAL and NATIVE_IMAGE to GraalVM Community 25.0.2 executables. Use a
+Linux host with gcc and zlib development headers.
+
+```sh
+set -eu
+jar=build/tasks/_migrator_executableJarJvm/migrator-jvm-executable.jar
+out=$(mktemp -d "$PWD/build/native.XXXXXX")
+export DATABASE_URL=jdbc:mysql://127.0.0.1:4000/graalbench DATABASE_USER=root
+unset DATABASE_PASSWORD
+"$GRAAL" "-agentlib:native-image-agent=config-output-dir=$out/meta" -jar "$jar" diff
+unzip -q "$jar" 'BOOT-INF/*' -d "$out"
+"$NATIVE_IMAGE" --no-fallback --parallelism=4 -J-Xmx14g -J-Xms4g -Ob \
+  "-H:ConfigurationFileDirectories=$out/meta" --enable-url-protocols=https \
+  '-H:IncludeResources=.*[.]kotlin_builtins$' \
+  --exclude-config '.*netty-codec-http2?-.*[.]jar' 'META-INF/native-image/.*native-image[.]properties' \
+  --initialize-at-run-time=io.netty -o "$out/migrator" \
+  -cp "$out/BOOT-INF/classes:$out/BOOT-INF/lib/*" app.bookaspace.migrator.MainKt
+"$out/migrator" -Xmx128m -Dcom.zaxxer.hikari.useWeakReferences=true diff
+```
