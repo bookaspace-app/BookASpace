@@ -10,8 +10,9 @@ const lastOrganization = useLocalStorage<string | null>('bookaspace:last-organiz
 const signedIn = computed(() => isLoaded.value && isSignedIn.value === true)
 const { data: me, isError } = useGetMe({ query: { enabled: signedIn } })
 
-watch(me, async (value) => {
-  if (!value) {
+watch([me, signedIn], async ([value]) => {
+  // What was read before signing out can still be here
+  if (!value || !signedIn.value) {
     return
   }
 

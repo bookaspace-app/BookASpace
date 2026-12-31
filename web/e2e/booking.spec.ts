@@ -156,3 +156,41 @@ test('a slot the API says can\'t be booked is shown as such, and nothing is conf
   await expect(page.getByText('Overlaps with booking abc.').first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled()
 })
+
+test('the bookings of the day the calendar opens on are asked for, and a week\'s from its start', async ({ page, goto, api }) => {
+  const calls = await api(table())
+  const day = 86_400_000
+  const opensOn = new Date(Date.now() + 30 * day)
+
+  for (const view of ['day', 'week']) {
+    calls.length = 0
+    await goto(`/t/acme/book?view=${view}&start-date=${opensOn.toISOString()}`, { waitUntil: 'hydration' })
+    await expect(page.locator('.vuecal__schedule--cell').first()).toBeVisible()
+
+    const asked = calls.find(c => c.key === 'GET /t/acme/bookings')!.query
+    expect(new Date(asked.from!).getTime()).toBeLessThanOrEqual(opensOn.getTime() - 5 * day)
+    expect(new Date(asked.to!).getTime()).toBeGreaterThanOrEqual(opensOn.getTime() + 5 * day)
+  }
+})
+
+test('what is written on a booking is shown as it was written, and never as HTML', async ({ page, goto, api }) => {
+  const markup = '<img src="x" onerror="window.ran = true">'
+  const { year, month, day } = wallToday()
+  // Noon to four tomorrow in Singapore
+  const start = new Date(Date.UTC(year, month - 1, day + 1, 4))
+  const booking = {
+    ...created([{ facilityId: 'f-hall', startDateTime: start.toISOString(), endDateTime: new Date(start.getTime() + 4 * 3_600_000).toISOString() }], `Title ${markup}`)[0],
+    description: `Description ${markup}`, contactName: `Name ${markup}`, contactPhone: `Phone ${markup}`, bookedBy: { memberId: 'm2', displayName: `Booker ${markup}`, teamId: null },
+  }
+  await api(table({ 'GET /t/acme/bookings': () => json([booking]) }))
+  await goto('/t/acme/book?view=week', { waitUntil: 'hydration' })
+  // It can be in the week after this one
+  const event = page.locator('.vuecal__event', { hasText: 'Title' })
+  if (new Date(Date.UTC(year, month - 1, day)).getUTCDay() === 0) {
+    await page.locator('.vuecal__nav--next').first().click()
+  }
+
+  await expect(event).toContainText(`Description ${markup}`)
+  await expect(event.locator('img')).toHaveCount(0)
+  expect(await page.evaluate(() => 'ran' in window)).toBe(false)
+})

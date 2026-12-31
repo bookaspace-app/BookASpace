@@ -1,3 +1,4 @@
+import { BASKET_PREFIX } from '~/lib/account-data'
 import type { BasketSlot, Slot } from '~/lib/slots'
 
 interface StoredSlot {
@@ -17,7 +18,7 @@ function newId() {
  */
 export function useTenantBasket() {
   const { slug } = useTenant()
-  const stored = useSessionStorage<StoredSlot[]>(`booking-basket:${slug.value}`, [])
+  const stored = useSessionStorage<StoredSlot[]>(`${BASKET_PREFIX}${slug.value}`, [])
 
   const slots = computed<BasketSlot[]>(() => stored.value.map(s => ({ id: s.id, facilityId: s.facilityId, start: new Date(s.start), end: new Date(s.end) })))
 

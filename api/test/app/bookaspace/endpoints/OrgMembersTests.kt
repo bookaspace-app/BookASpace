@@ -19,11 +19,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonArray
@@ -238,6 +242,51 @@ class OrgMembersTests {
             assertEquals(1, factory.repos.members.ofTenant(org.tenantId).count { it.role == MemberRole.Admin && it.status == MemberStatus.Active }, "round $round")
             assertEquals(1, statuses.count { it == HttpStatusCode.OK }, "round $round: $statuses")
         }
+    }
+
+    /** Makes [change] to a member while [request], which was let in before it, waits for them; and gives back what the request was answered with. */
+    private suspend fun overtaking(id: UUID, change: (Member) -> Member, request: suspend () -> HttpResponse): HttpResponse {
+        val members = factory.repos.members
+        val answer =
+            factory.repos.db.transaction {
+                members.save(change(members.lock(stored(id).tenantId, id)!!))
+                // Not in this transaction, which is the one it has to wait for
+                val asked = CoroutineScope(Dispatchers.IO).async { request() }
+                withTimeout(20.seconds) {
+                    while (exec("SELECT COUNT(*) FROM information_schema.tidb_trx WHERE state = 'LockWaiting' AND db = DATABASE()") { it.next(); it.getInt(1) } == 0) delay(20)
+                }
+                asked
+            }
+        return answer.await()
+    }
+
+    @Test
+    fun `Changing your own name does not undo what an admin changed at the same moment`() = runBlocking {
+        val org = factory.createOrg()
+        val (demoted, demotedId) = org.addMember("Demoted", MemberRole.Admin)
+        val (removed, removedId) = org.addMember("Removed", MemberRole.Admin)
+        val rename = """{"displayName":"New name"}"""
+
+        val first = overtaking(demotedId, { it.copy(role = MemberRole.Member) }) { demoted.putJson("/t/${org.slug}/me", rename) }
+        val second = overtaking(removedId, { it.copy(status = MemberStatus.Removed) }) { removed.putJson("/t/${org.slug}/me", rename) }
+
+        first.assertStatus(HttpStatusCode.OK)
+        assertEquals("Member", first.json().string("role"))
+        assertEquals("New name" to MemberRole.Member, stored(demotedId).let { it.displayName to it.role })
+        second.assertStatus(HttpStatusCode.NotFound)
+        assertEquals("Removed" to MemberStatus.Removed, stored(removedId).let { it.displayName to it.status })
+    }
+
+    @Test
+    fun `An admin who is removed while making a change cannot let themselves back in`() = runBlocking {
+        val org = factory.createOrg()
+        val (admin, id) = org.addMember("Removed", MemberRole.Admin)
+
+        val response = overtaking(id, { it.copy(status = MemberStatus.Removed) }) { admin.putJson("/t/${org.slug}/members/$id", body("Back", role = "Admin")) }
+
+        response.assertStatus(HttpStatusCode.Forbidden)
+        assertTrue(response.bodyAsText().contains("admin-only"))
+        assertEquals(MemberStatus.Removed, stored(id).status)
     }
 
     @Test

@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/vue-query'
+import { followAccount } from '~/lib/account-data'
 
 // Tells the app what Clerk says about the session, in a form that doesn't need Clerk to use it. This is what keeps Clerk
 // out of the pages and code the old sign in uses, and out of the download for anybody who isn't using it.
@@ -15,6 +16,10 @@ export default defineNuxtPlugin(async (nuxtApp) => {
     const auth = useAuth()
     const clerk = useClerk()
     const { user } = useUser()
+    // Asked for when it is used, as the plugin that makes it comes after this one
+    const queryClient = () => nuxtApp.vueApp.runWithContext(() => useQueryClient())
+    // At once, so that nothing is done as somebody else with what was read as the one before
+    watch(auth.userId, followAccount(queryClient, sessionStorage), { immediate: true, flush: 'sync' })
     watchEffect(() => {
       state.value = { isLoaded: auth.isLoaded.value, isSignedIn: auth.isSignedIn.value }
     })
@@ -34,7 +39,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
       }
 
       await auth.getToken.value({ skipCache: true })
-      await nuxtApp.vueApp.runWithContext(() => useQueryClient()).invalidateQueries()
+      await queryClient().invalidateQueries()
     })
   })
 })
