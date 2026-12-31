@@ -408,8 +408,9 @@ them. Bookings that ended over a week ago are left alone.
 
 The API sends metrics with OpenTelemetry to wherever `OTEL_EXPORTER_OTLP_ENDPOINT` points (with `OTEL_EXPORTER_OTLP_HEADERS` and
 `OTEL_SERVICE_NAME` as usual, for a hosted collector). Locally, nothing is sent until you point it at a collector of your own. There are those for requests (rate, duration,
-how many failed), and the ones of this system, in the meter `BookASpace`, which are the ones below. Nothing is collected about the JVM (memory, garbage collection, threads)
-or the HTTP clients unless it is added to the process, such as with the [OpenTelemetry Java agent](https://opentelemetry.io/docs/zero-code/java/agent/). In Prometheus
+how many failed), database statements, the calls to Telegram and Google, the JVM (memory, garbage collection, threads, CPU), and the ones of this system, in the meter `BookASpace`, which are the ones below.
+The first four have the names of OpenTelemetry's [semantic conventions](https://opentelemetry.io/docs/specs/semconv/), and there are spans for requests, statements and calls too. Do not add the OpenTelemetry Java agent as well,
+or they are counted twice. In Prometheus
 a name has its dots as underscores, a unit on the end and `_total` on counters: `bookaspace.outbox.messages` is `bookaspace_outbox_messages_total`, and `bookaspace.db.transaction.duration`
 is `bookaspace_db_transaction_duration_seconds`.
 
@@ -442,6 +443,28 @@ which organization it is, look in the audit log, at the `outbox_messages` table,
 | `bookaspace.tenants.created`, `bookaspace.accounts.created`, `bookaspace.accounts.erased` | | Organizations made, people who signed in for the first time, and accounts erased after Clerk said they were deleted |
 | `bookaspace.invites.used` | `outcome` | Joining with a link: `joined`, `waiting` (for an admin), `already_in`, `full`, `unusable` (ended, revoked or used up) or `not_found` |
 | `bookaspace.claims.completed`, `bookaspace.telegram.linked` | | People who took over their place from before accounts, and Telegram chats connected to an account |
+
+The spans of statements have the SQL without its values. An address that is called is cut to its host in every span, since Telegram's has the bot's token in it and Google's the calendar's ID.
+
+#### New Relic
+
+Set these, with a license key (not a user key), and `https://otlp.eu01.nr-data.net` for an account in the EU:
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=https://otlp.nr-data.net
+OTEL_EXPORTER_OTLP_HEADERS=api-key=<license key>
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+OTEL_EXPORTER_OTLP_COMPRESSION=gzip
+OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta
+OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION=base2_exponential_bucket_histogram
+OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT=4095
+OTEL_SEMCONV_STABILITY_OPT_IN=database
+```
+
+The last one gives statements the current names of the conventions, and the metric `db.client.operation.duration`. Without it they have the older names, in spans alone.
+The service is `BookASpace`, under APM & Services. A page there that says the experience "depends matching data against a variety of standard semantic conventions" has found nothing of what it
+shows for the time that is chosen: the summary needs requests, and Databases, External services and JVM need their own. If every page says so, nothing is arriving: look for
+`Failed to export` in the API's log.
 
 What is worth being told about:
 
@@ -643,7 +666,7 @@ new name: it was removed, and the last column says what replaced it.
 
 - **The OpenAPI document is a file**, `api/resources/openapi/v1.json`. The API serves it as it is, and nothing generates it. When an endpoint is added, removed or changed, change the file by hand, and then run `pnpm codegen` in `web/`. The test `OpenApiTests` fails when a route is registered and is not in the file, or is in the file and is not registered. It does not check the shapes of what is sent and received.
 - **Settings are read from the environment alone.** `appsettings.json` files next to the application and user secrets are not read, `ASPNETCORE_*` variables have no effect, and `Logging__LogLevel__*` has no effect. Logback writes logs to the standard output in its own format, at `INFO` (`api/resources/logback.xml`). Logs are not exported with OpenTelemetry (no OTLP log export). Metrics and traces are.
-- **Telemetry** has the requests (`http.server.request.duration` and a span for each) and the metrics of this system. It does not have the metrics that .NET collected for the runtime (garbage collection, the thread pool) and for the HTTP clients.
+- **Telemetry** has the requests, the database statements, the calls to Telegram and Google (a span for each, and `http.server.request.duration` and `http.client.request.duration`), the JVM (`jvm.*`, in place of what .NET collected for its runtime), and the metrics of this system.
 - **HTTP only.** There is no HTTPS listener, so no port 7172 as in the old launch profile. The port is `PORT`, and `Urls` and `ASPNETCORE_URLS` have no effect. Locally, the API is at `http://localhost:5204`.
 - **`/health`** answers `GET` only. Point a health check at it with `GET`, such as `curl --fail http://127.0.0.1:8080/health`. There is no `/alive`.
 - **Stopping.** On SIGTERM the API stops taking requests and gives requests under way up to five seconds to finish (the default of .NET is thirty seconds). The process exits with 143, as a JVM does when a signal stops it. The .NET version exited with 0.
