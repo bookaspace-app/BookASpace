@@ -2,6 +2,7 @@ package app.bookaspace.app
 
 import app.bookaspace.telemetry.BookASpaceMetrics
 import io.opentelemetry.api.OpenTelemetry
+import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender
 import io.opentelemetry.instrumentation.runtimetelemetry.RuntimeTelemetry
 import io.opentelemetry.sdk.autoconfigure.AutoConfiguredOpenTelemetrySdk
 import java.util.Collections
@@ -42,7 +43,7 @@ internal object OpenTelemetrySetup {
                             default("otel.exporter.otlp.metrics.default.histogram.aggregation", "base2_exponential_bucket_histogram")
                             default("otel.attribute.value.length.limit", "4095")
                         }
-                        for (signal in listOf("traces", "metrics")) {
+                        for (signal in listOf("traces", "metrics", "logs")) {
                             if (endpoint.isNullOrBlank() && config.getString("otel.exporter.otlp.$signal.endpoint").isNullOrBlank()) {
                                 put("otel.$signal.exporter", "none")
                             }
@@ -52,6 +53,7 @@ internal object OpenTelemetrySetup {
                 .addSpanExporterCustomizer { exporter, _ -> UrlTrimmingSpanExporter(exporter) }
                 .build()
                 .openTelemetrySdk
+        OpenTelemetryAppender.install(sdk)
         val metrics = BookASpaceMetrics(sdk)
         instances[metrics] = sdk
         val runtime = RuntimeTelemetry.create(sdk)
