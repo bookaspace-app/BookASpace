@@ -14,6 +14,8 @@ on:
       - "**/module.yaml"
       - "common.module-template.yaml"
       - "libs.versions.toml"
+      - ".editorconfig"
+      - "ktlint"
       - "kotlin"
       - "kotlin.bat"
       - "Dockerfile"
@@ -30,6 +32,8 @@ on:
       - "**/module.yaml"
       - "common.module-template.yaml"
       - "libs.versions.toml"
+      - ".editorconfig"
+      - "ktlint"
       - "kotlin"
       - "kotlin.bat"
       - "Dockerfile"
@@ -52,6 +56,9 @@ jobs:
           path: ~/.cache/JetBrains/Kotlin
           key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml', 'common.module-template.yaml') }}
           restore-keys: kotlin-${{ runner.os }}-
+
+      - name: Check Kotlin formatting
+        run: ./ktlint
 
       - name: Build
         run: ./kotlin build
