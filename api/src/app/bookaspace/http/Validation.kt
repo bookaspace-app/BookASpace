@@ -19,8 +19,7 @@ class Problems {
     fun notBlank(name: String, value: String?) = check(!value.isNullOrBlank(), name, "'$name' must not be empty.")
 
     /** A null passes: it has no length. */
-    fun maxLength(name: String, value: String?, max: Int) =
-        check(value == null || value.length <= max, name, "'$name' must be $max characters or fewer. You entered ${value?.length} characters.")
+    fun maxLength(name: String, value: String?, max: Int) = check(value == null || value.length <= max, name, "'$name' must be $max characters or fewer. You entered ${value?.length} characters.")
 
     fun between(name: String, value: Int, min: Int, max: Int) = check(value in min..max, name, "'$name' must be between $min and $max. You entered $value.")
 }
@@ -44,5 +43,4 @@ private val reasonJson = Json
 @PublishedApi
 internal fun encodeReason(error: ProblemError): String = reasonJson.encodeToString(ProblemError.serializer(), error)
 
-internal fun decodeReason(reason: String): ProblemError =
-    runCatching { reasonJson.decodeFromString(ProblemError.serializer(), reason) }.getOrElse { ProblemError(GENERAL_ERRORS, reason) }
+internal fun decodeReason(reason: String): ProblemError = runCatching { reasonJson.decodeFromString(ProblemError.serializer(), reason) }.getOrElse { ProblemError(GENERAL_ERRORS, reason) }

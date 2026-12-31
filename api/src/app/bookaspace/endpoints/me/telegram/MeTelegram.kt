@@ -3,9 +3,9 @@
 package app.bookaspace.endpoints.me.telegram
 
 import app.bookaspace.app.CoreServices
+import app.bookaspace.http.RateLimitPolicies
 import app.bookaspace.json.InstantSerializer
 import app.bookaspace.ratelimiting.limited
-import app.bookaspace.http.RateLimitPolicies
 import app.bookaspace.tenancy.account
 import app.bookaspace.tenancy.clerkRoutes
 import io.ktor.http.HttpStatusCode
@@ -14,9 +14,9 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
-import java.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import java.time.Instant
 
 /** `GET /me/telegram`'s response. */
 @Serializable

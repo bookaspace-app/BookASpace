@@ -2,8 +2,8 @@ package app.bookaspace.endpoints.org.me.put
 
 import app.bookaspace.app.CoreServices
 import app.bookaspace.endpoints.org.get.OrgMe
-import app.bookaspace.http.putJson
 import app.bookaspace.http.Rules
+import app.bookaspace.http.putJson
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes

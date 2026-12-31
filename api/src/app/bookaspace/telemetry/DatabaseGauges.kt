@@ -8,11 +8,11 @@ import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.common.Attributes
 import io.opentelemetry.api.metrics.Meter
 import io.opentelemetry.api.metrics.ObservableLongMeasurement
-import java.time.Clock
-import java.time.Duration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import org.slf4j.LoggerFactory
+import java.time.Clock
+import java.time.Duration
 
 /** What is in the database that is worth watching, as of the last time it was looked at. */
 class DatabaseSnapshot(

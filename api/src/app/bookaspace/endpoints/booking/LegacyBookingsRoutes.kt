@@ -5,21 +5,21 @@ import app.bookaspace.auth.AuthProviders
 import app.bookaspace.bookings.Booking
 import app.bookaspace.bookings.BookingDetails
 import app.bookaspace.bookings.BookingRules
-import app.bookaspace.bookings.TITLE_LENGTH
 import app.bookaspace.bookings.MAX_SLOTS
 import app.bookaspace.bookings.NewSlot
+import app.bookaspace.bookings.TITLE_LENGTH
 import app.bookaspace.endpoints.BookingPostRequest
 import app.bookaspace.endpoints.BookingPutRequest
 import app.bookaspace.facilities.Facility
 import app.bookaspace.http.GENERAL_ERRORS
 import app.bookaspace.http.Invalid
 import app.bookaspace.http.ProblemError
+import app.bookaspace.http.Problems
+import app.bookaspace.http.Rules
 import app.bookaspace.http.postJson
 import app.bookaspace.http.putJson
 import app.bookaspace.http.queryTime
 import app.bookaspace.http.uuid
-import app.bookaspace.http.Problems
-import app.bookaspace.http.Rules
 import app.bookaspace.legacy.phone
 import app.bookaspace.members.Member
 import io.ktor.http.HttpHeaders
@@ -58,8 +58,7 @@ fun Route.legacyBookingsRoutes(core: CoreServices) {
     suspend fun RoutingContext.signedIn(directory: PhoneDirectory): Member = directory.memberByPhone(call.phone)
 
     /** For the endpoints of admins: anybody else is a server error. */
-    suspend fun RoutingContext.signedInAdmin(directory: PhoneDirectory, what: String): Member =
-        directory.memberByPhone(call.phone).also { if (!it.isAdmin) throw IllegalStateException(what) }
+    suspend fun RoutingContext.signedInAdmin(directory: PhoneDirectory, what: String): Member = directory.memberByPhone(call.phone).also { if (!it.isAdmin) throw IllegalStateException(what) }
 
     suspend fun activeBooking(tenantId: UUID, id: UUID): Booking? = bookings.find(tenantId, id)
 

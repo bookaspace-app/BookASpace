@@ -3,14 +3,14 @@
 package app.bookaspace.outbox
 
 import app.bookaspace.data.Repositories
-import app.bookaspace.tenants.CalendarConnectionStatus
 import app.bookaspace.json.InstantSerializer
 import app.bookaspace.json.UuidSerializer
-import java.time.Instant
-import java.util.UUID
+import app.bookaspace.tenants.CalendarConnectionStatus
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import org.jetbrains.exposed.v1.core.and
+import java.time.Instant
+import java.util.UUID
 
 /**
  * The outbox messages that bookings write, which are made where a booking is made and handled elsewhere (by Telegram and the calendar), so that what

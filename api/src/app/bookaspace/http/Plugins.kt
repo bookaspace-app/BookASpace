@@ -10,7 +10,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
-import io.ktor.server.plugins.forwardedheaders.XForwardedHeaders
 import io.ktor.server.application.call
 import io.ktor.server.application.createApplicationPlugin
 import io.ktor.server.application.install
@@ -26,17 +25,18 @@ import io.ktor.server.plugins.compression.matchContentType
 import io.ktor.server.plugins.compression.minimumSize
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.cors.routing.CORS
+import io.ktor.server.plugins.forwardedheaders.XForwardedHeaders
 import io.ktor.server.plugins.requestvalidation.RequestValidationException
 import io.ktor.server.plugins.statuspages.StatusPages
-import io.ktor.server.routing.IgnoreTrailingSlash
 import io.ktor.server.response.ApplicationSendPipeline
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
+import io.ktor.server.routing.IgnoreTrailingSlash
 import io.opentelemetry.api.trace.Span
 import io.opentelemetry.instrumentation.ktor.v3_0.KtorServerTelemetry
-import java.util.concurrent.CancellationException
 import kotlinx.serialization.SerializationException
 import org.slf4j.LoggerFactory
+import java.util.concurrent.CancellationException
 
 private val log = LoggerFactory.getLogger("app.bookaspace.http.Plugins")
 
@@ -112,17 +112,16 @@ const val TRACE_ID_HEADER = "X-BookASpace-Trace-Id"
  * it was copied. Changes are refused with a 503 that says to try again. Telegram keeps the updates it sent to the bot and delivers them later: a response it treats
  * as final would drop them.
  */
-private fun readOnly(on: Boolean) =
-    createApplicationPlugin("ReadOnly") {
-        onCall { call ->
-            val method = call.request.local.method
-            // The browser's check before a change (OPTIONS) changes nothing
-            if (on && method != HttpMethod.Get && method != HttpMethod.Head && method != HttpMethod.Options) {
-                call.response.header(HttpHeaders.RetryAfter, "60")
-                call.respondProblem(503, "The service is being moved", "Nothing can be changed for a few minutes. Please try again shortly.", "read-only")
-            }
+private fun readOnly(on: Boolean) = createApplicationPlugin("ReadOnly") {
+    onCall { call ->
+        val method = call.request.local.method
+        // The browser's check before a change (OPTIONS) changes nothing
+        if (on && method != HttpMethod.Get && method != HttpMethod.Head && method != HttpMethod.Options) {
+            call.response.header(HttpHeaders.RetryAfter, "60")
+            call.respondProblem(503, "The service is being moved", "Nothing can be changed for a few minutes. Please try again shortly.", "read-only")
         }
     }
+}
 
 /**
  * Every refusal is answered the way the web app reads it: [Refusal] and [Invalid] with their codes, what [RequestValidation] finds wrong with a

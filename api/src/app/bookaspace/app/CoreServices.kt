@@ -9,29 +9,29 @@ import app.bookaspace.calendarsync.CalendarReconciler
 import app.bookaspace.calendarsync.GoogleCalendar
 import app.bookaspace.calendarsync.ServiceAccountTokens
 import app.bookaspace.claims.MemberClaims
-import app.bookaspace.notifications.TelegramBookingNotifier
-import app.bookaspace.notifications.TelegramThrottle
-import app.bookaspace.outbox.OutboxDispatcher
-import app.bookaspace.telegramlinks.TelegramLinker
-import app.bookaspace.telemetry.DatabaseGauges
 import app.bookaspace.config.AppSettings
 import app.bookaspace.data.Database
 import app.bookaspace.data.Repositories
 import app.bookaspace.legacy.PhoneUsers
+import app.bookaspace.notifications.TelegramBookingNotifier
+import app.bookaspace.notifications.TelegramThrottle
+import app.bookaspace.outbox.CalendarOutbox
+import app.bookaspace.outbox.OutboxDispatcher
 import app.bookaspace.outbox.OutboxHandler
 import app.bookaspace.outbox.OutboxSignal
 import app.bookaspace.outbox.OutboxWriter
-import app.bookaspace.outbox.CalendarOutbox
-import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telegram.TelegramBotClient
 import app.bookaspace.telegram.TelegramBotIdentity
+import app.bookaspace.telegramlinks.TelegramLinker
+import app.bookaspace.telemetry.BookASpaceMetrics
+import app.bookaspace.telemetry.DatabaseGauges
 import app.bookaspace.tenancy.AuditLog
 import app.bookaspace.tenancy.TenantQuotas
 import com.auth0.jwk.JwkProvider
 import io.ktor.client.HttpClient
-import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
+import java.time.Clock
 
 /** Work that runs for as long as the application does. It is cancelled when the application stops. */
 class BackgroundJob(val name: String, val run: suspend CoroutineScope.() -> Unit)
@@ -81,7 +81,6 @@ class CoreServices internal constructor(
     val phoneUsers: PhoneUsers = PhoneUsers(repos, settings.phoneTenantSlug)
 
     val databaseGauges: DatabaseGauges = DatabaseGauges(metrics.meter, clock)
-
 
     /** Connects accounts to Telegram chats: for `/me/telegram`, the bot, and claiming a place. */
     val linker: TelegramLinker = TelegramLinker(repos, telegramIdentity, metrics, clock)

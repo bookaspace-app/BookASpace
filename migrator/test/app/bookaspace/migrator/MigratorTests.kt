@@ -7,6 +7,9 @@ import app.bookaspace.migrator.commands.ApplyCommand
 import app.bookaspace.migrator.commands.DiffCommand
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.testing.TestDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import kotlin.test.Test
@@ -14,9 +17,6 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 
 class MigratorTests {
     private fun diffAndApply(database: TestDatabase): Pair<DiffCommand, ApplyCommand> {
@@ -125,20 +125,19 @@ class MigratorTests {
     private class Result(val exitCode: Int, val output: String)
 
     /** Runs the migrator as its own process, as a pipeline does: the same classes, a new JVM, the environment it is given, and what it prints. */
-    private suspend fun run(database: DatabaseSettings?, vararg arguments: String): Result =
-        withContext(Dispatchers.IO) {
-            val java = File(System.getProperty("java.home"), "bin/java").path
-            val builder =
-                ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), "app.bookaspace.migrator.MainKt", *arguments).redirectErrorStream(true)
-            for (variable in listOf("DATABASE_URL", "DATABASE_USER", "DATABASE_PASSWORD")) builder.environment().remove(variable)
-            if (database != null) {
-                builder.environment()["DATABASE_URL"] = database.url
-                database.user?.let { builder.environment()["DATABASE_USER"] = it }
-                database.password?.let { builder.environment()["DATABASE_PASSWORD"] = it }
-            }
-
-            val process = builder.start()
-            val output = process.inputStream.bufferedReader().readText()
-            Result(process.waitFor(), output)
+    private suspend fun run(database: DatabaseSettings?, vararg arguments: String): Result = withContext(Dispatchers.IO) {
+        val java = File(System.getProperty("java.home"), "bin/java").path
+        val builder =
+            ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), "app.bookaspace.migrator.MainKt", *arguments).redirectErrorStream(true)
+        for (variable in listOf("DATABASE_URL", "DATABASE_USER", "DATABASE_PASSWORD")) builder.environment().remove(variable)
+        if (database != null) {
+            builder.environment()["DATABASE_URL"] = database.url
+            database.user?.let { builder.environment()["DATABASE_USER"] = it }
+            database.password?.let { builder.environment()["DATABASE_PASSWORD"] = it }
         }
+
+        val process = builder.start()
+        val output = process.inputStream.bufferedReader().readText()
+        Result(process.waitFor(), output)
+    }
 }

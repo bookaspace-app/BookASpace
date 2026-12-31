@@ -13,12 +13,6 @@ import app.bookaspace.testing.json
 import app.bookaspace.testing.postJson
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
-import java.util.UUID
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonArray
@@ -26,6 +20,12 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** What the phone number sign-in's people, facilities and roster do that the API tests, which go through the same seeded people every time, don't reach. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

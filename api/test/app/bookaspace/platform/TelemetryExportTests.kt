@@ -8,12 +8,12 @@ import com.sun.net.httpserver.HttpServer
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.runBlocking
 import java.net.InetSocketAddress
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
 
 /**
  * What leaves the application for a collector, by the names of OpenTelemetry's semantic conventions. A hosted service (New Relic, for one) finds what to show by these, and

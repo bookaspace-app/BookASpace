@@ -4,8 +4,6 @@ import app.bookaspace.config.DatabaseSettings
 import app.bookaspace.data.Database
 import app.bookaspace.data.Schema
 import app.bookaspace.telemetry.BookASpaceMetrics
-import java.sql.DriverManager
-import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -13,6 +11,8 @@ import kotlinx.coroutines.withContext
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.containers.wait.strategy.Wait
 import org.testcontainers.utility.DockerImageName
+import java.sql.DriverManager
+import java.util.UUID
 
 /**
  * A database of its own for a test run, on a TiDB server that is either given or started in a container that is removed
@@ -91,10 +91,9 @@ class TestDatabase private constructor(
          * The TiDB server, without a database. It is started the first time it is asked for. Starting
          * sometimes fails before anything has run, so it is tried again a couple of times rather than failing every test that needs it.
          */
-        fun server(): DatabaseSettings =
-            synchronized(lock) {
-                serverSettings ?: start().also { serverSettings = it }
-            }
+        fun server(): DatabaseSettings = synchronized(lock) {
+            serverSettings ?: start().also { serverSettings = it }
+        }
 
         private fun start(): DatabaseSettings {
             System.getenv(SERVER_VARIABLE)?.takeIf { it.isNotBlank() }?.let { url ->
@@ -124,19 +123,17 @@ class TestDatabase private constructor(
          * longer than the tests do. Tests keep out of each other's way by having tenants of their own in it. It is made once for
          * the JVM, and dropped when the run ends.
          */
-        suspend fun shared(): TestDatabase =
-            sharedLock.withLock { sharedDatabase ?: create(withSchema = true).also { sharedDatabase = it } }
+        suspend fun shared(): TestDatabase = sharedLock.withLock { sharedDatabase ?: create(withSchema = true).also { sharedDatabase = it } }
 
         /** Creates a database with a unique name, empty, or with the schema applied. */
-        suspend fun create(withSchema: Boolean = false): TestDatabase =
-            withContext(Dispatchers.IO) {
-                val server = server()
-                val database = TestDatabase(server, "bookaspace_test_${UUID.randomUUID().toString().replace("-", "")}")
-                executeOnServer(server, Schema.createDatabaseSql(database.name))
-                synchronized(registry) { registry += database }
-                if (withSchema) database.applySchema()
-                database
-            }
+        suspend fun create(withSchema: Boolean = false): TestDatabase = withContext(Dispatchers.IO) {
+            val server = server()
+            val database = TestDatabase(server, "bookaspace_test_${UUID.randomUUID().toString().replace("-", "")}")
+            executeOnServer(server, Schema.createDatabaseSql(database.name))
+            synchronized(registry) { registry += database }
+            if (withSchema) database.applySchema()
+            database
+        }
 
         /** Drops every database that was made, and stops the container, if it was started. Called when the test run ends. */
         fun shutdown() {

@@ -3,8 +3,8 @@ package app.bookaspace.calendarsync
 import app.bookaspace.bookings.Booking
 import app.bookaspace.bookings.BookingCalendarEvent
 import app.bookaspace.data.PhoneNumbers
-import app.bookaspace.data.TenantTimeZone
 import app.bookaspace.data.Repositories
+import app.bookaspace.data.TenantTimeZone
 import app.bookaspace.json.AppJson
 import app.bookaspace.outbox.CalendarBookingPayload
 import app.bookaspace.outbox.CalendarOutbox
@@ -14,6 +14,9 @@ import app.bookaspace.outbox.OutboxPermanentFailureException
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.tenants.CalendarConnection
 import app.bookaspace.tenants.CalendarConnectionStatus
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.put
+import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -22,9 +25,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeFormatterBuilder
 import java.time.temporal.ChronoField
 import java.util.Locale
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.put
-import org.slf4j.LoggerFactory
 
 /**
  * Copies a booking to the tenant's Google Calendar: adds its event, changes it, or removes it once the
@@ -129,14 +129,13 @@ class CalendarBookingSync(
         log.error("Google Calendar refused tenant ${connection.tenantId}'s calendar, so it is no longer sent to", e)
     }
 
-    private fun parse(message: OutboxMessage): CalendarBookingPayload =
-        try {
-            AppJson.decodeFromString<CalendarBookingPayload?>(message.payloadText) ?: throw OutboxPermanentFailureException("The message is empty.")
-        } catch (e: SerializationException) {
-            throw OutboxPermanentFailureException("The message could not be read.", e)
-        } catch (e: IllegalArgumentException) {
-            throw OutboxPermanentFailureException("The message could not be read.", e)
-        }
+    private fun parse(message: OutboxMessage): CalendarBookingPayload = try {
+        AppJson.decodeFromString<CalendarBookingPayload?>(message.payloadText) ?: throw OutboxPermanentFailureException("The message is empty.")
+    } catch (e: SerializationException) {
+        throw OutboxPermanentFailureException("The message could not be read.", e)
+    } catch (e: IllegalArgumentException) {
+        throw OutboxPermanentFailureException("The message could not be read.", e)
+    }
 
     companion object {
         /** The start or end of an event: the moment as it is on the clocks of the tenant, and the zone's name. */

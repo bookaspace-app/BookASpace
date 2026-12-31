@@ -14,6 +14,14 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.TestInstance
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -23,14 +31,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.TestInstance
 
 /**
  * A copy of what is kept, for whoever it is about: `/me/export`. The copy of an organisation is in [OrgExportTests].
@@ -42,11 +42,9 @@ class MeExportTests {
     @AfterAll
     fun close() = factory.close()
 
-    private fun at(day: Int, hour: Int): String =
-        LocalDate.now(ZoneOffset.UTC).plusDays(day.toLong()).atStartOfDay(ZoneOffset.UTC).plusHours(hour.toLong()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+    private fun at(day: Int, hour: Int): String = LocalDate.now(ZoneOffset.UTC).plusDays(day.toLong()).atStartOfDay(ZoneOffset.UTC).plusHours(hour.toLong()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
 
-    private fun booking(facilityId: UUID, day: Int, title: String = "Workshop"): String =
-        """{"title":"$title","description":"Room 2","contactName":"Sam Lee","contactPhone":"+6591234567","slots":[{"facilityId":"$facilityId","startDateTime":"${at(day, 2)}","endDateTime":"${at(day, 3)}"}]}"""
+    private fun booking(facilityId: UUID, day: Int, title: String = "Workshop"): String = """{"title":"$title","description":"Room 2","contactName":"Sam Lee","contactPhone":"+6591234567","slots":[{"facilityId":"$facilityId","startDateTime":"${at(day, 2)}","endDateTime":"${at(day, 3)}"}]}"""
 
     private suspend fun book(client: HttpClient, slug: String, facilityId: UUID, day: Int, title: String = "Workshop"): UUID {
         val response = client.postJson("/t/$slug/bookings", booking(facilityId, day, title))
@@ -64,7 +62,9 @@ class MeExportTests {
         val second = factory.createOrg(orgName = "Second Org")
         val team = first.addTeam("Design team")
         val hall = first.addFacility("Hall")
-        @Suppress("UNUSED_VARIABLE") val field = second.addFacility("Field")
+
+        @Suppress("UNUSED_VARIABLE")
+        val field = second.addFacility("Field")
         val (person, memberId) = first.addMember("Sam Tan", teamId = team, phone = "+6590000001")
         val accountId = factory.accountIdOf(person)
         val (stranger, _) = first.addMember("Somebody Else", phone = "+6590000002")

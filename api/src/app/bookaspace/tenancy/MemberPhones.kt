@@ -11,7 +11,13 @@ object MemberPhones {
         if (typed.count { it == '+' } > 1 || (typed.contains('+') && typed[0] != '+')) return null
         val digits = typed.filter { it in '0'..'9' }
         val international =
-            if (typed[0] == '+') digits else if (typed.startsWith("00")) digits.substring(2) else defaultCountryCode + digits.trimStart('0')
+            if (typed[0] == '+') {
+                digits
+            } else if (typed.startsWith("00")) {
+                digits.substring(2)
+            } else {
+                defaultCountryCode + digits.trimStart('0')
+            }
         return if (international.length in 7..15) "+$international" else null
     }
 }

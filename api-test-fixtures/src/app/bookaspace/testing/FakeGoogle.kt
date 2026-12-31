@@ -11,15 +11,6 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.http.headersOf
-import java.io.ByteArrayInputStream
-import java.net.URLDecoder
-import java.time.Duration
-import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.ConcurrentLinkedQueue
-import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -31,6 +22,15 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import java.io.ByteArrayInputStream
+import java.net.URLDecoder
+import java.time.Duration
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.zip.GZIPInputStream
 
 /**
  * In-memory stand-in for the Google Calendar REST API, which bookings are copied to. It is the engine of the application's Google client ([engine]).
@@ -70,8 +70,7 @@ class FakeGoogle {
     @Volatile
     var tokenLifetimeSeconds: Int = 3600
 
-    fun events(calendarId: String): List<JsonObject> =
-        synchronized(lock) { calendar(calendarId).values.filter { !it.deleted }.map { it.body } }
+    fun events(calendarId: String): List<JsonObject> = synchronized(lock) { calendar(calendarId).values.filter { !it.deleted }.map { it.body } }
 
     /** Adds or replaces a booking's events in both calendars, as the version before the database kept them there. */
     fun addBooking(booking: PhoneBooking) {
@@ -221,20 +220,29 @@ class FakeGoogle {
 
     private fun json(status: HttpStatusCode, body: JsonElement) = Reply(status, body.toString())
 
-    private fun error(status: HttpStatusCode, message: String, reason: String? = null) =
-        json(
-            status,
-            buildJsonObject {
-                put(
-                    "error",
-                    buildJsonObject {
-                        put("code", status.value)
-                        put("message", message)
-                        put("errors", JsonArray(listOf(buildJsonObject { put("message", message); put("reason", reason ?: "error") })))
-                    },
-                )
-            },
-        )
+    private fun error(status: HttpStatusCode, message: String, reason: String? = null) = json(
+        status,
+        buildJsonObject {
+            put(
+                "error",
+                buildJsonObject {
+                    put("code", status.value)
+                    put("message", message)
+                    put(
+                        "errors",
+                        JsonArray(
+                            listOf(
+                                buildJsonObject {
+                                    put("message", message)
+                                    put("reason", reason ?: "error")
+                                },
+                            ),
+                        ),
+                    )
+                },
+            )
+        },
+    )
 
     val engine: HttpClientEngine = MockEngine { request ->
         val reply = handle(request)

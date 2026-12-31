@@ -4,15 +4,15 @@ import app.bookaspace.migrator.commands.SuspendCommand
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.json
-import io.ktor.http.HttpStatusCode
 import io.ktor.client.request.get
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonNull
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The part of `AuditTests` that runs the migrator's `suspend` and `unsuspend` commands (the other tests of the audit trail are the API's). */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

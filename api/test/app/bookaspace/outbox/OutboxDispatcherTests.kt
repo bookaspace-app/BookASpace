@@ -1,22 +1,11 @@
 package app.bookaspace.outbox
 
-import app.bookaspace.data.Repositories
 import app.bookaspace.data.Database
-import app.bookaspace.tenants.TenantStatus
+import app.bookaspace.data.Repositories
 import app.bookaspace.telemetry.BookASpaceMetrics
+import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.testing.MetricsRecorder
 import app.bookaspace.testing.TestTenant
-import java.time.Duration
-import java.time.Instant
-import java.util.UUID
-import java.util.concurrent.ConcurrentLinkedQueue
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +21,17 @@ import kotlinx.serialization.Serializable
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The outbox against TiDB: that a message is handled once, however many dispatchers there are, that
@@ -90,8 +90,7 @@ class OutboxDispatcherTests {
 
         suspend fun newClient(): Database = tenant.newClient().also { clients += it }
 
-        suspend fun enqueue(type: String = this@OutboxDispatcherTests.type, tenantId: UUID? = null): UUID =
-            OutboxWriter(Repositories(db)).enqueue(tenantId ?: tenant.tenantId, type, Note("hello"))
+        suspend fun enqueue(type: String = this@OutboxDispatcherTests.type, tenantId: UUID? = null): UUID = OutboxWriter(Repositories(db)).enqueue(tenantId ?: tenant.tenantId, type, Note("hello"))
 
         suspend fun row(id: UUID): OutboxMessage = tenant.repos.outbox.find(id)!!
 
@@ -503,8 +502,7 @@ class OutboxDispatcherTests {
     fun `Skipped messages are kept for as long as done ones and then deleted`() = runBlocking {
         val setup = setUp()
         val onlyNow = OnlyNowHandler()
-        fun dispatcher(db: Database) =
-            OutboxDispatcher(Repositories(db), listOf(onlyNow), OutboxSignal(), OutboxOptions(tenantId = setup.tenant.tenantId, retention = Duration.ofDays(7)), BookASpaceMetrics.noop())
+        fun dispatcher(db: Database) = OutboxDispatcher(Repositories(db), listOf(onlyNow), OutboxSignal(), OutboxOptions(tenantId = setup.tenant.tenantId, retention = Duration.ofDays(7)), BookASpaceMetrics.noop())
         val dispatcher = dispatcher(setup.newClient())
         val recent = setup.enqueue(onlyNowType)
         val old = setup.enqueue(onlyNowType)

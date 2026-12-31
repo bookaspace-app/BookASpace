@@ -5,10 +5,10 @@ package app.bookaspace.endpoints.org.bookings
 import app.bookaspace.bookings.NO_TIME
 import app.bookaspace.json.OffsetDateTimeSerializer
 import app.bookaspace.json.UuidSerializer
-import java.time.OffsetDateTime
-import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import java.time.OffsetDateTime
+import java.util.UUID
 
 /** One slot to book: a facility, and when. */
 @Serializable

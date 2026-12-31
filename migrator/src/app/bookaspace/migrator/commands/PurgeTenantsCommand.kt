@@ -3,8 +3,8 @@ package app.bookaspace.migrator.commands
 import app.bookaspace.data.Repositories
 import app.bookaspace.tenancy.PurgeOutcome
 import app.bookaspace.tenancy.TenantPurges
-import java.time.Instant
 import org.slf4j.LoggerFactory
+import java.time.Instant
 
 class PurgeTenantsCommand(repos: Repositories) {
     private val logger = LoggerFactory.getLogger(PurgeTenantsCommand::class.java)
@@ -41,10 +41,12 @@ class PurgeTenantsCommand(repos: Repositories) {
                         slug,
                         result.deleted.filter { it.value > 0 }.map { "${it.value} ${it.key}" }.joinToString(", "),
                     )
+
                 PurgeOutcome.NotFound -> {
                     logger.error("There is no organisation {}.", slug)
                     return 1
                 }
+
                 else ->
                     if (tenant != null) {
                         logger.error("{} isn't to be deleted, or it isn't time yet. An admin asks for it to be deleted, and it can be from the day given in its deletion.", tenant)

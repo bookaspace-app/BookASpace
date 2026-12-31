@@ -1,17 +1,17 @@
 package app.bookaspace.auth
 
+import com.auth0.jwk.JwkException
 import com.auth0.jwk.JwkProvider
 import com.auth0.jwk.NetworkException
-import com.auth0.jwk.JwkException
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
 import com.auth0.jwt.exceptions.JWTVerificationException
 import com.auth0.jwt.interfaces.DecodedJWT
 import io.ktor.http.HttpHeaders
 import io.ktor.server.application.ApplicationCall
-import java.security.interfaces.RSAPublicKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.security.interfaces.RSAPublicKey
 
 /**
  * Checks the OAuth access tokens that Clerk gives to other programs, such as an AI assistant, to act for somebody who agreed to it.

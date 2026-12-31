@@ -10,15 +10,15 @@ import app.bookaspace.testing.putJson
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
-import java.util.UUID
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /**
  * What somebody is called in an organisation, which starts as the name on their account and follows it, until it is made something

@@ -1,11 +1,10 @@
 package app.bookaspace.notifications
 
 import app.bookaspace.app.HttpClients
-import app.bookaspace.data.Repositories
 import app.bookaspace.bookings.Booking
 import app.bookaspace.data.Database
+import app.bookaspace.data.Repositories
 import app.bookaspace.json.AppJson
-import kotlinx.serialization.json.encodeToJsonElement
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.members.NotificationScope
 import app.bookaspace.outbox.BookingChange
@@ -24,6 +23,11 @@ import app.bookaspace.testing.FakeTelegram
 import app.bookaspace.testing.MetricsRecorder
 import app.bookaspace.testing.TestTenant
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -35,10 +39,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.JsonPrimitive
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.EnumSource
 
 /**
  * Who is told about a booking change and what they are told, against the database and a fake Telegram,
@@ -74,8 +74,7 @@ class TelegramBookingNotifierTests {
         }
 
         /** Books the facility and says so in the outbox, as the booking endpoints do. */
-        suspend fun book(facility: UUID, from: Double, to: Double, days: Long = 10, by: UUID = booker): UUID =
-            insert(facility, from, to, days, by).also { tell(BookingChange.Created, listOf(it), by) }
+        suspend fun book(facility: UUID, from: Double, to: Double, days: Long = 10, by: UUID = booker): UUID = insert(facility, from, to, days, by).also { tell(BookingChange.Created, listOf(it), by) }
 
         suspend fun insert(facility: UUID, from: Double, to: Double, days: Long = 10, by: UUID = booker, batch: UUID? = null): UUID {
             val id = UUID.randomUUID()
@@ -307,14 +306,13 @@ class TelegramBookingNotifierTests {
         assertTrue(elapsed >= Duration.ofMillis(1500) && elapsed <= Duration.ofSeconds(6), "Took $elapsed")
     }
 
-    private suspend fun dispatcherFor(setup: Setup, metrics: BookASpaceMetrics = BookASpaceMetrics.noop()) =
-        OutboxDispatcher(
-            Repositories(setup.tenant.newClient().also { clients += it }),
-            listOf(setup.notifier()),
-            OutboxSignal(),
-            OutboxOptions(tenantId = setup.tenant.tenantId),
-            metrics,
-        )
+    private suspend fun dispatcherFor(setup: Setup, metrics: BookASpaceMetrics = BookASpaceMetrics.noop()) = OutboxDispatcher(
+        Repositories(setup.tenant.newClient().also { clients += it }),
+        listOf(setup.notifier()),
+        OutboxSignal(),
+        OutboxOptions(tenantId = setup.tenant.tenantId),
+        metrics,
+    )
 
     @ParameterizedTest
     @EnumSource(value = TenantStatus::class, names = ["Suspended", "PendingDeletion"])

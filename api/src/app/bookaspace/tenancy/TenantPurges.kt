@@ -34,18 +34,17 @@ class TenantPurges(private val repos: Repositories) {
      * @param early Whether it can be before the time is up: for when somebody has to be erased sooner, and an admin has asked for it to be deleted.
      * @param dryRun Only say what would be deleted.
      */
-    suspend fun purge(slug: String, now: Instant, early: Boolean, dryRun: Boolean): PurgeResult =
-        repos.db.transaction {
-            // Locked, and looked at again in the lock: an admin restoring it at this moment either did before, and it stays, or is told there is nothing to restore
-            val tenant = repos.tenants.lockBySlug(slug) ?: return@transaction PurgeResult(slug, PurgeOutcome.NotFound, emptyMap())
+    suspend fun purge(slug: String, now: Instant, early: Boolean, dryRun: Boolean): PurgeResult = repos.db.transaction {
+        // Locked, and looked at again in the lock: an admin restoring it at this moment either did before, and it stays, or is told there is nothing to restore
+        val tenant = repos.tenants.lockBySlug(slug) ?: return@transaction PurgeResult(slug, PurgeOutcome.NotFound, emptyMap())
 
-            val deleteAfter = tenant.deleteAfter
-            if (tenant.status != TenantStatus.PendingDeletion || (!early && (deleteAfter == null || deleteAfter > now))) {
-                return@transaction PurgeResult(slug, PurgeOutcome.NotDue, emptyMap())
-            }
-
-            val counts = repos.tenants.ownedRowCounts(tenant.id)
-            if (!dryRun) repos.tenants.delete(tenant.id)
-            PurgeResult(slug, PurgeOutcome.Purged, counts)
+        val deleteAfter = tenant.deleteAfter
+        if (tenant.status != TenantStatus.PendingDeletion || (!early && (deleteAfter == null || deleteAfter > now))) {
+            return@transaction PurgeResult(slug, PurgeOutcome.NotDue, emptyMap())
         }
+
+        val counts = repos.tenants.ownedRowCounts(tenant.id)
+        if (!dryRun) repos.tenants.delete(tenant.id)
+        PurgeResult(slug, PurgeOutcome.Purged, counts)
+    }
 }

@@ -14,6 +14,12 @@ import app.bookaspace.testing.json
 import app.bookaspace.testing.postJson
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.AfterEach
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
@@ -21,12 +27,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import org.junit.jupiter.api.AfterEach
 
 /**
  * Booking with the phone number sign-in: everything is in the database, and Google is only asked anything to copy
@@ -38,8 +38,7 @@ class DatabaseModeTests {
     @AfterEach
     fun close() = factory.close()
 
-    private fun field(from: Int = 8, to: Int = 10, extra: String = "") =
-        """{"title":"Range","facilityName":"Field","startDateTime":"${json(midnight(3).plusHours(from.toLong()))}","endDateTime":"${json(midnight(3).plusHours(to.toLong()))}"$extra}"""
+    private fun field(from: Int = 8, to: Int = 10, extra: String = "") = """{"title":"Range","facilityName":"Field","startDateTime":"${json(midnight(3).plusHours(from.toLong()))}","endDateTime":"${json(midnight(3).plusHours(to.toLong()))}"$extra}"""
 
     private fun idOf(body: kotlinx.serialization.json.JsonElement) = UUID.fromString(body.jsonObject.getValue("id").jsonPrimitive.content)
 

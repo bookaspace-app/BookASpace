@@ -1,6 +1,7 @@
 package app.bookaspace.data
 
 import app.bookaspace.accounts.Account
+import app.bookaspace.audit.AuditEntry
 import app.bookaspace.bookings.Booking
 import app.bookaspace.bookings.BookingCalendarEvent
 import app.bookaspace.facilities.Facility
@@ -11,13 +12,15 @@ import app.bookaspace.members.MemberStatus
 import app.bookaspace.members.NotificationScope
 import app.bookaspace.outbox.OutboxMessage
 import app.bookaspace.outbox.OutboxStatus
-import app.bookaspace.audit.AuditEntry
 import app.bookaspace.telegram.TelegramLink
 import app.bookaspace.tenants.CalendarConnection
 import app.bookaspace.tenants.Team
 import app.bookaspace.tenants.Tenant
 import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.testing.TestDatabase
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.time.Duration
 import java.time.Instant
 import java.util.TimeZone
@@ -29,9 +32,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 /** What goes in through a repository comes out through it, and what the schema promises about deleting and about time. */
 class RepositoryTests {
@@ -57,8 +57,7 @@ class RepositoryTests {
         return Org(account, tenant, team, member, facility)
     }
 
-    private fun Org.booking(start: String, end: String, id: UUID = UUID.randomUUID()) =
-        Booking(id, tenant.id, facility.id, Instant.parse(start), Instant.parse(end), "Workshop", "Bring a laptop", "Pat", "6598765432", member.id, null, null, team.id, null, 1, at, at)
+    private fun Org.booking(start: String, end: String, id: UUID = UUID.randomUUID()) = Booking(id, tenant.id, facility.id, Instant.parse(start), Instant.parse(end), "Workshop", "Bring a laptop", "Pat", "6598765432", member.id, null, null, team.id, null, 1, at, at)
 
     @Test
     fun `An organisation with its people, facilities and bookings comes back as it went in`() = runBlocking {
@@ -249,7 +248,12 @@ class RepositoryTests {
                 val stored = repos.bookings.find(org.tenant.id, booking.id)!!
                 assertEquals(Instant.parse("2026-03-08T06:30:00.123456Z"), stored.startsAt)
                 assertEquals(at, stored.createdAt)
-                val raw = repos.db.transaction { exec("SELECT CAST(starts_at AS CHAR) FROM bookings WHERE tenant_id = X'${org.tenant.id.toString().replace("-", "")}'") { it.next(); it.getString(1) } }
+                val raw = repos.db.transaction {
+                    exec("SELECT CAST(starts_at AS CHAR) FROM bookings WHERE tenant_id = X'${org.tenant.id.toString().replace("-", "")}'") {
+                        it.next()
+                        it.getString(1)
+                    }
+                }
                 assertEquals("2026-03-08 06:30:00.123456", raw)
             }
         } finally {

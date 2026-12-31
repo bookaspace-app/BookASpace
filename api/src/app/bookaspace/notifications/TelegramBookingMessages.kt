@@ -90,8 +90,7 @@ object TelegramBookingMessages {
         return header + lines + footer + reference
     }
 
-    private fun facilityOf(booking: BookingSummary): String =
-        if (booking.category.isNullOrBlank()) "<b>${encode(booking.facility)}</b>" else "<b>${encode(booking.facility)}</b> (${encode(booking.category)})"
+    private fun facilityOf(booking: BookingSummary): String = if (booking.category.isNullOrBlank()) "<b>${encode(booking.facility)}</b>" else "<b>${encode(booking.facility)}</b> (${encode(booking.category)})"
 
     /** Spelled out, the same wherever the server is, and in the time zone it is given. */
     private fun format(time: OffsetDateTime): String = timeFormat.format(time)

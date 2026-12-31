@@ -19,15 +19,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import java.time.Duration
-import java.time.Instant
-import java.util.UUID
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -43,6 +34,15 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** What AI assistants connect to: who is let in, the two versions of the protocol that clients speak, and what the tools do as the person they act for. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -52,39 +52,41 @@ class McpTests {
     @AfterAll
     fun close() = factory.close()
 
-    private suspend fun send(token: String?, body: JsonObject, vararg headers: Pair<String, String>): HttpResponse =
-        factory.createClient().post("/mcp") {
-            if (token != null) header(HttpHeaders.Authorization, "Bearer $token")
-            header(HttpHeaders.Accept, "application/json, text/event-stream")
-            for ((name, value) in headers) header(name, value)
-            contentType(ContentType.Application.Json)
-            setBody(body.toString())
-        }
+    private suspend fun send(token: String?, body: JsonObject, vararg headers: Pair<String, String>): HttpResponse = factory.createClient().post("/mcp") {
+        if (token != null) header(HttpHeaders.Authorization, "Bearer $token")
+        header(HttpHeaders.Accept, "application/json, text/event-stream")
+        for ((name, value) in headers) header(name, value)
+        contentType(ContentType.Application.Json)
+        setBody(body.toString())
+    }
 
     /** A request as the 2026-07-28 version has it: no session, and what the client is in every request. */
     private suspend fun modern(token: String?, method: String, name: String? = null, params: JsonObjectBuilder.() -> Unit = {}): HttpResponse {
         val headers = listOfNotNull("MCP-Protocol-Version" to MODERN, "Mcp-Method" to method, name?.let { "Mcp-Name" to it })
-        return send(token, request(method) {
-            if (name != null) put("name", name)
-            params()
-            putJsonObject("_meta") {
-                put("io.modelcontextprotocol/protocolVersion", MODERN)
-                putJsonObject("io.modelcontextprotocol/clientInfo") {
-                    put("name", "test")
-                    put("version", "1")
+        return send(
+            token,
+            request(method) {
+                if (name != null) put("name", name)
+                params()
+                putJsonObject("_meta") {
+                    put("io.modelcontextprotocol/protocolVersion", MODERN)
+                    putJsonObject("io.modelcontextprotocol/clientInfo") {
+                        put("name", "test")
+                        put("version", "1")
+                    }
+                    putJsonObject("io.modelcontextprotocol/clientCapabilities") {}
                 }
-                putJsonObject("io.modelcontextprotocol/clientCapabilities") {}
-            }
-        }, *headers.toTypedArray())
+            },
+            *headers.toTypedArray(),
+        )
     }
 
-    private fun request(method: String, params: JsonObjectBuilder.() -> Unit): JsonObject =
-        buildJsonObject {
-            put("jsonrpc", "2.0")
-            put("id", 1)
-            put("method", method)
-            putJsonObject("params", params)
-        }
+    private fun request(method: String, params: JsonObjectBuilder.() -> Unit): JsonObject = buildJsonObject {
+        put("jsonrpc", "2.0")
+        put("id", 1)
+        put("method", method)
+        putJsonObject("params", params)
+    }
 
     private class Outcome(val refused: Boolean, val text: String, val content: JsonObject?)
 
@@ -133,26 +135,24 @@ class McpTests {
         return userId
     }
 
-    private fun JsonObjectBuilder.slot(facility: UUID, day: Int, from: Int, to: Int) =
-        putJsonArray("slots") {
-            add(
-                buildJsonObject {
-                    put("facilityId", facility.toString())
-                    put("startDateTime", at(day, from))
-                    put("endDateTime", at(day, to))
-                },
-            )
-        }
+    private fun JsonObjectBuilder.slot(facility: UUID, day: Int, from: Int, to: Int) = putJsonArray("slots") {
+        add(
+            buildJsonObject {
+                put("facilityId", facility.toString())
+                put("startDateTime", at(day, from))
+                put("endDateTime", at(day, to))
+            },
+        )
+    }
 
     private fun at(day: Int, hour: Int): String = BookingTimes.json(BookingTimes.midnight(day).plusHours(hour.toLong()))
 
-    private suspend fun book(userId: String, org: TestOrg, facility: UUID, day: Int = 2, from: Int = 9, to: Int = 10): JsonObject =
-        done(userId, "create_bookings", org) {
-            put("title", "Practice")
-            put("description", "Bring water")
-            put("contactName", "Sam")
-            slot(facility, day, from, to)
-        }.list("bookings").single()
+    private suspend fun book(userId: String, org: TestOrg, facility: UUID, day: Int = 2, from: Int = 9, to: Int = 10): JsonObject = done(userId, "create_bookings", org) {
+        put("title", "Practice")
+        put("description", "Bring water")
+        put("contactName", "Sam")
+        slot(facility, day, from, to)
+    }.list("bookings").single()
 
     // Who is let in
 
@@ -279,14 +279,17 @@ class McpTests {
         val token = factory.clerk.accessToken("user_mcp_earlier")
 
         val hello =
-            send(token, request("initialize") {
-                put("protocolVersion", EARLIER)
-                putJsonObject("capabilities") {}
-                putJsonObject("clientInfo") {
-                    put("name", "test")
-                    put("version", "1")
-                }
-            })
+            send(
+                token,
+                request("initialize") {
+                    put("protocolVersion", EARLIER)
+                    putJsonObject("capabilities") {}
+                    putJsonObject("clientInfo") {
+                        put("name", "test")
+                        put("version", "1")
+                    }
+                },
+            )
         assertEquals(HttpStatusCode.OK, hello.status, hello.bodyAsText())
         assertEquals(EARLIER, hello.json().jsonObject.getValue("result").jsonObject.text("protocolVersion"))
         assertFalse(hello.bodyAsText().contains(":null"), hello.bodyAsText())
@@ -368,13 +371,23 @@ class McpTests {
         val other = book(person, org, hall, day = 3).text("id")
         val late = book(person, org, court, day = 60).text("id")
 
-        suspend fun listed(arguments: JsonObjectBuilder.() -> Unit) =
-            done(person, "list_bookings", org) { arguments() }.list("bookings").map { it.text("id") }
+        suspend fun listed(arguments: JsonObjectBuilder.() -> Unit) = done(person, "list_bookings", org) { arguments() }.list("bookings").map { it.text("id") }
 
         assertEquals(listOf(soon, other), listed {})
         assertEquals(listOf(soon), listed { put("facilityId", court.toString()) })
-        assertEquals(listOf(late), listed { put("from", at(50, 0)); put("to", at(70, 0)) })
-        assertTrue("window-too-large" in refused(person, "list_bookings", org) { put("from", at(0, 0)); put("to", at(100, 0)) })
+        assertEquals(
+            listOf(late),
+            listed {
+                put("from", at(50, 0))
+                put("to", at(70, 0))
+            },
+        )
+        assertTrue(
+            "window-too-large" in refused(person, "list_bookings", org) {
+                put("from", at(0, 0))
+                put("to", at(100, 0))
+            },
+        )
     }
 
     @Test
@@ -385,8 +398,10 @@ class McpTests {
         val person = org.person()
         val taken = book(person, org, court).text("id")
 
-        suspend fun booking(facility: UUID, day: Int, title: String = "Practice") =
-            refused(person, "create_bookings", org) { put("title", title); slot(facility, day, 9, 10) }
+        suspend fun booking(facility: UUID, day: Int, title: String = "Practice") = refused(person, "create_bookings", org) {
+            put("title", title)
+            slot(facility, day, 9, 10)
+        }
 
         assertTrue(booking(court, 2).let { "clash" in it && taken in it })
         assertTrue("facility-forbidden" in booking(closed, 3))
@@ -396,7 +411,12 @@ class McpTests {
         // Somebody else's
         val stranger = org.person()
         assertTrue("not-yours" in refused(stranger, "cancel_booking", org) { put("bookingId", taken) })
-        assertTrue("not-yours" in refused(stranger, "update_booking", org) { put("bookingId", taken); put("title", "Mine") })
+        assertTrue(
+            "not-yours" in refused(stranger, "update_booking", org) {
+                put("bookingId", taken)
+                put("title", "Mine")
+            },
+        )
     }
 
     @Test

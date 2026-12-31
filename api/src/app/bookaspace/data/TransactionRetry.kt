@@ -48,9 +48,8 @@ class TransactionRetry(private val metrics: BookASpaceMetrics) {
             )
 
         /** Why the database turned it away, as something to tag by, or null if it isn't one of those. */
-        private fun reasonOf(e: Throwable): String? =
-            generateSequence(e) { it.cause }.take(10).firstNotNullOfOrNull { cause ->
-                transient.entries.firstOrNull { cause.message?.contains(it.key, ignoreCase = true) == true }?.value
-            }
+        private fun reasonOf(e: Throwable): String? = generateSequence(e) { it.cause }.take(10).firstNotNullOfOrNull { cause ->
+            transient.entries.firstOrNull { cause.message?.contains(it.key, ignoreCase = true) == true }?.value
+        }
     }
 }

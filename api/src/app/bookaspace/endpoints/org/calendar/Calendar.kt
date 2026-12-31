@@ -5,9 +5,9 @@ package app.bookaspace.endpoints.org.calendar
 import app.bookaspace.json.InstantSerializer
 import app.bookaspace.tenants.CalendarConnection
 import app.bookaspace.tenants.CalendarConnectionStatus
-import java.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import java.time.Instant
 
 @Serializable
 class CalendarResponse(
@@ -22,21 +22,20 @@ class CalendarResponse(
     val serviceAccountEmail: String? = null,
 ) {
     companion object {
-        fun from(connection: CalendarConnection?, serviceAccountEmail: String?) =
-            CalendarResponse(
-                status =
-                    when (connection?.status) {
-                        CalendarConnectionStatus.Pending -> CalendarLinkStatus.Pending
-                        CalendarConnectionStatus.Active -> CalendarLinkStatus.Active
-                        CalendarConnectionStatus.Failed -> CalendarLinkStatus.Failed
-                        CalendarConnectionStatus.Disabled -> CalendarLinkStatus.Disabled
-                        null -> CalendarLinkStatus.None
-                    },
-                calendarId = connection?.calendarId,
-                lastError = if (connection?.status == CalendarConnectionStatus.Failed) connection.lastError else null,
-                verificationExpiresAt = if (connection?.status == CalendarConnectionStatus.Pending) connection.verificationExpiresAt else null,
-                serviceAccountEmail = serviceAccountEmail,
-            )
+        fun from(connection: CalendarConnection?, serviceAccountEmail: String?) = CalendarResponse(
+            status =
+            when (connection?.status) {
+                CalendarConnectionStatus.Pending -> CalendarLinkStatus.Pending
+                CalendarConnectionStatus.Active -> CalendarLinkStatus.Active
+                CalendarConnectionStatus.Failed -> CalendarLinkStatus.Failed
+                CalendarConnectionStatus.Disabled -> CalendarLinkStatus.Disabled
+                null -> CalendarLinkStatus.None
+            },
+            calendarId = connection?.calendarId,
+            lastError = if (connection?.status == CalendarConnectionStatus.Failed) connection.lastError else null,
+            verificationExpiresAt = if (connection?.status == CalendarConnectionStatus.Pending) connection.verificationExpiresAt else null,
+            serviceAccountEmail = serviceAccountEmail,
+        )
     }
 }
 

@@ -10,8 +10,8 @@ import io.ktor.server.routing.get
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
-import kotlin.time.Duration.Companion.seconds
 import org.slf4j.LoggerFactory
+import kotlin.time.Duration.Companion.seconds
 
 private val log = LoggerFactory.getLogger("app.bookaspace.health")
 

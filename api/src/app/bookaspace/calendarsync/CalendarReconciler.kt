@@ -6,8 +6,6 @@ import app.bookaspace.config.IsoDuration
 import app.bookaspace.data.Repositories
 import app.bookaspace.outbox.OutboxOptions
 import app.bookaspace.outbox.OutboxSignal
-import java.time.Clock
-import java.time.Duration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -15,6 +13,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import org.slf4j.LoggerFactory
+import java.time.Clock
+import java.time.Duration
 import kotlin.coroutines.coroutineContext
 
 /**

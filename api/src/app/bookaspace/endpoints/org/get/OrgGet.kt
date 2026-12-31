@@ -12,9 +12,9 @@ import app.bookaspace.tenancy.tenantRoutes
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
-import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import java.util.UUID
 
 @Serializable
 class OrgResponse(

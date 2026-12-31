@@ -29,8 +29,7 @@ object BookingRules {
      * Whether the member can change or cancel a booking: their own, those of somebody in their team, and any if they
      * are an admin.
      */
-    fun canManage(member: Member, bookedBy: Member?): Boolean =
-        member.isAdmin || bookedBy?.id == member.id || (member.teamId?.let { bookedBy?.teamId == it } ?: false)
+    fun canManage(member: Member, bookedBy: Member?): Boolean = member.isAdmin || bookedBy?.id == member.id || (member.teamId?.let { bookedBy?.teamId == it } ?: false)
 
     /**
      * Whether the time is on a slot, which is worked out in the organisation's time zone, not in whichever offset

@@ -1,10 +1,10 @@
 package app.bookaspace.data
 
 import app.bookaspace.testing.TestDatabase
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
 
 /** The migrations in `db/migration` and the table objects the code uses describe the same schema. */
 class SchemaTests {

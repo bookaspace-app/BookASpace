@@ -15,19 +15,6 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
-import java.net.URLEncoder
-import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.util.UUID
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -45,6 +32,19 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
+import java.net.URLEncoder
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Booking, changing and cancelling in an organisation, and looking at what has been booked. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -67,12 +67,11 @@ class TenantBookingsTests {
 
     private fun enc(time: OffsetDateTime): String = URLEncoder.encode(o(time), Charsets.UTF_8)
 
-    private fun slot(facilityId: UUID, start: OffsetDateTime, end: OffsetDateTime): JsonObject =
-        buildJsonObject {
-            put("facilityId", facilityId.toString())
-            put("startDateTime", o(start))
-            put("endDateTime", o(end))
-        }
+    private fun slot(facilityId: UUID, start: OffsetDateTime, end: OffsetDateTime): JsonObject = buildJsonObject {
+        put("facilityId", facilityId.toString())
+        put("startDateTime", o(start))
+        put("endDateTime", o(end))
+    }
 
     private fun book(
         facilityId: UUID,
@@ -84,14 +83,13 @@ class TenantBookingsTests {
         contactPhone: String? = null,
     ): String = make(title, description, contactName, contactPhone, listOf(slot(facilityId, start, end)))
 
-    private fun make(title: String?, description: String? = null, contactName: String? = null, contactPhone: String? = null, slots: List<JsonObject>): String =
-        buildJsonObject {
-            put("title", title)
-            put("description", description)
-            put("contactName", contactName)
-            put("contactPhone", contactPhone)
-            put("slots", buildJsonArray { slots.forEach { add(it) } })
-        }.toString()
+    private fun make(title: String?, description: String? = null, contactName: String? = null, contactPhone: String? = null, slots: List<JsonObject>): String = buildJsonObject {
+        put("title", title)
+        put("description", description)
+        put("contactName", contactName)
+        put("contactPhone", contactPhone)
+        put("slots", buildJsonArray { slots.forEach { add(it) } })
+    }.toString()
 
     private fun change(
         title: String? = null,
@@ -100,15 +98,14 @@ class TenantBookingsTests {
         contactPhone: String? = null,
         start: OffsetDateTime? = null,
         end: OffsetDateTime? = null,
-    ): String =
-        buildJsonObject {
-            put("title", title)
-            if (description != null) put("description", description)
-            if (contactName != null) put("contactName", contactName)
-            if (contactPhone != null) put("contactPhone", contactPhone)
-            if (start != null) put("startDateTime", o(start))
-            if (end != null) put("endDateTime", o(end))
-        }.toString()
+    ): String = buildJsonObject {
+        put("title", title)
+        if (description != null) put("description", description)
+        if (contactName != null) put("contactName", contactName)
+        if (contactPhone != null) put("contactPhone", contactPhone)
+        if (start != null) put("startDateTime", o(start))
+        if (end != null) put("endDateTime", o(end))
+    }.toString()
 
     private suspend fun bookAsync(client: HttpClient, slug: String, facilityId: UUID, start: OffsetDateTime, end: OffsetDateTime, title: String = "Lesson"): UUID {
         val response = client.postJson("/t/$slug/bookings", book(facilityId, start, end, title))
@@ -270,8 +267,7 @@ class TenantBookingsTests {
     fun `What is written on a booking is checked`() = runBlocking {
         val org = factory.createOrg()
         val hall = org.addFacility("Hall")
-        fun makeBody(title: String?, description: String? = null, contactName: String? = null, contactPhone: String? = null, slots: Int = 1) =
-            make(title, description, contactName, contactPhone, (0 until slots).map { slot(hall, at(10 + it, 9), at(10 + it, 10)) })
+        fun makeBody(title: String?, description: String? = null, contactName: String? = null, contactPhone: String? = null, slots: Int = 1) = make(title, description, contactName, contactPhone, (0 until slots).map { slot(hall, at(10 + it, 9), at(10 + it, 10)) })
 
         val responses = listOf(
             org.admin.postJson("/t/${org.slug}/bookings", makeBody(null)),

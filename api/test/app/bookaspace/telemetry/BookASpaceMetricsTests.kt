@@ -103,7 +103,10 @@ class BookASpaceMetricsTests {
     @Test
     fun `Gauges registered on the meter are read as an exporter reads them`() {
         val recorder = MetricsRecorder()
-        recorder.metrics.meter.gaugeBuilder("bookaspace.tenants").ofLongs().buildWithCallback { it.record(2, tags("status" to "Active")) ; it.record(1, tags("status" to "Suspended")) }
+        recorder.metrics.meter.gaugeBuilder("bookaspace.tenants").ofLongs().buildWithCallback {
+            it.record(2, tags("status" to "Active"))
+            it.record(1, tags("status" to "Suspended"))
+        }
         recorder.metrics.meter.gaugeBuilder("bookaspace.outbox.held").ofLongs().buildWithCallback { it.record(5) }
 
         assertEquals(mapOf("Active" to 2.0, "Suspended" to 1.0), recorder.observe("bookaspace.tenants", "status"))

@@ -8,15 +8,15 @@ import app.bookaspace.testing.assertStoredBookings
 import app.bookaspace.testing.deleteIt
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.AfterEach
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import org.junit.jupiter.api.AfterEach
 
 /** Cancelling a booking made through the phone number sign-in, which needs the `Booking` endpoints of the LegacyBookings slice. */
 class BookingCancelTests {

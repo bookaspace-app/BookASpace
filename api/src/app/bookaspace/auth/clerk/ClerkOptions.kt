@@ -1,7 +1,7 @@
 package app.bookaspace.auth.clerk
 
-import java.net.URI
 import kotlinx.serialization.Serializable
+import java.net.URI
 
 /**
  * The `clerk` section of the settings.

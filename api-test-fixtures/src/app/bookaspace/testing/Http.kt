@@ -10,23 +10,21 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import kotlin.test.fail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlin.test.fail
 
 /** `PostAsJsonAsync`: the body is JSON text. */
-suspend fun HttpClient.postJson(url: String, body: String): HttpResponse =
-    post(url) {
-        contentType(ContentType.Application.Json)
-        setBody(body)
-    }
+suspend fun HttpClient.postJson(url: String, body: String): HttpResponse = post(url) {
+    contentType(ContentType.Application.Json)
+    setBody(body)
+}
 
 /** `PutAsJsonAsync` */
-suspend fun HttpClient.putJson(url: String, body: String): HttpResponse =
-    put(url) {
-        contentType(ContentType.Application.Json)
-        setBody(body)
-    }
+suspend fun HttpClient.putJson(url: String, body: String): HttpResponse = put(url) {
+    contentType(ContentType.Application.Json)
+    setBody(body)
+}
 
 /** `DeleteAsync` */
 suspend fun HttpClient.deleteIt(url: String): HttpResponse = delete(url)

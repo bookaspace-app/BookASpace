@@ -14,11 +14,11 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
-import java.time.Clock
-import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.time.Clock
+import java.util.UUID
 
 /** The API with signing in with Clerk on, as well as the phone number the tests otherwise use. */
 class ClerkApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? = null) : DatabaseApiFactory(metrics, clock) {
@@ -37,8 +37,7 @@ class ClerkApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? = null) 
         return TestOrg(this, slug, id, founder)
     }
 
-    suspend fun accountIdOf(client: HttpClient): UUID =
-        UUID.fromString(Json.parseToJsonElement(client.get("/me").bodyAsText()).jsonObject.getValue("id").jsonPrimitive.content)
+    suspend fun accountIdOf(client: HttpClient): UUID = UUID.fromString(Json.parseToJsonElement(client.get("/me").bodyAsText()).jsonObject.getValue("id").jsonPrimitive.content)
 
     /** A client signed in with a token for the person. Closed with the factory. */
     fun clientSignedInAs(userId: String, email: String? = "someone@example.com", name: String? = "Some One"): HttpClient {

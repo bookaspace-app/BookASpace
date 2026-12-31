@@ -1,11 +1,11 @@
 package app.bookaspace.config
 
-import java.time.Duration
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import java.time.Duration
 
 /** A length of time as ISO 8601 writes it, such as `PT30S` or `P1D`. */
 object IsoDuration : KSerializer<Duration> {

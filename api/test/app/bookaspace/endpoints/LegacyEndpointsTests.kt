@@ -7,14 +7,14 @@ import app.bookaspace.testing.json
 import app.bookaspace.testing.postJson
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** The small endpoints of the phone number sign-in: `auth/me`, `roster` and `admin/users`, as someone who is signed in. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

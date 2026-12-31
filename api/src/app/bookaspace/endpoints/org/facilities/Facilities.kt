@@ -5,9 +5,9 @@ package app.bookaspace.endpoints.org.facilities
 import app.bookaspace.facilities.Facility
 import app.bookaspace.http.Rules
 import app.bookaspace.json.UuidSerializer
-import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import java.util.UUID
 
 @Serializable
 class FacilityResponse(
@@ -19,8 +19,7 @@ class FacilityResponse(
     val teamIds: List<UUID>,
 ) {
     companion object {
-        fun from(facility: Facility) =
-            FacilityResponse(facility.id, facility.name, facility.category, facility.isAvailableToAll, facility.teamIds.sortedBy { it.toString() })
+        fun from(facility: Facility) = FacilityResponse(facility.id, facility.name, facility.category, facility.isAvailableToAll, facility.teamIds.sortedBy { it.toString() })
     }
 }
 

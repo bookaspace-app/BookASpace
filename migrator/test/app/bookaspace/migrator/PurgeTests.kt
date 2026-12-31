@@ -11,8 +11,8 @@ import app.bookaspace.outbox.OutboxMessage
 import app.bookaspace.tenancy.PurgeOutcome
 import app.bookaspace.tenancy.TenantPurges
 import app.bookaspace.tenants.CalendarConnection
-import app.bookaspace.tenants.Tenants
 import app.bookaspace.tenants.TenantStatus
+import app.bookaspace.tenants.Tenants
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.TestOrg
 import app.bookaspace.testing.assertStatus
@@ -21,6 +21,16 @@ import app.bookaspace.testing.json
 import app.bookaspace.testing.postJson
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import org.jetbrains.exposed.v1.core.ColumnSet
+import org.jetbrains.exposed.v1.core.ForeignKeyConstraint
+import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.TestInstance
 import java.lang.reflect.Modifier
 import java.net.JarURLConnection
 import java.nio.file.Files
@@ -34,16 +44,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.JsonObject
-import org.jetbrains.exposed.v1.core.ColumnSet
-import org.jetbrains.exposed.v1.core.ForeignKeyConstraint
-import org.jetbrains.exposed.v1.core.JoinType
-import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.selectAll
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.TestInstance
 
 /** An organisation that was asked to be deleted being deleted for good, with everything of it and nothing of anybody else's. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -133,6 +133,7 @@ class PurgeTests {
                     val root = Path.of(url.toURI())
                     Files.walk(root).use { walk -> walk.filter { it.toString().endsWith(".class") }.forEach { names += "app.bookaspace." + root.relativize(it).toString().removeSuffix(".class").replace('/', '.') } }
                 }
+
                 "jar" -> (url.openConnection() as JarURLConnection).jarFile.entries().asSequence().map { it.name }.filter { it.startsWith("app/bookaspace/") && it.endsWith(".class") }
                     .forEach { names += it.removeSuffix(".class").replace('/', '.') }
             }
@@ -152,12 +153,11 @@ class PurgeTests {
         return table.foreignKeys.filter { it.targetTable !in seen }.firstNotNullOfOrNull { fk -> pathToTenants(fk.targetTable, seen + table)?.let { listOf(fk) + it } }
     }
 
-    private suspend fun rowsOf(table: Table, tenantId: UUID): Long =
-        factory.db.transaction {
-            var source: ColumnSet = table
-            for (fk in pathToTenants(table)!!) source = source.join(fk.targetTable, JoinType.INNER, fk.from.first(), fk.target.first())
-            source.selectAll().where { Tenants.id eq tenantId }.count()
-        }
+    private suspend fun rowsOf(table: Table, tenantId: UUID): Long = factory.db.transaction {
+        var source: ColumnSet = table
+        for (fk in pathToTenants(table)!!) source = source.join(fk.targetTable, JoinType.INNER, fk.from.first(), fk.target.first())
+        source.selectAll().where { Tenants.id eq tenantId }.count()
+    }
 
     private suspend fun allRowsOf(table: Table): Long = factory.db.transaction { table.selectAll().count() }
 

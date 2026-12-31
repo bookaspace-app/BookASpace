@@ -26,16 +26,14 @@ private val CurrentAccountKey = AttributeKey<CurrentAccount>("bookaspace.current
 private val TenantContextKey = AttributeKey<TenantContext>("bookaspace.tenant.context")
 
 /** Who is signed in, as an account, which is made the first time they are seen (one for the request). `get()` is null if they aren't signed in with Clerk. */
-fun ApplicationCall.currentAccount(core: CoreServices): CurrentAccount =
-    attributes.computeIfAbsent(CurrentAccountKey) { CurrentAccount(core.repos, core.metrics, core.clock, principal<Principal>()) }
+fun ApplicationCall.currentAccount(core: CoreServices): CurrentAccount = attributes.computeIfAbsent(CurrentAccountKey) { CurrentAccount(core.repos, core.metrics, core.clock, principal<Principal>()) }
 
 /** The organisation in the address and who in it is making the request, for a route in [tenantRoutes]. */
 val ApplicationCall.tenantContext: TenantContext
     get() = attributes.getOrNull(TenantContextKey) ?: error("The organisation is not known: the route has to be in tenantRoutes { }, which finds it before anything runs.")
 
 /** Whoever is making the request, as an account: for a route in [clerkRoutes], where there always is one. */
-suspend fun ApplicationCall.account(core: CoreServices): Account =
-    currentAccount(core).get() ?: error("There is no account: the route has to be in clerkRoutes { } and the account must not have been deleted.")
+suspend fun ApplicationCall.account(core: CoreServices): Account = currentAccount(core).get() ?: error("There is no account: the route has to be in clerkRoutes { } and the account must not have been deleted.")
 
 /** Whether somebody can use an organisation, as [tenantAccess] finds it. */
 sealed interface TenantAccessResult {
@@ -55,11 +53,15 @@ suspend fun CoreServices.tenantAccess(account: Account, slug: String?): TenantAc
 
     return when {
         tenant == null || member == null || member.status == MemberStatus.Removed -> TenantAccessResult.NotFound
+
         member.status == MemberStatus.Pending -> TenantAccessResult.Refused("Waiting for approval", "An admin has to let you in first.", "pending")
+
         member.status == MemberStatus.Active && tenant.status == TenantStatus.PendingDeletion ->
             TenantAccessResult.Refused("Scheduled for deletion", "An admin asked for this organisation to be deleted, and it can be restored until then.", "pending-deletion")
+
         member.status != MemberStatus.Active || tenant.status != TenantStatus.Active ->
             TenantAccessResult.Refused("Not available", "This organisation is not available.", "unavailable")
+
         else -> TenantAccessResult.Granted(TenantContext(tenant, member, account))
     }
 }
@@ -120,13 +122,12 @@ fun Route.clerkRoutes(core: CoreServices, build: Route.() -> Unit) {
  * The routes of an organisation, at `/t/{slug}/…`: Clerk, and [TenantAccess] before anything (the organisation and its active member are in [tenantRoutes]'s
  * [tenantContext]). In [adminOnly] only admins get in. Only there when Clerk is turned on.
  */
-fun Route.tenantRoutes(core: CoreServices, build: Route.() -> Unit) =
-    clerkRoutes(core) {
-        route("/t/{slug}") {
-            install(TenantAccess) { this.core = core }
-            build()
-        }
+fun Route.tenantRoutes(core: CoreServices, build: Route.() -> Unit) = clerkRoutes(core) {
+    route("/t/{slug}") {
+        install(TenantAccess) { this.core = core }
+        build()
     }
+}
 
 /** What only an admin of the organisation can do, in [tenantRoutes]. */
 fun Route.adminOnly(build: Route.() -> Unit): Route {

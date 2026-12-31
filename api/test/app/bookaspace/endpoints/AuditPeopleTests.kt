@@ -10,10 +10,6 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
-import java.util.UUID
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -23,6 +19,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /** What is written down of people: an organisation being made, and them joining, being let in, changed and removed. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -40,8 +40,7 @@ class AuditPeopleTests {
 
     private fun actions(entries: List<JsonElement>): List<String> = entries.map { it.jsonObject.getValue("action").jsonPrimitive.content }
 
-    private fun nameOf(entry: JsonElement, property: String): String? =
-        entry.jsonObject.getValue(property).let { if (it is JsonObject) it.getValue("displayName").jsonPrimitive.content else null }
+    private fun nameOf(entry: JsonElement, property: String): String? = entry.jsonObject.getValue(property).let { if (it is JsonObject) it.getValue("displayName").jsonPrimitive.content else null }
 
     private fun targetName(entry: JsonElement): String? = nameOf(entry, "target")
 
@@ -93,9 +92,18 @@ class AuditPeopleTests {
         val (_, joiner) = join(org, "Joiner Name")
 
         change(org, joiner).assertStatus(HttpStatusCode.OK)
-        change(org, joiner) { it["role"] = "Admin"; it["teamId"] = team.toString() }.assertStatus(HttpStatusCode.OK)
-        change(org, joiner) { it["displayName"] = "New Name"; it["notificationScope"] = "All" }.assertStatus(HttpStatusCode.OK)
-        change(org, joiner) { it["role"] = "Member"; it["membership"] = "Removed" }.assertStatus(HttpStatusCode.OK)
+        change(org, joiner) {
+            it["role"] = "Admin"
+            it["teamId"] = team.toString()
+        }.assertStatus(HttpStatusCode.OK)
+        change(org, joiner) {
+            it["displayName"] = "New Name"
+            it["notificationScope"] = "All"
+        }.assertStatus(HttpStatusCode.OK)
+        change(org, joiner) {
+            it["role"] = "Member"
+            it["membership"] = "Removed"
+        }.assertStatus(HttpStatusCode.OK)
         change(org, joiner).assertStatus(HttpStatusCode.OK)
 
         val entries = auditOf(org.admin, org.slug)

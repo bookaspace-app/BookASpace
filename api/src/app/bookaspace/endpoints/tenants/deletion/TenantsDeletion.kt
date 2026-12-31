@@ -4,8 +4,8 @@ package app.bookaspace.endpoints.tenants.deletion
 
 import app.bookaspace.app.CoreServices
 import app.bookaspace.http.Invalid
-import app.bookaspace.http.Refusal
 import app.bookaspace.http.ProblemError
+import app.bookaspace.http.Refusal
 import app.bookaspace.http.postJson
 import app.bookaspace.json.InstantSerializer
 import app.bookaspace.tenancy.DeletionOutcome
@@ -16,9 +16,9 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
-import java.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import java.time.Instant
 
 @Serializable
 class DeletionPostRequest(

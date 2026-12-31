@@ -1,25 +1,25 @@
 package app.bookaspace.endpoints.tenants.post
 
-import app.bookaspace.data.isDuplicate
 import app.bookaspace.app.CoreServices
+import app.bookaspace.data.isDuplicate
+import app.bookaspace.http.RateLimitPolicies
 import app.bookaspace.http.Refusal
+import app.bookaspace.http.Rules
 import app.bookaspace.http.postJson
+import app.bookaspace.members.Member
+import app.bookaspace.members.MemberRole
 import app.bookaspace.ratelimiting.limited
+import app.bookaspace.tenancy.CALLING_CODE
+import app.bookaspace.tenancy.Slugs
+import app.bookaspace.tenancy.TimeZones
 import app.bookaspace.tenancy.clerkRoutes
 import app.bookaspace.tenancy.currentAccount
+import app.bookaspace.tenants.Tenant
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
-import app.bookaspace.http.RateLimitPolicies
-import app.bookaspace.http.Rules
-import app.bookaspace.members.Member
-import app.bookaspace.members.MemberRole
-import app.bookaspace.tenants.Tenant
-import app.bookaspace.tenancy.Slugs
-import app.bookaspace.tenancy.CALLING_CODE
-import app.bookaspace.tenancy.TimeZones
-import java.util.UUID
 import kotlinx.serialization.Serializable
+import java.util.UUID
 
 @Serializable
 class Request(

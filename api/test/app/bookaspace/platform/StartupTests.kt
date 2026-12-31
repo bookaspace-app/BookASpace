@@ -6,10 +6,10 @@ import app.bookaspace.testing.TestDatabase
 import app.bookaspace.testing.assertStatus
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
 
 /**
  * A version whose schema hasn't been applied yet has to fail to start, so a deploy that is waiting on

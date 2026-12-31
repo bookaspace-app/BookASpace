@@ -4,7 +4,6 @@ import app.bookaspace.data.PhoneNumbers
 import app.bookaspace.data.Repositories
 import app.bookaspace.data.TenantTimeZone
 import app.bookaspace.json.AppJson
-import kotlinx.serialization.json.encodeToJsonElement
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.members.NotificationScope
@@ -20,8 +19,6 @@ import app.bookaspace.telegram.TelegramBotClient
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
 import app.bookaspace.tenants.TenantStatus
-import java.util.UUID
-import java.util.concurrent.ConcurrentLinkedQueue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -30,11 +27,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.encodeToJsonElement
 import org.slf4j.LoggerFactory
+import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
 
 /** More than one send failed: what each of them was (`AggregateException`). */
-class AggregateException(val failures: List<Exception>) :
-    Exception("One or more errors occurred. (${failures.joinToString(") (") { it.message ?: "" }})", failures.firstOrNull())
+class AggregateException(val failures: List<Exception>) : Exception("One or more errors occurred. (${failures.joinToString(") (") { it.message ?: "" }})", failures.firstOrNull())
 
 /**
  * Tells people on Telegram that bookings were made, changed or cancelled: the booker, and whoever has
@@ -124,8 +123,7 @@ class TelegramBookingNotifier(
     }
 
     /** The chat the member is told in: the one their account has linked, or else the one their phone number was linked to. */
-    private fun chatOf(member: Member, linked: Map<UUID, String>): String? =
-        member.accountId?.let { linked[it] } ?: member.legacyTelegramChatId?.takeIf { it.isNotBlank() }
+    private fun chatOf(member: Member, linked: Map<UUID, String>): String? = member.accountId?.let { linked[it] } ?: member.legacyTelegramChatId?.takeIf { it.isNotBlank() }
 
     /** Whether the member's account belongs to more than one organisation, so they are told which one a booking is in. */
     private suspend fun inSeveralOrganizations(member: Member): Boolean {
@@ -193,14 +191,13 @@ class TelegramBookingNotifier(
         metrics.telegramMessages.add(1, tags("result" to "failed"))
     }
 
-    private fun parse(message: OutboxMessage): TelegramBookingPayload =
-        try {
-            AppJson.decodeFromString<TelegramBookingPayload?>(message.payloadText) ?: throw OutboxPermanentFailureException("The message is empty.")
-        } catch (e: SerializationException) {
-            throw OutboxPermanentFailureException("The message could not be read.", e)
-        } catch (e: IllegalArgumentException) {
-            throw OutboxPermanentFailureException("The message could not be read.", e)
-        }
+    private fun parse(message: OutboxMessage): TelegramBookingPayload = try {
+        AppJson.decodeFromString<TelegramBookingPayload?>(message.payloadText) ?: throw OutboxPermanentFailureException("The message is empty.")
+    } catch (e: SerializationException) {
+        throw OutboxPermanentFailureException("The message could not be read.", e)
+    } catch (e: IllegalArgumentException) {
+        throw OutboxPermanentFailureException("The message could not be read.", e)
+    }
 
     companion object {
         const val MESSAGE_TYPE = TelegramBookingPayload.TYPE

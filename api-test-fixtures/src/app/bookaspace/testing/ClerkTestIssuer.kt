@@ -1,6 +1,9 @@
 package app.bookaspace.testing
 
 import com.sun.net.httpserver.HttpServer
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.security.KeyPair
@@ -12,9 +15,6 @@ import java.time.Instant
 import java.util.Base64
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 /** What a token is signed with, when that isn't Clerk's key. */
 sealed interface SigningKey {
@@ -123,15 +123,18 @@ class ClerkTestIssuer : AutoCloseable {
         val signature: ByteArray =
             when {
                 algorithm == "none" -> ByteArray(0)
+
                 key is SigningKey.Secret -> Mac.getInstance("HmacSHA256").run {
                     init(SecretKeySpec(key.bytes, "HmacSHA256"))
                     doFinal(signed.toByteArray())
                 }
+
                 key is SigningKey.Rsa -> Signature.getInstance(if (algorithm == "RS512") "SHA512withRSA" else "SHA256withRSA").run {
                     initSign(key.pair.private)
                     update(signed.toByteArray())
                     sign()
                 }
+
                 else -> error("No key")
             }
 
@@ -139,8 +142,7 @@ class ClerkTestIssuer : AutoCloseable {
     }
 
     /** The access token Clerk gives an AI assistant that somebody let act for them: it has nobody's name or email in it, and says which address it is for. */
-    fun accessToken(userId: String, audience: String? = MCP_URL, validFor: Duration? = null, signWith: SigningKey? = null, issuer: String = ISSUER): String =
-        token(userId, email = null, name = null, authorizedParty = null, issuer = issuer, validFor = validFor, signWith = signWith, type = "at+jwt", audience = audience)
+    fun accessToken(userId: String, audience: String? = MCP_URL, validFor: Duration? = null, signWith: SigningKey? = null, issuer: String = ISSUER): String = token(userId, email = null, name = null, authorizedParty = null, issuer = issuer, validFor = validFor, signWith = signWith, type = "at+jwt", audience = audience)
 
     companion object {
         /** The address assistants connect to, as it is registered with Clerk. The host is the one the tests reach the API at. */

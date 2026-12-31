@@ -27,30 +27,29 @@ internal object HttpClients {
         encodeDefaults = true
     }
 
-    fun create(engine: HttpClientEngine?, openTelemetry: OpenTelemetry? = null): HttpClient =
-        if (engine != null) {
-            HttpClient(engine) {
-                expectSuccess = false
-                telemetry(openTelemetry)
-                install(ContentNegotiation) { json(json) }
+    fun create(engine: HttpClientEngine?, openTelemetry: OpenTelemetry? = null): HttpClient = if (engine != null) {
+        HttpClient(engine) {
+            expectSuccess = false
+            telemetry(openTelemetry)
+            install(ContentNegotiation) { json(json) }
+        }
+    } else {
+        HttpClient(CIO) {
+            expectSuccess = false
+            telemetry(openTelemetry)
+            install(ContentNegotiation) { json(json) }
+            install(HttpTimeout) {
+                requestTimeoutMillis = 30_000
+                connectTimeoutMillis = 10_000
             }
-        } else {
-            HttpClient(CIO) {
-                expectSuccess = false
-                telemetry(openTelemetry)
-                install(ContentNegotiation) { json(json) }
-                install(HttpTimeout) {
-                    requestTimeoutMillis = 30_000
-                    connectTimeoutMillis = 10_000
-                }
-                install(HttpRequestRetry) {
-                    maxRetries = 3
-                    retryOnServerErrors(maxRetries = 3)
-                    retryOnException(maxRetries = 3, retryOnTimeout = true)
-                    exponentialDelay()
-                }
+            install(HttpRequestRetry) {
+                maxRetries = 3
+                retryOnServerErrors(maxRetries = 3)
+                retryOnException(maxRetries = 3, retryOnTimeout = true)
+                exponentialDelay()
             }
         }
+    }
 
     private fun HttpClientConfig<*>.telemetry(openTelemetry: OpenTelemetry?) {
         if (openTelemetry == null) return

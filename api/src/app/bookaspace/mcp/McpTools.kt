@@ -32,8 +32,7 @@ private const val INSTRUCTIONS =
 private val readOnly = ToolAnnotations(readOnlyHint = true, openWorldHint = false)
 
 /** Something that changes what is booked. */
-private fun writes(destructive: Boolean, idempotent: Boolean) =
-    ToolAnnotations(readOnlyHint = false, destructiveHint = destructive, idempotentHint = idempotent, openWorldHint = false)
+private fun writes(destructive: Boolean, idempotent: Boolean) = ToolAnnotations(readOnlyHint = false, destructiveHint = destructive, idempotentHint = idempotent, openWorldHint = false)
 
 /**
  * The tools an AI assistant is given: what a member does day to day, which is to see what can be booked and what is, and to book, change and cancel. Running an
@@ -44,14 +43,13 @@ private fun writes(destructive: Boolean, idempotent: Boolean) =
  *
  * @param account Who is asking, who has been let in by the time a tool runs.
  */
-internal fun mcpServer(core: CoreServices, account: suspend () -> Account): Server =
-    Server(
-        Implementation(name = "bookaspace", version = "1.0.0", title = "BookASpace"),
-        ServerOptions(ServerCapabilities(tools = ServerCapabilities.Tools(listChanged = false))),
-        INSTRUCTIONS,
-    ) {
-        with(Tools(this, core, account)) { bookingTools() }
-    }
+internal fun mcpServer(core: CoreServices, account: suspend () -> Account): Server = Server(
+    Implementation(name = "bookaspace", version = "1.0.0", title = "BookASpace"),
+    ServerOptions(ServerCapabilities(tools = ServerCapabilities.Tools(listChanged = false))),
+    INSTRUCTIONS,
+) {
+    with(Tools(this, core, account)) { bookingTools() }
+}
 
 private fun Tools.bookingTools() {
     tool<NoArguments, Organizations>(

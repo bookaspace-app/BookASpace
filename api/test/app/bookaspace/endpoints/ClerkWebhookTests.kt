@@ -22,6 +22,13 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.withCharset
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.TestInstance
 import java.net.URLEncoder
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -31,13 +38,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.TestInstance
 
 /** What happens to an account when Clerk says it was deleted. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -53,12 +53,11 @@ class ClerkWebhookTests {
         body: String,
         headers: Map<String, String>? = null,
         on: DatabaseApiFactory = factory,
-    ): HttpResponse =
-        on.createClient().post("/webhooks/clerk") {
-            contentType(ContentType.Application.Json.withCharset(Charsets.UTF_8))
-            for ((name, value) in headers ?: ClerkTestIssuer.webhookHeaders("msg_${UUID.randomUUID().toString().replace("-", "")}", body)) header(name, value)
-            setBody(body)
-        }
+    ): HttpResponse = on.createClient().post("/webhooks/clerk") {
+        contentType(ContentType.Application.Json.withCharset(Charsets.UTF_8))
+        for ((name, value) in headers ?: ClerkTestIssuer.webhookHeaders("msg_${UUID.randomUUID().toString().replace("-", "")}", body)) header(name, value)
+        setBody(body)
+    }
 
     private suspend fun account(clerkUserId: String): Account = factory.repos.accounts.findByClerkUserId(clerkUserId)!!
 

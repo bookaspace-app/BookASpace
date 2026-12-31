@@ -3,10 +3,10 @@ package app.bookaspace.endpoints.org.teams
 import app.bookaspace.app.CoreServices
 import app.bookaspace.data.isDuplicate
 import app.bookaspace.http.Refusal
+import app.bookaspace.http.Rules
 import app.bookaspace.http.postJson
 import app.bookaspace.http.putJson
 import app.bookaspace.http.uuid
-import app.bookaspace.http.Rules
 import app.bookaspace.tenancy.adminOnly
 import app.bookaspace.tenancy.tenantContext
 import app.bookaspace.tenancy.tenantRoutes
@@ -87,8 +87,10 @@ fun Route.teamsRoutes(core: CoreServices) {
 
                 when (outcome) {
                     DeleteOutcome.NotFound -> call.respond(HttpStatusCode.NotFound)
+
                     DeleteOutcome.InUse ->
                         throw Refusal(409, "team-in-use", "Move the people in it to another team first, and a team that bookings were made for can't be deleted.")
+
                     DeleteOutcome.Deleted -> call.respond(HttpStatusCode.NoContent)
                 }
             }

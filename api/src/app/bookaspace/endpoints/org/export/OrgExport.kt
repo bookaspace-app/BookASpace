@@ -21,10 +21,10 @@ import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
-import java.time.Instant
-import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import java.time.Instant
+import java.util.UUID
 
 @Serializable
 class ExportResponse(
@@ -93,12 +93,11 @@ class BookingData(
 ) {
     companion object {
         /** The one place that says where `updatedByMemberId` and `cancelledByMemberId` come from. */
-        fun of(b: Booking) =
-            BookingData(
-                id = b.id, facilityId = b.facilityId, start = b.startsAt, end = b.endsAt, title = b.title, description = b.description, contactName = b.contactName,
-                contactPhone = b.contactPhone, bookedByMemberId = b.bookedByMemberId, updatedByMemberId = b.updatedByMemberId, teamId = b.teamId, batchId = b.batchId,
-                revision = b.revision, createdAt = b.createdAt, updatedAt = b.updatedAt, cancelledAt = b.cancelledAt, cancelledByMemberId = b.cancelledByMemberId,
-            )
+        fun of(b: Booking) = BookingData(
+            id = b.id, facilityId = b.facilityId, start = b.startsAt, end = b.endsAt, title = b.title, description = b.description, contactName = b.contactName,
+            contactPhone = b.contactPhone, bookedByMemberId = b.bookedByMemberId, updatedByMemberId = b.updatedByMemberId, teamId = b.teamId, batchId = b.batchId,
+            revision = b.revision, createdAt = b.createdAt, updatedAt = b.updatedAt, cancelledAt = b.cancelledAt, cancelledByMemberId = b.cancelledByMemberId,
+        )
     }
 }
 
@@ -153,15 +152,21 @@ fun Route.orgExportRoutes(core: CoreServices) {
                         ExportResponse(
                             generatedAt = core.clock.instant(),
                             organization =
-                                OrganizationData(
-                                    tenant.slug, tenant.name, tenant.timeZone, tenant.defaultCountryCode, tenant.slotMinutes, tenant.requiresApproval, tenant.createdAt,
-                                ),
+                            OrganizationData(
+                                tenant.slug,
+                                tenant.name,
+                                tenant.timeZone,
+                                tenant.defaultCountryCode,
+                                tenant.slotMinutes,
+                                tenant.requiresApproval,
+                                tenant.createdAt,
+                            ),
                             teams = teams.map { TeamData(it.id, it.name) },
                             facilities = facilities.map { FacilityData(it.id, it.name, it.category, it.isAvailableToAll, it.teamIds.toList()) },
                             members =
-                                members.map {
-                                    MemberData(it.id, it.displayName, it.phone, it.teamId, it.role, it.status, it.notificationScope, it.accountId != null, it.createdAt)
-                                },
+                            members.map {
+                                MemberData(it.id, it.displayName, it.phone, it.teamId, it.role, it.status, it.notificationScope, it.accountId != null, it.createdAt)
+                            },
                             bookings = bookings.map(BookingData::of),
                             invites = invites.map { it.toData() },
                             history = history.map { it.toData() },

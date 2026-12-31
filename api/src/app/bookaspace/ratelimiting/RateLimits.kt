@@ -35,8 +35,11 @@ fun Application.installRateLimits(core: CoreServices) {
                 val (permits, window) = limit
                 if (core.settings.rateLimits) rateLimiter(permits, window) else rateLimiter { _, _ -> RateLimiter.Unlimited }
                 requestKey { call ->
-                    if (policy == RateLimitPolicies.WEBHOOK) call.request.origin.remoteAddress
-                    else call.principal<Principal>()?.claim("sub")?.takeIf { it.isNotEmpty() }?.let { "user:$it" } ?: "ip:${call.request.origin.remoteAddress}"
+                    if (policy == RateLimitPolicies.WEBHOOK) {
+                        call.request.origin.remoteAddress
+                    } else {
+                        call.principal<Principal>()?.claim("sub")?.takeIf { it.isNotEmpty() }?.let { "user:$it" } ?: "ip:${call.request.origin.remoteAddress}"
+                    }
                 }
                 modifyResponse { call, state ->
                     if (state is RateLimiter.State.Exhausted) {

@@ -7,15 +7,9 @@ import app.bookaspace.config.DatabaseSettings
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.testing.MetricsRecorder
 import app.bookaspace.testing.TestDatabase
-import java.util.UUID
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
@@ -26,6 +20,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** What `transaction { }` does with its connection, from inside it and from other coroutines. */
 class TransactionTests {
@@ -66,7 +66,12 @@ class TransactionTests {
         withDatabase { db, _ ->
             assertEquals(42, db.transaction { 42 })
 
-            val failure = assertFailsWith<NoSuchElementException> { db.transaction { db.addAccount(); throw NoSuchElementException("not found") } }
+            val failure = assertFailsWith<NoSuchElementException> {
+                db.transaction {
+                    db.addAccount()
+                    throw NoSuchElementException("not found")
+                }
+            }
 
             assertEquals("not found", failure.message)
             assertEquals(0, db.accountCount())
@@ -160,7 +165,12 @@ class TransactionTests {
         withDatabase(maxPool = 2) { db, _ ->
             repeat(15) { i ->
                 if (i % 3 == 0) {
-                    assertFailsWith<IllegalStateException> { db.transaction { db.addAccount(); error("fails") } }
+                    assertFailsWith<IllegalStateException> {
+                        db.transaction {
+                            db.addAccount()
+                            error("fails")
+                        }
+                    }
                 } else {
                     db.transaction { db.addAccount() }
                 }
@@ -189,7 +199,12 @@ class TransactionTests {
             assertEquals(1, db.accountCount())
 
             calls = 0
-            assertFailsWith<NoSuchElementException> { db.transaction(retry = true) { calls++; throw NoSuchElementException() } }
+            assertFailsWith<NoSuchElementException> {
+                db.transaction(retry = true) {
+                    calls++
+                    throw NoSuchElementException()
+                }
+            }
             assertEquals(1, calls)
 
             assertFailsWith<IllegalArgumentException> { db.transaction { db.transaction(retry = true) { 1 } } }

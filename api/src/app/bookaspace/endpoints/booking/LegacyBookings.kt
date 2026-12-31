@@ -2,22 +2,22 @@
 
 package app.bookaspace.endpoints.booking
 
-import app.bookaspace.data.PhoneNumbers
-import app.bookaspace.data.TenantTimeZone
 import app.bookaspace.bookings.Booking
 import app.bookaspace.bookings.NO_TIME
+import app.bookaspace.data.PhoneNumbers
+import app.bookaspace.data.TenantTimeZone
 import app.bookaspace.facilities.Facility
 import app.bookaspace.json.OffsetDateTimeSerializer
-import app.bookaspace.legacy.PhoneUser
 import app.bookaspace.json.UuidSerializer
+import app.bookaspace.legacy.PhoneUser
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.tenants.Team
 import app.bookaspace.tenants.Tenant
-import java.time.OffsetDateTime
-import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import java.time.OffsetDateTime
+import java.util.UUID
 
 /** A booking, as the phone number sign-in's endpoints show it: the facility by name, the booker by phone number, the times in the organisation's time zone. */
 @Serializable
@@ -85,8 +85,7 @@ internal class PhoneDirectory(val tenant: Tenant, val facilities: List<Facility>
     private val currentByPhone = current.filter { it.phone != null }.associateBy { it.phone!! }
 
     /** The member with the phone number, who has not left: not being one is a server error. */
-    fun memberByPhone(phone: String?): Member =
-        PhoneNumbers.toStored(phone)?.let { currentByPhone[it] } ?: throw IllegalStateException("'$phone' is not a member.")
+    fun memberByPhone(phone: String?): Member = PhoneNumbers.toStored(phone)?.let { currentByPhone[it] } ?: throw IllegalStateException("'$phone' is not a member.")
 
     fun currentMember(id: UUID): Member? = memberIds[id]?.takeIf { it.status != MemberStatus.Removed }
 
@@ -95,32 +94,29 @@ internal class PhoneDirectory(val tenant: Tenant, val facilities: List<Facility>
 
     fun user(member: Member?): PhoneUser? = member?.let { PhoneUser.of(it, teamNames) }
 
-    fun booking(booking: Booking): PhoneBooking =
-        PhoneBooking(
-            startDateTime = booking.startsAt.atZone(zone).toOffsetDateTime(),
-            endDateTime = booking.endsAt.atZone(zone).toOffsetDateTime(),
-            title = booking.title,
-            description = booking.description,
-            contactName = booking.contactName,
-            contactPhone = booking.contactPhone,
-            facilityName = facilityNames[booking.facilityId],
-            userPhone = bookerPhone(booking),
-            id = booking.id,
-        )
+    fun booking(booking: Booking): PhoneBooking = PhoneBooking(
+        startDateTime = booking.startsAt.atZone(zone).toOffsetDateTime(),
+        endDateTime = booking.endsAt.atZone(zone).toOffsetDateTime(),
+        title = booking.title,
+        description = booking.description,
+        contactName = booking.contactName,
+        contactPhone = booking.contactPhone,
+        facilityName = facilityNames[booking.facilityId],
+        userPhone = bookerPhone(booking),
+        id = booking.id,
+    )
 
-    fun bookingWithUser(booking: Booking): PhoneBookingWithUser =
-        PhoneBookingWithUser(
-            id = booking.id,
-            facilityName = facilityNames[booking.facilityId],
-            title = booking.title,
-            description = booking.description,
-            contactName = booking.contactName,
-            contactPhone = booking.contactPhone,
-            startDateTime = booking.startsAt.atZone(zone).toOffsetDateTime(),
-            endDateTime = booking.endsAt.atZone(zone).toOffsetDateTime(),
-            user = user(memberIds[booking.bookedByMemberId]?.phone?.let(currentByPhone::get)),
-        )
+    fun bookingWithUser(booking: Booking): PhoneBookingWithUser = PhoneBookingWithUser(
+        id = booking.id,
+        facilityName = facilityNames[booking.facilityId],
+        title = booking.title,
+        description = booking.description,
+        contactName = booking.contactName,
+        contactPhone = booking.contactPhone,
+        startDateTime = booking.startsAt.atZone(zone).toOffsetDateTime(),
+        endDateTime = booking.endsAt.atZone(zone).toOffsetDateTime(),
+        user = user(memberIds[booking.bookedByMemberId]?.phone?.let(currentByPhone::get)),
+    )
 
-    fun facility(facility: Facility): PhoneFacility =
-        PhoneFacility(facility.name, facility.category, if (facility.isAvailableToAll) listOf("All") else facility.teamIds.mapNotNull(teamNames::get).sorted())
+    fun facility(facility: Facility): PhoneFacility = PhoneFacility(facility.name, facility.category, if (facility.isAvailableToAll) listOf("All") else facility.teamIds.mapNotNull(teamNames::get).sorted())
 }

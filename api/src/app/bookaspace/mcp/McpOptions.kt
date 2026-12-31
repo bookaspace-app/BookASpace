@@ -1,7 +1,7 @@
 package app.bookaspace.mcp
 
-import java.net.URI
 import kotlinx.serialization.Serializable
+import java.net.URI
 
 /**
  * The `mcp` section of the settings.

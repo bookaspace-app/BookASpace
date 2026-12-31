@@ -8,8 +8,6 @@ import app.bookaspace.facilities.Facilities
 import app.bookaspace.members.Members
 import app.bookaspace.tenants.Teams
 import app.bookaspace.tenants.Tenants
-import java.time.Instant
-import java.util.UUID
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ReferenceOption
@@ -17,14 +15,14 @@ import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
-import org.jetbrains.exposed.v1.core.java.javaUUID
 import org.jetbrains.exposed.v1.core.count
+import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.java.javaUUID
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.notInList
@@ -36,6 +34,8 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
+import java.time.Instant
+import java.util.UUID
 
 /** A facility booked for a time. The `bookings` table. */
 object Bookings : UUIDTable("bookings") {
@@ -124,12 +124,10 @@ data class BookingCalendarEvent(val bookingId: UUID, val calendarId: String, val
 
 /** The bookings package. Aggregate root: [Booking]. */
 class BookingRepository(private val db: Database) {
-    suspend fun find(tenantId: UUID, id: UUID): Booking? =
-        db.transaction { Bookings.selectAll().where { (Bookings.tenantId eq tenantId) and (Bookings.id eq id) }.firstOrNull()?.toBooking() }
+    suspend fun find(tenantId: UUID, id: UUID): Booking? = db.transaction { Bookings.selectAll().where { (Bookings.tenantId eq tenantId) and (Bookings.id eq id) }.firstOrNull()?.toBooking() }
 
     /** The booking, held until the transaction ends. */
-    suspend fun findForUpdate(tenantId: UUID, id: UUID): Booking? =
-        db.transaction { Bookings.selectAll().where { (Bookings.tenantId eq tenantId) and (Bookings.id eq id) }.forUpdate().firstOrNull()?.toBooking() }
+    suspend fun findForUpdate(tenantId: UUID, id: UUID): Booking? = db.transaction { Bookings.selectAll().where { (Bookings.tenantId eq tenantId) and (Bookings.id eq id) }.forUpdate().firstOrNull()?.toBooking() }
 
     /**
      * The bookings that are not cancelled, by when they start. Only those that take any of the time from [from] to [to] when those are given, only those of
@@ -142,71 +140,62 @@ class BookingRepository(private val db: Database) {
         facilityId: UUID? = null,
         bookedByMemberId: UUID? = null,
         limit: Int? = null,
-    ): List<Booking> =
-        db.transaction {
-            val query =
-                Bookings.selectAll()
-                    .where {
-                        (Bookings.tenantId eq tenantId) and Bookings.cancelledAt.isNull() and
-                            (if (facilityId == null) Op.TRUE else Bookings.facilityId eq facilityId) and
-                            (if (bookedByMemberId == null) Op.TRUE else Bookings.bookedByMemberId eq bookedByMemberId) and
-                            (if (to == null) Op.TRUE else Bookings.startsAt less to) and (if (from == null) Op.TRUE else Bookings.endsAt greater from)
-                    }
-                    .orderBy(Bookings.startsAt to SortOrder.ASC, Bookings.id to SortOrder.ASC)
-            (if (limit == null) query else query.limit(limit)).map { it.toBooking() }
-        }
+    ): List<Booking> = db.transaction {
+        val query =
+            Bookings.selectAll()
+                .where {
+                    (Bookings.tenantId eq tenantId) and Bookings.cancelledAt.isNull() and
+                        (if (facilityId == null) Op.TRUE else Bookings.facilityId eq facilityId) and
+                        (if (bookedByMemberId == null) Op.TRUE else Bookings.bookedByMemberId eq bookedByMemberId) and
+                        (if (to == null) Op.TRUE else Bookings.startsAt less to) and (if (from == null) Op.TRUE else Bookings.endsAt greater from)
+                }
+                .orderBy(Bookings.startsAt to SortOrder.ASC, Bookings.id to SortOrder.ASC)
+        (if (limit == null) query else query.limit(limit)).map { it.toBooking() }
+    }
 
     /** What the members made, cancelled or not, by when it starts. */
-    suspend fun bookedBy(memberIds: Collection<UUID>): List<Booking> =
-        db.transaction {
-            if (memberIds.isEmpty()) emptyList() else Bookings.selectAll().where { Bookings.bookedByMemberId inList memberIds }.orderBy(Bookings.startsAt).map { it.toBooking() }
-        }
+    suspend fun bookedBy(memberIds: Collection<UUID>): List<Booking> = db.transaction {
+        if (memberIds.isEmpty()) emptyList() else Bookings.selectAll().where { Bookings.bookedByMemberId inList memberIds }.orderBy(Bookings.startsAt).map { it.toBooking() }
+    }
 
     /** What others made and the members changed or cancelled, by when it starts. */
-    suspend fun changedByOthers(memberIds: Collection<UUID>): List<Booking> =
-        db.transaction {
-            if (memberIds.isEmpty()) return@transaction emptyList()
-            Bookings.selectAll()
-                .where { (Bookings.bookedByMemberId notInList memberIds) and ((Bookings.cancelledByMemberId inList memberIds) or (Bookings.updatedByMemberId inList memberIds)) }
-                .orderBy(Bookings.startsAt)
-                .map { it.toBooking() }
-        }
+    suspend fun changedByOthers(memberIds: Collection<UUID>): List<Booking> = db.transaction {
+        if (memberIds.isEmpty()) return@transaction emptyList()
+        Bookings.selectAll()
+            .where { (Bookings.bookedByMemberId notInList memberIds) and ((Bookings.cancelledByMemberId inList memberIds) or (Bookings.updatedByMemberId inList memberIds)) }
+            .orderBy(Bookings.startsAt)
+            .map { it.toBooking() }
+    }
 
     /**
      * The bookings that are not cancelled and take any of the time from [from] to [to] of the facility. With [forUpdate] they are held until the
      * transaction ends: call it after locking the facility, so what is found can't change before the new booking is saved.
      */
-    suspend fun overlapping(tenantId: UUID, facilityId: UUID, from: Instant, to: Instant, excluding: UUID? = null, forUpdate: Boolean = false): List<Booking> =
-        db.transaction {
-            val query =
-                Bookings.selectAll().where {
-                    (Bookings.tenantId eq tenantId) and (Bookings.facilityId eq facilityId) and Bookings.cancelledAt.isNull() and (Bookings.startsAt less to) and
-                        (Bookings.endsAt greater from) and (if (excluding == null) Op.TRUE else Bookings.id neq excluding)
-                }
-            (if (forUpdate) query.forUpdate() else query).map { it.toBooking() }
-        }
+    suspend fun overlapping(tenantId: UUID, facilityId: UUID, from: Instant, to: Instant, excluding: UUID? = null, forUpdate: Boolean = false): List<Booking> = db.transaction {
+        val query =
+            Bookings.selectAll().where {
+                (Bookings.tenantId eq tenantId) and (Bookings.facilityId eq facilityId) and Bookings.cancelledAt.isNull() and (Bookings.startsAt less to) and
+                    (Bookings.endsAt greater from) and (if (excluding == null) Op.TRUE else Bookings.id neq excluding)
+            }
+        (if (forUpdate) query.forUpdate() else query).map { it.toBooking() }
+    }
 
     /** How many were made since [since], cancelled or not. */
-    suspend fun countCreatedSince(tenantId: UUID, since: Instant): Long =
-        db.transaction { Bookings.select(Bookings.id.count()).where { (Bookings.tenantId eq tenantId) and (Bookings.createdAt greater since) }.single()[Bookings.id.count()] }
+    suspend fun countCreatedSince(tenantId: UUID, since: Instant): Long = db.transaction { Bookings.select(Bookings.id.count()).where { (Bookings.tenantId eq tenantId) and (Bookings.createdAt greater since) }.single()[Bookings.id.count()] }
 
     /** Every booking of the organisation, cancelled ones included, by when they start. */
-    suspend fun ofTenant(tenantId: UUID): List<Booking> =
-        db.transaction { Bookings.selectAll().where { Bookings.tenantId eq tenantId }.orderBy(Bookings.startsAt to SortOrder.ASC, Bookings.id to SortOrder.ASC).map { it.toBooking() } }
+    suspend fun ofTenant(tenantId: UUID): List<Booking> = db.transaction { Bookings.selectAll().where { Bookings.tenantId eq tenantId }.orderBy(Bookings.startsAt to SortOrder.ASC, Bookings.id to SortOrder.ASC).map { it.toBooking() } }
 
     /** How many each organisation made since [since], cancelled or not; those that made none are not in it. */
-    suspend fun countCreatedSinceByTenant(since: Instant): Map<UUID, Int> =
-        db.transaction {
-            val count = Bookings.id.count()
-            Bookings.select(Bookings.tenantId, count).where { Bookings.createdAt greater since }.groupBy(Bookings.tenantId).associate { it[Bookings.tenantId].value to it[count].toInt() }
-        }
+    suspend fun countCreatedSinceByTenant(since: Instant): Map<UUID, Int> = db.transaction {
+        val count = Bookings.id.count()
+        Bookings.select(Bookings.tenantId, count).where { Bookings.createdAt greater since }.groupBy(Bookings.tenantId).associate { it[Bookings.tenantId].value to it[count].toInt() }
+    }
 
     /** Whether anything was ever booked on the facility, cancelled or not. */
-    suspend fun existsForFacility(tenantId: UUID, facilityId: UUID): Boolean =
-        db.transaction { !Bookings.select(Bookings.id).where { (Bookings.tenantId eq tenantId) and (Bookings.facilityId eq facilityId) }.limit(1).empty() }
+    suspend fun existsForFacility(tenantId: UUID, facilityId: UUID): Boolean = db.transaction { !Bookings.select(Bookings.id).where { (Bookings.tenantId eq tenantId) and (Bookings.facilityId eq facilityId) }.limit(1).empty() }
 
-    suspend fun countForTeam(tenantId: UUID, teamId: UUID): Long =
-        db.transaction { Bookings.select(Bookings.id.count()).where { (Bookings.tenantId eq tenantId) and (Bookings.teamId eq teamId) }.single()[Bookings.id.count()] }
+    suspend fun countForTeam(tenantId: UUID, teamId: UUID): Long = db.transaction { Bookings.select(Bookings.id.count()).where { (Bookings.tenantId eq tenantId) and (Bookings.teamId eq teamId) }.single()[Bookings.id.count()] }
 
     suspend fun insert(booking: Booking) {
         db.transaction { Bookings.insert { it.write(booking) } }
@@ -218,8 +207,7 @@ class BookingRepository(private val db: Database) {
     }
 
     /** How many are not cancelled. */
-    suspend fun countActive(tenantId: UUID): Long =
-        db.transaction { Bookings.select(Bookings.id.count()).where { (Bookings.tenantId eq tenantId) and Bookings.cancelledAt.isNull() }.single()[Bookings.id.count()] }
+    suspend fun countActive(tenantId: UUID): Long = db.transaction { Bookings.select(Bookings.id.count()).where { (Bookings.tenantId eq tenantId) and Bookings.cancelledAt.isNull() }.single()[Bookings.id.count()] }
 
     /** Adds the booking, or changes the one with its ID. */
     suspend fun save(booking: Booking) {
@@ -227,45 +215,42 @@ class BookingRepository(private val db: Database) {
     }
 
     /** Those that exist, in whichever organisation. */
-    suspend fun findAll(ids: Collection<UUID>): List<Booking> =
-        db.transaction { if (ids.isEmpty()) emptyList() else Bookings.selectAll().where { Bookings.id inList ids }.map { it.toBooking() } }
+    suspend fun findAll(ids: Collection<UUID>): List<Booking> = db.transaction { if (ids.isEmpty()) emptyList() else Bookings.selectAll().where { Bookings.id inList ids }.map { it.toBooking() } }
 
     suspend fun delete(tenantId: UUID, id: UUID): Boolean = db.transaction { Bookings.deleteWhere { (Bookings.tenantId eq tenantId) and (Bookings.id eq id) } > 0 }
 
-    suspend fun calendarEvent(bookingId: UUID): BookingCalendarEvent? =
-        db.transaction { BookingCalendarEvents.selectAll().where { BookingCalendarEvents.bookingId eq bookingId }.firstOrNull()?.toEvent() }
+    suspend fun calendarEvent(bookingId: UUID): BookingCalendarEvent? = db.transaction { BookingCalendarEvents.selectAll().where { BookingCalendarEvents.bookingId eq bookingId }.firstOrNull()?.toEvent() }
 
-    suspend fun calendarEvents(bookingIds: Collection<UUID>): List<BookingCalendarEvent> =
-        db.transaction {
-            if (bookingIds.isEmpty()) emptyList() else BookingCalendarEvents.selectAll().where { BookingCalendarEvents.bookingId inList bookingIds }.map { it.toEvent() }
-        }
+    suspend fun calendarEvents(bookingIds: Collection<UUID>): List<BookingCalendarEvent> = db.transaction {
+        if (bookingIds.isEmpty()) emptyList() else BookingCalendarEvents.selectAll().where { BookingCalendarEvents.bookingId inList bookingIds }.map { it.toEvent() }
+    }
 
     /** The revision the booking is at now, by a read that sees what other transactions have committed. Null if there is no such booking. */
     suspend fun currentRevision(id: UUID): Int? = db.transaction { Bookings.select(Bookings.revision).where { Bookings.id eq id }.firstOrNull()?.get(Bookings.revision) }
 
     /** The bookings that are not cancelled and have not ended by [since], with their revision. */
-    suspend fun revisionsEndingAfter(tenantId: UUID, since: Instant): Map<UUID, Int> =
-        db.transaction {
-            Bookings.select(Bookings.id, Bookings.revision)
-                .where { (Bookings.tenantId eq tenantId) and Bookings.cancelledAt.isNull() and (Bookings.endsAt greater since) }
-                .associate { it[Bookings.id].value to it[Bookings.revision] }
-        }
+    suspend fun revisionsEndingAfter(tenantId: UUID, since: Instant): Map<UUID, Int> = db.transaction {
+        Bookings.select(Bookings.id, Bookings.revision)
+            .where { (Bookings.tenantId eq tenantId) and Bookings.cancelledAt.isNull() and (Bookings.endsAt greater since) }
+            .associate { it[Bookings.id].value to it[Bookings.revision] }
+    }
 
     /** Which of [ids] are cancelled. */
-    suspend fun cancelledAmong(tenantId: UUID, ids: Collection<UUID>): List<UUID> =
-        db.transaction {
-            if (ids.isEmpty()) emptyList()
-            else Bookings.select(Bookings.id).where { (Bookings.tenantId eq tenantId) and Bookings.cancelledAt.isNotNull() and (Bookings.id inList ids) }.map { it[Bookings.id].value }
+    suspend fun cancelledAmong(tenantId: UUID, ids: Collection<UUID>): List<UUID> = db.transaction {
+        if (ids.isEmpty()) {
+            emptyList()
+        } else {
+            Bookings.select(Bookings.id).where { (Bookings.tenantId eq tenantId) and Bookings.cancelledAt.isNotNull() and (Bookings.id inList ids) }.map { it[Bookings.id].value }
         }
+    }
 
     /** The revision each booking of the organisation had when it was last sent to [calendarId]. */
-    suspend fun syncedRevisions(tenantId: UUID, calendarId: String): Map<UUID, Int> =
-        db.transaction {
-            BookingCalendarEvents.join(Bookings, JoinType.INNER, BookingCalendarEvents.bookingId, Bookings.id)
-                .select(BookingCalendarEvents.bookingId, BookingCalendarEvents.syncedRevision)
-                .where { (Bookings.tenantId eq tenantId) and (BookingCalendarEvents.calendarId eq calendarId) }
-                .associate { it[BookingCalendarEvents.bookingId].value to it[BookingCalendarEvents.syncedRevision] }
-        }
+    suspend fun syncedRevisions(tenantId: UUID, calendarId: String): Map<UUID, Int> = db.transaction {
+        BookingCalendarEvents.join(Bookings, JoinType.INNER, BookingCalendarEvents.bookingId, Bookings.id)
+            .select(BookingCalendarEvents.bookingId, BookingCalendarEvents.syncedRevision)
+            .where { (Bookings.tenantId eq tenantId) and (BookingCalendarEvents.calendarId eq calendarId) }
+            .associate { it[BookingCalendarEvents.bookingId].value to it[BookingCalendarEvents.syncedRevision] }
+    }
 
     /**
      * Says that the event shows [event]'s revision. Never goes back to an older one, as another instance may have sent a newer one, and when two say it at once
@@ -337,17 +322,18 @@ class BookingRepository(private val db: Database) {
         this[Bookings.cancelledAt] = b.cancelledAt
     }
 
-    private fun ResultRow.toBooking() =
-        Booking(
-            this[Bookings.id].value, this[Bookings.tenantId].value, this[Bookings.facilityId].value, this[Bookings.startsAt], this[Bookings.endsAt], this[Bookings.title],
-            this[Bookings.description], this[Bookings.contactName], this[Bookings.contactPhone], this[Bookings.bookedByMemberId].value, this[Bookings.updatedByMemberId]?.value,
-            this[Bookings.cancelledByMemberId]?.value, this[Bookings.teamId]?.value, this[Bookings.batchId], this[Bookings.revision], this[Bookings.createdAt],
-            this[Bookings.updatedAt], this[Bookings.cancelledAt],
-        )
+    private fun ResultRow.toBooking() = Booking(
+        this[Bookings.id].value, this[Bookings.tenantId].value, this[Bookings.facilityId].value, this[Bookings.startsAt], this[Bookings.endsAt], this[Bookings.title],
+        this[Bookings.description], this[Bookings.contactName], this[Bookings.contactPhone], this[Bookings.bookedByMemberId].value, this[Bookings.updatedByMemberId]?.value,
+        this[Bookings.cancelledByMemberId]?.value, this[Bookings.teamId]?.value, this[Bookings.batchId], this[Bookings.revision], this[Bookings.createdAt],
+        this[Bookings.updatedAt], this[Bookings.cancelledAt],
+    )
 
-    private fun ResultRow.toEvent() =
-        BookingCalendarEvent(
-            this[BookingCalendarEvents.bookingId].value, this[BookingCalendarEvents.calendarId], this[BookingCalendarEvents.eventId], this[BookingCalendarEvents.syncedRevision],
-            this[BookingCalendarEvents.syncedAt],
-        )
+    private fun ResultRow.toEvent() = BookingCalendarEvent(
+        this[BookingCalendarEvents.bookingId].value,
+        this[BookingCalendarEvents.calendarId],
+        this[BookingCalendarEvents.eventId],
+        this[BookingCalendarEvents.syncedRevision],
+        this[BookingCalendarEvents.syncedAt],
+    )
 }

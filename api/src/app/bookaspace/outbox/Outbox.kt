@@ -2,13 +2,10 @@
 
 package app.bookaspace.outbox
 
-import app.bookaspace.data.Repositories
 import app.bookaspace.config.IsoDuration
+import app.bookaspace.data.Repositories
 import app.bookaspace.json.AppJson
 import app.bookaspace.json.UuidSerializer
-import java.time.Clock
-import java.time.Duration
-import java.util.UUID
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
@@ -16,6 +13,9 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.serializer
+import java.time.Clock
+import java.time.Duration
+import java.util.UUID
 
 /**
  * Does the work for one type of outbox message. The dispatcher is given them by `CoreServices.outboxHandlers`.

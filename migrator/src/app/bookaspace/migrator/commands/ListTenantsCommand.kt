@@ -2,9 +2,9 @@ package app.bookaspace.migrator.commands
 
 import app.bookaspace.data.Repositories
 import app.bookaspace.tenancy.TenantSuspensions
+import org.slf4j.LoggerFactory
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import org.slf4j.LoggerFactory
 
 class ListTenantsCommand(repos: Repositories) {
     private val logger = LoggerFactory.getLogger(ListTenantsCommand::class.java)
@@ -15,7 +15,12 @@ class ListTenantsCommand(repos: Repositories) {
         for (tenant in suspensions.list()) {
             logger.info(
                 "{} ({}): {}, {} people, {} bookings in the last day, made {}",
-                tenant.slug, tenant.name, tenant.status, tenant.people, tenant.bookingsInLastDay, UNIVERSAL.format(tenant.createdAt),
+                tenant.slug,
+                tenant.name,
+                tenant.status,
+                tenant.people,
+                tenant.bookingsInLastDay,
+                UNIVERSAL.format(tenant.createdAt),
             )
         }
 

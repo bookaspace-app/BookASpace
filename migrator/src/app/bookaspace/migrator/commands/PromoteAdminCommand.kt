@@ -17,29 +17,32 @@ class PromoteAdminCommand(repos: Repositories) {
      * @param tenant The slug of the organisation.
      * @param phone The member's phone number: +6591234567, 6591234567 (as in the old sheet) or 9123 4567 (local).
      */
-    suspend fun promote(tenant: String, phone: String): Int =
-        when (promotions.promote(tenant, phone)) {
-            PromotionOutcome.Promoted -> {
-                logger.info("{} is now an admin of {}.", phone, tenant)
-                0
-            }
-            PromotionOutcome.AlreadyAdmin -> {
-                logger.info("{} is an admin of {} already.", phone, tenant)
-                0
-            }
-            PromotionOutcome.NoSuchOrganization -> {
-                logger.error("There is no organisation {}.", tenant)
-                1
-            }
-            PromotionOutcome.NoSuchMember -> {
-                logger.error("There is nobody in {} with the number {}.", tenant, phone)
-                1
-            }
-            else -> {
-                logger.error("{} in {} hasn't claimed yet, is waiting for approval, or was removed.", phone, tenant)
-                1
-            }
+    suspend fun promote(tenant: String, phone: String): Int = when (promotions.promote(tenant, phone)) {
+        PromotionOutcome.Promoted -> {
+            logger.info("{} is now an admin of {}.", phone, tenant)
+            0
         }
+
+        PromotionOutcome.AlreadyAdmin -> {
+            logger.info("{} is an admin of {} already.", phone, tenant)
+            0
+        }
+
+        PromotionOutcome.NoSuchOrganization -> {
+            logger.error("There is no organisation {}.", tenant)
+            1
+        }
+
+        PromotionOutcome.NoSuchMember -> {
+            logger.error("There is nobody in {} with the number {}.", tenant, phone)
+            1
+        }
+
+        else -> {
+            logger.error("{} in {} hasn't claimed yet, is waiting for approval, or was removed.", phone, tenant)
+            1
+        }
+    }
 
     companion object {
         const val DESCRIPTION =

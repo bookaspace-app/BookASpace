@@ -19,6 +19,11 @@ import io.ktor.http.Parameters
 import io.ktor.http.appendPathSegments
 import io.ktor.http.contentType
 import io.ktor.http.takeFrom
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import java.security.KeyFactory
 import java.security.interfaces.RSAPrivateKey
 import java.security.spec.PKCS8EncodedKeySpec
@@ -26,11 +31,6 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.util.Base64
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /**
  * Google refused a request, or couldn't be asked (`GoogleApiException`).
@@ -224,21 +224,26 @@ class ServiceAccountTokens(private val http: HttpClient, keyJson: String, privat
 
     private suspend fun fetch(): Pair<String, Instant> {
         val now = clock.instant()
-        val response = http.submitForm(key.tokenUri, Parameters.build { append("grant_type", GRANT_TYPE); append("assertion", assertion(now)) })
+        val response = http.submitForm(
+            key.tokenUri,
+            Parameters.build {
+                append("grant_type", GRANT_TYPE)
+                append("assertion", assertion(now))
+            },
+        )
         if (response.status.value !in 200..299) throw IllegalStateException("Google did not give an access token: ${response.status.value} ${response.bodyAsText()}")
         val reply = response.body<TokenReply>()
         return reply.accessToken to now.plusSeconds(reply.expiresIn).minus(REFRESH_BEFORE)
     }
 
     /** The JWT that asks for a token: signed with the account's key (RS256), and good for an hour. */
-    private fun assertion(now: Instant): String =
-        JWT.create()
-            .withIssuer(key.clientEmail)
-            .withClaim("scope", SCOPES)
-            .withAudience(key.tokenUri)
-            .withIssuedAt(now)
-            .withExpiresAt(now.plusSeconds(3600))
-            .sign(Algorithm.RSA256(null, privateKey))
+    private fun assertion(now: Instant): String = JWT.create()
+        .withIssuer(key.clientEmail)
+        .withClaim("scope", SCOPES)
+        .withAudience(key.tokenUri)
+        .withIssuedAt(now)
+        .withExpiresAt(now.plusSeconds(3600))
+        .sign(Algorithm.RSA256(null, privateKey))
 
     private fun parsePrivateKey(pem: String): RSAPrivateKey {
         val base64 = pem.replace(Regex("-----[A-Z ]+-----"), "").replace(Regex("\\s"), "")
@@ -251,7 +256,6 @@ class ServiceAccountTokens(private val http: HttpClient, keyJson: String, privat
         private val REFRESH_BEFORE = Duration.ofMinutes(1)
 
         /** The tokens for the service account in the options. Throws if the credential isn't a base64 service account key file, as making the Google client did. */
-        fun from(http: HttpClient, options: GoogleOptions): ServiceAccountTokens =
-            ServiceAccountTokens(http, String(Base64.getDecoder().decode(options.serviceAccountJsonBase64), Charsets.UTF_8))
+        fun from(http: HttpClient, options: GoogleOptions): ServiceAccountTokens = ServiceAccountTokens(http, String(Base64.getDecoder().decode(options.serviceAccountJsonBase64), Charsets.UTF_8))
     }
 }

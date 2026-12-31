@@ -2,10 +2,10 @@ package app.bookaspace.tenants
 
 import app.bookaspace.accounts.AccountRepository
 import app.bookaspace.accounts.Accounts
-import app.bookaspace.data.Database
 import app.bookaspace.audit.AuditEntries
 import app.bookaspace.bookings.BookingCalendarEvents
 import app.bookaspace.bookings.Bookings
+import app.bookaspace.data.Database
 import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
 import app.bookaspace.facilities.Facilities
@@ -15,29 +15,29 @@ import app.bookaspace.members.Invites
 import app.bookaspace.members.MemberClaimTokens
 import app.bookaspace.members.Members
 import app.bookaspace.outbox.OutboxMessages
-import java.time.Instant
-import java.util.UUID
 import kotlinx.serialization.Serializable
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.isNotNull
-import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.isNotNull
+import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
-import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.javatime.timestamp
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
+import java.time.Instant
+import java.util.UUID
 
 /** An organisation, which owns everything else. The `tenants` table. */
 object Tenants : UUIDTable("tenants") {
@@ -134,8 +134,7 @@ class TenantRepository(private val db: Database) {
 
     suspend fun findBySlug(slug: String): Tenant? = db.transaction { Tenants.selectAll().where { Tenants.slug eq slug }.firstOrNull()?.toTenant() }
 
-    suspend fun findAll(ids: Collection<UUID>): List<Tenant> =
-        db.transaction { if (ids.isEmpty()) emptyList() else Tenants.selectAll().where { Tenants.id inList ids.toSet() }.map { it.toTenant() } }
+    suspend fun findAll(ids: Collection<UUID>): List<Tenant> = db.transaction { if (ids.isEmpty()) emptyList() else Tenants.selectAll().where { Tenants.id inList ids.toSet() }.map { it.toTenant() } }
 
     suspend fun all(): List<Tenant> = db.transaction { Tenants.selectAll().orderBy(Tenants.createdAt).map { it.toTenant() } }
 
@@ -181,36 +180,34 @@ class TenantRepository(private val db: Database) {
     }
 
     /** The addresses of the organisations that were asked to be deleted and whose time is up, the earliest first. */
-    suspend fun dueForPurge(now: Instant): List<String> =
-        db.transaction {
-            Tenants.select(Tenants.slug)
-                .where { (Tenants.status eq TenantStatus.PendingDeletion) and Tenants.deleteAfter.isNotNull() and (Tenants.deleteAfter lessEq now) }
-                .orderBy(Tenants.deleteAfter)
-                .map { it[Tenants.slug] }
-        }
+    suspend fun dueForPurge(now: Instant): List<String> = db.transaction {
+        Tenants.select(Tenants.slug)
+            .where { (Tenants.status eq TenantStatus.PendingDeletion) and Tenants.deleteAfter.isNotNull() and (Tenants.deleteAfter lessEq now) }
+            .orderBy(Tenants.deleteAfter)
+            .map { it[Tenants.slug] }
+    }
 
     /**
      * How many rows of each kind the organisation owns, by table name, the organisation itself included. The organisation is the root of everything it owns, which is why this
      * and [delete] are the one place that reaches into other aggregates' tables.
      */
-    suspend fun ownedRowCounts(id: UUID): Map<String, Int> =
-        db.transaction {
-            linkedMapOf(
-                "audit_entries" to AuditEntries.selectAll().where { AuditEntries.tenantId eq id }.count().toInt(),
-                "booking_calendar_events" to BookingCalendarEvents.innerJoin(Bookings).selectAll().where { Bookings.tenantId eq id }.count().toInt(),
-                "bookings" to Bookings.selectAll().where { Bookings.tenantId eq id }.count().toInt(),
-                "calendar_connections" to CalendarConnections.selectAll().where { CalendarConnections.tenantId eq id }.count().toInt(),
-                "facility_teams" to FacilityTeams.innerJoin(Facilities).selectAll().where { Facilities.tenantId eq id }.count().toInt(),
-                "facilities" to Facilities.selectAll().where { Facilities.tenantId eq id }.count().toInt(),
-                "member_claim_tokens" to MemberClaimTokens.selectAll().where { MemberClaimTokens.tenantId eq id }.count().toInt(),
-                "outbox_messages" to OutboxMessages.selectAll().where { OutboxMessages.tenantId eq id }.count().toInt(),
-                "roster_entries" to RosterEntries.selectAll().where { RosterEntries.tenantId eq id }.count().toInt(),
-                "invites" to Invites.selectAll().where { Invites.tenantId eq id }.count().toInt(),
-                "members" to Members.selectAll().where { Members.tenantId eq id }.count().toInt(),
-                "teams" to Teams.selectAll().where { Teams.tenantId eq id }.count().toInt(),
-                "tenants" to Tenants.selectAll().where { Tenants.id eq id }.count().toInt(),
-            )
-        }
+    suspend fun ownedRowCounts(id: UUID): Map<String, Int> = db.transaction {
+        linkedMapOf(
+            "audit_entries" to AuditEntries.selectAll().where { AuditEntries.tenantId eq id }.count().toInt(),
+            "booking_calendar_events" to BookingCalendarEvents.innerJoin(Bookings).selectAll().where { Bookings.tenantId eq id }.count().toInt(),
+            "bookings" to Bookings.selectAll().where { Bookings.tenantId eq id }.count().toInt(),
+            "calendar_connections" to CalendarConnections.selectAll().where { CalendarConnections.tenantId eq id }.count().toInt(),
+            "facility_teams" to FacilityTeams.innerJoin(Facilities).selectAll().where { Facilities.tenantId eq id }.count().toInt(),
+            "facilities" to Facilities.selectAll().where { Facilities.tenantId eq id }.count().toInt(),
+            "member_claim_tokens" to MemberClaimTokens.selectAll().where { MemberClaimTokens.tenantId eq id }.count().toInt(),
+            "outbox_messages" to OutboxMessages.selectAll().where { OutboxMessages.tenantId eq id }.count().toInt(),
+            "roster_entries" to RosterEntries.selectAll().where { RosterEntries.tenantId eq id }.count().toInt(),
+            "invites" to Invites.selectAll().where { Invites.tenantId eq id }.count().toInt(),
+            "members" to Members.selectAll().where { Members.tenantId eq id }.count().toInt(),
+            "teams" to Teams.selectAll().where { Teams.tenantId eq id }.count().toInt(),
+            "tenants" to Tenants.selectAll().where { Tenants.id eq id }.count().toInt(),
+        )
+    }
 
     /**
      * Deletes the organisation and everything that is its own, in the transaction that is open. Every table that belongs to an organisation refers to it with
@@ -228,8 +225,7 @@ class TenantRepository(private val db: Database) {
      * How many organisations the account has made, by a locking read: a plain one in a transaction would see how things were when it began, and not what another
      * request has made since it took the account's lock (see [AccountRepository.lock]).
      */
-    suspend fun countCreatedBy(accountId: UUID): Int =
-        db.transaction { Tenants.select(Tenants.id).where { Tenants.createdByAccountId eq accountId }.forUpdate().toList().size }
+    suspend fun countCreatedBy(accountId: UUID): Int = db.transaction { Tenants.select(Tenants.id).where { Tenants.createdByAccountId eq accountId }.forUpdate().toList().size }
 
     /** Holds the organisation's row until the transaction ends, found by the address as it is written. */
     suspend fun lockBySlug(slug: String): Tenant? = db.transaction { Tenants.selectAll().where { Tenants.slug eq slug }.forUpdate().firstOrNull()?.toTenant() }
@@ -249,20 +245,16 @@ class TenantRepository(private val db: Database) {
 
     suspend fun teamCount(tenantId: UUID): Long = db.transaction { Teams.select(Teams.id.count()).where { Teams.tenantId eq tenantId }.single()[Teams.id.count()] }
 
-    suspend fun teams(tenantId: UUID): List<Team> =
-        db.transaction { Teams.selectAll().where { Teams.tenantId eq tenantId }.orderBy(Teams.name to SortOrder.ASC).map { it.toTeam() } }
+    suspend fun teams(tenantId: UUID): List<Team> = db.transaction { Teams.selectAll().where { Teams.tenantId eq tenantId }.orderBy(Teams.name to SortOrder.ASC).map { it.toTeam() } }
 
-    suspend fun findTeam(tenantId: UUID, id: UUID): Team? =
-        db.transaction { Teams.selectAll().where { (Teams.tenantId eq tenantId) and (Teams.id eq id) }.firstOrNull()?.toTeam() }
+    suspend fun findTeam(tenantId: UUID, id: UUID): Team? = db.transaction { Teams.selectAll().where { (Teams.tenantId eq tenantId) and (Teams.id eq id) }.firstOrNull()?.toTeam() }
 
     /** Whether every one of [ids] is a team of the organisation. */
-    suspend fun hasTeams(tenantId: UUID, ids: Collection<UUID>): Boolean =
-        ids.isEmpty() ||
-            db.transaction { Teams.select(Teams.id.count()).where { (Teams.tenantId eq tenantId) and (Teams.id inList ids) }.single()[Teams.id.count()] } == ids.toSet().size.toLong()
+    suspend fun hasTeams(tenantId: UUID, ids: Collection<UUID>): Boolean = ids.isEmpty() ||
+        db.transaction { Teams.select(Teams.id.count()).where { (Teams.tenantId eq tenantId) and (Teams.id inList ids) }.single()[Teams.id.count()] } == ids.toSet().size.toLong()
 
     /** The team, held until the transaction ends, so nobody can start to use it between looking and deleting. */
-    suspend fun lockTeam(tenantId: UUID, id: UUID): Team? =
-        db.transaction { Teams.selectAll().where { (Teams.tenantId eq tenantId) and (Teams.id eq id) }.forUpdate().firstOrNull()?.toTeam() }
+    suspend fun lockTeam(tenantId: UUID, id: UUID): Team? = db.transaction { Teams.selectAll().where { (Teams.tenantId eq tenantId) and (Teams.id eq id) }.forUpdate().firstOrNull()?.toTeam() }
 
     suspend fun insertTeam(team: Team) {
         db.transaction { Teams.insert { it.write(team) } }
@@ -273,8 +265,7 @@ class TenantRepository(private val db: Database) {
     }
 
     /** Those that exist, in whichever organisation. */
-    suspend fun findTeams(ids: Collection<UUID>): List<Team> =
-        db.transaction { if (ids.isEmpty()) emptyList() else Teams.selectAll().where { Teams.id inList ids }.map { it.toTeam() } }
+    suspend fun findTeams(ids: Collection<UUID>): List<Team> = db.transaction { if (ids.isEmpty()) emptyList() else Teams.selectAll().where { Teams.id inList ids }.map { it.toTeam() } }
 
     /** Adds many at once, in one round trip. If one is refused, none are added. */
     suspend fun insertTeams(teams: List<Team>) {
@@ -282,84 +273,76 @@ class TenantRepository(private val db: Database) {
     }
 
     /** Renames a team. False if there is no such team in the organisation. */
-    suspend fun renameTeam(tenantId: UUID, id: UUID, name: String): Boolean =
-        db.transaction { Teams.update({ (Teams.tenantId eq tenantId) and (Teams.id eq id) }) { it[Teams.name] = name } > 0 }
+    suspend fun renameTeam(tenantId: UUID, id: UUID, name: String): Boolean = db.transaction { Teams.update({ (Teams.tenantId eq tenantId) and (Teams.id eq id) }) { it[Teams.name] = name } > 0 }
 
     /** Deletes it. What belonged to it is left without a team. False if there is no such team in the organisation. */
     suspend fun deleteTeam(tenantId: UUID, id: UUID): Boolean = db.transaction { Teams.deleteWhere { (Teams.tenantId eq tenantId) and (Teams.id eq id) } > 0 }
 
-    suspend fun calendarConnection(tenantId: UUID): CalendarConnection? =
-        db.transaction { CalendarConnections.selectAll().where { CalendarConnections.tenantId eq tenantId }.firstOrNull()?.toCalendarConnection() }
+    suspend fun calendarConnection(tenantId: UUID): CalendarConnection? = db.transaction { CalendarConnections.selectAll().where { CalendarConnections.tenantId eq tenantId }.firstOrNull()?.toCalendarConnection() }
 
     /** The organisations whose calendar is working, or only [only] if it is one of them. */
-    suspend fun tenantIdsWithActiveCalendar(only: UUID? = null): List<UUID> =
-        db.transaction {
-            CalendarConnections.select(CalendarConnections.tenantId)
-                .where { (CalendarConnections.status eq CalendarConnectionStatus.Active) and (if (only == null) Op.TRUE else CalendarConnections.tenantId eq only) }
-                .map { it[CalendarConnections.tenantId].value }
-        }
+    suspend fun tenantIdsWithActiveCalendar(only: UUID? = null): List<UUID> = db.transaction {
+        CalendarConnections.select(CalendarConnections.tenantId)
+            .where { (CalendarConnections.status eq CalendarConnectionStatus.Active) and (if (only == null) Op.TRUE else CalendarConnections.tenantId eq only) }
+            .map { it[CalendarConnections.tenantId].value }
+    }
 
     /** Whether an organisation other than [tenantId] has the calendar. */
-    suspend fun isCalendarTakenByAnother(calendarId: String, tenantId: UUID): Boolean =
-        db.transaction {
-            !CalendarConnections.select(CalendarConnections.tenantId)
-                .where { (CalendarConnections.calendarId eq calendarId) and (CalendarConnections.tenantId neq tenantId) }
-                .limit(1)
-                .empty()
-        }
+    suspend fun isCalendarTakenByAnother(calendarId: String, tenantId: UUID): Boolean = db.transaction {
+        !CalendarConnections.select(CalendarConnections.tenantId)
+            .where { (CalendarConnections.calendarId eq calendarId) and (CalendarConnections.tenantId neq tenantId) }
+            .limit(1)
+            .empty()
+    }
 
     /**
      * Asks to connect [connection], which is waiting for its code: adds it, or changes one that is not working. False if the organisation's calendar is working.
      * Two requests that both find none add it at the same time, and the second is refused with a duplicate-key error (see `isDuplicate`).
      */
-    suspend fun startCalendarConnection(connection: CalendarConnection): Boolean =
-        db.transaction {
-            val exists = !CalendarConnections.select(CalendarConnections.tenantId).where { CalendarConnections.tenantId eq connection.tenantId }.empty()
-            if (!exists) {
-                CalendarConnections.insert { it.write(connection) }
-                return@transaction true
-            }
-
-            CalendarConnections.update({ (CalendarConnections.tenantId eq connection.tenantId) and (CalendarConnections.status neq CalendarConnectionStatus.Active) }) {
-                it[calendarId] = connection.calendarId
-                it[status] = CalendarConnectionStatus.Pending
-                it[lastError] = null
-                it[verificationCodeHash] = connection.verificationCodeHash
-                it[verificationExpiresAt] = connection.verificationExpiresAt
-            } > 0
+    suspend fun startCalendarConnection(connection: CalendarConnection): Boolean = db.transaction {
+        val exists = !CalendarConnections.select(CalendarConnections.tenantId).where { CalendarConnections.tenantId eq connection.tenantId }.empty()
+        if (!exists) {
+            CalendarConnections.insert { it.write(connection) }
+            return@transaction true
         }
+
+        CalendarConnections.update({ (CalendarConnections.tenantId eq connection.tenantId) and (CalendarConnections.status neq CalendarConnectionStatus.Active) }) {
+            it[calendarId] = connection.calendarId
+            it[status] = CalendarConnectionStatus.Pending
+            it[lastError] = null
+            it[verificationCodeHash] = connection.verificationCodeHash
+            it[verificationExpiresAt] = connection.verificationExpiresAt
+        } > 0
+    }
 
     /** Makes a connection that is waiting for [codeHash] work. False if it is not waiting for that. */
-    suspend fun activateCalendarConnection(tenantId: UUID, codeHash: String): Boolean =
-        db.transaction {
-            CalendarConnections.update(
-                {
-                    (CalendarConnections.tenantId eq tenantId) and (CalendarConnections.status eq CalendarConnectionStatus.Pending) and
-                        (CalendarConnections.verificationCodeHash eq codeHash)
-                },
-            ) {
-                it[status] = CalendarConnectionStatus.Active
-                it[lastError] = null
-                it[verificationCodeHash] = null
-                it[verificationExpiresAt] = null
-            } > 0
-        }
+    suspend fun activateCalendarConnection(tenantId: UUID, codeHash: String): Boolean = db.transaction {
+        CalendarConnections.update(
+            {
+                (CalendarConnections.tenantId eq tenantId) and (CalendarConnections.status eq CalendarConnectionStatus.Pending) and
+                    (CalendarConnections.verificationCodeHash eq codeHash)
+            },
+        ) {
+            it[status] = CalendarConnectionStatus.Active
+            it[lastError] = null
+            it[verificationCodeHash] = null
+            it[verificationExpiresAt] = null
+        } > 0
+    }
 
     /** Stops sending to a calendar that works, and says why. False if it was not working already, so only one of several that find it out is the one that says so. */
-    suspend fun failCalendarConnection(tenantId: UUID, error: String): Boolean =
-        db.transaction {
-            CalendarConnections.update({ (CalendarConnections.tenantId eq tenantId) and (CalendarConnections.status eq CalendarConnectionStatus.Active) }) {
-                it[status] = CalendarConnectionStatus.Failed
-                it[lastError] = error
-            } > 0
-        }
+    suspend fun failCalendarConnection(tenantId: UUID, error: String): Boolean = db.transaction {
+        CalendarConnections.update({ (CalendarConnections.tenantId eq tenantId) and (CalendarConnections.status eq CalendarConnectionStatus.Active) }) {
+            it[status] = CalendarConnectionStatus.Failed
+            it[lastError] = error
+        } > 0
+    }
 
     suspend fun saveCalendarConnection(connection: CalendarConnection) {
         db.transaction { CalendarConnections.saveWhere({ CalendarConnections.tenantId eq connection.tenantId }) { it.write(connection) } }
     }
 
-    suspend fun calendarConnections(tenantIds: Collection<UUID>): List<CalendarConnection> =
-        db.transaction { if (tenantIds.isEmpty()) emptyList() else CalendarConnections.selectAll().where { CalendarConnections.tenantId inList tenantIds }.map { it.toCalendarConnection() } }
+    suspend fun calendarConnections(tenantIds: Collection<UUID>): List<CalendarConnection> = db.transaction { if (tenantIds.isEmpty()) emptyList() else CalendarConnections.selectAll().where { CalendarConnections.tenantId inList tenantIds }.map { it.toCalendarConnection() } }
 
     /** Adds many at once, in one round trip. If one is refused, none are added. */
     suspend fun insertCalendarConnections(connections: List<CalendarConnection>) {
@@ -403,18 +386,21 @@ class TenantRepository(private val db: Database) {
         this[CalendarConnections.createdAt] = c.createdAt
     }
 
-    private fun ResultRow.toTenant() =
-        Tenant(
-            this[Tenants.id].value, this[Tenants.slug], this[Tenants.name], this[Tenants.timeZone], this[Tenants.defaultCountryCode], this[Tenants.slotMinutes],
-            this[Tenants.status], this[Tenants.deleteAfter], this[Tenants.requiresApproval], this[Tenants.isClaimingEnabled], this[Tenants.createdByAccountId]?.value,
-            this[Tenants.createdAt], this[Tenants.updatedAt],
-        )
+    private fun ResultRow.toTenant() = Tenant(
+        this[Tenants.id].value, this[Tenants.slug], this[Tenants.name], this[Tenants.timeZone], this[Tenants.defaultCountryCode], this[Tenants.slotMinutes],
+        this[Tenants.status], this[Tenants.deleteAfter], this[Tenants.requiresApproval], this[Tenants.isClaimingEnabled], this[Tenants.createdByAccountId]?.value,
+        this[Tenants.createdAt], this[Tenants.updatedAt],
+    )
 
     private fun ResultRow.toTeam() = Team(this[Teams.id].value, this[Teams.tenantId].value, this[Teams.name], this[Teams.createdAt])
 
-    private fun ResultRow.toCalendarConnection() =
-        CalendarConnection(
-            this[CalendarConnections.tenantId].value, this[CalendarConnections.calendarId], this[CalendarConnections.status], this[CalendarConnections.lastError],
-            this[CalendarConnections.verificationCodeHash], this[CalendarConnections.verificationExpiresAt], this[CalendarConnections.createdAt],
-        )
+    private fun ResultRow.toCalendarConnection() = CalendarConnection(
+        this[CalendarConnections.tenantId].value,
+        this[CalendarConnections.calendarId],
+        this[CalendarConnections.status],
+        this[CalendarConnections.lastError],
+        this[CalendarConnections.verificationCodeHash],
+        this[CalendarConnections.verificationExpiresAt],
+        this[CalendarConnections.createdAt],
+    )
 }

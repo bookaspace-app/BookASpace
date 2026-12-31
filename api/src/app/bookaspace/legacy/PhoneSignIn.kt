@@ -5,11 +5,6 @@ import app.bookaspace.data.PhoneNumbers
 import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
 import app.bookaspace.tenants.Tenants
-import java.security.MessageDigest
-import java.time.Duration
-import java.time.Instant
-import java.util.HexFormat
-import java.util.UUID
 import org.bouncycastle.crypto.generators.SCrypt
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -24,6 +19,11 @@ import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.javatime.timestamp
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import java.security.MessageDigest
+import java.time.Duration
+import java.time.Instant
+import java.util.HexFormat
+import java.util.UUID
 
 // Everything for signing in by phone number, from before Clerk. This package can be deleted with that feature.
 
@@ -63,8 +63,7 @@ data class LoginCode(val phone: String, val codeHash: String, val createdAt: Ins
         val LIFETIME: Duration = Duration.ofMinutes(5)
         private val REISSUE_AFTER: Duration = Duration.ofSeconds(60)
 
-        private fun hash(code: String, phone: String): String =
-            HexFormat.of().withUpperCase().formatHex(SCrypt.generate(code.toByteArray(), PhoneNumbers.toApi(phone)!!.toByteArray(), 16384, 8, 1, 64))
+        private fun hash(code: String, phone: String): String = HexFormat.of().withUpperCase().formatHex(SCrypt.generate(code.toByteArray(), PhoneNumbers.toApi(phone)!!.toByteArray(), 16384, 8, 1, 64))
 
         fun issue(code: String, phone: String, at: Instant) = LoginCode(phone, hash(code, phone), at)
     }
@@ -73,8 +72,7 @@ data class LoginCode(val phone: String, val codeHash: String, val createdAt: Ins
 data class RosterEntry(val id: UUID, val tenantId: UUID, val name: String, val teamName: String? = null, val phone: String)
 
 class PhoneSignInRepository(private val db: Database) {
-    suspend fun findLoginCode(phone: String): LoginCode? =
-        db.transaction { LoginCodes.selectAll().where { LoginCodes.phone eq phone }.firstOrNull()?.toLoginCode() }
+    suspend fun findLoginCode(phone: String): LoginCode? = db.transaction { LoginCodes.selectAll().where { LoginCodes.phone eq phone }.firstOrNull()?.toLoginCode() }
 
     /** Makes this the number's code, replacing the last. */
     suspend fun saveLoginCode(code: LoginCode) {
@@ -83,8 +81,7 @@ class PhoneSignInRepository(private val db: Database) {
         }
     }
 
-    suspend fun findLoginCodes(phones: Collection<String>): List<LoginCode> =
-        db.transaction { if (phones.isEmpty()) emptyList() else LoginCodes.selectAll().where { LoginCodes.phone inList phones }.map { it.toLoginCode() } }
+    suspend fun findLoginCodes(phones: Collection<String>): List<LoginCode> = db.transaction { if (phones.isEmpty()) emptyList() else LoginCodes.selectAll().where { LoginCodes.phone inList phones }.map { it.toLoginCode() } }
 
     /** Adds many at once, in one round trip. If one is refused, none are added. */
     suspend fun insertLoginCodes(codes: List<LoginCode>) {
@@ -99,13 +96,11 @@ class PhoneSignInRepository(private val db: Database) {
 
     suspend fun deleteLoginCodesBefore(before: Instant): Int = db.transaction { LoginCodes.deleteWhere { createdAt less before } }
 
-    suspend fun roster(tenantId: UUID): List<RosterEntry> =
-        db.transaction { RosterEntries.selectAll().where { RosterEntries.tenantId eq tenantId }.orderBy(RosterEntries.name to SortOrder.ASC).map { it.toEntry() } }
+    suspend fun roster(tenantId: UUID): List<RosterEntry> = db.transaction { RosterEntries.selectAll().where { RosterEntries.tenantId eq tenantId }.orderBy(RosterEntries.name to SortOrder.ASC).map { it.toEntry() } }
 
     suspend fun findRosterEntry(id: UUID): RosterEntry? = db.transaction { RosterEntries.selectAll().where { RosterEntries.id eq id }.firstOrNull()?.toEntry() }
 
-    suspend fun findRosterEntry(tenantId: UUID, phone: String): RosterEntry? =
-        db.transaction { RosterEntries.selectAll().where { (RosterEntries.tenantId eq tenantId) and (RosterEntries.phone eq phone) }.firstOrNull()?.toEntry() }
+    suspend fun findRosterEntry(tenantId: UUID, phone: String): RosterEntry? = db.transaction { RosterEntries.selectAll().where { (RosterEntries.tenantId eq tenantId) and (RosterEntries.phone eq phone) }.firstOrNull()?.toEntry() }
 
     suspend fun saveRosterEntry(entry: RosterEntry) {
         db.transaction {
@@ -114,8 +109,7 @@ class PhoneSignInRepository(private val db: Database) {
     }
 
     /** Those that exist, in whichever organisation. */
-    suspend fun findRosterEntries(ids: Collection<UUID>): List<RosterEntry> =
-        db.transaction { if (ids.isEmpty()) emptyList() else RosterEntries.selectAll().where { RosterEntries.id inList ids }.map { it.toEntry() } }
+    suspend fun findRosterEntries(ids: Collection<UUID>): List<RosterEntry> = db.transaction { if (ids.isEmpty()) emptyList() else RosterEntries.selectAll().where { RosterEntries.id inList ids }.map { it.toEntry() } }
 
     /** Adds many at once, in one round trip. If one is refused, none are added. */
     suspend fun insertRosterEntries(entries: List<RosterEntry>) {

@@ -2,8 +2,8 @@ package app.bookaspace.endpoints.org.settings
 
 import app.bookaspace.app.CoreServices
 import app.bookaspace.http.Refusal
-import app.bookaspace.http.putJson
 import app.bookaspace.http.Rules
+import app.bookaspace.http.putJson
 import app.bookaspace.tenancy.CALLING_CODE
 import app.bookaspace.tenancy.TimeZones
 import app.bookaspace.tenancy.adminOnly

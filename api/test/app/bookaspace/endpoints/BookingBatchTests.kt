@@ -15,11 +15,6 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
-import java.time.OffsetDateTime
-import java.util.UUID
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
@@ -30,6 +25,11 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterEach
+import java.time.OffsetDateTime
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class BookingBatchTests {
     private val factory = DatabaseApiFactory()
@@ -39,8 +39,7 @@ class BookingBatchTests {
     @AfterEach
     fun close() = factory.close()
 
-    private suspend fun readBookings(response: HttpResponse): List<PhoneBooking> =
-        AppJson.decodeFromString(ListSerializer(PhoneBooking.serializer()), response.bodyAsText())
+    private suspend fun readBookings(response: HttpResponse): List<PhoneBooking> = AppJson.decodeFromString(ListSerializer(PhoneBooking.serializer()), response.bodyAsText())
 
     /** Makes three bookings together, and what they came back as. */
     private suspend fun createThree(): List<PhoneBooking> {
@@ -53,22 +52,19 @@ class BookingBatchTests {
         return readBookings(response)
     }
 
-    private fun slot(facility: String, start: OffsetDateTime, end: OffsetDateTime) =
-        """{"facilityName":"$facility","startDateTime":"${json(start)}","endDateTime":"${json(end)}"}"""
+    private fun slot(facility: String, start: OffsetDateTime, end: OffsetDateTime) = """{"facilityName":"$facility","startDateTime":"${json(start)}","endDateTime":"${json(end)}"}"""
 
-    private suspend fun postBatch(vararg slots: String, who: HttpClient = client): HttpResponse =
-        who.postJson(
-            "/booking/batch",
-            """{"title":"Design review","description":"Bring water","contactName":"Sam Lee","contactPhone":"6591234567","slots":[${slots.joinToString(",")}]}""",
-        )
+    private suspend fun postBatch(vararg slots: String, who: HttpClient = client): HttpResponse = who.postJson(
+        "/booking/batch",
+        """{"title":"Design review","description":"Bring water","contactName":"Sam Lee","contactPhone":"6591234567","slots":[${slots.joinToString(",")}]}""",
+    )
 
     private data class Error(val name: String, val reason: String, val code: String?)
 
-    private suspend fun errorsOf(response: HttpResponse): List<Error> =
-        response.json().jsonObject.getValue("errors").jsonArray.map {
-            val e = it.jsonObject
-            Error(e.getValue("name").jsonPrimitive.content, e.getValue("reason").jsonPrimitive.content, e["code"]?.jsonPrimitive?.content)
-        }
+    private suspend fun errorsOf(response: HttpResponse): List<Error> = response.json().jsonObject.getValue("errors").jsonArray.map {
+        val e = it.jsonObject
+        Error(e.getValue("name").jsonPrimitive.content, e.getValue("reason").jsonPrimitive.content, e["code"]?.jsonPrimitive?.content)
+    }
 
     private suspend fun listBookings(): List<JsonElement> = client.get("/booking").json().jsonArray
 
@@ -92,8 +88,7 @@ class BookingBatchTests {
         factory.assertStoredBookings(3)
     }
 
-    private suspend fun postBatchWith(fields: String): HttpResponse =
-        client.postJson("/booking/batch", """{"title":"Design review",$fields"slots":[${slot("Eiger", midnight(10), midnight(11))}]}""")
+    private suspend fun postBatchWith(fields: String): HttpResponse = client.postJson("/booking/batch", """{"title":"Design review",$fields"slots":[${slot("Eiger", midnight(10), midnight(11))}]}""")
 
     @Test
     fun `What a booking holds is limited to what it can store`() = runBlocking {

@@ -7,17 +7,17 @@ import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.json
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** The `Facility` endpoints of the phone number sign-in: the facilities a user may book, and their time slots. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -35,8 +35,7 @@ class FacilityTests {
         assertEquals(HttpStatusCode.Unauthorized, client.get("/facility/Field/time-slots").status)
     }
 
-    private suspend fun facilitiesOf(phone: String): List<String> =
-        factory.createClientFor(phone).get("/facility").json().jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }
+    private suspend fun facilitiesOf(phone: String): List<String> = factory.createClientFor(phone).get("/facility").json().jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }
 
     @Test
     fun `Facilities are those that are for everyone, or for the user's team`() = runBlocking {
