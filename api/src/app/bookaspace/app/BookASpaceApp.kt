@@ -5,13 +5,11 @@ import app.bookaspace.config.AppSettings
 import app.bookaspace.data.Database
 import app.bookaspace.data.Schema
 import io.ktor.server.config.ApplicationConfig
-import io.ktor.server.engine.connector
 import io.ktor.server.engine.EmbeddedServer
+import io.ktor.server.engine.connector
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.netty.NettyApplicationEngine
-import java.time.Clock
-import java.util.concurrent.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +19,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.slf4j.LoggerFactory
+import java.time.Clock
+import java.util.concurrent.CancellationException
 
 /**
  * The application, as a value. [start] does this before it serves the first request, in this order:
@@ -122,7 +122,12 @@ class BookASpaceApp private constructor(
             val server =
                 embeddedServer(
                     Netty,
-                    configure = { connector { this.host = host; this.port = port } },
+                    configure = {
+                        connector {
+                            this.host = host
+                            this.port = port
+                        }
+                    },
                 ) { module(core) }
 
             val jobs = core.backgroundJobs.map { job ->

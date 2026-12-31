@@ -3,6 +3,7 @@ package app.bookaspace.endpoints
 import app.bookaspace.members.Invite
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
+import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.TestOrg
 import app.bookaspace.testing.assertStatus
@@ -10,21 +11,11 @@ import app.bookaspace.testing.deleteIt
 import app.bookaspace.testing.json
 import app.bookaspace.testing.postJson
 import app.bookaspace.testing.putJson
-import app.bookaspace.tenants.TenantStatus
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
-import java.time.Instant
-import java.time.temporal.ChronoUnit
-import java.util.UUID
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -38,6 +29,15 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Links that admins share for people to join with, and joining with one. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -60,11 +60,10 @@ class InvitesTests {
 
     private suspend fun change(org: TestOrg, id: UUID, change: (Invite) -> Invite) = factory.repos.members.saveInvite(change(stored(org, id)))
 
-    private suspend fun setRequireApproval(org: TestOrg, requireApproval: Boolean) =
-        org.admin.putJson(
-            "/t/${org.slug}/settings",
-            """{"name":"Test Org","timeZone":"Asia/Singapore","defaultCountryCode":"65","slotMinutes":30,"requireApproval":$requireApproval}""",
-        )
+    private suspend fun setRequireApproval(org: TestOrg, requireApproval: Boolean) = org.admin.putJson(
+        "/t/${org.slug}/settings",
+        """{"name":"Test Org","timeZone":"Asia/Singapore","defaultCountryCode":"65","slotMinutes":30,"requireApproval":$requireApproval}""",
+    )
 
     private suspend fun membersNamed(tenantId: UUID, name: String): Int = factory.repos.members.ofTenant(tenantId).count { it.displayName == name }
 

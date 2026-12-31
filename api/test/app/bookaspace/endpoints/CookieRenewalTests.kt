@@ -8,6 +8,9 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.TestInstance
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -15,9 +18,6 @@ import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlinx.coroutines.runBlocking
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.TestInstance
 
 /** The cookie of the phone number sign-in lasts a day from when it was last used, not from when it was made: used in its second half, it is given a new day. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

@@ -13,15 +13,15 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 /**
  * The routing, the binding and the validation, as they answer a client, through `POST /tenants`, which has a body, rules and Clerk.
@@ -33,11 +33,10 @@ class HttpFrameworkTests {
     @AfterAll
     fun close() = factory.close()
 
-    private suspend fun post(body: String, contentType: String = "application/json") =
-        factory.clientFor(ClerkApiFactory.newUserId()).post("/tenants") {
-            header(HttpHeaders.ContentType, contentType)
-            setBody(body)
-        }
+    private suspend fun post(body: String, contentType: String = "application/json") = factory.clientFor(ClerkApiFactory.newUserId()).post("/tenants") {
+        header(HttpHeaders.ContentType, contentType)
+        setBody(body)
+    }
 
     private suspend fun errorsOf(body: String): Triple<Int, String?, List<Triple<String, String, String?>>> {
         val response = post(body)

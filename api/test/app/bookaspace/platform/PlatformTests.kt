@@ -12,6 +12,9 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.TestInstance
 import java.io.ByteArrayInputStream
 import java.util.zip.GZIPInputStream
 import kotlin.test.Test
@@ -20,9 +23,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.TestInstance
 
 /**
  * What the platform does around the endpoints: the trace id on every response, CORS, compression, the health checks'
@@ -113,8 +113,7 @@ class PlatformTests {
         assertNotNull(refused.headers["X-BookASpace-Trace-Id"])
     }
 
-    private suspend fun json(acceptEncoding: String?): HttpResponse =
-        client.get("/openapi/v1.json") { if (acceptEncoding != null) header(HttpHeaders.AcceptEncoding, acceptEncoding) }
+    private suspend fun json(acceptEncoding: String?): HttpResponse = client.get("/openapi/v1.json") { if (acceptEncoding != null) header(HttpHeaders.AcceptEncoding, acceptEncoding) }
 
     @Test
     fun `Json is compressed with gzip or deflate as the client prefers and gzip when it has no preference`() = runBlocking {
@@ -126,8 +125,14 @@ class PlatformTests {
 
         // Brotli is dropped: Ktor has no encoder for it, and gzip and deflate are what remain
         for ((accept, encoding) in listOf(
-            "gzip, deflate, br" to "gzip", "deflate, gzip" to "gzip", "gzip;q=0.5, deflate" to "deflate", "*" to "gzip", "GZIP" to "gzip", "gzip;q=0, deflate" to "deflate",
-            "br" to null, "identity" to null,
+            "gzip, deflate, br" to "gzip",
+            "deflate, gzip" to "gzip",
+            "gzip;q=0.5, deflate" to "deflate",
+            "*" to "gzip",
+            "GZIP" to "gzip",
+            "gzip;q=0, deflate" to "deflate",
+            "br" to null,
+            "identity" to null,
         )) {
             val response = json(accept)
             assertEquals(encoding, response.headers[HttpHeaders.ContentEncoding], "Accept-Encoding: $accept")

@@ -3,21 +3,21 @@
 package app.bookaspace.endpoints.me.get
 
 import app.bookaspace.app.CoreServices
+import app.bookaspace.json.InstantSerializer
+import app.bookaspace.json.UuidSerializer
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
-import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.tenancy.clerkRoutes
 import app.bookaspace.tenancy.currentAccount
+import app.bookaspace.tenants.TenantStatus
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
-import app.bookaspace.json.InstantSerializer
-import app.bookaspace.json.UuidSerializer
-import java.time.Instant
-import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import java.time.Instant
+import java.util.UUID
 
 @Serializable
 class Response(

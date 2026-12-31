@@ -5,6 +5,12 @@ import app.bookaspace.calendarsync.GoogleOptions
 import app.bookaspace.testing.FakeGoogle
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpMethod
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import java.security.KeyPairGenerator
 import java.security.Signature
 import java.time.Clock
@@ -17,12 +23,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 
 /** What the Kotlin client of the Google Calendar API sends, and how it signs in as the service account. */
 class GoogleCalendarTests {

@@ -22,9 +22,9 @@ import io.ktor.server.routing.post
 import io.ktor.server.sessions.clear
 import io.ktor.server.sessions.sessions
 import io.ktor.server.sessions.set
-import java.security.SecureRandom
 import kotlinx.serialization.Serializable
 import org.slf4j.LoggerFactory
+import java.security.SecureRandom
 
 private val log = LoggerFactory.getLogger("app.bookaspace.endpoints.auth")
 private val random = SecureRandom()

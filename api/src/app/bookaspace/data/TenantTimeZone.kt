@@ -12,10 +12,9 @@ object TenantTimeZone {
      */
     fun of(tenant: Tenant): ZoneId = of(tenant.timeZone)
 
-    private fun of(name: String): ZoneId =
-        try {
-            ZoneId.of(name)
-        } catch (_: DateTimeException) {
-            ZoneOffset.UTC
-        }
+    private fun of(name: String): ZoneId = try {
+        ZoneId.of(name)
+    } catch (_: DateTimeException) {
+        ZoneOffset.UTC
+    }
 }

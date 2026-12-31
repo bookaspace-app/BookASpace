@@ -132,22 +132,21 @@ class MemberBookings internal constructor(private val core: CoreServices, privat
         return booking
     }
 
-    private fun slotFailures(field: String, slot: Slot, facility: Facility?): List<ProblemError> =
-        buildList {
-            fun fail(message: String, code: String) = add(ProblemError(field, message, code))
+    private fun slotFailures(field: String, slot: Slot, facility: Facility?): List<ProblemError> = buildList {
+        fun fail(message: String, code: String) = add(ProblemError(field, message, code))
 
-            if (facility == null) {
-                fail("There is no such facility.", "facility-unknown")
-            } else if (!BookingRules.canBook(member, facility)) {
-                fail("You do not have permission to book ${facility.name}.", "facility-forbidden")
-            }
-
-            if (slot.startDateTime.toInstant().isBefore(core.clock.instant())) fail("The start has to be in the future.", "start-past")
-            if (!slot.endDateTime.toInstant().isAfter(slot.startDateTime.toInstant())) fail("The end has to be after the start.", "end-before-start")
-            if (!BookingRules.isOnSlot(slot.startDateTime, zone, tenant.slotMinutes) || !BookingRules.isOnSlot(slot.endDateTime, zone, tenant.slotMinutes)) {
-                fail("Times have to be on the ${tenant.slotMinutes} minutes.", "not-on-slot")
-            }
+        if (facility == null) {
+            fail("There is no such facility.", "facility-unknown")
+        } else if (!BookingRules.canBook(member, facility)) {
+            fail("You do not have permission to book ${facility.name}.", "facility-forbidden")
         }
+
+        if (slot.startDateTime.toInstant().isBefore(core.clock.instant())) fail("The start has to be in the future.", "start-past")
+        if (!slot.endDateTime.toInstant().isAfter(slot.startDateTime.toInstant())) fail("The end has to be after the start.", "end-before-start")
+        if (!BookingRules.isOnSlot(slot.startDateTime, zone, tenant.slotMinutes) || !BookingRules.isOnSlot(slot.endDateTime, zone, tenant.slotMinutes)) {
+            fail("Times have to be on the ${tenant.slotMinutes} minutes.", "not-on-slot")
+        }
+    }
 
     private suspend fun asSeen(row: Booking): BookingResponse = asSeen(listOf(row)).single()
 
@@ -200,8 +199,7 @@ private fun Problems.bookingTextRules(title: String?, description: String?, cont
     maxLength("contactPhone", contactPhone, CONTACT_PHONE_LENGTH)
 }
 
-private fun detailsOf(title: String?, description: String?, contactName: String?, contactPhone: String?) =
-    BookingDetails(title!!.trim(), clean(description), clean(contactName), clean(contactPhone))
+private fun detailsOf(title: String?, description: String?, contactName: String?, contactPhone: String?) = BookingDetails(title!!.trim(), clean(description), clean(contactName), clean(contactPhone))
 
 private fun clean(value: String?): String? = if (value.isNullOrBlank()) null else value.trim()
 

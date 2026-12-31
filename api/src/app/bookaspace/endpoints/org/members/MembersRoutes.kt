@@ -7,10 +7,10 @@ import app.bookaspace.endpoints.invites.inviteLinkRoutes
 import app.bookaspace.endpoints.org.invites.orgInviteRoutes
 import app.bookaspace.endpoints.org.teams.requireTeams
 import app.bookaspace.http.Refusal
+import app.bookaspace.http.Rules
 import app.bookaspace.http.postJson
 import app.bookaspace.http.putJson
 import app.bookaspace.http.uuid
-import app.bookaspace.http.Rules
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
@@ -89,8 +89,11 @@ fun Route.membersRoutes(core: CoreServices) {
                 val tenantId = context.tenant.id
                 val id = call.uuid("id")
                 val phone =
-                    if (request.phone.isNullOrBlank()) null
-                    else MemberPhones.normalize(request.phone, context.tenant.defaultCountryCode) ?: throw Refusal(400, "phone-invalid", "That is not a phone number.", field = "phone")
+                    if (request.phone.isNullOrBlank()) {
+                        null
+                    } else {
+                        MemberPhones.normalize(request.phone, context.tenant.defaultCountryCode) ?: throw Refusal(400, "phone-invalid", "That is not a phone number.", field = "phone")
+                    }
                 tenants.requireTeams(tenantId, listOfNotNull(request.teamId), "teamId")
 
                 val changed =
@@ -109,9 +112,13 @@ fun Route.membersRoutes(core: CoreServices) {
                             }
 
                             val status =
-                                if (request.membership == MembershipState.Removed) MemberStatus.Removed
-                                else if (before.accountId == null) MemberStatus.Unclaimed
-                                else MemberStatus.Active
+                                if (request.membership == MembershipState.Removed) {
+                                    MemberStatus.Removed
+                                } else if (before.accountId == null) {
+                                    MemberStatus.Unclaimed
+                                } else {
+                                    MemberStatus.Active
+                                }
                             if (status == MemberStatus.Unclaimed && phone == null) {
                                 throw Refusal(400, "phone-needed", "Someone who hasn't signed in yet is found by their phone number, so it can't be left out.", field = "phone")
                             }

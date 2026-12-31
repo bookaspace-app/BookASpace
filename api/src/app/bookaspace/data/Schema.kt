@@ -37,12 +37,11 @@ object Schema {
             TelegramLinkTokens, OutboxMessages, AuditEntries, LoginCodes, RosterEntries,
         )
 
-    private fun flyway(database: DatabaseSettings): Flyway =
-        Flyway.configure()
-            .dataSource(database.url, database.user, database.password)
-            .locations("classpath:db/migration")
-            .validateMigrationNaming(true)
-            .load()
+    private fun flyway(database: DatabaseSettings): Flyway = Flyway.configure()
+        .dataSource(database.url, database.user, database.password)
+        .locations("classpath:db/migration")
+        .validateMigrationNaming(true)
+        .load()
 
     /** Runs the migrations that have not been run. Returns how many it ran. The database has to exist. */
     fun migrate(database: DatabaseSettings): Int = flyway(database).migrate().migrationsExecuted
@@ -65,12 +64,11 @@ object Schema {
     }
 
     /** What would have to be run to make [db] match the table objects, as Exposed works it out from the database's own metadata. Nothing is changed. */
-    suspend fun differences(db: Database): List<String> =
-        db.transaction {
-            // Exposed remembers which tables exist, and does not know about what was run on the side
-            db.exposed.dialectMetadata.resetCaches()
-            MigrationUtils.statementsRequiredForDatabaseMigration(*tables.toTypedArray(), withLogs = false)
-        }
+    suspend fun differences(db: Database): List<String> = db.transaction {
+        // Exposed remembers which tables exist, and does not know about what was run on the side
+        db.exposed.dialectMetadata.resetCaches()
+        MigrationUtils.statementsRequiredForDatabaseMigration(*tables.toTypedArray(), withLogs = false)
+    }
 
     /** The statement to make a database, for the migrator and the tests. */
     fun createDatabaseSql(name: String): String = "CREATE DATABASE IF NOT EXISTS ${quote(name)}"

@@ -20,12 +20,6 @@ import io.ktor.client.request.parameter
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
-import java.util.UUID
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonArray
@@ -35,6 +29,12 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterEach
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The phone number sign-in's bookings, through the API. As with `[ClassDataSource]`, every test has a factory of its own. */
 class BookingTests {
@@ -45,21 +45,18 @@ class BookingTests {
     @AfterEach
     fun close() = factory.close()
 
-    private fun existing(facility: String, start: OffsetDateTime, end: OffsetDateTime) =
-        PhoneBooking(id = UUID.randomUUID(), facilityName = facility, title = "Existing", startDateTime = start, endDateTime = end, userPhone = Users.SAME_TEAM)
+    private fun existing(facility: String, start: OffsetDateTime, end: OffsetDateTime) = PhoneBooking(id = UUID.randomUUID(), facilityName = facility, title = "Existing", startDateTime = start, endDateTime = end, userPhone = Users.SAME_TEAM)
 
-    private suspend fun create(facility: String, start: OffsetDateTime, end: OffsetDateTime): HttpResponse =
-        client.postJson(
-            "/booking",
-            """{"title":"Workshop","facilityName":"$facility","startDateTime":"${json(start)}","endDateTime":"${json(end)}"}""",
-        )
+    private suspend fun create(facility: String, start: OffsetDateTime, end: OffsetDateTime): HttpResponse = client.postJson(
+        "/booking",
+        """{"title":"Workshop","facilityName":"$facility","startDateTime":"${json(start)}","endDateTime":"${json(end)}"}""",
+    )
 
     private suspend fun list(who: HttpClient = client): JsonArray = who.get("/booking").json().jsonArray
 
     private fun idOf(response: JsonElement) = UUID.fromString(response.jsonObject.getValue("id").jsonPrimitive.content)
 
-    private suspend fun shownStart(id: UUID): OffsetDateTime =
-        OffsetDateTime.parse(client.get("/booking/$id").json().jsonObject.getValue("startDateTime").jsonPrimitive.content)
+    private suspend fun shownStart(id: UUID): OffsetDateTime = OffsetDateTime.parse(client.get("/booking/$id").json().jsonObject.getValue("startDateTime").jsonPrimitive.content)
 
     @Test
     fun `Bookings are shown in the organisation's time zone`() = runBlocking {

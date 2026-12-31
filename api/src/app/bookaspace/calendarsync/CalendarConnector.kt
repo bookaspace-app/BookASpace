@@ -7,15 +7,15 @@ import app.bookaspace.outbox.OutboxSignal
 import app.bookaspace.tenancy.AuditLog
 import app.bookaspace.tenants.CalendarConnection
 import app.bookaspace.tenants.CalendarConnectionStatus
-import java.time.Clock
-import java.util.Base64
-import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import org.slf4j.LoggerFactory
+import java.time.Clock
+import java.util.Base64
+import java.util.UUID
 
 /**
  * Connects a tenant's Google Calendar. The service account writes a code into the calendar, and the
@@ -174,20 +174,18 @@ class CalendarConnector(
 
     companion object {
         /** The address an admin shares the calendar with, from the credential. Missing when it is not a service account. */
-        fun serviceAccountEmail(google: GoogleOptions): String? =
-            try {
-                val json = String(Base64.getDecoder().decode(google.serviceAccountJsonBase64), Charsets.UTF_8)
-                val email = Json.parseToJsonElement(json).jsonObject["client_email"] as? JsonPrimitive
-                if (email != null && email.isString) email.contentOrNull else null
-            } catch (_: IllegalArgumentException) {
-                // Not base64, or not JSON
-                null
-            }
+        fun serviceAccountEmail(google: GoogleOptions): String? = try {
+            val json = String(Base64.getDecoder().decode(google.serviceAccountJsonBase64), Charsets.UTF_8)
+            val email = Json.parseToJsonElement(json).jsonObject["client_email"] as? JsonPrimitive
+            if (email != null && email.isString) email.contentOrNull else null
+        } catch (_: IllegalArgumentException) {
+            // Not base64, or not JSON
+            null
+        }
 
         /** Whether it is the address of a calendar: up to 256 characters, no white space, `/`, `?` or `#`, and not `primary`. */
-        fun isCalendarId(calendarId: String): Boolean =
-            calendarId.length in 1..256 &&
-                calendarId.all { !it.isWhitespace() && it != '/' && it != '?' && it != '#' } &&
-                !calendarId.equals("primary", ignoreCase = true)
+        fun isCalendarId(calendarId: String): Boolean = calendarId.length in 1..256 &&
+            calendarId.all { !it.isWhitespace() && it != '/' && it != '?' && it != '#' } &&
+            !calendarId.equals("primary", ignoreCase = true)
     }
 }

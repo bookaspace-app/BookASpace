@@ -1,6 +1,5 @@
 package app.bookaspace.testing
 
-import app.bookaspace.bookings.Booking as StoredBooking
 import app.bookaspace.data.Database
 import app.bookaspace.data.PhoneNumbers
 import app.bookaspace.data.Repositories
@@ -13,10 +12,11 @@ import app.bookaspace.members.NotificationScope
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.tenants.Team
 import app.bookaspace.tenants.Tenant
+import kotlinx.coroutines.runBlocking
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
-import kotlinx.coroutines.runBlocking
+import app.bookaspace.bookings.Booking as StoredBooking
 
 /**
  * The API with its database, seeded with an organisation of its own and the people (see [Users]) and facilities the tests of the phone number sign-in
@@ -133,7 +133,7 @@ open class DatabaseApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? 
     /** The ID of the member with the phone number, as they were seeded. */
     suspend fun memberIdOf(phone: String): UUID = repos.members.findByPhone(tenantId, PhoneNumbers.toStored(phone)!!)!!.id
 
-        /** The Telegram chat the user has linked, as stored. */
+    /** The Telegram chat the user has linked, as stored. */
     suspend fun telegramChatIdOf(phone: String): String? = repos.members.findByPhone(tenantId, PhoneNumbers.toStored(phone)!!)!!.legacyTelegramChatId
 
     /**

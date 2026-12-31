@@ -27,6 +27,7 @@ import app.bookaspace.tenants.Team
 import app.bookaspace.tenants.Tenant
 import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.testing.TestDatabase
+import kotlinx.coroutines.runBlocking
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.TimeZone
@@ -36,7 +37,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlinx.coroutines.runBlocking
 
 private fun at(text: String): Instant = Instant.parse(text)
 
@@ -51,11 +51,9 @@ class ImportTests {
 
     private fun environment(old: TestDatabase, new: TestDatabase): Map<String, String> = source(old) + target(new)
 
-    private fun source(old: TestDatabase) =
-        listOfNotNull("IMPORT_SOURCE_URL" to old.settings.url, old.settings.user?.let { "IMPORT_SOURCE_USER" to it }, old.settings.password?.let { "IMPORT_SOURCE_PASSWORD" to it }).toMap()
+    private fun source(old: TestDatabase) = listOfNotNull("IMPORT_SOURCE_URL" to old.settings.url, old.settings.user?.let { "IMPORT_SOURCE_USER" to it }, old.settings.password?.let { "IMPORT_SOURCE_PASSWORD" to it }).toMap()
 
-    private fun target(new: TestDatabase) =
-        listOfNotNull("DATABASE_URL" to new.settings.url, new.settings.user?.let { "DATABASE_USER" to it }, new.settings.password?.let { "DATABASE_PASSWORD" to it }).toMap()
+    private fun target(new: TestDatabase) = listOfNotNull("DATABASE_URL" to new.settings.url, new.settings.user?.let { "DATABASE_USER" to it }, new.settings.password?.let { "DATABASE_PASSWORD" to it }).toMap()
 
     private fun run(old: TestDatabase, new: TestDatabase, vararg arguments: String): Result {
         val out = mutableListOf<String>()
@@ -317,17 +315,16 @@ class ImportTests {
                 "OutboxMessage" to "Id, Status, Attempts, LockedBy", "AuditEntry" to "Id, Summary",
             )
 
-        fun fingerprint(): List<String> =
-            DriverManager.getConnection(old.settings.url, old.settings.user, old.settings.password).use { connection ->
-                tables.map { (table, columns) ->
-                    connection.createStatement().use { s ->
-                        s.executeQuery("SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('|', $columns))), 0) FROM `$table`").use { r ->
-                            r.next()
-                            "$table ${r.getLong(1)} ${r.getLong(2)}"
-                        }
+        fun fingerprint(): List<String> = DriverManager.getConnection(old.settings.url, old.settings.user, old.settings.password).use { connection ->
+            tables.map { (table, columns) ->
+                connection.createStatement().use { s ->
+                    s.executeQuery("SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('|', $columns))), 0) FROM `$table`").use { r ->
+                        r.next()
+                        "$table ${r.getLong(1)} ${r.getLong(2)}"
                     }
                 }
             }
+        }
 
         val before = fingerprint()
 
@@ -398,18 +395,17 @@ class ImportTests {
 
     @Test
     fun `The number of statements sent does not grow with the number of rows in a chunk`() = runBlocking {
-        suspend fun statementsFor(rows: Int): List<Int> =
-            OldDatabaseFixture.create().use { old ->
-                OldDatabaseFixture.execute(old, accounts(1..rows))
-                TestDatabase.create(withSchema = true).use { new ->
-                    val url = new.settings.url.let { it + (if ('?' in it) "&" else "?") + "queryInterceptors=${CountingInterceptor::class.java.name}" }
-                    listOf("first", "again").map {
-                        CountingInterceptor.accountStatements.set(0)
-                        assertEquals(0, ImportCommand.run(emptyList(), environment(old, new) + ("DATABASE_URL" to url), {}, {}))
-                        CountingInterceptor.accountStatements.get()
-                    }
+        suspend fun statementsFor(rows: Int): List<Int> = OldDatabaseFixture.create().use { old ->
+            OldDatabaseFixture.execute(old, accounts(1..rows))
+            TestDatabase.create(withSchema = true).use { new ->
+                val url = new.settings.url.let { it + (if ('?' in it) "&" else "?") + "queryInterceptors=${CountingInterceptor::class.java.name}" }
+                listOf("first", "again").map {
+                    CountingInterceptor.accountStatements.set(0)
+                    assertEquals(0, ImportCommand.run(emptyList(), environment(old, new) + ("DATABASE_URL" to url), {}, {}))
+                    CountingInterceptor.accountStatements.get()
                 }
             }
+        }
 
         // The first run looks the rows up and adds them, and the second only looks them up
         assertEquals(listOf(2, 1), statementsFor(5))
@@ -426,8 +422,7 @@ class ImportTests {
         assertContains(output, Regex("""bookings done in \S+: 4 created, 0 updated, 0 skipped, 2 failed"""))
     }
 
-    private fun accounts(ids: IntRange) =
-        "INSERT INTO UserAccount (Id, ClerkUserId, Name, Email, CreatedAt, DeletedAt) VALUES " + ids.joinToString { "('${id(it)}', 'user_$it', 'Person $it', NULL, '2025-01-05 09:00:00', NULL)" }
+    private fun accounts(ids: IntRange) = "INSERT INTO UserAccount (Id, ClerkUserId, Name, Email, CreatedAt, DeletedAt) VALUES " + ids.joinToString { "('${id(it)}', 'user_$it', 'Person $it', NULL, '2025-01-05 09:00:00', NULL)" }
 
     @Test
     fun `With nothing wrong the exit code is 0`() = runBlocking {

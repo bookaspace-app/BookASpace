@@ -15,13 +15,6 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
-import java.util.UUID
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -31,6 +24,13 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Making an organisation, finding it by its address, and what only its admins can change. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -46,8 +46,7 @@ class TenantsTests {
 
     private fun clientFor(userId: String, name: String? = "Some One") = factory.clientFor(userId, name)
 
-    private suspend fun create(client: HttpClient, slug: String, name: String = "Test Org", timeZone: String? = "Asia/Singapore"): HttpResponse =
-        client.postJson("/tenants", jsonOf("name" to name, "slug" to slug, "timeZone" to timeZone))
+    private suspend fun create(client: HttpClient, slug: String, name: String = "Test Org", timeZone: String? = "Asia/Singapore"): HttpResponse = client.postJson("/tenants", jsonOf("name" to name, "slug" to slug, "timeZone" to timeZone))
 
     private suspend fun accountId(client: HttpClient): UUID = factory.accountIdOf(client)
 
@@ -311,8 +310,7 @@ class TenantsTests {
         val founder = clientFor(newUser())
         val slug = newSlug()
         create(founder, slug, "Before").assertStatus(HttpStatusCode.Created)
-        fun good(name: String = "After", timeZone: String = "UTC", code: String = "65", slot: Int = 30) =
-            jsonOf("name" to name, "timeZone" to timeZone, "defaultCountryCode" to code, "slotMinutes" to slot, "requireApproval" to true)
+        fun good(name: String = "After", timeZone: String = "UTC", code: String = "65", slot: Int = 30) = jsonOf("name" to name, "timeZone" to timeZone, "defaultCountryCode" to code, "slotMinutes" to slot, "requireApproval" to true)
 
         val responses =
             listOf(
@@ -367,8 +365,7 @@ class TenantsTests {
         val founder = clientFor(newUser())
         val slug = newSlug()
         create(founder, slug).assertStatus(HttpStatusCode.Created)
-        fun settings(claiming: Boolean) =
-            jsonOf("name" to "Test Org", "timeZone" to "UTC", "defaultCountryCode" to "65", "slotMinutes" to 30, "requireApproval" to true, "claimingEnabled" to claiming)
+        fun settings(claiming: Boolean) = jsonOf("name" to "Test Org", "timeZone" to "UTC", "defaultCountryCode" to "65", "slotMinutes" to 30, "requireApproval" to true, "claimingEnabled" to claiming)
 
         val on = founder.putJson("/t/$slug/settings", settings(true))
         on.assertStatus(HttpStatusCode.BadRequest)

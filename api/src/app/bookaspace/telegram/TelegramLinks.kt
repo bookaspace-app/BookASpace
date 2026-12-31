@@ -4,8 +4,6 @@ import app.bookaspace.accounts.Accounts
 import app.bookaspace.data.Database
 import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
-import java.time.Instant
-import java.util.UUID
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.Table
@@ -17,6 +15,8 @@ import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.javatime.timestamp
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import java.time.Instant
+import java.util.UUID
 
 /** The Telegram chat an account is linked to. The `telegram_links` table. */
 object TelegramLinks : Table("telegram_links") {
@@ -41,16 +41,14 @@ data class TelegramLink(val accountId: UUID, val chatId: String, val linkedAt: I
 data class TelegramLinkToken(val accountId: UUID, val tokenHash: String, val expiresAt: Instant)
 
 class TelegramLinkRepository(private val db: Database) {
-    suspend fun findByAccount(accountId: UUID): TelegramLink? =
-        db.transaction { TelegramLinks.selectAll().where { TelegramLinks.accountId eq accountId }.firstOrNull()?.toLink() }
+    suspend fun findByAccount(accountId: UUID): TelegramLink? = db.transaction { TelegramLinks.selectAll().where { TelegramLinks.accountId eq accountId }.firstOrNull()?.toLink() }
 
     /** The chat each of the accounts is linked to. Accounts with none are left out. */
-    suspend fun chatsOf(accountIds: Collection<UUID>): Map<UUID, String> =
-        if (accountIds.isEmpty()) {
-            emptyMap()
-        } else {
-            db.transaction { TelegramLinks.selectAll().where { TelegramLinks.accountId inList accountIds }.associate { it[TelegramLinks.accountId].value to it[TelegramLinks.chatId] } }
-        }
+    suspend fun chatsOf(accountIds: Collection<UUID>): Map<UUID, String> = if (accountIds.isEmpty()) {
+        emptyMap()
+    } else {
+        db.transaction { TelegramLinks.selectAll().where { TelegramLinks.accountId inList accountIds }.associate { it[TelegramLinks.accountId].value to it[TelegramLinks.chatId] } }
+    }
 
     suspend fun findByChat(chatId: String): TelegramLink? = db.transaction { TelegramLinks.selectAll().where { TelegramLinks.chatId eq chatId }.firstOrNull()?.toLink() }
 
@@ -61,8 +59,7 @@ class TelegramLinkRepository(private val db: Database) {
         }
     }
 
-    suspend fun findByAccounts(accountIds: Collection<UUID>): List<TelegramLink> =
-        db.transaction { if (accountIds.isEmpty()) emptyList() else TelegramLinks.selectAll().where { TelegramLinks.accountId inList accountIds }.map { it.toLink() } }
+    suspend fun findByAccounts(accountIds: Collection<UUID>): List<TelegramLink> = db.transaction { if (accountIds.isEmpty()) emptyList() else TelegramLinks.selectAll().where { TelegramLinks.accountId inList accountIds }.map { it.toLink() } }
 
     /** Adds many at once, in one round trip. If one is refused, none are added. */
     suspend fun insertAll(links: List<TelegramLink>) {
@@ -79,15 +76,12 @@ class TelegramLinkRepository(private val db: Database) {
     }
 
     /** The pending code, held until the transaction ends: the one who uses it first gets it, and a plain read would see how it was when the transaction began. */
-    suspend fun lockToken(tokenHash: String): TelegramLinkToken? =
-        db.transaction { TelegramLinkTokens.selectAll().where { TelegramLinkTokens.tokenHash eq tokenHash }.forUpdate().firstOrNull()?.toToken() }
+    suspend fun lockToken(tokenHash: String): TelegramLinkToken? = db.transaction { TelegramLinkTokens.selectAll().where { TelegramLinkTokens.tokenHash eq tokenHash }.forUpdate().firstOrNull()?.toToken() }
 
     /** The code the account has pending, if it has one. */
-    suspend fun tokenOf(accountId: UUID): TelegramLinkToken? =
-        db.transaction { TelegramLinkTokens.selectAll().where { TelegramLinkTokens.accountId eq accountId }.firstOrNull()?.toToken() }
+    suspend fun tokenOf(accountId: UUID): TelegramLinkToken? = db.transaction { TelegramLinkTokens.selectAll().where { TelegramLinkTokens.accountId eq accountId }.firstOrNull()?.toToken() }
 
-    suspend fun findTokenByAccount(accountId: UUID): TelegramLinkToken? =
-        db.transaction { TelegramLinkTokens.selectAll().where { TelegramLinkTokens.accountId eq accountId }.firstOrNull()?.toToken() }
+    suspend fun findTokenByAccount(accountId: UUID): TelegramLinkToken? = db.transaction { TelegramLinkTokens.selectAll().where { TelegramLinkTokens.accountId eq accountId }.firstOrNull()?.toToken() }
 
     /** Makes this the account's pending code, replacing the last. */
     suspend fun saveToken(token: TelegramLinkToken) {
@@ -96,8 +90,7 @@ class TelegramLinkRepository(private val db: Database) {
         }
     }
 
-    suspend fun findTokensByAccounts(accountIds: Collection<UUID>): List<TelegramLinkToken> =
-        db.transaction { if (accountIds.isEmpty()) emptyList() else TelegramLinkTokens.selectAll().where { TelegramLinkTokens.accountId inList accountIds }.map { it.toToken() } }
+    suspend fun findTokensByAccounts(accountIds: Collection<UUID>): List<TelegramLinkToken> = db.transaction { if (accountIds.isEmpty()) emptyList() else TelegramLinkTokens.selectAll().where { TelegramLinkTokens.accountId inList accountIds }.map { it.toToken() } }
 
     /** Adds many at once, in one round trip. If one is refused, none are added. */
     suspend fun insertTokens(tokens: List<TelegramLinkToken>) {

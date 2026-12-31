@@ -14,11 +14,11 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import kotlin.test.Test
-import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
+import kotlin.test.Test
+import kotlin.test.assertTrue
 
 /** How often each thing can be done, and whose address is believed when the API is behind a proxy: only when `TRUST_PROXY_HEADERS` is on. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -33,12 +33,11 @@ class RateLimitTests {
 
     private suspend fun tryToMakeAnOrganization(client: HttpClient): HttpResponse = client.postJson("/tenants", """{"name":"x","slug":"!"}""")
 
-    private suspend fun webhook(from: ClerkApiFactory, forwardedFor: String?): HttpResponse =
-        from.createClient().post("/webhooks/clerk") {
-            contentType(ContentType.Application.Json)
-            setBody("{}")
-            if (forwardedFor != null) header("X-Forwarded-For", forwardedFor)
-        }
+    private suspend fun webhook(from: ClerkApiFactory, forwardedFor: String?): HttpResponse = from.createClient().post("/webhooks/clerk") {
+        contentType(ContentType.Application.Json)
+        setBody("{}")
+        if (forwardedFor != null) header("X-Forwarded-For", forwardedFor)
+    }
 
     @Test
     fun `Somebody who asks too often is told to wait and others are not affected`() = runBlocking {

@@ -34,16 +34,14 @@ class TestBookings(private val tenant: TestTenant, val engine: TenantBookings) {
 
     private suspend fun member(phone: String): Member = tenant.repos.members.findByPhone(tenant.tenantId, "+$phone")!!
 
-    suspend fun create(phone: String, vararg slots: Slot): TenantCreateResult =
-        engine.create(
-            tenant.tenantId,
-            member(phone),
-            details,
-            slots.map { NewSlot(tenant.repos.facilities.findByName(tenant.tenantId, it.facility)!!.id, it.start.toInstant(), it.end.toInstant()) },
-        )
+    suspend fun create(phone: String, vararg slots: Slot): TenantCreateResult = engine.create(
+        tenant.tenantId,
+        member(phone),
+        details,
+        slots.map { NewSlot(tenant.repos.facilities.findByName(tenant.tenantId, it.facility)!!.id, it.start.toInstant(), it.end.toInstant()) },
+    )
 
-    suspend fun update(id: UUID, phone: String, title: String = TITLE, start: OffsetDateTime? = null, end: OffsetDateTime? = null): TenantUpdateResult =
-        engine.update(tenant.tenantId, member(phone), id, details.copy(title = title), start?.toInstant(), end?.toInstant())
+    suspend fun update(id: UUID, phone: String, title: String = TITLE, start: OffsetDateTime? = null, end: OffsetDateTime? = null): TenantUpdateResult = engine.update(tenant.tenantId, member(phone), id, details.copy(title = title), start?.toInstant(), end?.toInstant())
 
     suspend fun cancel(id: UUID, phone: String): Boolean = engine.cancel(tenant.tenantId, member(phone), id)
 
@@ -53,5 +51,4 @@ class TestBookings(private val tenant: TestTenant, val engine: TenantBookings) {
 }
 
 /** The booking engine over [db], made for this tenant's people. */
-fun TestTenant.bookings(db: Database, signal: OutboxSignal = OutboxSignal(), metrics: BookASpaceMetrics = BookASpaceMetrics.noop()): TestBookings =
-    TestBookings(this, bookingsOver(db, signal, metrics))
+fun TestTenant.bookings(db: Database, signal: OutboxSignal = OutboxSignal(), metrics: BookASpaceMetrics = BookASpaceMetrics.noop()): TestBookings = TestBookings(this, bookingsOver(db, signal, metrics))

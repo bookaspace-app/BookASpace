@@ -13,6 +13,10 @@ import app.bookaspace.testing.putJson
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonElement
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.TestInstance
 import java.net.URLEncoder
 import java.time.Clock
 import java.time.Instant
@@ -24,10 +28,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.JsonElement
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.TestInstance
 
 /** What admins do to an organisation being written down, and shown to them. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

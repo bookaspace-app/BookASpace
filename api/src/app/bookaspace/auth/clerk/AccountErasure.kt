@@ -2,9 +2,9 @@ package app.bookaspace.auth.clerk
 
 import app.bookaspace.data.Repositories
 import app.bookaspace.telemetry.BookASpaceMetrics
+import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.util.UUID
-import org.slf4j.LoggerFactory
 
 /**
  * What happens when Clerk says somebody deleted their account: they are taken out of everything, and what they made stays,

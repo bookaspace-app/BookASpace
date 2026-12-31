@@ -18,8 +18,8 @@ import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
-import java.security.MessageDigest
 import org.slf4j.LoggerFactory
+import java.security.MessageDigest
 
 private const val SECRET_TOKEN_HEADER = "X-Telegram-Bot-Api-Secret-Token"
 
@@ -59,6 +59,7 @@ fun Route.botRoutes(core: CoreServices) {
                 log.warn("Rejected a Telegram contact that isn't the sender's own")
                 reply(message.chat, "Please share your own phone number using the button below.", replyMarkup = ReplyMarkup.RequestContactKeyboard("Link account"))
             }
+
             message != null && contact != null -> {
                 val phone = contact.phoneNumber.removePrefix("+")
                 if (phone.length != 10) {
@@ -85,6 +86,7 @@ fun Route.botRoutes(core: CoreServices) {
                     )
                 }
             }
+
             message != null && text == "/start" -> {
                 reply(
                     message.chat,
@@ -93,6 +95,7 @@ fun Route.botRoutes(core: CoreServices) {
                     ReplyMarkup.RequestContactKeyboard("Link account"),
                 )
             }
+
             // "/start claim_<token>": somebody opened the link from POST /claims/{slug}/start, to claim their imported member
             message != null && text != null && text.startsWith("/start ${MemberClaims.START_PREFIX}") && message.chat.isPrivate && core.settings.clerk.enabled -> {
                 val claims = core.claims
@@ -102,14 +105,19 @@ fun Route.botRoutes(core: CoreServices) {
                     message.chat,
                     when (result.outcome) {
                         ClaimOutcome.Claimed -> "Welcome back, ${result.memberName}! You are in ${result.organizationName} now, so you can sign in with your account."
+
                         ClaimOutcome.NoMemberForChat ->
                             "This chat is not linked to anyone in ${result.organizationName}. Open the link from the Telegram account you used before, or ask an admin to add you."
+
                         ClaimOutcome.AlreadyMember -> "You are in that organization already."
+
                         ClaimOutcome.Unavailable -> "Claiming is not available for that organization."
+
                         else -> "That link has expired or has been used already. Make a new one in the app."
                     },
                 )
             }
+
             // Opened from the link the app makes for connecting an account: the bot is told which account by the token
             message != null && text != null && text.startsWith("/start ") && message.chat.isPrivate && core.settings.clerk.enabled -> {
                 val name = core.linker.complete(text.substring("/start ".length).trim(), message.chat.id.toString())
@@ -118,7 +126,9 @@ fun Route.botRoutes(core: CoreServices) {
                     if (name == null) "That link has expired or has been used already. Make a new one in the app." else "Connected to $name. You will be told about bookings here.",
                 )
             }
+
             message != null -> reply(message.chat, "Unknown command :(")
+
             else -> log.info("Received unhandled update")
         }
 

@@ -1,8 +1,6 @@
 package app.bookaspace.data
 
 import app.bookaspace.testing.TestDatabase
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -11,6 +9,8 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /**
  * What the booking rules rely on from TiDB, whatever tables the API goes on to use. How times are stored and read is in [RepositoryTests], and a transaction
@@ -28,8 +28,18 @@ class DatabaseTests {
             val db = database.connect()
 
             // The booking rules depend on both, see docs/adr/spikes/s3-tidb-concurrency
-            val isolation = db.transaction { exec("SELECT @@transaction_isolation") { it.next(); it.getString(1) } }
-            val mode = db.transaction { exec("SELECT @@tidb_txn_mode") { it.next(); it.getString(1) } }
+            val isolation = db.transaction {
+                exec("SELECT @@transaction_isolation") {
+                    it.next()
+                    it.getString(1)
+                }
+            }
+            val mode = db.transaction {
+                exec("SELECT @@tidb_txn_mode") {
+                    it.next()
+                    it.getString(1)
+                }
+            }
             assertEquals("REPEATABLE-READ", isolation)
             assertEquals("pessimistic", mode)
         }

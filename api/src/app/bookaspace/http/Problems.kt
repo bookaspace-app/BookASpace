@@ -42,7 +42,10 @@ class Problem(
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val errors: List<ProblemError> = emptyList(),
 )
 
-private val problemJson = Json { encodeDefaults = true; explicitNulls = false }
+private val problemJson = Json {
+    encodeDefaults = true
+    explicitNulls = false
+}
 
 /** Answers with [errors], which are the reasons a request was refused. */
 suspend fun ApplicationCall.respondProblem(status: Int, errors: List<ProblemError>) {
@@ -51,8 +54,6 @@ suspend fun ApplicationCall.respondProblem(status: Int, errors: List<ProblemErro
 }
 
 /** Answers with a refusal that has a code and no property: `{ "title", "status", "detail", "code" }`. */
-suspend fun ApplicationCall.respondProblem(status: Int, title: String, detail: String, code: String) =
-    respondProblem(Problem(title, status, detail, code, callId))
+suspend fun ApplicationCall.respondProblem(status: Int, title: String, detail: String, code: String) = respondProblem(Problem(title, status, detail, code, callId))
 
-suspend fun ApplicationCall.respondProblem(problem: Problem) =
-    respondText(problemJson.encodeToString(Problem.serializer(), problem), ContentType.Application.ProblemJson, HttpStatusCode.fromValue(problem.status))
+suspend fun ApplicationCall.respondProblem(problem: Problem) = respondText(problemJson.encodeToString(Problem.serializer(), problem), ContentType.Application.ProblemJson, HttpStatusCode.fromValue(problem.status))

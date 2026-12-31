@@ -8,8 +8,8 @@ import app.bookaspace.members.MemberStatus
 import app.bookaspace.tenants.Tenant
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.principal
-import java.util.UUID
 import kotlinx.serialization.Serializable
+import java.util.UUID
 
 /** The claim of the sign-in cookie that holds the phone number. */
 const val PHONE_CLAIM = "Phone"
@@ -30,15 +30,14 @@ class PhoneUser(
     val row: Int = 0,
 ) {
     companion object {
-        fun of(member: Member, teamNames: Map<UUID, String>) =
-            PhoneUser(
-                member.teamId?.let(teamNames::get),
-                member.displayName,
-                PhoneNumbers.toApi(member.phone),
-                member.legacyTelegramChatId,
-                member.notificationScope.name,
-                member.isAdmin,
-            )
+        fun of(member: Member, teamNames: Map<UUID, String>) = PhoneUser(
+            member.teamId?.let(teamNames::get),
+            member.displayName,
+            PhoneNumbers.toApi(member.phone),
+            member.legacyTelegramChatId,
+            member.notificationScope.name,
+            member.isAdmin,
+        )
     }
 }
 

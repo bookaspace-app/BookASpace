@@ -20,17 +20,14 @@ import java.util.UUID
  * postJson<CreateUnit>("/units", nameRules) { request -> ... call.respond(HttpStatusCode.Created, UnitResponse(...)) }
  * ```
  */
-inline fun <reified R : Any> Route.jsonRoute(method: HttpMethod, path: String, noinline rules: Rules<R>?, crossinline body: suspend RoutingContext.(R) -> Unit): Route =
-    route(path, method) {
-        if (rules != null) install(RequestValidation) { validateWith<R>(rules) }
-        handle { body(call.receive<R>()) }
-    }
+inline fun <reified R : Any> Route.jsonRoute(method: HttpMethod, path: String, noinline rules: Rules<R>?, crossinline body: suspend RoutingContext.(R) -> Unit): Route = route(path, method) {
+    if (rules != null) install(RequestValidation) { validateWith<R>(rules) }
+    handle { body(call.receive<R>()) }
+}
 
-inline fun <reified R : Any> Route.postJson(path: String, noinline rules: Rules<R>? = null, crossinline body: suspend RoutingContext.(R) -> Unit): Route =
-    jsonRoute(HttpMethod.Post, path, rules, body)
+inline fun <reified R : Any> Route.postJson(path: String, noinline rules: Rules<R>? = null, crossinline body: suspend RoutingContext.(R) -> Unit): Route = jsonRoute(HttpMethod.Post, path, rules, body)
 
-inline fun <reified R : Any> Route.putJson(path: String, noinline rules: Rules<R>? = null, crossinline body: suspend RoutingContext.(R) -> Unit): Route =
-    jsonRoute(HttpMethod.Put, path, rules, body)
+inline fun <reified R : Any> Route.putJson(path: String, noinline rules: Rules<R>? = null, crossinline body: suspend RoutingContext.(R) -> Unit): Route = jsonRoute(HttpMethod.Put, path, rules, body)
 
 /** The value of a route placeholder that is an ID: a 400 for the one that isn't. */
 fun ApplicationCall.uuid(name: String): UUID = parameters[name]?.let { parseUuid(name, it) } ?: throw invalidId(name)
@@ -39,14 +36,13 @@ fun ApplicationCall.uuid(name: String): UUID = parameters[name]?.let { parseUuid
 fun ApplicationCall.queryUuid(name: String): UUID? = request.queryParameters[name]?.let { parseUuid(name, it) }
 
 /** A query parameter that is a date and time with an offset: null if it is not there, a 400 with [message] if it is not one. */
-fun ApplicationCall.queryTime(name: String, message: String = "'$name' is not a valid date and time."): OffsetDateTime? =
-    request.queryParameters[name]?.let {
-        try {
-            OffsetDateTime.parse(it)
-        } catch (_: DateTimeParseException) {
-            throw Invalid(name, message)
-        }
+fun ApplicationCall.queryTime(name: String, message: String = "'$name' is not a valid date and time."): OffsetDateTime? = request.queryParameters[name]?.let {
+    try {
+        OffsetDateTime.parse(it)
+    } catch (_: DateTimeParseException) {
+        throw Invalid(name, message)
     }
+}
 
 private fun parseUuid(name: String, text: String): UUID = runCatching { UUID.fromString(text) }.getOrNull() ?: throw invalidId(name)
 

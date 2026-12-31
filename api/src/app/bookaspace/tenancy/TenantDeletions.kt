@@ -55,15 +55,14 @@ class TenantDeletions(private val repos: Repositories, private val limits: Tenan
         }
     }
 
-    suspend fun restore(slug: String, accountId: UUID): DeletionOutcome =
-        repos.db.transaction {
-            val (tenant, admin) = find(slug, accountId) ?: return@transaction DeletionOutcome.NotFound
-            if (tenant.status != TenantStatus.PendingDeletion) return@transaction DeletionOutcome.NotInThatState
+    suspend fun restore(slug: String, accountId: UUID): DeletionOutcome = repos.db.transaction {
+        val (tenant, admin) = find(slug, accountId) ?: return@transaction DeletionOutcome.NotFound
+        if (tenant.status != TenantStatus.PendingDeletion) return@transaction DeletionOutcome.NotInThatState
 
-            repos.tenants.setStatus(tenant.id, TenantStatus.Active, null, clock.instant())
-            audit.write(tenant.id, admin.id, "tenant.restored", "Restored the organisation, which was to be deleted.", "tenant", tenant.id)
-            DeletionOutcome.Changed
-        }
+        repos.tenants.setStatus(tenant.id, TenantStatus.Active, null, clock.instant())
+        audit.write(tenant.id, admin.id, "tenant.restored", "Restored the organisation, which was to be deleted.", "tenant", tenant.id)
+        DeletionOutcome.Changed
+    }
 
     /** The organisation, locked, and the admin of it that the account is: nobody else can ask for this. */
     private suspend fun find(slug: String, accountId: UUID): Pair<Tenant, Member>? {

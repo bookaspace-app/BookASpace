@@ -1,14 +1,14 @@
 package app.bookaspace.auth.clerk
 
-import app.bookaspace.data.Repositories
 import app.bookaspace.accounts.Account
 import app.bookaspace.auth.Principal
+import app.bookaspace.data.Repositories
 import app.bookaspace.data.isDuplicate
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.tenancy.AuditLog
+import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.util.UUID
-import org.slf4j.LoggerFactory
 
 /**
  * Who is making the request, as an account, made the first time they are seen. There is one for each request.

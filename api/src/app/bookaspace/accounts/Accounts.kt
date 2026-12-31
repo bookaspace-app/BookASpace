@@ -3,8 +3,6 @@ package app.bookaspace.accounts
 import app.bookaspace.data.Database
 import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
-import java.time.Instant
-import java.util.UUID
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.core.eq
@@ -14,6 +12,8 @@ import org.jetbrains.exposed.v1.javatime.timestamp
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import java.time.Instant
+import java.util.UUID
 
 /** Who signs in: one for each person Clerk knows, made the first time they are seen. The `accounts` table. */
 object Accounts : UUIDTable("accounts") {
@@ -55,12 +55,10 @@ class AccountRepository(private val db: Database) {
     /** The account, held until the transaction ends: for what must be decided one request at a time for the same person. */
     suspend fun lock(id: UUID): Account? = db.transaction { Accounts.selectAll().where { Accounts.id eq id }.forUpdate().firstOrNull()?.toAccount() }
 
-    suspend fun findByClerkUserId(clerkUserId: String): Account? =
-        db.transaction { Accounts.selectAll().where { Accounts.clerkUserId eq clerkUserId }.firstOrNull()?.toAccount() }
+    suspend fun findByClerkUserId(clerkUserId: String): Account? = db.transaction { Accounts.selectAll().where { Accounts.clerkUserId eq clerkUserId }.firstOrNull()?.toAccount() }
 
     /** The account of the Clerk user, held until the transaction ends. */
-    suspend fun lockByClerkUserId(clerkUserId: String): Account? =
-        db.transaction { Accounts.selectAll().where { Accounts.clerkUserId eq clerkUserId }.forUpdate().firstOrNull()?.toAccount() }
+    suspend fun lockByClerkUserId(clerkUserId: String): Account? = db.transaction { Accounts.selectAll().where { Accounts.clerkUserId eq clerkUserId }.forUpdate().firstOrNull()?.toAccount() }
 
     /** Adds a new one. A second account for the same Clerk user is refused with a duplicate-key error (see `isDuplicate`). */
     suspend fun insert(account: Account) {
@@ -72,8 +70,7 @@ class AccountRepository(private val db: Database) {
         db.transaction { Accounts.saveWhere({ Accounts.id eq account.id }) { it.write(account) } }
     }
 
-    suspend fun findAll(ids: Collection<UUID>): List<Account> =
-        db.transaction { if (ids.isEmpty()) emptyList() else Accounts.selectAll().where { Accounts.id inList ids }.map { it.toAccount() } }
+    suspend fun findAll(ids: Collection<UUID>): List<Account> = db.transaction { if (ids.isEmpty()) emptyList() else Accounts.selectAll().where { Accounts.id inList ids }.map { it.toAccount() } }
 
     /** Adds many at once, in one round trip. If one is refused, none are added. */
     suspend fun insertAll(accounts: List<Account>) {
@@ -93,6 +90,5 @@ class AccountRepository(private val db: Database) {
         this[Accounts.deletedAt] = a.deletedAt
     }
 
-    private fun ResultRow.toAccount() =
-        Account(this[Accounts.id].value, this[Accounts.clerkUserId], this[Accounts.name], this[Accounts.email], this[Accounts.createdAt], this[Accounts.deletedAt])
+    private fun ResultRow.toAccount() = Account(this[Accounts.id].value, this[Accounts.clerkUserId], this[Accounts.name], this[Accounts.email], this[Accounts.createdAt], this[Accounts.deletedAt])
 }

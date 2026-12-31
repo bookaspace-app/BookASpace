@@ -1,7 +1,7 @@
 package app.bookaspace.endpoints
 
-import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.ApiFactory
+import app.bookaspace.testing.DatabaseApiFactory
 import app.bookaspace.testing.Users
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -10,17 +10,17 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import java.time.Instant
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import java.time.Instant
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Each test has an API of its own: what they look at is what was sent to the one Telegram. */
 class BotTests {
@@ -51,20 +51,32 @@ class BotTests {
                 buildJsonObject {
                     put("message_id", 1)
                     put("date", Instant.now().epochSecond)
-                    put("chat", buildJsonObject { put("id", sender); put("type", chatType) })
-                    put("from", buildJsonObject { put("id", sender); put("is_bot", false); put("first_name", "Sender") })
+                    put(
+                        "chat",
+                        buildJsonObject {
+                            put("id", sender)
+                            put("type", chatType)
+                        },
+                    )
+                    put(
+                        "from",
+                        buildJsonObject {
+                            put("id", sender)
+                            put("is_bot", false)
+                            put("first_name", "Sender")
+                        },
+                    )
                     put("contact", contact)
                 },
             )
         }
     }
 
-    private suspend fun post(update: JsonObject, secret: String? = ApiFactory.TELEGRAM_WEBHOOK_SECRET): HttpResponse =
-        factory.createClient().post("/bot") {
-            contentType(ContentType.Application.Json)
-            setBody(update.toString())
-            if (secret != null) header("X-Telegram-Bot-Api-Secret-Token", secret)
-        }
+    private suspend fun post(update: JsonObject, secret: String? = ApiFactory.TELEGRAM_WEBHOOK_SECRET): HttpResponse = factory.createClient().post("/bot") {
+        contentType(ContentType.Application.Json)
+        setBody(update.toString())
+        if (secret != null) header("X-Telegram-Bot-Api-Secret-Token", secret)
+    }
 
     private fun HttpResponse.ensureSuccess() = assertTrue(status.value in 200..299, "Expected success but found $status")
 
@@ -90,10 +102,34 @@ class BotTests {
                     buildJsonObject {
                         put("message_id", 2)
                         put("date", Instant.now().epochSecond)
-                        put("chat", buildJsonObject { put("id", ownChatId); put("type", "private") })
-                        put("from", buildJsonObject { put("id", ownChatId); put("is_bot", false); put("first_name", "Sender") })
+                        put(
+                            "chat",
+                            buildJsonObject {
+                                put("id", ownChatId)
+                                put("type", "private")
+                            },
+                        )
+                        put(
+                            "from",
+                            buildJsonObject {
+                                put("id", ownChatId)
+                                put("is_bot", false)
+                                put("first_name", "Sender")
+                            },
+                        )
                         put("text", "/start")
-                        put("entities", JsonArray(listOf(buildJsonObject { put("offset", 0); put("length", 6); put("type", "bot_command") })))
+                        put(
+                            "entities",
+                            JsonArray(
+                                listOf(
+                                    buildJsonObject {
+                                        put("offset", 0)
+                                        put("length", 6)
+                                        put("type", "bot_command")
+                                    },
+                                ),
+                            ),
+                        )
                     },
                 )
             }

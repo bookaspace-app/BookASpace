@@ -2,9 +2,9 @@ package app.bookaspace.migrator
 
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
+import app.bookaspace.migrator.commands.SuspendCommand
 import app.bookaspace.tenants.Tenant
 import app.bookaspace.tenants.TenantStatus
-import app.bookaspace.migrator.commands.SuspendCommand
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.TestOrg
 import app.bookaspace.testing.assertStatus
@@ -16,6 +16,14 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.TestInstance
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -29,14 +37,6 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.TestInstance
 
 /** An admin deleting their organisation: asked for, unusable from then, and taken back while it is still there. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -46,24 +46,19 @@ class OffboardingTests {
     @AfterAll
     fun close() = factory.close()
 
-    private suspend fun delete(client: HttpClient, slug: String, confirm: String?): HttpResponse =
-        client.postJson("/tenants/$slug/deletion", """{"confirm":${if (confirm == null) "null" else "\"" + confirm + "\""}}""")
+    private suspend fun delete(client: HttpClient, slug: String, confirm: String?): HttpResponse = client.postJson("/tenants/$slug/deletion", """{"confirm":${if (confirm == null) "null" else "\"" + confirm + "\""}}""")
 
     private suspend fun stored(org: TestOrg): Tenant = factory.repos.tenants.find(org.tenantId)!!
 
-    private fun at(day: Int, hour: Int): String =
-        LocalDate.now(ZoneOffset.UTC).plusDays(day.toLong()).atStartOfDay(ZoneOffset.UTC).plusHours(hour.toLong()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+    private fun at(day: Int, hour: Int): String = LocalDate.now(ZoneOffset.UTC).plusDays(day.toLong()).atStartOfDay(ZoneOffset.UTC).plusHours(hour.toLong()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
 
-    private fun booking(facilityId: UUID): String =
-        """{"title":"Lesson","slots":[{"facilityId":"$facilityId","startDateTime":"${at(3, 2)}","endDateTime":"${at(3, 3)}"}]}"""
+    private fun booking(facilityId: UUID): String = """{"title":"Lesson","slots":[{"facilityId":"$facilityId","startDateTime":"${at(3, 2)}","endDateTime":"${at(3, 3)}"}]}"""
 
     private fun instant(element: JsonElement): Instant = OffsetDateTime.parse(element.jsonPrimitive.content).toInstant()
 
-    private fun within(expected: Instant, actual: Instant, tolerance: Duration) =
-        assertTrue(Duration.between(expected, actual).abs() <= tolerance, "$actual is not within $tolerance of $expected")
+    private fun within(expected: Instant, actual: Instant, tolerance: Duration) = assertTrue(Duration.between(expected, actual).abs() <= tolerance, "$actual is not within $tolerance of $expected")
 
-    private suspend fun membership(client: HttpClient, slug: String) =
-        client.get("/me").json().jsonObject.getValue("memberships").jsonArray.map { it.jsonObject }.single { it.getValue("tenantSlug").jsonPrimitive.content == slug }
+    private suspend fun membership(client: HttpClient, slug: String) = client.get("/me").json().jsonObject.getValue("memberships").jsonArray.map { it.jsonObject }.single { it.getValue("tenantSlug").jsonPrimitive.content == slug }
 
     private suspend fun suspendCommand(slug: String, suspended: Boolean): Int = SuspendCommand(factory.repos).let { if (suspended) it.suspend(slug) else it.unsuspend(slug) }
 

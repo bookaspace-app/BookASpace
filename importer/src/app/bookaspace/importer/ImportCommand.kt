@@ -11,8 +11,8 @@ import com.github.ajalt.clikt.core.UsageError
 import com.github.ajalt.clikt.core.parse
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
-import java.sql.SQLException
 import kotlinx.coroutines.runBlocking
+import java.sql.SQLException
 
 /**
  * The command line. The old database is `IMPORT_SOURCE_URL`, `IMPORT_SOURCE_USER` and `IMPORT_SOURCE_PASSWORD`, and the new one is the API's `DATABASE_URL`,
@@ -34,9 +34,8 @@ class ImportCommand(private val env: Map<String, String>, private val out: (Stri
     private val databasePassword by option("--database-password", envvar = "DATABASE_PASSWORD", help = "Its password. Prefer the variable.")
     private val dryRun by option("--dry-run", help = "Read, map and compare, and write nothing. Prints the same report.").flag()
 
-    override fun help(context: Context): String =
-        "Copies the database of the old version into the new database, which `DATABASE_URL` names and which has to have been migrated. " +
-            "Safe to run again: unchanged rows are skipped, changed rows are updated, new rows are added. Exit code: 0 all imported, 2 some rows failed, 1 stopped, 64 bad arguments."
+    override fun help(context: Context): String = "Copies the database of the old version into the new database, which `DATABASE_URL` names and which has to have been migrated. " +
+        "Safe to run again: unchanged rows are skipped, changed rows are updated, new rows are added. Exit code: 0 all imported, 2 some rows failed, 1 stopped, 64 bad arguments."
 
     override fun run() {
         exitCode = runBlocking { execute() }

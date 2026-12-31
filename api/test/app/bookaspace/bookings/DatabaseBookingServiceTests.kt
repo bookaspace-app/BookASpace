@@ -11,6 +11,13 @@ import app.bookaspace.outbox.TelegramBookingPayload
 import app.bookaspace.testing.BookingTimes
 import app.bookaspace.testing.TestTenant
 import app.bookaspace.testing.bookingsOver
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -21,13 +28,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 
 /**
  * The booking rules of [TenantBookings] against TiDB, without the API in front: that a facility is never booked twice, even by requests at the same
@@ -47,14 +47,12 @@ class DatabaseBookingServiceTests {
         suspend fun row(id: UUID): Booking = tenant.repos.bookings.find(tenant.tenantId, id)!!
 
         /** The messages written to tell people, oldest first. */
-        suspend fun outbox(): List<Pair<OutboxMessage, TelegramBookingPayload>> =
-            tenant.repos.outbox.forTenant(tenant.tenantId).map { it to AppJson.decodeFromString<TelegramBookingPayload>(it.payloadText) }
+        suspend fun outbox(): List<Pair<OutboxMessage, TelegramBookingPayload>> = tenant.repos.outbox.forTenant(tenant.tenantId).map { it to AppJson.decodeFromString<TelegramBookingPayload>(it.payloadText) }
     }
 
     private fun Setup.slot(facility: String, from: Double, to: Double, days: Int = 10) = NewSlot(facilities.getValue(facility), at(from, days), at(to, days))
 
-    private suspend fun Setup.make(vararg slots: NewSlot, by: Member = booker, with: BookingDetails = details, over: TenantBookings = bookings): TenantCreateResult =
-        over.create(tenant.tenantId, by, with, slots.toList())
+    private suspend fun Setup.make(vararg slots: NewSlot, by: Member = booker, with: BookingDetails = details, over: TenantBookings = bookings): TenantCreateResult = over.create(tenant.tenantId, by, with, slots.toList())
 
     private suspend fun setUp(timeZone: String = "Asia/Singapore"): Setup {
         val tenant = TestTenant.create(timeZone)
@@ -66,7 +64,13 @@ class DatabaseBookingServiceTests {
         val facilities = listOf("Eiger", "Field", "Gym").associateWith { tenant.addFacility(it, all = true) }
 
         return Setup(
-            tenant, bookingsOver(tenant.newClient()), tenant.repos.members.find(booker)!!, tenant.repos.members.find(colleague)!!, tenant.repos.members.find(leaver)!!, alpha, facilities,
+            tenant,
+            bookingsOver(tenant.newClient()),
+            tenant.repos.members.find(booker)!!,
+            tenant.repos.members.find(colleague)!!,
+            tenant.repos.members.find(leaver)!!,
+            alpha,
+            facilities,
         )
     }
 

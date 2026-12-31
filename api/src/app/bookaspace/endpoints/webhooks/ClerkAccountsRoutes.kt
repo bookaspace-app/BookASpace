@@ -18,13 +18,13 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.utils.io.readRemaining
-import java.time.Instant
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import org.slf4j.LoggerFactory
+import java.time.Instant
 
 /** What Clerk sends for an account is small, so anything larger isn't from Clerk. */
 private const val MAX_BODY_BYTES = 256 * 1024
@@ -65,7 +65,11 @@ fun Route.clerkAccountsRoutes(core: CoreServices) {
             }
 
             // Signed, so it is from Clerk, but if it is not something to do anything about, it is not an error
-            val event = try { Json.parseToJsonElement(body) as? JsonObject } catch (_: IllegalArgumentException) { null }
+            val event = try {
+                Json.parseToJsonElement(body) as? JsonObject
+            } catch (_: IllegalArgumentException) {
+                null
+            }
             if (event == null) log.warn("A Clerk webhook could not be read.")
             val type = event?.string("type")
             if (event != null) core.countWebhook(type, "accepted")

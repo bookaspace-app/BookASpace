@@ -6,17 +6,17 @@ import app.bookaspace.auth.clerk.ClerkOptions
 import app.bookaspace.calendarsync.CalendarSyncOptions
 import app.bookaspace.calendarsync.GoogleOptions
 import app.bookaspace.mcp.McpOptions
-import app.bookaspace.telegram.TelegramOptions
 import app.bookaspace.outbox.OutboxOptions
+import app.bookaspace.telegram.TelegramOptions
 import app.bookaspace.tenancy.TenantLimits
 import io.ktor.server.config.ApplicationConfig
 import io.ktor.server.config.ApplicationConfigurationException
 import io.ktor.server.config.MapApplicationConfig
 import io.ktor.server.config.getAs
-import java.time.Duration
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.UseSerializers
+import java.time.Duration
 
 /**
  * Everything the API is set up with, read from the `bookaspace` section of `application.yaml`, where each value takes its default or an environment variable
@@ -56,16 +56,15 @@ class AppSettings(
 
     companion object {
         /** Reads [config] and checks it, with the problem in the message of what is thrown. */
-        fun from(config: ApplicationConfig): AppSettings =
-            try {
-                // A `$?NAME` of the yaml file that is not set is a key without a value, which the decoder reads as a null for a setting that has a default: leave those out
-                val present = MapApplicationConfig()
-                for (key in config.keys()) config.propertyOrNull(key)?.getString()?.let { present.put(key, it) }
-                present.property("bookaspace").getAs<AppSettings>()
-            } catch (e: Exception) {
-                if (e !is SerializationException && e !is ApplicationConfigurationException) throw e
-                throw IllegalStateException("A setting is missing or wrong: ${e.message} Application.yaml has the environment variable of each setting.", e)
-            }
+        fun from(config: ApplicationConfig): AppSettings = try {
+            // A `$?NAME` of the yaml file that is not set is a key without a value, which the decoder reads as a null for a setting that has a default: leave those out
+            val present = MapApplicationConfig()
+            for (key in config.keys()) config.propertyOrNull(key)?.getString()?.let { present.put(key, it) }
+            present.property("bookaspace").getAs<AppSettings>()
+        } catch (e: Exception) {
+            if (e !is SerializationException && e !is ApplicationConfigurationException) throw e
+            throw IllegalStateException("A setting is missing or wrong: ${e.message} Application.yaml has the environment variable of each setting.", e)
+        }
     }
 }
 

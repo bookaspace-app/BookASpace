@@ -22,28 +22,25 @@ class SourceRow(private val values: Map<String, Any?>) {
 
     fun id(column: String): UUID = idOrNull(column) ?: throw Rejected("$column is empty")
 
-    fun idOrNull(column: String): UUID? =
-        textOrNull(column)?.let { text -> runCatching { UUID.fromString(text) }.getOrElse { throw Rejected("$column is not an ID") } }
+    fun idOrNull(column: String): UUID? = textOrNull(column)?.let { text -> runCatching { UUID.fromString(text) }.getOrElse { throw Rejected("$column is not an ID") } }
 
     fun int(column: String): Int = (values.getValue(column) as Number?)?.toInt() ?: throw Rejected("$column is empty")
 
-    fun bool(column: String): Boolean =
-        when (val value = values.getValue(column)) {
-            is Boolean -> value
-            is Number -> value.toInt() != 0
-            else -> throw Rejected("$column is empty")
-        }
+    fun bool(column: String): Boolean = when (val value = values.getValue(column)) {
+        is Boolean -> value
+        is Number -> value.toInt() != 0
+        else -> throw Rejected("$column is empty")
+    }
 
     /** The old datetime columns hold UTC, in the seconds or microseconds the column has. */
     fun instant(column: String): Instant = instantOrNull(column) ?: throw Rejected("$column is empty")
 
-    fun instantOrNull(column: String): Instant? =
-        when (val value = values.getValue(column)) {
-            null -> null
-            is LocalDateTime -> value.toInstant(ZoneOffset.UTC)
-            is Timestamp -> value.toLocalDateTime().toInstant(ZoneOffset.UTC)
-            else -> throw Rejected("$column is not a date and time")
-        }
+    fun instantOrNull(column: String): Instant? = when (val value = values.getValue(column)) {
+        null -> null
+        is LocalDateTime -> value.toInstant(ZoneOffset.UTC)
+        is Timestamp -> value.toLocalDateTime().toInstant(ZoneOffset.UTC)
+        else -> throw Rejected("$column is not a date and time")
+    }
 }
 
 /**

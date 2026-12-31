@@ -9,8 +9,8 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
 import io.ktor.server.config.MapApplicationConfig
-import java.time.Clock
 import kotlinx.coroutines.runBlocking
+import java.time.Clock
 
 /**
  * Runs the real API on a real (embedded) server on a port the system picks, with Google Calendar and Telegram faked at the HTTP level, and no database,

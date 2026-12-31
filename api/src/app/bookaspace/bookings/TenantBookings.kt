@@ -15,8 +15,7 @@ import java.util.UUID
 /** What is written on a booking, apart from when and where. */
 data class BookingDetails(val title: String, val description: String?, val contactName: String?, val contactPhone: String?) {
     /** Whether the texts are short enough to be kept. */
-    fun fits(): Boolean =
-        (description?.length ?: 0) <= DESCRIPTION_LENGTH && (contactName?.length ?: 0) <= CONTACT_NAME_LENGTH && (contactPhone?.length ?: 0) <= CONTACT_PHONE_LENGTH
+    fun fits(): Boolean = (description?.length ?: 0) <= DESCRIPTION_LENGTH && (contactName?.length ?: 0) <= CONTACT_NAME_LENGTH && (contactPhone?.length ?: 0) <= CONTACT_PHONE_LENGTH
 }
 
 data class NewSlot(val facilityId: UUID, val start: Instant, val end: Instant)
@@ -57,8 +56,7 @@ class TenantBookings(
     suspend fun listAll(tenantId: UUID, facilityId: UUID?, bookedByMemberId: UUID?): List<Booking> = bookings.active(tenantId, facilityId = facilityId, bookedByMemberId = bookedByMemberId)
 
     /** The bookings that share any time with the window, earliest first, cancelled ones left out. */
-    suspend fun list(tenantId: UUID, from: Instant, to: Instant, facilityId: UUID?, bookedByMemberId: UUID?, limit: Int): List<Booking> =
-        bookings.active(tenantId, from, to, facilityId, bookedByMemberId, limit)
+    suspend fun list(tenantId: UUID, from: Instant, to: Instant, facilityId: UUID?, bookedByMemberId: UUID?, limit: Int): List<Booking> = bookings.active(tenantId, from, to, facilityId, bookedByMemberId, limit)
 
     suspend fun find(tenantId: UUID, id: UUID): Booking? = bookings.find(tenantId, id)?.takeUnless { it.isCancelled }
 

@@ -3,16 +3,16 @@ package app.bookaspace.outbox
 import app.bookaspace.data.Repositories
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
-import java.time.Clock
-import java.time.Duration
-import java.time.Instant
-import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import org.slf4j.LoggerFactory
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
 
 /**
  * Does what the outbox says needs doing: takes messages that are due, has the handler for their type do

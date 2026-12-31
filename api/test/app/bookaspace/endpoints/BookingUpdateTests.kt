@@ -13,17 +13,17 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
-import java.time.OffsetDateTime
-import java.util.UUID
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterEach
+import java.time.OffsetDateTime
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class BookingUpdateTests {
     private val factory = DatabaseApiFactory()
@@ -73,8 +73,7 @@ class BookingUpdateTests {
         assertEquals(end.toInstant(), e.toInstant())
     }
 
-    private suspend fun reasonsOf(response: HttpResponse): List<String> =
-        response.json().jsonObject.getValue("errors").jsonArray.map { it.jsonObject.getValue("reason").jsonPrimitive.content }
+    private suspend fun reasonsOf(response: HttpResponse): List<String> = response.json().jsonObject.getValue("errors").jsonArray.map { it.jsonObject.getValue("reason").jsonPrimitive.content }
 
     @Test
     fun `Moves a booking to a free slot and tells everyone the old time`() = runBlocking {

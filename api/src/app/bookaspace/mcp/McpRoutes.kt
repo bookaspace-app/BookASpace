@@ -121,8 +121,10 @@ private val McpMessages =
         on(BeforeSending) { body ->
             when {
                 body is JSONRPCMessage -> McpJson.encodeToString(JSONRPCMessage.serializer(), body)
+
                 body is List<*> && body.isNotEmpty() && body.all { it is JSONRPCMessage } ->
                     McpJson.encodeToString(ListSerializer(JSONRPCMessage.serializer()), body.filterIsInstance<JSONRPCMessage>())
+
                 else -> null
             }?.let { TextContent(it, ContentType.Application.Json) }
         }

@@ -1,29 +1,29 @@
 package app.bookaspace.notifications
 
-import app.bookaspace.app.HttpClients
 import app.bookaspace.accounts.Account
+import app.bookaspace.app.HttpClients
 import app.bookaspace.bookings.Booking
+import app.bookaspace.json.AppJson
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberStatus
 import app.bookaspace.members.NotificationScope
-import app.bookaspace.outbox.OutboxMessage
-import app.bookaspace.telegram.TelegramLink
-import app.bookaspace.json.AppJson
 import app.bookaspace.outbox.BookingChange
+import app.bookaspace.outbox.OutboxMessage
 import app.bookaspace.outbox.OutboxWriter
 import app.bookaspace.outbox.TelegramBookingPayload
 import app.bookaspace.telegram.TelegramBotClient
+import app.bookaspace.telegram.TelegramLink
 import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.testing.FakeTelegram
 import app.bookaspace.testing.TestTenant
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.runBlocking
 import java.time.Instant
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
 
 /**
  * The same notifier as [TelegramBookingNotifierTests], with the bookings and their outbox messages written straight to the tables rather than by

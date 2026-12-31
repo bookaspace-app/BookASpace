@@ -56,6 +56,7 @@ class MetricsRecorder : AutoCloseable {
                 metric.type.name.contains("SUM") ->
                     (metric.longSumData.points.map { it.attributes to it.value.toDouble() } + metric.doubleSumData.points.map { it.attributes to it.value })
                         .forEach { (attributes, value) -> measurements += Measurement(metric.name, attributes.toMap(), value, 0, value, value) }
+
                 metric.type.name == "HISTOGRAM" ->
                     metric.histogramData.points.forEach {
                         measurements += Measurement(metric.name, it.attributes.toMap(), it.sum, it.count, it.min, it.max)
@@ -67,8 +68,7 @@ class MetricsRecorder : AutoCloseable {
 
     private fun Attributes.toMap(): Map<String, String> = asMap().entries.associate { it.key.key to it.value.toString() }
 
-    private fun matches(m: Measurement, instrument: String, tags: Array<out Pair<String, String>>): Boolean =
-        m.instrument == instrument && tags.all { (key, value) -> m.tags[key] == value }
+    private fun matches(m: Measurement, instrument: String, tags: Array<out Pair<String, String>>): Boolean = m.instrument == instrument && tags.all { (key, value) -> m.tags[key] == value }
 
     /** What was recorded for [instrument], for those that have all of these [tags]. */
     @Synchronized

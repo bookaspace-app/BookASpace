@@ -6,8 +6,8 @@ import app.bookaspace.app.CoreServices
 import app.bookaspace.data.isDuplicate
 import app.bookaspace.http.RateLimitPolicies
 import app.bookaspace.http.Refusal
-import app.bookaspace.http.postJson
 import app.bookaspace.http.Rules
+import app.bookaspace.http.postJson
 import app.bookaspace.json.UuidSerializer
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberStatus
@@ -21,9 +21,9 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
-import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import java.util.UUID
 
 @Serializable
 class GetResponse(
@@ -145,10 +145,12 @@ fun Route.inviteLinkRoutes(core: CoreServices) {
                         count("unusable")
                         call.respond(HttpStatusCode.NotFound)
                     }
+
                     Joined.AlreadyMember -> {
                         count("already_in")
                         call.respond(placeOf(tenant, members.findByAccount(tenant.id, account.id) ?: member))
                     }
+
                     Joined.Yes -> {
                         count(if (member.status == MemberStatus.Pending) "waiting" else "joined")
                         call.respond(placeOf(tenant, member))

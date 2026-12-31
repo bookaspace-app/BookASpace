@@ -2,6 +2,7 @@ package app.bookaspace.auth
 
 import app.bookaspace.app.CoreServices
 import app.bookaspace.auth.clerk.ClerkOptions
+import app.bookaspace.telemetry.tags
 import com.auth0.jwk.JwkProvider
 import com.auth0.jwk.JwkProviderBuilder
 import com.auth0.jwt.JWT
@@ -10,25 +11,24 @@ import com.auth0.jwt.interfaces.Verification
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
 import io.ktor.server.auth.Authentication
-import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.AuthenticationConfig
-import io.ktor.util.AttributeKey
-import app.bookaspace.telemetry.tags
 import io.ktor.server.auth.jwt.jwt
 import io.ktor.server.auth.session
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.sessions.SessionTransportTransformerEncrypt
 import io.ktor.server.sessions.Sessions
+import io.ktor.server.sessions.cookie
 import io.ktor.server.sessions.sessions
 import io.ktor.server.sessions.set
-import io.ktor.server.sessions.cookie
+import io.ktor.util.AttributeKey
+import kotlinx.serialization.Serializable
 import java.net.URI
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
-import kotlinx.serialization.Serializable
 
 /** The names of the authentication providers, as `authenticate("clerk") { ... }` gives them. */
 object AuthProviders {
@@ -105,9 +105,12 @@ private fun AuthenticationConfig.clerk(core: CoreServices) {
             val payload = credential.payload
             when {
                 payload.getClaim("azp").asString()?.let { it in options.authorizedPartyList } != true -> refuse("azp")
+
                 payload.subject.isNullOrEmpty() -> refuse("subject")
+
                 // What somebody let an AI assistant do is not everything they can do themselves
                 bearerToken()?.let { JWT.decode(it).isAccessToken } != false -> refuse("access_token")
+
                 else -> Principal(Principal.CLERK, claimsOf(payload))
             }
         }
@@ -122,8 +125,7 @@ private fun AuthenticationConfig.clerk(core: CoreServices) {
 }
 
 /** Clerk's keys, which tokens are signed with: kept for a while, and fetched again at most so often. */
-fun clerkKeys(options: ClerkOptions): JwkProvider =
-    JwkProviderBuilder(URI(options.jwksUrl ?: "${options.issuerUrl}/.well-known/jwks.json").toURL()).cached(10, 24, TimeUnit.HOURS).rateLimited(10, 1, TimeUnit.MINUTES).build()
+fun clerkKeys(options: ClerkOptions): JwkProvider = JwkProviderBuilder(URI(options.jwksUrl ?: "${options.issuerUrl}/.well-known/jwks.json").toURL()).cached(10, 24, TimeUnit.HOURS).rateLimited(10, 1, TimeUnit.MINUTES).build()
 
 /** What every token from Clerk has to be, whichever kind it is: for someone, and not expired (30 seconds of leeway). */
 internal fun Verification.clerkTokenRules() {
@@ -140,5 +142,4 @@ private fun ApplicationCall.refuse(reason: String): Principal? {
 }
 
 /** The claims of the token that are text, by their name: `sub`, `email`, `name`, `azp`, and the rest. */
-internal fun claimsOf(payload: Payload): List<Pair<String, String>> =
-    payload.claims.mapNotNull { (name, claim) -> (claim.asString() ?: claim.asLong()?.toString())?.let { name to it } }
+internal fun claimsOf(payload: Payload): List<Pair<String, String>> = payload.claims.mapNotNull { (name, claim) -> (claim.asString() ?: claim.asLong()?.toString())?.let { name to it } }

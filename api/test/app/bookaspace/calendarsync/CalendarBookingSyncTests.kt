@@ -24,18 +24,6 @@ import app.bookaspace.testing.MetricsRecorder
 import app.bookaspace.testing.TestTenant
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpMethod
-import java.time.Duration
-import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
-import java.util.UUID
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertContains
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -48,6 +36,18 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import java.time.Duration
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.util.UUID
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Copying bookings to a tenant's Google Calendar, against the database and a fake Google. */
 class CalendarBookingSyncTests {
@@ -89,8 +89,7 @@ class CalendarBookingSyncTests {
 
         fun handler(db: Database) = CalendarBookingSync(Repositories(db), calendar, metrics)
 
-        suspend fun dispatcher(): OutboxDispatcher =
-            OutboxDispatcher(Repositories(newClient()), listOf(handler(newClient())), signal, OutboxOptions(tenantId = tenant.tenantId, maxAttempts = 3), metrics)
+        suspend fun dispatcher(): OutboxDispatcher = OutboxDispatcher(Repositories(newClient()), listOf(handler(newClient())), signal, OutboxOptions(tenantId = tenant.tenantId, maxAttempts = 3), metrics)
 
         suspend fun dispatch() {
             dispatcher().processDue()

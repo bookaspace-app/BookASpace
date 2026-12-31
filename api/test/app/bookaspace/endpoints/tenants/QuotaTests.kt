@@ -8,6 +8,9 @@ import app.bookaspace.testing.json
 import app.bookaspace.testing.postJson
 import app.bookaspace.testing.putJson
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.TestInstance
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -18,9 +21,6 @@ import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.TestInstance
 
 /** What one organisation can have, and make in a day, so that it can't use up what they all share. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -51,7 +51,6 @@ class QuotaTests {
             }
         return """{"title":"Lesson","slots":$list}"""
     }
-
 
     @Test
     fun `An organisation can only have so many teams and can have another once one is deleted`() = runBlocking {

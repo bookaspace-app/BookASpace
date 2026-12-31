@@ -10,6 +10,9 @@ import app.bookaspace.testing.putJson
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.TestInstance
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
@@ -18,9 +21,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.TestInstance
 
 /** The facilities of an organisation, and which teams can book them. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -40,9 +40,11 @@ class OrgFacilitiesTests {
 
     private suspend fun namesOf(tenantId: UUID): List<String> = factory.repos.facilities.ofTenant(tenantId).map { it.name }
 
-    private fun body(name: String, all: Boolean, teams: List<UUID> = emptyList(), category: String? = null, withCategory: Boolean = false) =
-        if (withCategory) jsonOf("name" to name, "category" to category, "availableToAll" to all, "teamIds" to teams)
-        else jsonOf("name" to name, "availableToAll" to all, "teamIds" to teams)
+    private fun body(name: String, all: Boolean, teams: List<UUID> = emptyList(), category: String? = null, withCategory: Boolean = false) = if (withCategory) {
+        jsonOf("name" to name, "category" to category, "availableToAll" to all, "teamIds" to teams)
+    } else {
+        jsonOf("name" to name, "availableToAll" to all, "teamIds" to teams)
+    }
 
     @Test
     fun `An admin makes a facility that is open to everyone or to some teams`() = runBlocking {

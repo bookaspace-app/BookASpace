@@ -3,23 +3,23 @@ package app.bookaspace.audit
 import app.bookaspace.data.Database
 import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
-import app.bookaspace.tenants.Tenants
 import app.bookaspace.members.Members
-import java.time.Instant
-import java.util.UUID
+import app.bookaspace.tenants.Tenants
 import org.jetbrains.exposed.v1.core.ReferenceOption
-import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
+import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.java.javaUUID
-import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.javatime.timestamp
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import java.time.Instant
+import java.util.UUID
 
 /** The history of what was done in an organisation. The `audit_entries` table. */
 object AuditEntries : UUIDTable("audit_entries") {
@@ -64,8 +64,7 @@ class AuditRepository(private val db: Database) {
 
     suspend fun find(id: UUID): AuditEntry? = db.transaction { AuditEntries.selectAll().where { AuditEntries.id eq id }.firstOrNull()?.toAuditEntry() }
 
-    suspend fun findAll(ids: Collection<UUID>): List<AuditEntry> =
-        db.transaction { if (ids.isEmpty()) emptyList() else AuditEntries.selectAll().where { AuditEntries.id inList ids }.map { it.toAuditEntry() } }
+    suspend fun findAll(ids: Collection<UUID>): List<AuditEntry> = db.transaction { if (ids.isEmpty()) emptyList() else AuditEntries.selectAll().where { AuditEntries.id inList ids }.map { it.toAuditEntry() } }
 
     /** Adds many at once, in one round trip. If one is refused, none are added. */
     suspend fun insertAll(entries: List<AuditEntry>) {
@@ -73,15 +72,13 @@ class AuditRepository(private val db: Database) {
     }
 
     /** The newest first, those before [before] if it is given. */
-    suspend fun recent(tenantId: UUID, limit: Int, before: Instant? = null): List<AuditEntry> =
-        db.transaction {
-            val query = AuditEntries.selectAll().where { (AuditEntries.tenantId eq tenantId) and (before?.let { AuditEntries.occurredAt less it } ?: org.jetbrains.exposed.v1.core.Op.TRUE) }
-            query.orderBy(AuditEntries.occurredAt, SortOrder.DESC).limit(limit).map { it.toAuditEntry() }
-        }
+    suspend fun recent(tenantId: UUID, limit: Int, before: Instant? = null): List<AuditEntry> = db.transaction {
+        val query = AuditEntries.selectAll().where { (AuditEntries.tenantId eq tenantId) and (before?.let { AuditEntries.occurredAt less it } ?: org.jetbrains.exposed.v1.core.Op.TRUE) }
+        query.orderBy(AuditEntries.occurredAt, SortOrder.DESC).limit(limit).map { it.toAuditEntry() }
+    }
 
     /** All of the organisation's, the oldest first. */
-    suspend fun ofTenant(tenantId: UUID): List<AuditEntry> =
-        db.transaction { AuditEntries.selectAll().where { AuditEntries.tenantId eq tenantId }.orderBy(AuditEntries.occurredAt).map { it.toAuditEntry() } }
+    suspend fun ofTenant(tenantId: UUID): List<AuditEntry> = db.transaction { AuditEntries.selectAll().where { AuditEntries.tenantId eq tenantId }.orderBy(AuditEntries.occurredAt).map { it.toAuditEntry() } }
 
     private fun UpdateBuilder<*>.write(e: AuditEntry) {
         this[AuditEntries.id] = e.id
@@ -94,9 +91,14 @@ class AuditRepository(private val db: Database) {
         this[AuditEntries.occurredAt] = e.occurredAt
     }
 
-    private fun ResultRow.toAuditEntry() =
-        AuditEntry(
-            this[AuditEntries.id].value, this[AuditEntries.tenantId].value, this[AuditEntries.actorMemberId]?.value, this[AuditEntries.action], this[AuditEntries.targetType],
-            this[AuditEntries.targetId], this[AuditEntries.summary], this[AuditEntries.occurredAt],
-        )
+    private fun ResultRow.toAuditEntry() = AuditEntry(
+        this[AuditEntries.id].value,
+        this[AuditEntries.tenantId].value,
+        this[AuditEntries.actorMemberId]?.value,
+        this[AuditEntries.action],
+        this[AuditEntries.targetType],
+        this[AuditEntries.targetId],
+        this[AuditEntries.summary],
+        this[AuditEntries.occurredAt],
+    )
 }

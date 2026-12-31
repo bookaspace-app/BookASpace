@@ -102,11 +102,9 @@ class BookASpaceMetrics(val meter: Meter) {
 
     val telegramLinked: LongCounter = counter("bookaspace.telegram.linked", "{link}", "Telegram chats connected to an account")
 
-    private fun counter(name: String, unit: String, description: String): LongCounter =
-        meter.counterBuilder(name).setUnit(unit).setDescription(description).build()
+    private fun counter(name: String, unit: String, description: String): LongCounter = meter.counterBuilder(name).setUnit(unit).setDescription(description).build()
 
-    private fun histogram(name: String, description: String): DoubleHistogram =
-        meter.histogramBuilder(name).setUnit("s").setDescription(description).setExplicitBucketBoundariesAdvice(SECONDS_BUCKETS).build()
+    private fun histogram(name: String, description: String): DoubleHistogram = meter.histogramBuilder(name).setUnit("s").setDescription(description).setExplicitBucketBoundariesAdvice(SECONDS_BUCKETS).build()
 
     companion object {
         const val METER_NAME = "BookASpace"

@@ -21,11 +21,10 @@ import io.ktor.server.routing.get
 import java.util.UUID
 
 /** The facilities the caller can book, by category and name. */
-suspend fun CoreServices.bookableFacilities(context: TenantContext): List<BookableFacilityResponse> =
-    repos.facilities.ofTenant(context.tenant.id)
-        .filter { BookingRules.canBook(context.member, it) }
-        .sortedWith(compareBy<Facility, String>(String.CASE_INSENSITIVE_ORDER) { it.category.orEmpty() }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
-        .map { BookableFacilityResponse(it.id, it.name, it.category) }
+suspend fun CoreServices.bookableFacilities(context: TenantContext): List<BookableFacilityResponse> = repos.facilities.ofTenant(context.tenant.id)
+    .filter { BookingRules.canBook(context.member, it) }
+    .sortedWith(compareBy<Facility, String>(String.CASE_INSENSITIVE_ORDER) { it.category.orEmpty() }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+    .map { BookableFacilityResponse(it.id, it.name, it.category) }
 
 /**
  * The facilities of an organisation, `/t/{slug}/facilities`: its admins manage them, and any member can list the ones they can book (`/facilities/bookable`),

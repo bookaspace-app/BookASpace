@@ -1,14 +1,14 @@
 package app.bookaspace.platform
 
-import app.bookaspace.data.Repositories
 import app.bookaspace.config.DatabaseSettings
 import app.bookaspace.data.Database
+import app.bookaspace.data.Repositories
 import app.bookaspace.outbox.OutboxMessage
+import app.bookaspace.outbox.OutboxStatus
+import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.tenants.CalendarConnection
 import app.bookaspace.tenants.CalendarConnectionStatus
-import app.bookaspace.outbox.OutboxStatus
 import app.bookaspace.tenants.TenantStatus
-import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.ClerkTestIssuer
 import app.bookaspace.testing.MetricsRecorder
@@ -28,6 +28,14 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.TestInstance
 import java.security.KeyPairGenerator
 import java.time.Duration
 import java.time.Instant
@@ -43,14 +51,6 @@ import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.TestInstance
 
 /**
  * What is counted and timed for whoever looks after the system, seen the way an exporter sees it: that the things worth
@@ -80,11 +80,9 @@ class MetricsTests {
         return day.atTime(hour, 0).atOffset(ZoneOffset.ofHours(8)).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssxxx"))
     }
 
-    private fun book(facilityId: UUID, start: String, end: String) =
-        """{"title":"Lesson","slots":[{"facilityId":"$facilityId","startDateTime":"$start","endDateTime":"$end"}]}"""
+    private fun book(facilityId: UUID, start: String, end: String) = """{"title":"Lesson","slots":[{"facilityId":"$facilityId","startDateTime":"$start","endDateTime":"$end"}]}"""
 
-    private suspend fun getWithToken(token: String?, path: String = "/me"): HttpResponse =
-        factory.createClient().get(path) { if (token != null) header(HttpHeaders.Authorization, "Bearer $token") }
+    private suspend fun getWithToken(token: String?, path: String = "/me"): HttpResponse = factory.createClient().get(path) { if (token != null) header(HttpHeaders.Authorization, "Bearer $token") }
 
     @Test
     fun `Signing in for the first time and making an organisation are counted and being refused is not`() = runBlocking {
@@ -112,11 +110,10 @@ class MetricsTests {
     fun `Using an invite link is counted by what came of it`() = runBlocking {
         val org = factory.createOrg()
 
-        suspend fun requireApproval(require: Boolean) =
-            org.admin.putJson(
-                "/t/${org.slug}/settings",
-                """{"name":"Test Org","timeZone":"Asia/Singapore","defaultCountryCode":"65","slotMinutes":30,"requireApproval":$require}""",
-            )
+        suspend fun requireApproval(require: Boolean) = org.admin.putJson(
+            "/t/${org.slug}/settings",
+            """{"name":"Test Org","timeZone":"Asia/Singapore","defaultCountryCode":"65","slotMinutes":30,"requireApproval":$require}""",
+        )
         assertTrue(requireApproval(false).status.value in 200..299)
 
         suspend fun invite(maxUses: Int): String {
@@ -242,12 +239,11 @@ class MetricsTests {
         val clerkUserId = factory.repos.accounts.find(accountId)!!.clerkUserId
         metrics.mark()
 
-        suspend fun send(body: String, secret: String? = null): HttpStatusCode =
-            factory.createClient().post("/webhooks/clerk") {
-                contentType(ContentType.Application.Json)
-                setBody(body)
-                for ((name, value) in ClerkTestIssuer.webhookHeaders("msg_${UUID.randomUUID().toString().replace("-", "")}", body, secret = secret)) header(name, value)
-            }.status
+        suspend fun send(body: String, secret: String? = null): HttpStatusCode = factory.createClient().post("/webhooks/clerk") {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+            for ((name, value) in ClerkTestIssuer.webhookHeaders("msg_${UUID.randomUUID().toString().replace("-", "")}", body, secret = secret)) header(name, value)
+        }.status
 
         assertEquals(HttpStatusCode.OK, send("""{"type":"user.created","data":{"id":"user_x"}}"""))
         assertEquals(1.0, sum("bookaspace.webhooks.received", "type" to "user.created", "result" to "accepted"))
@@ -334,8 +330,7 @@ class MetricsTests {
 
         // Two waiting for an active organisation, one of which is late; one for a suspended one; and two that were given up on
         val now = Instant.now()
-        fun message(tenantId: UUID, status: OutboxStatus = OutboxStatus.Pending, due: Instant = now) =
-            OutboxMessage(UUID.randomUUID(), tenantId, type, buildJsonObject { }, status = status, nextAttemptAt = due, createdAt = now)
+        fun message(tenantId: UUID, status: OutboxStatus = OutboxStatus.Pending, due: Instant = now) = OutboxMessage(UUID.randomUUID(), tenantId, type, buildJsonObject { }, status = status, nextAttemptAt = due, createdAt = now)
         repos.outbox.add(message(active.tenantId))
         repos.outbox.add(message(active.tenantId, due = now.minus(Duration.ofMinutes(2))))
         repos.outbox.add(message(suspended.tenantId))

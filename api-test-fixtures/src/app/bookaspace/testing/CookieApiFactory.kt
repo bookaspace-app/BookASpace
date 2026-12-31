@@ -1,5 +1,6 @@
 package app.bookaspace.testing
 
+import app.bookaspace.auth.SESSION_COOKIE
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
@@ -7,7 +8,6 @@ import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import java.time.Clock
-import app.bookaspace.auth.SESSION_COOKIE
 
 /**
  * The API with the real cookie scheme as its default one, instead of the `X-Test-Phone` header the other factories sign in with, for tests of the
@@ -31,7 +31,6 @@ class CookieApiFactory(clock: Clock? = null) : DatabaseApiFactory(clock = clock)
 
     companion object {
         /** The `name=value` of the auth cookie that a response sets, to send back in `Cookie`. */
-        fun cookieOf(response: HttpResponse): String =
-            response.headers.getAll(HttpHeaders.SetCookie).orEmpty().first { it.startsWith("${SESSION_COOKIE}=") }.substringBefore(';')
+        fun cookieOf(response: HttpResponse): String = response.headers.getAll(HttpHeaders.SetCookie).orEmpty().first { it.startsWith("${SESSION_COOKIE}=") }.substringBefore(';')
     }
 }

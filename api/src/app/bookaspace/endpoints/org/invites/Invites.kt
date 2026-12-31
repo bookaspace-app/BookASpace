@@ -6,10 +6,10 @@ import app.bookaspace.json.InstantSerializer
 import app.bookaspace.json.UuidSerializer
 import app.bookaspace.members.Invite
 import app.bookaspace.members.MemberRole
-import java.time.Instant
-import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import java.time.Instant
+import java.util.UUID
 
 @Serializable
 enum class InviteStatus {
@@ -31,14 +31,17 @@ class InviteResponse(
     val createdAt: Instant,
 ) {
     companion object {
-        fun from(invite: Invite, now: Instant) =
-            InviteResponse(invite.id, invite.role, invite.teamId, invite.expiresAt, invite.maxUses, invite.uses, statusOf(invite, now), invite.createdAt)
+        fun from(invite: Invite, now: Instant) = InviteResponse(invite.id, invite.role, invite.teamId, invite.expiresAt, invite.maxUses, invite.uses, statusOf(invite, now), invite.createdAt)
 
-        private fun statusOf(invite: Invite, now: Instant): InviteStatus =
-            if (invite.revokedAt != null) InviteStatus.Revoked
-            else if (invite.expiresAt <= now) InviteStatus.Expired
-            else if (invite.uses >= invite.maxUses) InviteStatus.UsedUp
-            else InviteStatus.Active
+        private fun statusOf(invite: Invite, now: Instant): InviteStatus = if (invite.revokedAt != null) {
+            InviteStatus.Revoked
+        } else if (invite.expiresAt <= now) {
+            InviteStatus.Expired
+        } else if (invite.uses >= invite.maxUses) {
+            InviteStatus.UsedUp
+        } else {
+            InviteStatus.Active
+        }
     }
 }
 

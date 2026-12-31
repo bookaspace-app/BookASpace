@@ -12,11 +12,11 @@ import app.bookaspace.members.MemberStatus
 import io.ktor.openapi.JsonSchema.Description
 import io.ktor.openapi.JsonSchema.MaxItems
 import io.ktor.openapi.JsonSchema.MinItems
-import java.time.OffsetDateTime
-import java.util.UUID
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import java.time.OffsetDateTime
+import java.util.UUID
 
 /*
  * What the tools take and give. The schema an assistant is shown is made from these classes (see [toolSchema]): a property without a default is required, and its

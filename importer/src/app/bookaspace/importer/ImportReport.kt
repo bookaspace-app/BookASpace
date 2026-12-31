@@ -20,8 +20,7 @@ class ImportReport {
         }
 
         /** What was counted after [before] was copied, in words. */
-        fun since(before: Counts) =
-            "${created - before.created} created, ${updated - before.updated} updated, ${skipped - before.skipped} skipped, ${failed - before.failed} failed"
+        fun since(before: Counts) = "${created - before.created} created, ${updated - before.updated} updated, ${skipped - before.skipped} skipped, ${failed - before.failed} failed"
     }
 
     private class Note(val count: Int = 0, val examples: List<String> = emptyList())
@@ -66,25 +65,24 @@ class ImportReport {
         notes.putIfAbsent(text, Note())
     }
 
-    fun render(title: String): String =
-        buildString {
-            appendLine(title)
-            val width = maxOf(24, (counts.keys.maxOfOrNull { it.length } ?: 0) + 2)
-            appendLine("Entity".padEnd(width) + listOf("fetched", "created", "updated", "skipped", "failed").joinToString("") { it.padStart(9) })
-            for ((entity, c) in counts) {
-                appendLine(entity.padEnd(width) + listOf(c.fetched, c.created, c.updated, c.skipped, c.failed).joinToString("") { it.toString().padStart(9) })
-            }
-            if (notes.isNotEmpty()) {
-                appendLine()
-                appendLine("Notes:")
-                for ((text, note) in notes) appendLine("  - $text" + if (note.count > 0) ": ${note.count} (for example ${note.examples.joinToString(", ")})" else "")
-            }
-            if (failures.isNotEmpty()) {
-                appendLine()
-                appendLine("Failed rows:")
-                for (f in failures) appendLine("  - ${f.entity} ${f.key}: ${f.reason}")
-            }
+    fun render(title: String): String = buildString {
+        appendLine(title)
+        val width = maxOf(24, (counts.keys.maxOfOrNull { it.length } ?: 0) + 2)
+        appendLine("Entity".padEnd(width) + listOf("fetched", "created", "updated", "skipped", "failed").joinToString("") { it.padStart(9) })
+        for ((entity, c) in counts) {
+            appendLine(entity.padEnd(width) + listOf(c.fetched, c.created, c.updated, c.skipped, c.failed).joinToString("") { it.toString().padStart(9) })
         }
+        if (notes.isNotEmpty()) {
+            appendLine()
+            appendLine("Notes:")
+            for ((text, note) in notes) appendLine("  - $text" + if (note.count > 0) ": ${note.count} (for example ${note.examples.joinToString(", ")})" else "")
+        }
+        if (failures.isNotEmpty()) {
+            appendLine()
+            appendLine("Failed rows:")
+            for (f in failures) appendLine("  - ${f.entity} ${f.key}: ${f.reason}")
+        }
+    }
 
     private companion object {
         const val MAX_EXAMPLES = 3

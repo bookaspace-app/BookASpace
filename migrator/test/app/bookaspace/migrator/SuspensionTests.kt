@@ -2,17 +2,20 @@ package app.bookaspace.migrator
 
 import app.bookaspace.bookings.Booking
 import app.bookaspace.members.MemberStatus
-import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.migrator.commands.ListTenantsCommand
 import app.bookaspace.migrator.commands.SuspendCommand
 import app.bookaspace.tenancy.SuspensionOutcome
 import app.bookaspace.tenancy.TenantSuspensions
+import app.bookaspace.tenants.TenantStatus
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.assertStatus
 import app.bookaspace.testing.json
 import app.bookaspace.testing.postJson
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.TestInstance
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -21,9 +24,6 @@ import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.TestInstance
 
 /** Whoever runs the system stopping an organisation being used, and letting it be again. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

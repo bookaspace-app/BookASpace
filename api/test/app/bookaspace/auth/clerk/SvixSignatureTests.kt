@@ -12,8 +12,7 @@ class SvixSignatureTests {
     private val now: Instant = Instant.parse("2026-10-05T09:00:00Z")
     private val body = """{"type":"user.deleted","data":{"id":"user_1","deleted":true}}"""
 
-    private fun valid(headers: Map<String, String>, body: String = this.body, secret: String? = null, at: Instant? = null) =
-        SvixSignature.isValid(secret ?: ClerkTestIssuer.WEBHOOK_SECRET, headers["svix-id"], headers["svix-timestamp"], headers["svix-signature"], body, at ?: now)
+    private fun valid(headers: Map<String, String>, body: String = this.body, secret: String? = null, at: Instant? = null) = SvixSignature.isValid(secret ?: ClerkTestIssuer.WEBHOOK_SECRET, headers["svix-id"], headers["svix-timestamp"], headers["svix-signature"], body, at ?: now)
 
     private fun minutes(m: Double): Instant = now.plusMillis((m * 60_000).toLong())
 

@@ -18,14 +18,6 @@ import io.ktor.client.request.post
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
-import java.time.Instant
-import java.time.temporal.ChronoUnit
-import java.util.UUID
-import kotlin.random.Random
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -36,6 +28,14 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import java.util.UUID
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /**
  * Claiming: a signed-in user attaches their Clerk account to the member imported for them, by opening a one-time Telegram link
@@ -76,8 +76,7 @@ class ClaimsTests {
 
     private suspend fun change(phone: String, change: (Member) -> Member) = factory.repos.members.save(change(stored(phone)))
 
-    private suspend fun setClaiming(enabled: Boolean, tenantId: UUID = factory.tenantId) =
-        factory.repos.tenants.save(factory.repos.tenants.find(tenantId)!!.copy(isClaimingEnabled = enabled))
+    private suspend fun setClaiming(enabled: Boolean, tenantId: UUID = factory.tenantId) = factory.repos.tenants.save(factory.repos.tenants.find(tenantId)!!.copy(isClaimingEnabled = enabled))
 
     private fun chatOf(phone: String): Long = chats.getValue(phone)
 
@@ -280,8 +279,7 @@ class ClaimsTests {
     fun `An organisation can turn claiming off but not back on`() = runBlocking {
         val org = factory.createOrg()
         setClaiming(true, org.tenantId)
-        fun settings(claim: Boolean?) =
-            """{"name":"Test Org","timeZone":"Asia/Singapore","defaultCountryCode":"65","slotMinutes":30,"requireApproval":true,"claimingEnabled":$claim}"""
+        fun settings(claim: Boolean?) = """{"name":"Test Org","timeZone":"Asia/Singapore","defaultCountryCode":"65","slotMinutes":30,"requireApproval":true,"claimingEnabled":$claim}"""
 
         val kept = org.admin.putJson("/t/${org.slug}/settings", settings(null))
         val off = org.admin.putJson("/t/${org.slug}/settings", settings(false))

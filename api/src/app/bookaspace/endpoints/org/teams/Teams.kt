@@ -6,9 +6,9 @@ import app.bookaspace.http.Refusal
 import app.bookaspace.json.UuidSerializer
 import app.bookaspace.tenants.Team
 import app.bookaspace.tenants.TenantRepository
-import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import java.util.UUID
 
 @Serializable
 class TeamResponse(val id: UUID, val name: String) {

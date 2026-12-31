@@ -5,15 +5,13 @@ import app.bookaspace.data.insertAll
 import app.bookaspace.data.saveWhere
 import app.bookaspace.tenants.Teams
 import app.bookaspace.tenants.Tenants
-import java.time.Instant
-import java.util.UUID
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.core.count
+import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
@@ -23,6 +21,8 @@ import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import java.time.Instant
+import java.util.UUID
 
 /** Something that can be booked. The `facilities` table. */
 object Facilities : UUIDTable("facilities") {
@@ -67,24 +67,20 @@ data class Facility(
 
 /** The facilities package. Aggregate root: [Facility], with the teams that may book it. */
 class FacilityRepository(private val db: Database) {
-    suspend fun find(tenantId: UUID, id: UUID): Facility? =
-        db.transaction { Facilities.selectAll().where { (Facilities.tenantId eq tenantId) and (Facilities.id eq id) }.toFacilities().firstOrNull() }
+    suspend fun find(tenantId: UUID, id: UUID): Facility? = db.transaction { Facilities.selectAll().where { (Facilities.tenantId eq tenantId) and (Facilities.id eq id) }.toFacilities().firstOrNull() }
 
-    suspend fun ofTenant(tenantId: UUID): List<Facility> =
-        db.transaction { Facilities.selectAll().where { Facilities.tenantId eq tenantId }.orderBy(Facilities.name to SortOrder.ASC).toFacilities() }
+    suspend fun ofTenant(tenantId: UUID): List<Facility> = db.transaction { Facilities.selectAll().where { Facilities.tenantId eq tenantId }.orderBy(Facilities.name to SortOrder.ASC).toFacilities() }
 
-    suspend fun findByName(tenantId: UUID, name: String): Facility? =
-        db.transaction { Facilities.selectAll().where { (Facilities.tenantId eq tenantId) and (Facilities.name eq name) }.toFacilities().firstOrNull() }
+    suspend fun findByName(tenantId: UUID, name: String): Facility? = db.transaction { Facilities.selectAll().where { (Facilities.tenantId eq tenantId) and (Facilities.name eq name) }.toFacilities().firstOrNull() }
 
     /**
      * Holds these facilities' rows until the transaction ends, in a fixed order (by ID) so two bookings that need the same facilities never wait on each
      * other in opposite orders. This is what keeps bookings from overlapping. Returns those that exist in the organisation.
      */
-    suspend fun lock(tenantId: UUID, ids: Collection<UUID>): List<Facility> =
-        db.transaction {
-            if (ids.isEmpty()) return@transaction emptyList()
-            Facilities.selectAll().where { (Facilities.tenantId eq tenantId) and (Facilities.id inList ids.toSet()) }.orderBy(Facilities.id to SortOrder.ASC).forUpdate().toFacilities()
-        }
+    suspend fun lock(tenantId: UUID, ids: Collection<UUID>): List<Facility> = db.transaction {
+        if (ids.isEmpty()) return@transaction emptyList()
+        Facilities.selectAll().where { (Facilities.tenantId eq tenantId) and (Facilities.id inList ids.toSet()) }.orderBy(Facilities.id to SortOrder.ASC).forUpdate().toFacilities()
+    }
 
     suspend fun count(tenantId: UUID): Long = db.transaction { Facilities.select(Facilities.id.count()).where { Facilities.tenantId eq tenantId }.single()[Facilities.id.count()] }
 
@@ -106,8 +102,7 @@ class FacilityRepository(private val db: Database) {
     }
 
     /** Those that exist, in whichever organisation. */
-    suspend fun findAll(ids: Collection<UUID>): List<Facility> =
-        db.transaction { if (ids.isEmpty()) emptyList() else Facilities.selectAll().where { Facilities.id inList ids }.toFacilities() }
+    suspend fun findAll(ids: Collection<UUID>): List<Facility> = db.transaction { if (ids.isEmpty()) emptyList() else Facilities.selectAll().where { Facilities.id inList ids }.toFacilities() }
 
     /** Adds many at once with their teams, in two round trips. If one is refused, none are added. */
     suspend fun insertAll(facilities: List<Facility>) {
@@ -150,9 +145,14 @@ class FacilityRepository(private val db: Database) {
         this[Facilities.updatedAt] = f.updatedAt
     }
 
-    private fun ResultRow.toFacility(teamIds: Set<UUID>) =
-        Facility(
-            this[Facilities.id].value, this[Facilities.tenantId].value, this[Facilities.name], this[Facilities.category], this[Facilities.isAvailableToAll], teamIds,
-            this[Facilities.createdAt], this[Facilities.updatedAt],
-        )
+    private fun ResultRow.toFacility(teamIds: Set<UUID>) = Facility(
+        this[Facilities.id].value,
+        this[Facilities.tenantId].value,
+        this[Facilities.name],
+        this[Facilities.category],
+        this[Facilities.isAvailableToAll],
+        teamIds,
+        this[Facilities.createdAt],
+        this[Facilities.updatedAt],
+    )
 }

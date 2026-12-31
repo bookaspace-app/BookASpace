@@ -4,26 +4,18 @@ import app.bookaspace.accounts.Account
 import app.bookaspace.members.Member
 import app.bookaspace.members.MemberRole
 import app.bookaspace.members.MemberStatus
+import app.bookaspace.testing.ApiFactory
 import app.bookaspace.testing.ClerkApiFactory
 import app.bookaspace.testing.ClerkTestIssuer
 import app.bookaspace.testing.DatabaseApiFactory
-import app.bookaspace.testing.ApiFactory
 import app.bookaspace.testing.SigningKey
 import app.bookaspace.testing.Users
 import app.bookaspace.testing.json
 import io.ktor.client.request.get
 import io.ktor.client.request.header
-import io.ktor.http.HttpHeaders
 import io.ktor.client.statement.HttpResponse
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import java.time.Duration
-import java.time.Instant
-import java.util.UUID
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -34,6 +26,14 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Signing in with a session token from Clerk, which is checked against Clerk's keys. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -43,8 +43,7 @@ class ClerkAuthTests {
     @AfterAll
     fun close() = factory.close()
 
-    private suspend fun get(token: String?, path: String = "/me"): HttpResponse =
-        factory.createClient().get(path) { if (token != null) header(HttpHeaders.Authorization, "Bearer $token") }
+    private suspend fun get(token: String?, path: String = "/me"): HttpResponse = factory.createClient().get(path) { if (token != null) header(HttpHeaders.Authorization, "Bearer $token") }
 
     private suspend fun account(clerkUserId: String): Account? = factory.repos.accounts.findByClerkUserId(clerkUserId)
 

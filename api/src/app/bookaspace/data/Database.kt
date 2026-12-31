@@ -9,8 +9,6 @@ import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.api.trace.StatusCode
 import io.opentelemetry.extension.kotlin.asContextElement
 import io.opentelemetry.instrumentation.jdbc.datasource.JdbcTelemetry
-import java.util.concurrent.atomic.AtomicInteger
-import javax.sql.DataSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,8 +16,10 @@ import org.jetbrains.exposed.v1.core.DatabaseConfig
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import org.jetbrains.exposed.v1.jdbc.transactions.currentOrNull
-import org.jetbrains.exposed.v1.jdbc.transactions.transactionManager
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
+import org.jetbrains.exposed.v1.jdbc.transactions.transactionManager
+import java.util.concurrent.atomic.AtomicInteger
+import javax.sql.DataSource
 import org.jetbrains.exposed.v1.jdbc.Database as ExposedDatabase
 
 /**
@@ -86,10 +86,10 @@ class Database(
             ExposedDatabase.connect(
                 source,
                 databaseConfig =
-                    DatabaseConfig {
-                        defaultMaxAttempts = 1
-                        dispatcher = this@Database.dispatcher
-                    },
+                DatabaseConfig {
+                    defaultMaxAttempts = 1
+                    dispatcher = this@Database.dispatcher
+                },
             )
     }
 

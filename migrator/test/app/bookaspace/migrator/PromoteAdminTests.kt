@@ -12,14 +12,14 @@ import app.bookaspace.testing.json
 import io.ktor.client.HttpClient
 import io.ktor.client.request.post
 import io.ktor.http.HttpStatusCode
-import kotlin.random.Random
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** The part of `ClaimsTests` that runs the migrator's `promote-admin` command. One organisation per test, as there. */
 class PromoteAdminTests {

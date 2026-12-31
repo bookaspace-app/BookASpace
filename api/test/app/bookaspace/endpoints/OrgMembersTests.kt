@@ -13,13 +13,6 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
-import java.util.UUID
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -37,6 +30,13 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 /** The members of an organisation, who they are, what they can do, and who is let in. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -59,8 +59,7 @@ class OrgMembersTests {
         role: String = "Member",
         scope: String = "None",
         membership: String = "In",
-    ): String =
-        """{"displayName":${quoted(name)},"phone":${quoted(phone)},"teamId":${quoted(teamId?.toString())},"role":"$role","notificationScope":"$scope","membership":"$membership"}"""
+    ): String = """{"displayName":${quoted(name)},"phone":${quoted(phone)},"teamId":${quoted(teamId?.toString())},"role":"$role","notificationScope":"$scope","membership":"$membership"}"""
 
     private fun JsonElement.string(name: String): String? = jsonObject.getValue(name).let { if (it is JsonNull) null else it.jsonPrimitive.content }
 
@@ -253,7 +252,13 @@ class OrgMembersTests {
                 // Not in this transaction, which is the one it has to wait for
                 val asked = CoroutineScope(Dispatchers.IO).async { request() }
                 withTimeout(20.seconds) {
-                    while (exec("SELECT COUNT(*) FROM information_schema.tidb_trx WHERE state = 'LockWaiting' AND db = DATABASE()") { it.next(); it.getInt(1) } == 0) delay(20)
+                    while (exec("SELECT COUNT(*) FROM information_schema.tidb_trx WHERE state = 'LockWaiting' AND db = DATABASE()") {
+                            it.next()
+                            it.getInt(1)
+                        } == 0
+                    ) {
+                        delay(20)
+                    }
                 }
                 asked
             }

@@ -15,10 +15,10 @@ import app.bookaspace.tenancy.tenantRoutes
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
-import java.time.Instant
-import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import java.time.Instant
+import java.util.UUID
 
 private const val DEFAULT_LIMIT = 50
 private const val MAX_LIMIT = 200
@@ -65,5 +65,4 @@ fun Route.orgAuditRoutes(core: CoreServices) {
     }
 }
 
-private fun AuditEntry.toResponse(actor: AuditPerson?, target: AuditPerson?) =
-    AuditResponse(id, occurredAt, actor, action, summary, targetType, targetId, target)
+private fun AuditEntry.toResponse(actor: AuditPerson?, target: AuditPerson?) = AuditResponse(id, occurredAt, actor, action, summary, targetType, targetId, target)

@@ -13,14 +13,14 @@ import io.ktor.server.routing.PathSegmentParameterRouteSelector
 import io.ktor.server.routing.PathSegmentTailcardRouteSelector
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.routing
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The OpenAPI document is served from a resource, as nothing generates it any more. It is what the web app's client is generated from, so it has to say what
@@ -72,11 +72,10 @@ class OpenApiTests {
     }
 
     /** What the API has that is its own: the routes of the Ktor application, but not the health checks, the document and the page. */
-    private fun registered(): Set<String> =
-        ktorRoutes(factory.app.application.routing {}).filterNot { it.contains("{...}") }.map { it.lowercase() }.filterNot { entry ->
-            val path = entry.substringAfter(' ')
-            path == "/health" || path == "/alive" || path.startsWith("/openapi/") || path == "/scalar" || path.startsWith("/scalar/")
-        }.toSet()
+    private fun registered(): Set<String> = ktorRoutes(factory.app.application.routing {}).filterNot { it.contains("{...}") }.map { it.lowercase() }.filterNot { entry ->
+        val path = entry.substringAfter(' ')
+        path == "/health" || path == "/alive" || path.startsWith("/openapi/") || path == "/scalar" || path.startsWith("/scalar/")
+    }.toSet()
 
     @Test
     fun `The document lists every route that is registered and only those`() = runBlocking {

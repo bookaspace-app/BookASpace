@@ -3,9 +3,9 @@
 package app.bookaspace.endpoints
 
 import app.bookaspace.json.OffsetDateTimeSerializer
-import java.time.OffsetDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import java.time.OffsetDateTime
 
 /** What is changed about a booking: what it says, and when it is if both times are given. Anything else that comes with it is not read. */
 @Serializable

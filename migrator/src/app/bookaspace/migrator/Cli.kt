@@ -10,8 +10,8 @@ import app.bookaspace.migrator.commands.PromoteAdminCommand
 import app.bookaspace.migrator.commands.PurgeTenantsCommand
 import app.bookaspace.migrator.commands.SuspendCommand
 import app.bookaspace.telemetry.BookASpaceMetrics
-import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.CliktCommand
+import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.ProgramResult
 import com.github.ajalt.clikt.core.main
 import com.github.ajalt.clikt.core.subcommands

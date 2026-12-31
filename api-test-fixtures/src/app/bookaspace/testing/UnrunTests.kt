@@ -57,9 +57,8 @@ object UnrunTests {
         return Result(tests, offenders.toList())
     }
 
-    private fun isTest(method: Method): Boolean =
-        !Modifier.isPrivate(method.modifiers) &&
-            method.declaredAnnotations.any { it.annotationClass.java.name in testAnnotations }
+    private fun isTest(method: Method): Boolean = !Modifier.isPrivate(method.modifiers) &&
+        method.declaredAnnotations.any { it.annotationClass.java.name in testAnnotations }
 
     private fun Class<*>.kotlinName(): String = if (this == Any::class.java) "Object" else name
 
