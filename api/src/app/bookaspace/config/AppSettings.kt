@@ -70,31 +70,30 @@ class AppSettings(
 }
 
 /**
- * The database, by a JDBC URL for MySQL or TiDB such as `jdbc:mysql://127.0.0.1:4000/bookaspace?sslMode=VERIFY_IDENTITY`.
- * The migrator and the importer take the same values from the same variables.
+ * The database, by one JDBC URL for MySQL or TiDB, with the login in it, such as `jdbc:mysql://127.0.0.1:4000/bookaspace?user=app&password=secret`. A `&`, `%`,
+ * `+` or other reserved character in a value has to be percent-encoded. The migrator and the importer take the same URL from the same variable.
  */
 @Serializable
 class DatabaseSettings(
     val url: String,
-    val user: String? = null,
-    val password: String? = null,
     val maxPoolSize: Int = 20,
     /** How long to wait for a connection before giving up. */
     val connectionTimeout: Duration = Duration.ofSeconds(30),
 ) {
     init {
-        require(url.startsWith("jdbc:mysql:")) { "DATABASE_URL has to be a JDBC URL for MySQL, such as jdbc:mysql://127.0.0.1:4000/bookaspace" }
+        require(url.startsWith("jdbc:mysql:")) { "DATABASE_URL has to be a JDBC URL for MySQL, such as jdbc:mysql://127.0.0.1:4000/bookaspace?user=app" }
     }
 
     /** The name of the database in [url], or null if it names none. */
     val name: String? get() = parts.groupValues[2].ifEmpty { null }
 
     /** The same server and login, in the database [name], or in none if it is null. */
-    fun inDatabase(name: String?): DatabaseSettings = DatabaseSettings(parts.groupValues[1] + (name?.let { "/$it" } ?: "") + parts.groupValues[3], user, password, maxPoolSize, connectionTimeout)
+    fun inDatabase(name: String?): DatabaseSettings = DatabaseSettings(parts.groupValues[1] + (name?.let { "/$it" } ?: "") + parts.groupValues[3], maxPoolSize, connectionTimeout)
 
-    override fun toString(): String = "DatabaseSettings($url)"
+    /** Without the login, which must not end up in a log. */
+    override fun toString(): String = "DatabaseSettings(${url.substringBefore('?').replace(Regex("//[^/]*@"), "//")})"
 
-    private val parts get() = URL_PARTS.matchEntire(url) ?: throw IllegalArgumentException("DATABASE_URL is not a JDBC URL: $url")
+    private val parts get() = URL_PARTS.matchEntire(url) ?: throw IllegalArgumentException("DATABASE_URL is not a JDBC URL")
 }
 
 /** The hosts, the database, and the properties of a JDBC URL. */

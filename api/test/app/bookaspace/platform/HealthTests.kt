@@ -37,12 +37,10 @@ class HealthTests {
 
 /** A new version that can't reach the database isn't ready to take over from the one that is running. */
 class DatabaseHealthTests {
-    private class FactoryWithDatabase(private val url: String, private val user: String? = null, private val password: String? = null) : DatabaseApiFactory() {
+    private class FactoryWithDatabase(private val url: String) : DatabaseApiFactory() {
         override fun configure() {
             super.configure()
             useSetting("bookaspace.database.url", url)
-            user?.let { useSetting("bookaspace.database.user", it) }
-            password?.let { useSetting("bookaspace.database.password", it) }
             useSetting("bookaspace.database.connectionTimeout", "PT2S")
             // What is being tested is that it can be reached, not that its schema is there
             useSetting("bookaspace.validateDatabaseSchema", "false")
@@ -52,7 +50,7 @@ class DatabaseHealthTests {
     @Test
     fun `It is healthy when the database answers`() = runBlocking {
         val database = TestDatabase.shared()
-        FactoryWithDatabase(database.settings.url, database.settings.user, database.settings.password).use { factory ->
+        FactoryWithDatabase(database.settings.url).use { factory ->
             val client = factory.createClient()
 
             val response = client.get("/health")
@@ -65,7 +63,7 @@ class DatabaseHealthTests {
     @Test
     fun `It is unhealthy when the database does not answer and says nothing more`() = runBlocking {
         // Nothing is listening there
-        FactoryWithDatabase("jdbc:mysql://127.0.0.1:1/bookaspace", "root").use { factory ->
+        FactoryWithDatabase("jdbc:mysql://127.0.0.1:1/bookaspace?user=root").use { factory ->
             val client = factory.createClient()
 
             val response = client.get("/health")

@@ -33,14 +33,11 @@ class Services(val connection: DatabaseSettings) : AutoCloseable {
 }
 
 /**
- * A command that works on the database in `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD`, the variables the API reads (or the options with the same
- * names). What [execute] returns is the exit code (`diff` gives 2 when the database differs from the table objects), and one that throws is 1, with its message
+ * A command that works on the database in `DATABASE_URL`, the variable the API reads (or the option `--database-url`). What [execute] returns is the exit code (`diff` gives 2 when the database differs from the table objects), and one that throws is 1, with its message
  * on standard error.
  */
 abstract class DatabaseCommand(name: String, private val description: String) : CliktCommand(name) {
-    private val url by option("--database-url", envvar = "DATABASE_URL", help = "The JDBC URL of the database, such as jdbc:mysql://127.0.0.1:4000/bookaspace.").required()
-    private val user by option("--database-user", envvar = "DATABASE_USER", help = "Its user. Prefer the variable: arguments can be seen by other users of the machine.")
-    private val password by option("--database-password", envvar = "DATABASE_PASSWORD", help = "Its password. Prefer the variable.")
+    private val url by option("--database-url", envvar = "DATABASE_URL", help = "The JDBC URL of the database, such as jdbc:mysql://127.0.0.1:4000/bookaspace?user=app. Prefer the variable: arguments can be seen by other users of the machine.").required()
 
     override fun help(context: Context): String = description
 
@@ -50,7 +47,7 @@ abstract class DatabaseCommand(name: String, private val description: String) : 
         val code =
             try {
                 runBlocking {
-                    Services(DatabaseSettings(url, user, password)).use { execute(it) }
+                    Services(DatabaseSettings(url)).use { execute(it) }
                 }
             } catch (e: Exception) {
                 echo(e.message ?: e.toString(), err = true)

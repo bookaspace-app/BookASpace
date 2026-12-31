@@ -90,7 +90,7 @@ Or run the API and the web app yourself, and only the database in a container. T
 ```bash
 docker compose up -d tidb
 set -a; . ./.env; set +a    # load .env into this shell
-export PORT=5204 DATABASE_URL=jdbc:mysql://127.0.0.1:4000/bookaspace DATABASE_USER=root
+export PORT=5204 DATABASE_URL='jdbc:mysql://127.0.0.1:4000/bookaspace?user=root'
 export CORS_ORIGINS=http://localhost:3000 COOKIE_SECURE=false
 ./kotlin run -m migrator -- apply --create-database
 ./kotlin run -m api         # keeps running, so start the web app in a second terminal
@@ -99,8 +99,8 @@ pnpm --filter bookaspace-web dev
 ```
 
 With these values, the API runs on http://localhost:5204 against the TiDB at `127.0.0.1:4000`, as with `docker compose`, and lets the web app at
-http://localhost:3000 in. For another port or database, change `PORT`, `DATABASE_URL`, `DATABASE_USER` or `DATABASE_PASSWORD`. The migrator
-takes the same database variables. In PowerShell, set each variable with `$env:NAME = "..."` and use `.\kotlin.bat`.
+http://localhost:3000 in. For another port or database, change `PORT` or `DATABASE_URL`. The migrator
+takes the same database variable. In PowerShell, set each variable with `$env:NAME = "..."` and use `.\kotlin.bat`.
 
 The web app is built to sign people in with a phone number and a code on Telegram (what is deployed until the switch to accounts), or with Clerk, which
 gives it the pages for accounts and organizations, `/t/{slug}`, for bookings, the timeline, and the admins of an organization. Which is decided when it
@@ -133,9 +133,7 @@ enums are stored by name (`Active`, `Pending`, `Unclaimed`), not by number.
 The schema is applied with the migrator, which the API never does itself:
 
 ```bash
-export DATABASE_URL="jdbc:mysql://<host>:4000/bookaspace?sslMode=VERIFY_IDENTITY"
-export DATABASE_USER=<user>
-export DATABASE_PASSWORD=<password>
+export DATABASE_URL="jdbc:mysql://<host>:4000/bookaspace?user=<user>&password=<password>&sslMode=VERIFY_IDENTITY"
 ./kotlin run -m migrator -- apply                       # run the migrations that have not been run
 ./kotlin run -m migrator -- apply --create-database     # the same, on a fresh server: it makes the database first
 ./kotlin run -m migrator -- diff                        # what the table objects have that the database lacks
@@ -152,7 +150,7 @@ To change the schema, change the table objects. Run `migrator diff` against a da
 `api/resources/db/migration/V<n>__<what>.sql`, and read them before you commit. A migration is SQL that a person has read, so there is no option that drops
 columns by itself.
 
-The API needs `DATABASE_URL`, which is a JDBC URL that names the database, and refuses to start without it (`DATABASE_USER` and `DATABASE_PASSWORD` are its login, and
+The API needs `DATABASE_URL`, which is one JDBC URL with the database and its login, and refuses to start without it (percent-encode `&`, `%`, `+` and other reserved characters in the user or password;
 `DATABASE_MAX_POOL_SIZE` is how many connections it keeps, 20 if not set). At startup it checks that no migration is waiting or has failed, and that the schema is what the
 table objects describe. It refuses to start if not, so a version deployed before its schema was applied never takes traffic. Turn the check off with
 `VALIDATE_DATABASE_SCHEMA=false`.
@@ -474,11 +472,11 @@ and every run creates, and drops, a database of its own on it.
 That runs the tests of `api/`, `migrator/` and `importer/`. Run one module with `./kotlin test -m importer`. The test helpers that the
 modules share are in `api-test-fixtures/`.
 
-To use a TiDB that is running already, such as the one of `docker compose up -d tidb`, name its server (a JDBC URL without a database) in `BOOKASPACE_TEST_DB_URL`, and Docker
-is not needed. `BOOKASPACE_TEST_DB_USER` is the user (`root` if not set) and `BOOKASPACE_TEST_DB_PASSWORD` the password, if it has one:
+To use a TiDB that is running already, such as the one of `docker compose up -d tidb`, name its server (a JDBC URL with the login and without a database) in `BOOKASPACE_TEST_DB_URL`, and Docker
+is not needed:
 
 ```bash
-BOOKASPACE_TEST_DB_URL=jdbc:mysql://127.0.0.1:4000 ./kotlin test
+BOOKASPACE_TEST_DB_URL='jdbc:mysql://127.0.0.1:4000?user=root' ./kotlin test
 ```
 
 JUnit does not run a `@Test` method that returns a value, and a Kotlin `fun x() = runBlocking { ... }` returns whatever its last expression is, so there is a test in
@@ -536,17 +534,13 @@ The new API does not run on the database of the .NET version. The schema is new:
 
 You need the old database (still in use), a new empty database on a TiDB server, and the new image.
 
-1. Create the new database and its schema. Set `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD` to the new database, and run `java -jar /app/migrator.jar apply --create-database`. The new database must not be the old one: the importer refuses to run when both URLs name the same database.
+1. Create the new database and its schema. Set `DATABASE_URL` to the new database, and run `java -jar /app/migrator.jar apply --create-database`. The new database must not be the old one: the importer refuses to run when both URLs name the same database.
 2. Make a login for the old database that can only read (`SELECT`), and use it for the importer. The importer sends only `SELECT` statements. On MySQL it also asks the server for a read-only transaction. TiDB cannot enforce a read-only transaction, so on TiDB the login is the only safeguard that the server enforces.
 3. Do a dry run. It reads the old database, maps every row, and compares it with the new database. It writes nothing:
 
    ```bash
-   export IMPORT_SOURCE_URL='jdbc:mysql://<old host>:4000/<old database>'
-   export IMPORT_SOURCE_USER=<read-only user>
-   export IMPORT_SOURCE_PASSWORD=<password>
-   export DATABASE_URL='jdbc:mysql://<new host>:4000/bookaspace'
-   export DATABASE_USER=<user>
-   export DATABASE_PASSWORD=<password>
+   export IMPORT_SOURCE_URL='jdbc:mysql://<old host>:4000/<old database>?user=<read-only user>&password=<password>'
+   export DATABASE_URL='jdbc:mysql://<new host>:4000/bookaspace?user=<user>&password=<password>'
    java -jar /app/importer.jar --dry-run
    ```
 
@@ -568,7 +562,7 @@ Settings and files:
 - **Settings.** Every setting has a new name, in the table below. The database is a JDBC URL now, and not an ADO.NET connection string. Durations are ISO 8601 (`PT30S`, `PT5M`, `P1D`), and not `00:00:30`. The `OTEL_*` variables are as they were.
 - **Sessions.** The session cookie is now `bookaspace_session`. The cookies that the .NET version gave people were encrypted with ASP.NET Data Protection, and the new API cannot read them. Everybody who signs in with a phone number and a Telegram code signs in once more. Clerk sessions are not affected. The new key is the file `bookaspace-cookie-key.txt` in `COOKIE_KEYS_PATH` (`/app/keys` in the image). The API does not read what the .NET version left there. Keep the volume, or everybody signs in again at every deploy.
 - **Container.** The entrypoint is `java -jar /app/api.jar`, and not `dotnet Fbs.WebApi.dll`. The migrator is `java -jar /app/migrator.jar`, and not `dotnet Fbs.DbMigrator.dll`. The importer is `java -jar /app/importer.jar`. Change every deploy hook or scheduled task that runs them. The image is named `bookaspace`, still runs as user 1654, and listens on port 8080.
-- **Tests and CI.** The test variable is `BOOKASPACE_TEST_DB_URL` (a JDBC URL without a database), with `BOOKASPACE_TEST_DB_USER`. It was `FBS_TEST_DB_SERVER`, and then `BOOKASPACE_TEST_DB_SERVER` as an ADO.NET string.
+- **Tests and CI.** The test variable is `BOOKASPACE_TEST_DB_URL` (a JDBC URL with the login and without a database). It was `FBS_TEST_DB_SERVER`, and then `BOOKASPACE_TEST_DB_SERVER` as an ADO.NET string.
 
 For monitoring and for other clients of the API:
 
@@ -598,7 +592,7 @@ new name: it was removed, and the last column says what replaced it.
 
 | Old | New | Notes |
 | --- | --- | --- |
-| `ConnectionStrings__db` | `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD` | A JDBC URL, such as `jdbc:mysql://host:4000/bookaspace?sslMode=VERIFY_IDENTITY`, and not `Server=...;Port=...`. Its `SslMode` is `sslMode` in the URL, with the values of MySQL Connector/J (`DISABLED`, `PREFERRED`, `REQUIRED`, `VERIFY_CA`, `VERIFY_IDENTITY`). `Maximum Pool Size` is `DATABASE_MAX_POOL_SIZE`, and `Connection Timeout` is `DATABASE_CONNECTION_TIMEOUT` |
+| `ConnectionStrings__db` | `DATABASE_URL` | A JDBC URL with the login in it, such as `jdbc:mysql://host:4000/bookaspace?user=app&password=secret&sslMode=VERIFY_IDENTITY`, and not `Server=...;Port=...`. Its `SslMode` is `sslMode` in the URL, with the values of MySQL Connector/J (`DISABLED`, `PREFERRED`, `REQUIRED`, `VERIFY_CA`, `VERIFY_IDENTITY`). `Maximum Pool Size` is `DATABASE_MAX_POOL_SIZE`, and `Connection Timeout` is `DATABASE_CONNECTION_TIMEOUT` |
 | `ASPNETCORE_URLS`, `Urls`, `ASPNETCORE_HTTP_PORTS`, `HTTP_PORTS` | `PORT` (8080), `HOST` (`0.0.0.0`) | HTTP only |
 | `ASPNETCORE_ENVIRONMENT`, `DOTNET_ENVIRONMENT` | `CORS_ORIGINS`, `COOKIE_SECURE`, `COOKIE_DOMAIN` | The environment decided the origins of the web app and the login cookie. Now they are settings. `CORS_ORIGINS` is the origins of the web app, separated by commas (`https://bookaspace.app` and `https://*.bookaspace.pages.dev` if not set, and `*.` in front of a host is any subdomain). `COOKIE_SECURE` is `true` if not set, and `false` allows signing in over http. `COOKIE_DOMAIN` is the domain of the cookie, such as `.bookaspace.app`, and without it the cookie is for the host that set it. Set the three to what the .NET version had in Production before the switch |
 | `DataProtection__KeysPath` | `COOKIE_KEYS_PATH` | |
@@ -635,8 +629,8 @@ new name: it was removed, and the last column says what replaced it.
 | `Startup__ValidateDatabaseSchema` | `VALIDATE_DATABASE_SCHEMA` | |
 | `Storage__TenantSlug` | `PHONE_TENANT_SLUG` | |
 | `Metrics__DatabaseGauges__Interval` | `DATABASE_GAUGES_INTERVAL` | `PT30S` |
-| `Import__Source` | `IMPORT_SOURCE_URL`, `IMPORT_SOURCE_USER`, `IMPORT_SOURCE_PASSWORD` | |
-| `BOOKASPACE_TEST_DB_SERVER` | `BOOKASPACE_TEST_DB_URL`, `BOOKASPACE_TEST_DB_USER`, `BOOKASPACE_TEST_DB_PASSWORD` | |
+| `Import__Source` | `IMPORT_SOURCE_URL` | |
+| `BOOKASPACE_TEST_DB_SERVER` | `BOOKASPACE_TEST_DB_URL` | |
 | `OTEL_*` | `OTEL_*` | As they were |
 
 ### Behavior that differs from the .NET version

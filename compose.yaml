@@ -31,15 +31,14 @@ services:
     entrypoint: ["java", "-jar", "/app/migrator.jar"]
     command: ["apply", "--create-database"]
     environment:
-      DATABASE_URL: "jdbc:mysql://tidb:4000/bookaspace"
-      DATABASE_USER: root
+      DATABASE_URL: "jdbc:mysql://tidb:4000/bookaspace?user=root"
     depends_on:
       tidb:
         condition: service_healthy
     restart: "no"
 
   # Copies the old database into the one above, once. It is not started by `docker compose up`. Give it the old database
-  # in `IMPORT_SOURCE_URL`, `IMPORT_SOURCE_USER` and `IMPORT_SOURCE_PASSWORD` (in the shell or in .env), and run it with its profile, first as a dry run,
+  # in `IMPORT_SOURCE_URL` (in the shell or in .env), and run it with its profile, first as a dry run,
   # which writes nothing:
   #   docker compose --profile import run --rm importer --dry-run
   #   docker compose --profile import run --rm importer
@@ -50,11 +49,8 @@ services:
     profiles: ["import"]
     entrypoint: ["java", "-jar", "/app/importer.jar"]
     environment:
-      DATABASE_URL: "jdbc:mysql://tidb:4000/bookaspace"
-      DATABASE_USER: root
+      DATABASE_URL: "jdbc:mysql://tidb:4000/bookaspace?user=root"
       IMPORT_SOURCE_URL: ${IMPORT_SOURCE_URL:-}
-      IMPORT_SOURCE_USER: ${IMPORT_SOURCE_USER:-}
-      IMPORT_SOURCE_PASSWORD: ${IMPORT_SOURCE_PASSWORD:-}
     depends_on:
       migrator:
         condition: service_completed_successfully
@@ -66,8 +62,7 @@ services:
     image: bookaspace
     # The web app runs on port 3000 here, so the API allows requests from it, and the login cookie works over http
     environment:
-      DATABASE_URL: "jdbc:mysql://tidb:4000/bookaspace"
-      DATABASE_USER: root
+      DATABASE_URL: "jdbc:mysql://tidb:4000/bookaspace?user=root"
       CORS_ORIGINS: http://localhost:3000
       COOKIE_SECURE: "false"
     env_file:

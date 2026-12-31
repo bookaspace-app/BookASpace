@@ -119,14 +119,14 @@ class AppSettingsTests {
 
     @Test
     fun `a database URL says which database it is, and can be pointed at another`() {
-        val database = DatabaseSettings("jdbc:mysql://a:4000,b:4000/bookaspace?sslMode=VERIFY_IDENTITY", "me", "pw")
+        val database = DatabaseSettings("jdbc:mysql://a:4000,b:4000/bookaspace?user=me&password=pw")
 
         assertEquals("bookaspace", database.name)
-        assertEquals("jdbc:mysql://a:4000,b:4000?sslMode=VERIFY_IDENTITY", database.inDatabase(null).url)
-        assertEquals("jdbc:mysql://a:4000,b:4000/other?sslMode=VERIFY_IDENTITY", database.inDatabase("other").url)
+        assertEquals("jdbc:mysql://a:4000,b:4000?user=me&password=pw", database.inDatabase(null).url)
+        assertEquals("jdbc:mysql://a:4000,b:4000/other?user=me&password=pw", database.inDatabase("other").url)
         assertNull(DatabaseSettings("jdbc:mysql://127.0.0.1:4000").name)
         assertEquals("jdbc:mysql://127.0.0.1:4000/x", DatabaseSettings("jdbc:mysql://127.0.0.1:4000").inDatabase("x").url)
-        assertEquals("me", database.inDatabase("x").user)
+        assertTrue("pw" !in DatabaseSettings("jdbc:mysql://me:pw@a:4000/bookaspace").toString())
         assertTrue("pw" !in database.toString())
     }
 }

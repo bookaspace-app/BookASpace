@@ -157,8 +157,6 @@ open class DatabaseApiFactory(metrics: BookASpaceMetrics? = null, clock: Clock? 
     override fun configure() {
         super.configure()
         useSetting("bookaspace.database.url", database.settings.url)
-        database.settings.user?.let { useSetting("bookaspace.database.user", it) }
-        database.settings.password?.let { useSetting("bookaspace.database.password", it) }
         useSetting("bookaspace.phoneTenantSlug", slug)
         // Every test's API shares the one outbox table, and only this one's messages are its to send
         useSetting("bookaspace.outbox.tenantId", tenantId.toString())

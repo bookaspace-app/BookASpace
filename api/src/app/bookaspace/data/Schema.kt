@@ -39,7 +39,7 @@ object Schema {
 
     private fun flyway(database: DatabaseSettings): Flyway =
         Flyway.configure()
-            .dataSource(database.url, database.user, database.password)
+            .dataSource(database.url, null, null)
             .locations("classpath:db/migration")
             .validateMigrationNaming(true)
             .load()

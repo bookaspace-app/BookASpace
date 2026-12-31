@@ -15,8 +15,8 @@ import java.sql.SQLException
 import kotlinx.coroutines.runBlocking
 
 /**
- * The command line. The old database is `IMPORT_SOURCE_URL`, `IMPORT_SOURCE_USER` and `IMPORT_SOURCE_PASSWORD`, and the new one is the API's `DATABASE_URL`,
- * `DATABASE_USER` and `DATABASE_PASSWORD`; each can also be an option. The passwords are never printed.
+ * The command line. The old database is `IMPORT_SOURCE_URL` and the new one is the API's `DATABASE_URL`, each a JDBC URL with its login in it; each can also be
+ * an option. The URLs are never printed.
  */
 class ImportCommand(private val env: Map<String, String>, private val out: (String) -> Unit, private val err: (String) -> Unit) : CliktCommand("bookaspace-import") {
     var exitCode = 0
@@ -26,12 +26,8 @@ class ImportCommand(private val env: Map<String, String>, private val out: (Stri
         configureContext { envvarReader = { env[it] } }
     }
 
-    private val sourceUrl by option("--source-url", envvar = "IMPORT_SOURCE_URL", help = "The JDBC URL of the old database, which names it. Only ever read.")
-    private val sourceUser by option("--source-user", envvar = "IMPORT_SOURCE_USER", help = "Its user: one that can only read it.")
-    private val sourcePassword by option("--source-password", envvar = "IMPORT_SOURCE_PASSWORD", help = "Its password. Prefer the variable: arguments can be seen by other users of the machine.")
-    private val databaseUrl by option("--database-url", envvar = "DATABASE_URL", help = "The JDBC URL of the new database, which names it.")
-    private val databaseUser by option("--database-user", envvar = "DATABASE_USER", help = "Its user.")
-    private val databasePassword by option("--database-password", envvar = "DATABASE_PASSWORD", help = "Its password. Prefer the variable.")
+    private val sourceUrl by option("--source-url", envvar = "IMPORT_SOURCE_URL", help = "The JDBC URL of the old database, with its name and a login that can only read it. Prefer the variable: arguments can be seen by other users of the machine.")
+    private val databaseUrl by option("--database-url", envvar = "DATABASE_URL", help = "The JDBC URL of the new database, with its name and login. Prefer the variable.")
     private val dryRun by option("--dry-run", help = "Read, map and compare, and write nothing. Prints the same report.").flag()
 
     override fun help(context: Context): String =
@@ -43,8 +39,8 @@ class ImportCommand(private val env: Map<String, String>, private val out: (Stri
     }
 
     private suspend fun execute(): Int {
-        val old = settings(sourceUrl, sourceUser, sourcePassword, "IMPORT_SOURCE_URL") ?: return USAGE
-        val new = settings(databaseUrl, databaseUser, databasePassword, "DATABASE_URL") ?: return USAGE
+        val old = settings(sourceUrl, "IMPORT_SOURCE_URL") ?: return USAGE
+        val new = settings(databaseUrl, "DATABASE_URL") ?: return USAGE
         if (old.url.substringBefore('?') == new.url.substringBefore('?')) {
             err("The old and the new database are the same one. The importer would copy a database onto itself.")
             return USAGE
@@ -71,8 +67,8 @@ class ImportCommand(private val env: Map<String, String>, private val out: (Stri
         }
     }
 
-    private fun settings(url: String?, user: String?, password: String?, name: String): DatabaseSettings? {
-        val parsed = if (url.isNullOrBlank()) null else runCatching { DatabaseSettings(url, user, password) }.getOrNull()
+    private fun settings(url: String?, name: String): DatabaseSettings? {
+        val parsed = if (url.isNullOrBlank()) null else runCatching { DatabaseSettings(url) }.getOrNull()
         if (parsed?.name == null) err("$name has to be a JDBC URL that names a database, such as jdbc:mysql://host:4000/name.")
         return parsed?.takeIf { it.name != null }
     }
