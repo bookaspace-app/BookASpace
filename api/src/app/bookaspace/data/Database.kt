@@ -5,7 +5,10 @@ import app.bookaspace.telemetry.BookASpaceMetrics
 import app.bookaspace.telemetry.tags
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
+import io.opentelemetry.api.OpenTelemetry
+import io.opentelemetry.instrumentation.jdbc.datasource.JdbcTelemetry
 import java.util.concurrent.atomic.AtomicInteger
+import javax.sql.DataSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,7 +41,7 @@ import org.jetbrains.exposed.v1.jdbc.Database as ExposedDatabase
  *
  * Exposed retries a transaction on any `SQLException`, so its own retry is turned off (`defaultMaxAttempts = 1`); [retry] is what runs again on a deadlock,
  * a lock wait timeout, "pessimistic lock retry limit reached" or a write conflict only. Each transaction is timed in [BookASpaceMetrics], tagged by whether it
- * committed or failed.
+ * committed or failed. With an [OpenTelemetry] each statement is a span as well, with its values taken out of the SQL.
  *
  * A [Database] is made explicitly for an application and closed when it stops: several run side by side in one JVM in the tests.
  */
@@ -47,6 +50,7 @@ class Database(
     private val metrics: BookASpaceMetrics,
     poolName: String = "bookaspace-db",
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    openTelemetry: OpenTelemetry? = null,
 ) : AutoCloseable {
     private val pool: HikariDataSource
 
@@ -73,9 +77,11 @@ class Database(
         // Connecting is not done until it is needed, so that making the pool can't fail, and what can't connect says so where it is used
         config.initializationFailTimeout = -1
         pool = HikariDataSource(config)
+        // Statements only: a span for each connection taken from the pool says nothing more
+        val source: DataSource = if (openTelemetry == null) pool else JdbcTelemetry.builder(openTelemetry).setDataSourceInstrumenterEnabled(false).build().wrap(pool)
         exposed =
             ExposedDatabase.connect(
-                pool,
+                source,
                 databaseConfig =
                     DatabaseConfig {
                         defaultMaxAttempts = 1

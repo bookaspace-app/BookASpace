@@ -41,6 +41,8 @@ dependencies:
   - $libs.exposed.migration.core: exported
   - $libs.exposed.migration.jdbc: exported
   - $libs.opentelemetry.ktor
+  - $libs.opentelemetry.jdbc
+  - $libs.opentelemetry.runtime.telemetry
   - $libs.opentelemetry.autoconfigure
   - $libs.opentelemetry.sdk: exported
   - $libs.opentelemetry.exporter.otlp

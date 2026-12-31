@@ -53,6 +53,9 @@ open class ApiFactory(private val metrics: BookASpaceMetrics? = null, private va
     /** Whether requests are signed in by the `X-Test-Phone` header. A subclass can turn it off to run with the real cookie. */
     protected open val headerSignIn: Boolean get() = true
 
+    /** Settings for the app's OpenTelemetry SDK, by their `otel.*` names. Only for a factory without metrics of its own. */
+    protected open val telemetryProperties: Map<String, String> get() = emptyMap()
+
     /** The running app, which is started the first time it is asked for. */
     val app: BookASpaceApp
         @Synchronized
@@ -66,6 +69,7 @@ open class ApiFactory(private val metrics: BookASpaceMetrics? = null, private va
                 sessionAuthentication = if (headerSignIn) ({ testPhoneSession() }) else null,
                 metrics = metrics,
                 clock = clock,
+                telemetryProperties = telemetryProperties,
             )
             return runBlocking { BookASpaceApp.start(configuration, overrides) }.also { started = it }
         }

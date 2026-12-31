@@ -71,10 +71,11 @@ class BookASpaceApp private constructor(
         suspend fun start(config: ApplicationConfig, overrides: AppOverrides = AppOverrides()): BookASpaceApp {
             val settings = AppSettings.from(config)
 
-            val (defaultMetrics, telemetry) = if (overrides.metrics == null) OpenTelemetrySetup.create() else null to AutoCloseable { }
+            val (defaultMetrics, telemetry) = if (overrides.metrics == null) OpenTelemetrySetup.create(overrides.telemetryProperties) else null to AutoCloseable { }
             val metrics = overrides.metrics ?: defaultMetrics!!
             val clock = overrides.clock ?: Clock.systemUTC()
-            val db = Database(settings.database, metrics)
+            val openTelemetry = OpenTelemetrySetup.openTelemetryOf(metrics)
+            val db = Database(settings.database, metrics, openTelemetry = openTelemetry)
             val clients = mutableListOf<AutoCloseable>()
             try {
                 if (settings.validateDatabaseSchema) {
@@ -90,8 +91,8 @@ class BookASpaceApp private constructor(
                     log.info("Database schema validation passed.")
                 }
 
-                val telegramHttp = HttpClients.create(overrides.telegramEngine).also { clients += it }
-                val googleHttp = HttpClients.create(overrides.googleEngine).also { clients += it }
+                val telegramHttp = HttpClients.create(overrides.telegramEngine, openTelemetry).also { clients += it }
+                val googleHttp = HttpClients.create(overrides.googleEngine, openTelemetry).also { clients += it }
                 val keysPath = settings.cookie.keysPath
                 val cookieKey = if (keysPath.isNullOrBlank()) CookieKey.ephemeral() else CookieKey.persisted(keysPath)
 
