@@ -6,6 +6,7 @@ import app.bookaspace.config.IsoDuration
 import app.bookaspace.data.Repositories
 import app.bookaspace.outbox.OutboxOptions
 import app.bookaspace.outbox.OutboxSignal
+import app.bookaspace.telemetry.inSpan
 import java.time.Clock
 import java.time.Duration
 import kotlinx.coroutines.CancellationException
@@ -44,7 +45,7 @@ class CalendarReconciler(
         delay(options.initialDelay.toMillis())
         while (coroutineContext.isActive) {
             try {
-                runOnce()
+                repos.db.tracer.inSpan("calendar.reconcile") { runOnce() }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

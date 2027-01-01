@@ -2,13 +2,16 @@ package app.bookaspace.data
 
 import app.bookaspace.config.DatabaseSettings
 import app.bookaspace.telemetry.BookASpaceMetrics
+import app.bookaspace.telemetry.measure
 import app.bookaspace.telemetry.tags
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.api.trace.StatusCode
+import io.opentelemetry.api.trace.Tracer
 import io.opentelemetry.extension.kotlin.asContextElement
 import io.opentelemetry.instrumentation.jdbc.datasource.JdbcTelemetry
+import java.sql.Connection
 import java.util.concurrent.atomic.AtomicInteger
 import javax.sql.DataSource
 import kotlinx.coroutines.CoroutineDispatcher
@@ -52,16 +55,16 @@ class Database(
     private val metrics: BookASpaceMetrics,
     poolName: String = "bookaspace-db",
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
-    openTelemetry: OpenTelemetry? = null,
+    openTelemetry: OpenTelemetry? = metrics.openTelemetry,
 ) : AutoCloseable {
-    private val tracer = (openTelemetry ?: OpenTelemetry.noop()).getTracer("BookASpace")
+    internal val tracer = (openTelemetry ?: OpenTelemetry.noop()).getTracer(BookASpaceMetrics.METER_NAME)
     private val pool: HikariDataSource
 
     /** Exposed's database, for what needs it directly (`SchemaUtils`, `MigrationUtils`). */
     val exposed: ExposedDatabase
 
     /** For running a transaction again when the database turned it away. */
-    val retry: TransactionRetry = TransactionRetry(metrics)
+    val retry: TransactionRetry = TransactionRetry(metrics, tracer)
 
     init {
         val config = HikariConfig()
@@ -80,8 +83,13 @@ class Database(
         // Connecting is not done until it is needed, so that making the pool can't fail, and what can't connect says so where it is used
         config.initializationFailTimeout = -1
         pool = HikariDataSource(config)
-        // Statements only: a span for each connection taken from the pool says nothing more
-        val source: DataSource = if (openTelemetry == null) pool else JdbcTelemetry.builder(openTelemetry).setDataSourceInstrumenterEnabled(false).build().wrap(pool)
+        val source = if (openTelemetry == null) pool else {
+            val jdbc = JdbcTelemetry.builder(openTelemetry)
+                .setDataSourceInstrumenterEnabled(true) // waiting for the pool
+                .setTransactionInstrumenterEnabled(true) // COMMIT and ROLLBACK
+                .build()
+            TracedDataSource(jdbc.wrap(pool), tracer)
+        }
         exposed =
             ExposedDatabase.connect(
                 source,
@@ -143,5 +151,21 @@ class Database(
 
     companion object {
         private val poolNumber = AtomicInteger()
+    }
+}
+
+// Exposed disables autocommit and Hikari resets the connection on close. Both can make network
+// round trips that the JDBC statement and transaction instrumenters don't see.
+private class TracedDataSource(private val source: DataSource, private val tracer: Tracer) : DataSource by source {
+    override fun getConnection(): Connection = trace(source.connection)
+
+    override fun getConnection(username: String?, password: String?): Connection = trace(source.getConnection(username, password))
+
+    private fun trace(connection: Connection): Connection = object : Connection by connection {
+        override fun setAutoCommit(autoCommit: Boolean) =
+            tracer.measure("db.connection.set_autocommit") { connection.autoCommit = autoCommit }
+
+        override fun close() =
+            tracer.measure("db.connection.release") { connection.close() }
     }
 }

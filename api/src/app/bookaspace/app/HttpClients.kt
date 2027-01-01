@@ -1,5 +1,7 @@
 package app.bookaspace.app
 
+import app.bookaspace.telemetry.BookASpaceMetrics
+import app.bookaspace.telemetry.measure
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
@@ -48,6 +50,11 @@ internal object HttpClients {
                     retryOnServerErrors(maxRetries = 3)
                     retryOnException(maxRetries = 3, retryOnTimeout = true)
                     exponentialDelay()
+                    openTelemetry?.getTracer(BookASpaceMetrics.METER_NAME)?.let { tracer ->
+                        delay { millis ->
+                            tracer.measure("http.retry.backoff") { kotlinx.coroutines.delay(millis) }
+                        }
+                    }
                 }
             }
         }

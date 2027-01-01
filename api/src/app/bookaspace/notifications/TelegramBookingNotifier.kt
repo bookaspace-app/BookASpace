@@ -12,12 +12,14 @@ import app.bookaspace.outbox.OutboxHandler
 import app.bookaspace.outbox.OutboxInactiveTenantPolicy
 import app.bookaspace.outbox.OutboxMessage
 import app.bookaspace.outbox.OutboxPermanentFailureException
+import app.bookaspace.outbox.OutboxTrace
 import app.bookaspace.outbox.TelegramBookingPayload
 import app.bookaspace.telegram.ApiRequestException
 import app.bookaspace.telegram.ChatId
 import app.bookaspace.telegram.ParseMode
 import app.bookaspace.telegram.TelegramBotClient
 import app.bookaspace.telemetry.BookASpaceMetrics
+import app.bookaspace.telemetry.measure
 import app.bookaspace.telemetry.tags
 import app.bookaspace.tenants.TenantStatus
 import java.util.UUID
@@ -146,7 +148,7 @@ class TelegramBookingNotifier(
                     permits.withPermit {
                         val member = recipient.member
                         try {
-                            throttle.await()
+                            metrics.tracer.measure("telegram.throttle") { throttle.await() }
                             // Only Telegram's time, and not the time spent waiting for the throttle
                             val started = System.nanoTime()
                             try {
@@ -182,7 +184,7 @@ class TelegramBookingNotifier(
 
         // Keep who was told, so trying again doesn't tell them twice
         payload.delivered = payload.delivered + told
-        repos.outbox.updatePayload(message.id, AppJson.encodeToJsonElement(payload))
+        repos.outbox.updatePayload(message.id, OutboxTrace.preserve(message.payload, AppJson.encodeToJsonElement(payload)))
 
         throw if (failures.size == 1) failures.first() else AggregateException(failures.toList())
     }

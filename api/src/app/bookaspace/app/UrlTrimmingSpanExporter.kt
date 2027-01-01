@@ -3,6 +3,7 @@ package app.bookaspace.app
 import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.common.AttributeType
 import io.opentelemetry.api.common.Attributes
+import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.sdk.common.CompletableResultCode
 import io.opentelemetry.sdk.trace.data.DelegatingSpanData
 import io.opentelemetry.sdk.trace.data.EventData
@@ -25,7 +26,13 @@ internal class UrlTrimmingSpanExporter(private val delegate: SpanExporter) : Spa
     override fun toString(): String = "UrlTrimmingSpanExporter($delegate)"
 
     private class Trimmed(span: SpanData) : DelegatingSpanData(span) {
-        private val attributes = trim(span.attributes)
+        // The matched http.route is safe. The actual path and query may contain a phone number or invite token.
+        private val attributes = if (span.kind == SpanKind.SERVER) {
+            val safe = span.attributes.toBuilder().remove(AttributeKey.stringKey("url.path")).remove(AttributeKey.stringKey("url.query"))
+            trim(safe.build())
+        } else {
+            trim(span.attributes)
+        }
         private val events = span.events.map { EventData.create(it.epochNanos, it.name, trim(it.attributes), it.totalAttributeCount) }
         private val status = span.status.let { StatusData.create(it.statusCode, trim(it.description)) }
 

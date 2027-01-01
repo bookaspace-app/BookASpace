@@ -26,8 +26,11 @@ import io.opentelemetry.api.metrics.Meter
  * metrics.outboxMessages.add(1, tags("type" to message.type, "outcome" to "done"))
  * ```
  */
-class BookASpaceMetrics(val meter: Meter) {
-    constructor(openTelemetry: OpenTelemetry) : this(openTelemetry.getMeter(METER_NAME))
+class BookASpaceMetrics private constructor(val meter: Meter, internal val openTelemetry: OpenTelemetry?) {
+    constructor(meter: Meter) : this(meter, null)
+    constructor(openTelemetry: OpenTelemetry) : this(openTelemetry.getMeter(METER_NAME), openTelemetry)
+
+    internal val tracer = (openTelemetry ?: OpenTelemetry.noop()).getTracer(METER_NAME)
 
     // The database
 
@@ -115,7 +118,7 @@ class BookASpaceMetrics(val meter: Meter) {
         private val SECONDS_BUCKETS = listOf(0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0)
 
         /** Metrics that go nowhere, for what is run without any being read. */
-        fun noop(): BookASpaceMetrics = BookASpaceMetrics(OpenTelemetry.noop())
+        fun noop(): BookASpaceMetrics = BookASpaceMetrics(OpenTelemetry.noop().getMeter(METER_NAME))
 
         /** The tags of a measurement, with a null value left out. */
         fun tags(vararg tags: Pair<String, String?>): Attributes {

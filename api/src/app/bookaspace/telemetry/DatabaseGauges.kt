@@ -111,7 +111,7 @@ class DatabaseGauges(meter: Meter, private val clock: Clock = Clock.systemUTC())
 
             while (true) {
                 try {
-                    gauges.refresh(repos)
+                    repos.db.tracer.poll("database.gauges.refresh") { gauges.refresh(repos) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

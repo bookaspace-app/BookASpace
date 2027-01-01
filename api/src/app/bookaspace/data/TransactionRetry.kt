@@ -1,7 +1,9 @@
 package app.bookaspace.data
 
 import app.bookaspace.telemetry.BookASpaceMetrics
+import app.bookaspace.telemetry.measure
 import app.bookaspace.telemetry.tags
+import io.opentelemetry.api.trace.Tracer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -13,7 +15,7 @@ import kotlin.random.Random
  *
  * Usually used as `db.transaction(retry = true) { ... }`.
  */
-class TransactionRetry(private val metrics: BookASpaceMetrics) {
+class TransactionRetry(private val metrics: BookASpaceMetrics, private val tracer: Tracer = metrics.tracer) {
     /** Runs [attempt], and again after a short random wait if it fails for one of those reasons, up to [ATTEMPTS] times. Cancelling stops it. */
     suspend fun <T> run(attempt: suspend () -> T): T {
         var n = 1
@@ -30,7 +32,9 @@ class TransactionRetry(private val metrics: BookASpaceMetrics) {
                 }
                 metrics.transactionRetries.add(1, tags("reason" to reason))
                 // Longer each time, and different for each caller, so those that collided don't do so again together
-                delay(Random.nextLong(5, 25L * n))
+                tracer.spanBuilder("db.retry.backoff").setAttribute("bookaspace.db.retry.reason", reason).startSpan().measure {
+                    delay(Random.nextLong(5, 25L * n))
+                }
                 n++
             }
         }
