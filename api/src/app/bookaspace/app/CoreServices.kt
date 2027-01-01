@@ -61,7 +61,7 @@ class CoreServices internal constructor(
     val telegramIdentity: TelegramBotIdentity = TelegramBotIdentity(telegram, settings.telegram.botUsername)
 
     /** The keys Clerk signs tokens with, fetched when a token is first checked. Only with Clerk turned on. */
-    val clerkKeys: JwkProvider by lazy { clerkKeys(settings.clerk) }
+    val clerkKeys: JwkProvider by lazy { clerkKeys(settings.clerk, metrics.openTelemetry?.getTracer(BookASpaceMetrics.METER_NAME)) }
 
     val outboxSignal: OutboxSignal = OutboxSignal()
 

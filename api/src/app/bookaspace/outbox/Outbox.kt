@@ -6,6 +6,8 @@ import app.bookaspace.data.Repositories
 import app.bookaspace.config.IsoDuration
 import app.bookaspace.json.AppJson
 import app.bookaspace.json.UuidSerializer
+import app.bookaspace.telemetry.inSpan
+import io.opentelemetry.api.trace.SpanKind
 import java.time.Clock
 import java.time.Duration
 import java.util.UUID
@@ -92,6 +94,7 @@ class OutboxSignal {
 /** Puts messages in the outbox. */
 class OutboxWriter(repos: Repositories, private val clock: Clock = Clock.systemUTC()) {
     private val repository = repos.outbox
+    private val tracer = repos.db.tracer
 
     /**
      * Adds a message to be handled once the transaction it is called in commits. Call [OutboxSignal.notifyNew] after that so it is
@@ -104,7 +107,10 @@ class OutboxWriter(repos: Repositories, private val clock: Clock = Clock.systemU
     suspend fun <T> enqueue(tenantId: UUID, type: String, serializer: KSerializer<T>, payload: T): UUID {
         val now = clock.instant()
         val id = UUID.randomUUID()
-        repository.add(OutboxMessage(id = id, tenantId = tenantId, type = type, payload = AppJson.encodeToJsonElement(serializer, payload), nextAttemptAt = now, createdAt = now))
+        tracer.inSpan("outbox.enqueue", kind = SpanKind.PRODUCER) {
+            val body = OutboxTrace.inject(AppJson.encodeToJsonElement(serializer, payload))
+            repository.add(OutboxMessage(id = id, tenantId = tenantId, type = type, payload = body, nextAttemptAt = now, createdAt = now))
+        }
         return id
     }
 }

@@ -4,6 +4,7 @@ import app.bookaspace.auth.CookieKey
 import app.bookaspace.config.AppSettings
 import app.bookaspace.data.Database
 import app.bookaspace.data.Schema
+import app.bookaspace.telemetry.inSpan
 import io.ktor.server.config.ApplicationConfig
 import io.ktor.server.engine.connector
 import io.ktor.server.engine.EmbeddedServer
@@ -69,17 +70,22 @@ class BookASpaceApp private constructor(
 
         /** Starts the application on [config], with what [overrides] puts in the place of its parts. */
         suspend fun start(config: ApplicationConfig, overrides: AppOverrides = AppOverrides()): BookASpaceApp {
+            // Ktor 3.6.3's optimized pipeline can leave the previous request's OTel scope on the
+            // Netty thread, suppressing later server spans on a keep-alive connection. Ktor reads
+            // this once, before the first pipeline executes (including the webhook client).
+            // https://github.com/open-telemetry/opentelemetry-java-instrumentation/issues/16430
+            System.setProperty("io.ktor.internal.disable.sfg", "true")
             val settings = AppSettings.from(config)
 
             val (defaultMetrics, telemetry) = if (overrides.metrics == null) OpenTelemetrySetup.create(overrides.telemetryProperties) else null to AutoCloseable { }
             val metrics = overrides.metrics ?: defaultMetrics!!
             val clock = overrides.clock ?: Clock.systemUTC()
-            val openTelemetry = OpenTelemetrySetup.openTelemetryOf(metrics)
-            val db = Database(settings.database, metrics, openTelemetry = openTelemetry)
+            val openTelemetry = metrics.openTelemetry
+            val db = Database(settings.database, metrics)
             val clients = mutableListOf<AutoCloseable>()
             try {
                 if (settings.validateDatabaseSchema) {
-                    val problems = Schema.problems(settings.database, db)
+                    val problems = metrics.tracer.inSpan("startup.validate_schema") { Schema.problems(settings.database, db) }
                     if (problems.isNotEmpty()) {
                         log.error("Database schema does not match what this version needs: {}", problems.joinToString("; "))
                         throw IllegalStateException(
@@ -115,7 +121,9 @@ class BookASpaceApp private constructor(
         }
 
         private suspend fun launch(core: CoreServices, telemetry: AutoCloseable, config: ApplicationConfig): BookASpaceApp {
-            core.telegram.setWebhook(core.settings.telegram.webhookUrl, core.settings.telegram.webhookSecret)
+            core.metrics.tracer.inSpan("startup.register_webhook") {
+                core.telegram.setWebhook(core.settings.telegram.webhookUrl, core.settings.telegram.webhookSecret)
+            }
 
             val host = config.property("ktor.deployment.host").getString()
             val port = config.property("ktor.deployment.port").getString().toInt()

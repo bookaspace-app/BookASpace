@@ -467,7 +467,36 @@ Set `OTEL_LOGS_EXPORTER=otlp` to also send Logback events at INFO and above. Con
 Use `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` for a separate destination (include `/v1/logs` for HTTP).
 Review messages and exceptions before enabling export. They can include phone numbers and request URLs. Span filtering does not redact logs.
 
-Each outer transaction attempt has a `db.transaction` span around its JDBC statements. Filter on `bookaspace.db.transaction.outcome` for `committed` or `failed`. Metric exemplars are disabled to prevent raw URLs from carrying secrets.
+##### Following a request
+
+In **APM & Services → BookASpace → Distributed tracing**, select a time window after deployment. Send a request such as `GET /health` and look up the
+`X-BookASpace-Trace-Id` response header as `trace.id`. The server span is the root unless the caller supplied a valid W3C `traceparent`, in which case
+the API continues that trace and honors the upstream sampling decision by default. The name uses the method and matched route, such as
+`GET /booking/{id}`. Raw request paths and query strings are omitted from exported span attributes. Metric exemplars are disabled to protect URLs.
+
+At startup the API sets `io.ktor.internal.disable.sfg=true` before the first Ktor client or server request. This works around a
+[coroutine context leak](https://github.com/open-telemetry/opentelemetry-java-instrumentation/issues/16430) on persistent connections.
+When upgrading Ktor, run the sequential request test in `TelemetryExportTests` before removing this JVM-wide setting.
+
+To see which HTTP routes have sent spans recently, run this NRQL query with the configured service name.
+
+```sql
+FROM Span SELECT count(*)
+WHERE service.name = 'BookASpace' AND http.route IS NOT NULL
+FACET name SINCE 30 minutes ago
+```
+
+In the timeline, expand the request to see body handling, database transactions and calls to other services.
+
+- Each outer database attempt has one `db.transaction` span. Its children show Hikari pool checkout, setting autocommit, SQL, `COMMIT` or `ROLLBACK`,
+  and connection release. Filter on `bookaspace.db.transaction.outcome` for `committed` or `failed`. Retry waits appear as `db.retry.backoff` or `http.retry.backoff`.
+- For bookings, follow `outbox.enqueue` to `outbox.handle` for Telegram and Calendar work. Delivery can finish after the response, so use the server span
+  for HTTP latency. Each new message carries only the W3C trace parent in an optional JSON field. Older messages without it start their own delivery traces.
+- Routine outbox checks and database gauge reads still emit metrics. Their traces are off by default, including failed polls, which the API logs.
+  Set `BOOKASPACE_TRACE_POLLING=true` and restart to inspect `outbox.poll` and `database.gauges.refresh`. Startup checks and scheduled calendar reconciliation
+  have separate traces. The time between polls is outside those spans.
+
+New Relic calls time outside child spans **Uninstrumented time**. Some of it is ordinary application work, such as building SQL or mapping result rows.
 
 The database setting gives statements the current names of the conventions, and the metric `db.client.operation.duration`. Without it they have the older names, in spans alone.
 The service is `BookASpace`, under APM & Services. A page there that says the experience "depends matching data against a variety of standard semantic conventions" has found nothing of what it
@@ -673,7 +702,7 @@ new name: it was removed, and the last column says what replaced it.
 ### Behavior that differs from the .NET version
 
 - **The OpenAPI document is a file**, `api/resources/openapi/v1.json`. The API serves it as it is, and nothing generates it. When an endpoint is added, removed or changed, change the file by hand, and then run `pnpm codegen` in `web/`. The test `OpenApiTests` fails when a route is registered and is not in the file, or is in the file and is not registered. It does not check the shapes of what is sent and received.
-- **Settings are read from the environment alone.** `appsettings.json` files next to the application and user secrets are not read, `ASPNETCORE_*` variables have no effect, and `Logging__LogLevel__*` has no effect. Logback writes logs to the standard output in its own format, at `INFO` (`api/resources/logback.xml`). Logs are not exported with OpenTelemetry (no OTLP log export). Metrics and traces are.
+- **Settings are read from the environment alone.** `appsettings.json` files next to the application and user secrets are not read, `ASPNETCORE_*` variables have no effect, and `Logging__LogLevel__*` has no effect. Logback writes logs to the standard output in its own format, at `INFO` (`api/resources/logback.xml`). OTLP log export is opt-in with `OTEL_LOGS_EXPORTER=otlp`.
 - **Telemetry** has the requests, the database statements, the calls to Telegram and Google (a span for each, and `http.server.request.duration` and `http.client.request.duration`), the JVM (`jvm.*`, in place of what .NET collected for its runtime), and the metrics of this system.
 - **HTTP only.** There is no HTTPS listener, so no port 7172 as in the old launch profile. The port is `PORT`, and `Urls` and `ASPNETCORE_URLS` have no effect. Locally, the API is at `http://localhost:5204`.
 - **`/health`** answers `GET` only. Point a health check at it with `GET`, such as `curl --fail http://127.0.0.1:8080/health`. There is no `/alive`.

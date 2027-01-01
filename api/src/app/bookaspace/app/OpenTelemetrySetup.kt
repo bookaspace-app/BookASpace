@@ -1,12 +1,10 @@
 package app.bookaspace.app
 
 import app.bookaspace.telemetry.BookASpaceMetrics
-import io.opentelemetry.api.OpenTelemetry
+import app.bookaspace.telemetry.ExcludePolling
 import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender
 import io.opentelemetry.instrumentation.runtimetelemetry.RuntimeTelemetry
 import io.opentelemetry.sdk.autoconfigure.AutoConfiguredOpenTelemetrySdk
-import java.util.Collections
-import java.util.WeakHashMap
 
 /**
  * Where the application's metrics come from: OpenTelemetry's SDK, set up by its autoconfiguration from the standard `OTEL_*` variables (the endpoint, protocol,
@@ -18,11 +16,6 @@ import java.util.WeakHashMap
  * A test that wants to look at the metrics passes its own in [AppOverrides.metrics], which takes the place of this.
  */
 internal object OpenTelemetrySetup {
-    private val instances: MutableMap<BookASpaceMetrics, OpenTelemetry> = Collections.synchronizedMap(WeakHashMap())
-
-    /** The OpenTelemetry that [metrics] were made on, or null if they were not made here (a test's). */
-    fun openTelemetryOf(metrics: BookASpaceMetrics): OpenTelemetry? = instances[metrics]
-
     /** The metrics, and what to close when the application stops. Nothing is exported unless an endpoint is set. [properties] are defaults, which the environment comes before. */
     fun create(properties: Map<String, String> = emptyMap()): Pair<BookASpaceMetrics, AutoCloseable> {
         val sdk =
@@ -50,12 +43,14 @@ internal object OpenTelemetrySetup {
                         }
                     }
                 }
+                .addSamplerCustomizer { sampler, config ->
+                    if (config.getBoolean("bookaspace.trace.polling", false)) sampler else ExcludePolling(sampler)
+                }
                 .addSpanExporterCustomizer { exporter, _ -> UrlTrimmingSpanExporter(exporter) }
                 .build()
                 .openTelemetrySdk
         OpenTelemetryAppender.install(sdk)
         val metrics = BookASpaceMetrics(sdk)
-        instances[metrics] = sdk
         val runtime = RuntimeTelemetry.create(sdk)
         return metrics to AutoCloseable {
             // The SDK first: closing it sends what is left, which the JVM's gauges have to be there for

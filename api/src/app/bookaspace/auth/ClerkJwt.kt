@@ -2,8 +2,10 @@ package app.bookaspace.auth
 
 import app.bookaspace.app.CoreServices
 import app.bookaspace.auth.clerk.ClerkOptions
+import app.bookaspace.telemetry.measure
 import com.auth0.jwk.JwkProvider
 import com.auth0.jwk.JwkProviderBuilder
+import com.auth0.jwk.JwksHttpResponse
 import com.auth0.jwt.JWT
 import com.auth0.jwt.interfaces.Payload
 import com.auth0.jwt.interfaces.Verification
@@ -25,6 +27,9 @@ import io.ktor.server.sessions.Sessions
 import io.ktor.server.sessions.sessions
 import io.ktor.server.sessions.set
 import io.ktor.server.sessions.cookie
+import io.opentelemetry.api.trace.SpanKind
+import io.opentelemetry.api.trace.Tracer
+import java.net.HttpURLConnection
 import java.net.URI
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
@@ -122,8 +127,28 @@ private fun AuthenticationConfig.clerk(core: CoreServices) {
 }
 
 /** Clerk's keys, which tokens are signed with: kept for a while, and fetched again at most so often. */
-fun clerkKeys(options: ClerkOptions): JwkProvider =
-    JwkProviderBuilder(URI(options.jwksUrl ?: "${options.issuerUrl}/.well-known/jwks.json").toURL()).cached(10, 24, TimeUnit.HOURS).rateLimited(10, 1, TimeUnit.MINUTES).build()
+fun clerkKeys(options: ClerkOptions, tracer: Tracer? = null): JwkProvider {
+    val url = URI(options.jwksUrl ?: "${options.issuerUrl}/.well-known/jwks.json").toURL()
+    val builder = JwkProviderBuilder(url).cached(10, 24, TimeUnit.HOURS).rateLimited(10, 1, TimeUnit.MINUTES)
+    // Auth0 uses URLConnection, outside the Ktor client. Trace only network fetches, below both caches.
+    if (tracer != null && url.protocol in listOf("http", "https")) {
+        builder.httpClient { endpoint ->
+            val span = tracer.spanBuilder("GET").setSpanKind(SpanKind.CLIENT)
+                .setAttribute("http.request.method", "GET")
+                .setAttribute("server.address", endpoint.host)
+                .setAttribute("url.full", "${endpoint.protocol}://${endpoint.host}")
+                .startSpan()
+            span.measure {
+                val connection = endpoint.openConnection() as HttpURLConnection
+                connection.setRequestProperty("Accept", "application/json")
+                span.setAttribute("http.response.status_code", connection.responseCode.toLong())
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                JwksHttpResponse(body, connection.headerFields)
+            }
+        }
+    }
+    return builder.build()
+}
 
 /** What every token from Clerk has to be, whichever kind it is: for someone, and not expired (30 seconds of leeway). */
 internal fun Verification.clerkTokenRules() {

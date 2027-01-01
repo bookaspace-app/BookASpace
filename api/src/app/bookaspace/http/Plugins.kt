@@ -1,8 +1,8 @@
 package app.bookaspace.http
 
 import app.bookaspace.app.CoreServices
-import app.bookaspace.app.OpenTelemetrySetup
 import app.bookaspace.json.AppJson
+import app.bookaspace.telemetry.measure
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -29,10 +29,16 @@ import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.plugins.requestvalidation.RequestValidationException
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.routing.IgnoreTrailingSlash
+import io.ktor.server.routing.RoutingRoot
+import io.ktor.server.routing.path
+import io.ktor.server.request.ApplicationReceivePipeline
 import io.ktor.server.response.ApplicationSendPipeline
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.opentelemetry.api.trace.Span
+import io.opentelemetry.context.Context
+import io.opentelemetry.instrumentation.api.semconv.http.HttpServerRoute
+import io.opentelemetry.instrumentation.api.semconv.http.HttpServerRouteSource
 import io.opentelemetry.instrumentation.ktor.v3_0.KtorServerTelemetry
 import java.util.concurrent.CancellationException
 import kotlinx.serialization.SerializationException
@@ -57,7 +63,20 @@ fun Application.installPlatformPlugins(core: CoreServices) {
     // The proxy adds the address it saw to the end of `X-Forwarded-For`; what is before it is what the client said
     if (settings.trustProxyHeaders) install(XForwardedHeaders) { useLastProxy() }
 
-    OpenTelemetrySetup.openTelemetryOf(core.metrics)?.let { telemetry -> install(KtorServerTelemetry) { setOpenTelemetry(telemetry) } }
+    core.metrics.openTelemetry?.let { telemetry ->
+        install(KtorServerTelemetry) { setOpenTelemetry(telemetry) }
+        // Ktor's route.toString() also includes authentication and rate-limit selectors.
+        monitor.subscribe(RoutingRoot.RoutingCallStarted) { call ->
+            HttpServerRoute.update(Context.current(), HttpServerRouteSource.CONTROLLER, call.route.path)
+        }
+        val tracer = core.metrics.tracer
+        receivePipeline.intercept(ApplicationReceivePipeline.Before) {
+            tracer.measure("http.request.receive") { proceed() }
+        }
+        sendPipeline.intercept(ApplicationSendPipeline.Before) {
+            tracer.measure("http.response.send") { proceed() }
+        }
+    }
 
     install(CallId) {
         // The trace of the span when OpenTelemetry's plugin made one, which carries on the caller's `traceparent`

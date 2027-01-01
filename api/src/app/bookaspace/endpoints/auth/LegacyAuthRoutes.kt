@@ -13,6 +13,7 @@ import app.bookaspace.legacy.RosterEntry
 import app.bookaspace.legacy.phone
 import app.bookaspace.members.MemberRole
 import app.bookaspace.telegram.ChatId
+import app.bookaspace.telemetry.measure
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.authenticate
 import io.ktor.server.response.respond
@@ -58,7 +59,8 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
         if (repos.phoneSignIn.findLoginCode(phone)?.canBeReplaced(now) == false) return@postJson call.respond(HttpStatusCode.Unauthorized)
 
         val code = buildString { repeat(6) { append("1234567890"[random.nextInt(10)]) } }
-        repos.phoneSignIn.saveLoginCode(LoginCode.issue(code, phone, now))
+        val login = core.metrics.tracer.measure("auth.otp.issue") { LoginCode.issue(code, phone, now) }
+        repos.phoneSignIn.saveLoginCode(login)
         log.info("User {} requested for OTP", phone)
         core.telegram.sendMessage(ChatId.of(chatId), "Your login OTP is $code")
         call.respond(HttpStatusCode.NoContent)
@@ -74,7 +76,9 @@ fun Route.legacyAuthRoutes(core: CoreServices) {
             log.warn("User {} used up the attempts for their OTP", login.phone)
             return@postJson call.respond(HttpStatusCode.Unauthorized)
         }
-        if (request.code == null || !login.matches(request.code)) return@postJson call.respond(HttpStatusCode.Unauthorized)
+        val code = request.code ?: return@postJson call.respond(HttpStatusCode.Unauthorized)
+        val matches = core.metrics.tracer.measure("auth.otp.verify") { login.matches(code) }
+        if (!matches) return@postJson call.respond(HttpStatusCode.Unauthorized)
         attempts.reset(login.phone)
 
         val member = users.find(request.phone) ?: return@postJson call.respond(HttpStatusCode.Unauthorized)

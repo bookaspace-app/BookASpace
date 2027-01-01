@@ -2,7 +2,12 @@ package app.bookaspace.outbox
 
 import app.bookaspace.data.Repositories
 import app.bookaspace.telemetry.BookASpaceMetrics
+import app.bookaspace.telemetry.inSpan
+import app.bookaspace.telemetry.poll
 import app.bookaspace.telemetry.tags
+import io.opentelemetry.api.trace.Span
+import io.opentelemetry.api.trace.SpanKind
+import io.opentelemetry.api.trace.StatusCode
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -72,21 +77,29 @@ class OutboxDispatcher(
      * @return How many messages were handled, whether or not they worked.
      */
     suspend fun processDue(): Int {
-        giveUpOnExhausted()
-        skipForInactiveTenants()
-        purge()
-
         var handled = 0
         while (currentCoroutineContext().isActive) {
             val token = UUID.randomUUID()
-            val claimed = claim(token)
+            val claimed = metrics.tracer.poll("outbox.poll") {
+                if (handled == 0) {
+                    giveUpOnExhausted()
+                    skipForInactiveTenants()
+                    purge()
+                }
+                claim(token)
+            }
             if (claimed.isEmpty()) {
                 break
             }
 
             val byType = handlers().associateBy { it.type }
             for (message in claimed) {
-                handle(message, token, byType)
+                // A single batch can contain work from many requests, including other instances.
+                metrics.tracer.inSpan("outbox.handle", OutboxTrace.parent(message.payload), SpanKind.CONSUMER) { span ->
+                    span.setAttribute("bookaspace.outbox.type", byType[message.type]?.type ?: "unknown")
+                    span.setAttribute("bookaspace.outbox.attempt", message.attempts.toLong())
+                    handle(message, token, byType)
+                }
                 handled++
             }
         }
@@ -134,6 +147,7 @@ class OutboxDispatcher(
     private fun count(type: String, outcome: String, messages: Long) = metrics.outboxMessages.add(messages, tags("type" to type, "outcome" to outcome))
 
     private suspend fun fail(message: OutboxMessage, token: UUID, exception: Exception) {
+        Span.current().setStatus(StatusCode.ERROR).setAttribute("error.type", exception.javaClass.name)
         val now = clock.instant()
         val error = truncate("${exception.javaClass.simpleName}: ${exception.message ?: ""}", 1000)
         val giveUp = exception is OutboxPermanentFailureException || message.attempts >= options.maxAttempts
