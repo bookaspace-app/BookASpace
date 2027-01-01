@@ -4,6 +4,7 @@ apply:
   - //common.module-template.yaml
 
 dependencies:
+  - io.github.openfeign:feign-core:13.6
   - $libs.kotlinx.coroutines.core: exported
   - $kotlin.serialization.json: exported
   - $libs.hikari: exported
